@@ -657,8 +657,8 @@ class _Plan:
 
 ODIN_MODES = {"White beam (no choppers: all the neutrons, no wavelengths)": dict(choppers="white"),
               "Natural (band-pass choppers: 2 % wavelength resolution)": dict(choppers="natural"),
-              "WFM, discs 0.45 m apart (0.3 % resolution)": dict(choppers="wfm", wfm_delta=0.45),
-              "WFM, discs 0.30 m apart (0.2 % resolution)": dict(choppers="wfm", wfm_delta=0.30),
+                            "WFM, discs 0.30 m apart (0.2 % resolution)": dict(choppers="wfm", wfm_delta=0.30),
+              "WFM, discs 0.20 m apart (0.13 % resolution)": dict(choppers="wfm", wfm_delta=0.20),
               "WFM, discs 0.10 m apart (0.06 % resolution)": dict(choppers="wfm", wfm_delta=0.10)}
 
 

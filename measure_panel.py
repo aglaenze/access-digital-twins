@@ -601,7 +601,7 @@ class Panel:
         stage = w.BoundedFloatText(value=st["stage_x"] * 1000, min=-500, max=500, step=1, description="Stage x (mm)")
         choppers = w.Dropdown(options=[("WFM", "wfm"), ("natural (band-pass + T0)", "natural"), ("white (none)", "white")],
                               value=st["choppers"], description="Choppers")
-        delta = w.Dropdown(options=[0.10, 0.30, 0.45], value=st["wfm_delta"], description="WFM δ (m)")
+        delta = w.Dropdown(options=[0.10, 0.20, 0.30], value=st["wfm_delta"], description="WFM δ (m)")
         # δ (distance between the two WFM choppers) means something only in WFM mode: shown only then
         def _delta_shown(*_):
             delta.layout.display = "" if choppers.value == "wfm" else "none"

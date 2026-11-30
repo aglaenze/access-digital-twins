@@ -330,6 +330,26 @@ def link(instrument="odin"):
     return f"{base.rstrip('/')}/twin/builder?instrument={'loki' if instrument == 'loki' else 'odin'}&sid={uid[5:]}"
 
 
+def nicos_link(instrument="odin"):
+    """The address of the NICOS of this student (nicos_spawner.py: a pod of their own, relayed under the address of the
+    class), relative to the server; "" outside a class."""
+    uid = os.environ.get("TWIN_USER", "")
+    if os.environ.get("TWIN_WEB") != "1" or not uid.startswith("anon_"):
+        return ""
+    page = os.environ.get("SCRIPT_NAME", "") + os.environ.get("PATH_INFO", "")
+    base = re.sub(r"voila/render/.*$", "", page) or "/"
+    return f"{base.rstrip('/')}/twin-class/nicos/{uid}/open?instrument={'loki' if instrument == 'loki' else 'odin'}"
+
+
+def nicos_link_html(instrument="odin", text="Open NICOS"):
+    """A button-like link to the NICOS of this student, in a tab of the class page (data-twin-tab); "" outside a
+    class."""
+    url = nicos_link(instrument)
+    name = {"odin": "ODIN", "loki": "LoKI"}.get(instrument, instrument.upper())
+    return (f'<a class="fb-builder" href="{url}" target="_blank" rel="noopener" data-twin-tab="{name} · NICOS" '
+            f'data-instrument="{instrument}">{text}</a>' if url else "")
+
+
 def link_html(instrument="odin", text="Open the sample builder"):
     """A button-like link to the sample builder, "" outside a class. On the class page it opens in a tab next to the
     catalogue (data-twin-tab: tree-lab.html), as in the app; elsewhere (the page alone) in a new tab of the browser."""

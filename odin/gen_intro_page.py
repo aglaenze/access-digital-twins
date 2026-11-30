@@ -535,7 +535,7 @@ What sets a measurement on the twin's ODIN, and who decides: **you** (a setting 
 | Source | pulses | 14 per second, 2.86 ms long | fixed | the time-of-flight clock (part 4) |
 | | distance source → sample | 60.5 m (position 1; the real ODIN also has position 2, 64 m) | fixed | arrival time of each wavelength |
 | Choppers | mode | white (none), natural (band-pass + T0), WFM (WFM + frame-overlap + band-pass + T0) | you | resolution in wavelength against flux (part 5) |
-| | WFM disc separation δ | 0.10, 0.30, 0.45 m | you (WFM) | smaller δ: finer resolution, fewer neutrons |
+| | WFM disc separation δ | 0.10, 0.20, 0.30 m | you (WFM) | smaller δ: finer resolution, fewer neutrons |
 | | the ten discs: WFM 1–2 (7 m, 56 Hz), FO 1–5 (8.4 to 33 m, 42 to 14 Hz), BP 1–2 (8.4 and 12.2 m, 7 Hz), T0 (13.6 m, 28 Hz) | speeds and phases read in NICOS | follows (mode, δ) | which neutrons pass, when |
 | | wavelength band | 1 to 9 Å (WFM, natural); 0.5 to 15 Å (white) | follows (mode) | which Bragg edges are seen |
 | Beam | experiment shutter | open, closed | you | closed: the dark picture |

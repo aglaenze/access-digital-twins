@@ -373,7 +373,7 @@ md(r"""
 1. Compute the lattice parameter $a$ of iron from your (110) edge, with its uncertainty. Compare with 2.8665 Å.
 2. Count 4 times longer (sample and open beam). By how much do the error bars on $T$ and on $\lambda_\text{edge}$
    shrink? Compare with what Poisson statistics predicts ($\sqrt{4} = 2$).
-3. Measure with `wfm_delta` = 0.10 m and 0.45 m, then in `natural` mode. How do the width $w$ of the edge and the
+3. Measure with `wfm_delta` = 0.10 m and 0.30 m, then in `natural` mode. How do the width $w$ of the edge and the
    number of neutrons change? Why is this a compromise?
 4. Move the ROI (cell of part 4) onto a region **without** the plate. What transmission do you expect, and what do you
    get?

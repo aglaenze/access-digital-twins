@@ -57,7 +57,10 @@ replica.fetch.max.bytes=16777216
 # a segment (the file is still open: "The process cannot access the file because it is being used by another
 # process"), takes the log folder as failed and stops: nothing is deleted while it runs, and the streams start empty
 # at each start instead (main). The streams are transient anyway: the data files of the measurements are elsewhere.
-RETENTION = ("log.retention.ms=-1" + chr(10) + "log.retention.bytes=-1" if os.name == "nt" else "log.retention.ms=7200000")
+# TWIN_KAFKA_RETENTION_MS: how long the streams are kept on Linux (default 2 h; 10 min in the NICOS pod of a student of an
+# online class, container/nicos_desk.sh: many brokers on the volume of the class)
+RETENTION = ("log.retention.ms=-1" + chr(10) + "log.retention.bytes=-1" if os.name == "nt"
+             else "log.retention.ms=" + os.environ.get("TWIN_KAFKA_RETENTION_MS", "7200000"))
 PROPERTIES = PROPERTIES.replace("{RETENTION}", RETENTION)
 
 

@@ -107,6 +107,7 @@
 .team .t-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .team .t-top b { font-family: var(--head); font-size: 15.5px; line-height: 1.1; }
 .team .t-go { font-family: var(--mono); font-size: 11.5px; font-weight: 600; }
+.teams.one .team { flex-direction: row; align-items: center; justify-content: space-between; }   /* one client: a band, as the beam row */
 .vig { flex: none; width: 30px; height: 30px; border-radius: 7px; color: #fff; display: flex; align-items: center; justify-content: center; }
 .vig svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .vig.s { width: 24px; height: 24px; border-radius: 6px; }

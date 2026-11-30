@@ -85,7 +85,7 @@ files about 3 times larger.
 import odin_mcstas as tw
 tw.front("wfm", 1e10, wfm_delta=0.30)       # ~40 min on 12 cores, 0.7 GB: default mode, best statistics
 tw.front("wfm", 2e8, wfm_delta=0.10)        # a few minutes each
-tw.front("wfm", 2e8, wfm_delta=0.45)
+tw.front("wfm", 2e8, wfm_delta=0.20)
 tw.front("natural", 2e8)
 tw.front("white", 1e8)
 ```
@@ -301,7 +301,7 @@ mode; in "mcstas" mode it is computed for each count, written to the log, and sh
 | Device | Values | Name in the NeXus file | Role |
 |---|---|---|---|
 | `choppers` | `wfm`, `natural`, `white` | speeds of the 10 choppers (`wfm1`…`foc5`, `bpc1/2`, `t0`) | chopper mode (§ 6) |
-| `wfm_delta` | 0.10, 0.30, 0.45 m | `wfmc_translation` (+ transformations of `wfm1`, `wfm2`) | separation of the WFM discs |
+| `wfm_delta` | 0.10, 0.20, 0.30 m (0.45 m removed on 2026-11-30) | `wfmc_translation` (+ transformations of `wfm1`, `wfm2`) | separation of the WFM discs |
 | `shutter` | `open`, `closed` | `experiment_shutter/status` (3 / 0) | experiment shutter |
 | `pinhole` | 0.01 to 0.04 m | `pinhole_2/horizontal_gap`, `vertical_gap` (mm) | width D of the pinhole at 50 m (L/D = 10.5/D); a square in the twin, an octagon on ODIN (§ 4.2) |
 | `diffuser` | `in`, `out` | `pinhole_diffuser/status` (3 / 0, assumed) | graphite diffuser after the pinhole |
@@ -335,7 +335,7 @@ will come with the exercises that need them (tomography, real components).
 |---|---|---|---|---|
 | `wfm`, δ = 0.30 m | all (WFM, FOC, BP, T0) | 1–9 Å | 1e10 | reference setting: good λ resolution |
 | `wfm`, δ = 0.10 m | all | 1–9 Å | 2e8 | better resolution, less flux |
-| `wfm`, δ = 0.45 m | all | 1–9 Å | 2e8 | more flux, poorer resolution |
+| `wfm`, δ = 0.20 m | all | 1–9 Å | 2e8 | between the two (added 2026-11-30, in place of δ = 0.45 m): about 2 times the flux of δ = 0.10 m, 2/3 of δ = 0.30 m |
 | `natural` | BP + T0 | 1–9 Å | 2e8 | "natural" resolution (long ESS pulse, 2.86 ms), much more flux |
 | `white` | none | 0.5–15 Å | 1e8 | white beam: frame overlap, λ cannot be recovered (white-beam radiography only); max ~3 s per count |
 
@@ -403,7 +403,7 @@ instrument file is embedded in each file (`mcpltool -bmccode_instr_file guide_ex
 - **Diffuser**: convention `status` 3 = in the beam, assumed. **To be confirmed.**
 - **Chopper phases**: those of the template (real ODIN settings), not those of the McStas model; validated event by
   event (§ 9.1, § 9.6).
-- **Statistics of the 2e8 upstream parts** (WFM δ = 0.10 and 0.45): 1.4·10⁵ and 5.8·10⁵ neutrons in S; the Monte
+- **Statistics of the 2e8 upstream parts** (WFM δ = 0.10 and 0.45, the latter no longer offered since 2026-11-30): 1.4·10⁵ and 5.8·10⁵ neutrons in S; the Monte
   Carlo noise of S is visible in the raw open-beam spectrum (a few %) but cancels in the transmission. Compute 1e10
   upstream parts if these modes become important.
 - **MPI**: `MCPL_input` repeats the file ceil(repeat/mpi) times in each process; hence 4 processes × 4 copies.
@@ -459,11 +459,11 @@ Figure: `figures/first_session.png` (top: "mcstas" mode 10 s; bottom: hybrid 60 
 |---|---|---|---|---|
 | WFM δ = 0.30 | 2.0·10⁷ | 0.997–1.001 | +0.0002 ± 0.0073 Å | reference |
 | WFM δ = 0.10 | 1.4·10⁵ | 0.87–1.03 (\|z\| ≤ 2.1) | +0.0002 ± **0.0035** Å | better resolution |
-| WFM δ = 0.45 | 5.8·10⁵ | 0.97–1.00 (\|z\| ≤ 1) | +0.0004 ± **0.0102** Å | poorer resolution |
+| WFM δ = 0.45 (removed 2026-11-30) | 5.8·10⁵ | 0.97–1.00 (\|z\| ≤ 1) | +0.0004 ± **0.0102** Å | poorer resolution |
 | natural | 8.6·10⁶ | 0.996–1.001 | −0.0006 ± 0.057 Å ("simulation" table; −0.049 Å with "analytical", § 7) | natural resolution |
 | white | 1.0·10⁷ | 0.994–1.001 | wrong at all λ | frame overlap (expected): neutrons slower than 4.7 Å arrive after the next pulse and mix with faster ones |
 
-Flux in the field of view: 0.55·10⁶ (δ = 0.10), 1.67·10⁶ (δ = 0.30), 2.37·10⁶ (δ = 0.45), 2.46·10⁷ (natural),
+Flux in the field of view: 0.55·10⁶ (δ = 0.10), 1.1·10⁶ (δ = 0.20: 0.67 times δ = 0.30, the ratio of the hybrid model computed on 2026-11-30), 1.67·10⁶ (δ = 0.30), 2.37·10⁶ (δ = 0.45, removed), 2.46·10⁷ (natural),
 5.4·10⁷ n/s (white). The reduction reads back the right active choppers (all / BP + T0 / none) and the right WFM disc
 positions (6.85/7.15 m, 6.95/7.05 m).
 

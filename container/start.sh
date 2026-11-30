@@ -7,6 +7,8 @@
 #   start.sh web       the online version for a class (no app): start page + guided pages (Voilà) on port $PORT (7860)
 #   start.sh nicos     twin server + NICOS cache, poller, daemon (port 1301) in the foreground
 #                      (-e TWIN_LIVE=1: live data, Kafka broker + just-bin-it, as at ESS)
+#   start.sh nicos-desk  the NICOS control room of ONE student of an online class (container/nicos_desk.sh): NICOS of
+#                      ESS on a virtual screen, shown by noVNC on port 6080 (TWIN_STUDENT, TWIN_INSTRUMENT)
 #   start.sh test      smoke test (used by GitHub Actions)
 #   start.sh <command> any other command
 # The upstream McStas parts are downloaded on first start into $TWIN_RUN_ROOT (a volume, so only once).
@@ -38,6 +40,7 @@ case "${1:-jupyter}" in
                 ${TWIN_KERNEL_POOL:+--ServerApp.kernel_manager_class=twin_kernels.PooledKernelManager} \
                 --ServerApp.default_url=/lab "$@" ;;
   voila)   fetch; exec voila . --Voila.ip=0.0.0.0 --port=8866 --no-browser ;;
+  nicos-desk) exec bash container/nicos_desk.sh ;;    # the NICOS of one student of an online class (nicos_spawner.py)
   nicos)   fetch; exec python nicos/start_nicos.py --instrument "${TWIN_INSTRUMENT:-odin}" --no-gui --background --session "${TWIN_SESSION:-nicos}" ${TWIN_LIVE:+--live} ;;
   test)    exec python container/smoke_test.py ;;
   *)       exec "$@" ;;

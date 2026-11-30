@@ -31,8 +31,31 @@ and runs identically on a laptop, a DTU server, UCloud or ESS's VISA.
 | `versions.py`, `UPDATES.md` | the fixed versions and the latest published; the weekly test with the latest (`../.github/workflows/latest.yml`) and how to raise them |
 | `smoke_test.py` | test run after each build: tools, a measurement with the virtual ODIN compared with NCrystal, NICOS services and a measurement recorded through NICOS (`nexusfile_open`, as at ESS) |
 | `kubernetes.yaml` | the online version for a class on a Kubernetes cluster (tested on UCloud's Kubernetes platform, 2026-11-17): volume, the `web` entry point, service, and the public address (Ingress; on UCloud, a public link of the same name) |
+| `nicos_spawner.py`, `nicos_desk.sh`, `nicos_pods_test.py` | NICOS for every student of an online class: a pod per student, relayed under the class address (section below) |
 | `class_results.py` | the results of a class served by the cluster: copies `web_results/` from the server (kubectl) and makes the table (`../web_results.py`) |
 | `../.github/workflows/container.yml` | GitHub Actions: build, test, publish to `ghcr.io/aglaenze/access-digital-twins` |
+
+## NICOS for every student of an online class (2026-11-30)
+
+The online version of a class (`start.sh web`, on Kubernetes with `kubernetes.yaml`) gives each student the real NICOS
+of ESS, from the address of the class only (nothing to install):
+
+* **`nicos_spawner.py`** (routes of the class server, behind the class password): when a student opens NICOS (link
+  *Open NICOS* of the free beamtime, a tab of the class page), the class server creates **a pod of their own**
+  (`nicos-<student>`) from the same image, on the same node and with the same volume, through the Kubernetes API (its
+  service account `twin-web` and the role `twin-nicos-pods` of `kubernetes.yaml`); it relays the page and the screen of
+  the pod (noVNC: HTTP and websocket) under `…/twin-class/nicos/<student>/`. A pod unused for `NICOS_IDLE_MIN` minutes
+  is deleted (its files stay); all of them go with the class server (owner references).
+* **`nicos_desk.sh`** (`start.sh nicos-desk`, in the pod of a student): a virtual screen (TigerVNC), the NICOS window
+  of the instrument with the data chain of ESS (`control_room.sh`, `--ess`), noVNC on port 6080. NICOS, its Kafka and
+  its twin server keep their own files in `<volume>/nicos-pods/<student>`; the data of the proposals, the user office,
+  the class and the McStas parts are the shared ones, so the files measured in NICOS are read by the pages.
+* **Memory**: `NICOS_MEM_REQUEST` / `NICOS_MEM_LIMIT` (2 / 5 GiB per student by default); a worker of 32 vCPU (96 GB)
+  holds the class server and some 20–40 students.
+* **Test**: `.github/workflows/nicos-pods.yml` (a kind cluster on the runner, after each image): two students, two
+  pods, the page and the screen of each through the class address (`nicos_pods_test.py`), a picture of the screen.
+* **Limits**: the volume is ReadWriteOnce (one worker node); with several nodes, a ReadWriteMany volume is needed. Two
+  students computing the same new McStas configuration at once write the same cache (not yet locked).
 
 ## Precomputed McStas upstream parts
 

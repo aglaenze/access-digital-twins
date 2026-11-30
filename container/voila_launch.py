@@ -74,11 +74,12 @@ def _add_handlers():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import class_ping
     import class_builder                # the sample builder of the app, each student in their own proposal
+    import nicos_spawner                # NICOS for each student: a pod of their own, relayed under the class address
     init = voila.app.Voila.init_handlers
 
     def init_handlers(self):
         return ([(url_path_join(self.server_url, r"/twin-class/ping"), class_ping.Ping)]
-                + class_builder.handlers(self.server_url) + init(self))
+                + class_builder.handlers(self.server_url) + nicos_spawner.handlers(self.server_url) + init(self))
     voila.app.Voila.init_handlers = init_handlers
 
 

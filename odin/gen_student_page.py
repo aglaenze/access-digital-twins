@@ -134,7 +134,7 @@ Only the shutter and the stage change from one row to the next (in bold). Why:
 code(r"""
 st = odin.status()
 CHOP = [("WFM, δ = 0.30 m (reference)", ("wfm", 0.30)), ("WFM, δ = 0.10 m", ("wfm", 0.10)),
-        ("WFM, δ = 0.45 m", ("wfm", 0.45)), ("natural (band-pass only)", ("natural", 0.30)), ("white (no chopper)", ("white", 0.30))]
+        ("WFM, δ = 0.20 m", ("wfm", 0.20)), ("natural (band-pass only)", ("natural", 0.30)), ("white (no chopper)", ("white", 0.30))]
 chop = w.Dropdown(options=CHOP, value=("wfm", 0.30), description="Choppers", layout=w.Layout(width="420px"))
 shut = w.ToggleButtons(options=[("closed", "closed"), ("open", "open")], value=st["shutter"], description="Shutter")
 pinh = w.Dropdown(options=[("1 cm", 0.01), ("2 cm", 0.02), ("3 cm", 0.03), ("4 cm", 0.04)], value=st["pinhole"],
@@ -358,10 +358,10 @@ q.choice("You measure the plate for 10 s, then for 90 s. How do the error bars o
          explanation="Counting statistics: N counts have an uncertainty √N, so the relative error goes as 1/√N. Nine "
                      "times longer gives errors 3 times smaller.", hints=['N counts have an uncertainty √N: what happens to √N/N when N grows?', '√N/N = 1/√N: when N is multiplied by a factor, the relative error is divided by the square root of that factor.'],
          title="Q6. Counting time")
-q.choice("Measure the edge with WFM δ = 0.10 m, δ = 0.45 m and in natural mode (same pinhole, same time). Which is "
+q.choice("Measure the edge with WFM δ = 0.10 m, δ = 0.30 m and in natural mode (same pinhole, same time). Which is "
          "true?", ["δ = 0.10 m gives the sharpest edge; natural mode gives the most counts.",
                    "Natural mode gives the sharpest edge and the most counts.",
-                   "δ = 0.45 m gives the sharpest edge; δ = 0.10 m the most counts.",
+                   "δ = 0.30 m gives the sharpest edge; δ = 0.10 m the most counts.",
                    "All three give the same edge: only the counting time matters."],
          answer=0, why={1: "In natural mode the wavelength resolution is set by the long ESS pulse (2.86 ms): many "
                            "neutrons, but a broad edge.",

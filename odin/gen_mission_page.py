@@ -57,7 +57,7 @@ Each time you press **Count**, a replay of the detector shows the neutrons arriv
 
 code(r"""
 CHOP = [("WFM, δ = 0.30 m", ("wfm", 0.30)), ("WFM, δ = 0.10 m (sharper, less flux)", ("wfm", 0.10)),
-        ("WFM, δ = 0.45 m (more flux, less sharp)", ("wfm", 0.45)), ("natural (much more flux, poor resolution)", ("natural", 0.30))]
+        ("WFM, δ = 0.20 m (between the two)", ("wfm", 0.20)), ("natural (much more flux, poor resolution)", ("natural", 0.30))]
 chop = w.Dropdown(options=CHOP, value=("wfm", 0.30), description="Choppers", layout=w.Layout(width="440px"))
 shut = w.ToggleButtons(options=["closed", "open"], value="closed", description="Shutter")
 smp = w.Dropdown(options=list(games.CODES), value=games.CODES[0], description="Sample")

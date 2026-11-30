@@ -15,7 +15,7 @@ What count(t) does:
   4. writes a NeXus file in ESS format (odin_nexus.write_nexus) with the state of the devices and choppers;
   5. records the action in a log (log.jsonl), as a server recording the sessions would.
 
-Chopper modes (devices "choppers" and "wfm_delta"): WFM (δ = 0.10, 0.30 or 0.45 m), "natural" (band-pass choppers
+Chopper modes (devices "choppers" and "wfm_delta"): WFM (δ = 0.10, 0.20 or 0.30 m; 0.45 m removed on 2026-11-30), "natural" (band-pass choppers
 and T0 only), "white" (no chopper). Each mode reads its own precomputed McStas upstream part (FRONTS).
 
 Measuring positions and lenses (devices "position" and "lens"): the sample and the camera at position 1 (60.5 m from
@@ -61,7 +61,7 @@ TPX_MAX_RATE = 5e6               # [neutrons/s in the field of view]
 MAX_LOAD = 50.0            # [kN] capacity of the load frame; each sample has its own limit (load: max_kN)
 # Precomputed upstream parts (odin_mcstas.front): (mode, δ) -> (δ in the folder name, neutrons).
 # δ only matters in WFM mode (the other modes were computed with δ = 0.30, which has no effect without WFM choppers).
-FRONTS = {("wfm", 0.30): (0.30, 1e10), ("wfm", 0.10): (0.10, 2e8), ("wfm", 0.45): (0.45, 2e8),
+FRONTS = {("wfm", 0.30): (0.30, 1e10), ("wfm", 0.10): (0.10, 2e8), ("wfm", 0.20): (0.20, 2e8),
           ("natural", None): (0.30, 2e8), ("white", None): (0.30, 1e8)}
 # Wavelength range simulated at the source for each mode [Å]
 LAM_RANGE = tw.FRONT_LAM
@@ -311,7 +311,7 @@ class VirtualOdin:
         self.devices = {d.name: d for d in [
             Device("choppers", "wfm", choices=("wfm", "natural", "white"),
                    help="chopper mode: wfm (wavelength frame multiplication), natural (band-pass + T0), white (none)"),
-            Device("wfm_delta", 0.30, "m", choices=(0.10, 0.30, 0.45),
+            Device("wfm_delta", 0.30, "m", choices=(0.10, 0.20, 0.30),
                    help="separation of the two WFM discs (wfm mode): smaller = better resolution, less flux"),
             Device("shutter", "closed", choices=("open", "closed"), nexus="experiment_shutter/status",
                    to_nexus=lambda v: 3 if v == "open" else 0,             # 3 = "Opened", 0 = "Closed"

@@ -428,7 +428,10 @@
   // ---------------------------------------------------------------- the clients, the scientist, the introduction
   // threads: [{key, name}]; every card on one row
   function clients(el, threads, onMeet) {
-    el.style.gridTemplateColumns = "repeat(" + Math.max(3, threads.length) + ", minmax(0, 1fr))";
+    // one column per client: one client takes the whole width (as the beam row above), two share it, three as the
+    // app (her remark of 2026-11-30)
+    el.style.gridTemplateColumns = "repeat(" + Math.max(1, threads.length) + ", minmax(0, 1fr))";
+    el.classList.toggle("one", threads.length === 1);
     el.innerHTML = threads.map(function (t) {
       return '<button type="button" class="team" data-t="' + t.key + '"><span class="t-top">' + vig(t.key) + "<b>" +
         esc(t.name || (TEAMS[t.key] || {}).name) + '</b></span><span class="t-go">Meet them ›</span></button>';

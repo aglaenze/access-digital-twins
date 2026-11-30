@@ -19,7 +19,7 @@ devices = dict(
     ),
     wfm_delta = device('nicos_twin.devices.TwinSwitch',
         description = 'separation of the two WFM discs: smaller = better resolution, less flux',
-        twinurl = URL, twindevice = 'wfm_delta', states = [0.1, 0.3, 0.45], unit = 'm',
+        twinurl = URL, twindevice = 'wfm_delta', states = [0.1, 0.2, 0.3], unit = 'm',
     ),
     shutter = device('nicos_twin.devices.TwinSwitch',
         description = 'experiment shutter, just upstream of the sample',

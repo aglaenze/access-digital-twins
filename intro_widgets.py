@@ -197,7 +197,7 @@ def odin_wfm():
     """The long ESS pulse cut by the WFM choppers: the neutrons of one wavelength leave during 2.86 ms, so they reach
     the camera spread over 2.86 ms (read as a spread of wavelength); two discs δ apart at 7 m let through only those
     that left in a short time τ = δ / v: the spread shrinks to τ, Δλ/λ = δ / (L − 7 m)."""
-    delta = w.ToggleButtons(options=[("stopped", 0.0), ("δ = 0.10 m", 0.10), ("δ = 0.30 m", 0.30), ("δ = 0.45 m", 0.45)],
+    delta = w.ToggleButtons(options=[("stopped", 0.0), ("δ = 0.10 m", 0.10), ("δ = 0.20 m", 0.20), ("δ = 0.30 m", 0.30)],
                             value=0.0, description="WFM choppers", style={"button_width": "100px", "description_width": "230px"})
     lam = w.FloatSlider(value=4.0, min=1.5, max=9.0, step=0.1, description="wavelength λ (Å)", readout_format=".1f",
                         continuous_update=True, style=STYLE, layout=LAYOUT)

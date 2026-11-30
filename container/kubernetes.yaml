@@ -18,6 +18,35 @@ spec:
     requests:
       storage: 40Gi
 ---
+# NICOS for each student (container/nicos_spawner.py): the class server creates a pod per student who opens NICOS,
+# from the same image, on the same node (the volume of the class), and relays its screen under the class address.
+# It needs the right to create, read and delete pods in its namespace: this service account and its role.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: twin-web
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: twin-nicos-pods
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "create", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: twin-nicos-pods
+subjects:
+  - kind: ServiceAccount
+    name: twin-web
+roleRef:
+  kind: Role
+  name: twin-nicos-pods
+  apiGroup: rbac.authorization.k8s.io
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -32,6 +61,7 @@ spec:
     metadata:
       labels: {app: twin-web}
     spec:
+      serviceAccountName: twin-web     # (nicos_spawner.py: the pods of the students)
       initContainers:
         - name: data-owner           # a new volume belongs to root; the image runs as mambauser
           image: ghcr.io/aglaenze/access-digital-twins:latest
@@ -47,6 +77,14 @@ spec:
               valueFrom: {secretKeyRef: {name: twin-web, key: password}}
             - name: TWIN_HEAVY_SLOTS
               value: "2"
+            - name: POD_NAME                 # the pods of the students copy the image, node and volume of this one
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            - name: NICOS_MEM_REQUEST        # memory of the NICOS of one student (NICOS + twin + data chain of ESS)
+              value: "2Gi"
+            - name: NICOS_MEM_LIMIT
+              value: "5Gi"
+            - name: NICOS_IDLE_MIN           # a NICOS unused for this many minutes is stopped (its files stay)
+              value: "45"
           ports: [{containerPort: 7860, name: http}]
           readinessProbe:
             tcpSocket: {port: 7860}

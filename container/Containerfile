@@ -31,7 +31,7 @@ USER root
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git ca-certificates openssh-client curl \
         xfce4 xfce4-terminal dbus-x11 tigervnc-standalone-server tigervnc-tools scrot fonts-dejavu x11-utils \
-        xdotool x11-xserver-utils \
+        xdotool x11-xserver-utils novnc websockify \
         libgl1 libegl1 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
         libxcb-render-util0 libxcb-xinerama0 libxcb-xfixes0 libxcb-shape0 libxcb-cursor0 libdbus-1-3 libfontconfig1 \
         libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxi6 libasound2         tzdata \
@@ -191,7 +191,7 @@ WORKDIR /home/mambauser/twin
 
 # The control room (button "Open NICOS" of the app): instead of a Linux desktop, the choice of the instrument and the
 # NICOS window alone (container/control_room.sh, started by jupyter-remote-desktop-proxy)
-RUN chmod +x container/control_room.sh container/start.sh
+RUN chmod +x container/control_room.sh container/start.sh container/nicos_desk.sh
 
 ENV TWIN_RUN_ROOT=/data/twin \
     TWIN_HOME=/home/mambauser/twin \
@@ -204,7 +204,7 @@ ENV TWIN_RUN_ROOT=/data/twin \
     OMPI_MCA_rmaps_base_oversubscribe=1 \
     OMPI_MCA_btl_vader_single_copy_mechanism=none
 VOLUME /data
-EXPOSE 8888 8866 8765 1301 5009
+EXPOSE 8888 8866 8765 1301 5009 6080
 
 ENTRYPOINT ["/usr/local/bin/_entrypoint.sh", "bash", "/home/mambauser/twin/container/start.sh"]
 CMD ["jupyter"]

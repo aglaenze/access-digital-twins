@@ -1,0 +1,79 @@
+# NICOS for every student of an online class (container/nicos_spawner.py), tested on a Kubernetes cluster made on the
+# runner (kind), as on UCloud: the class server is deployed with container/kubernetes.yaml (the image just published by
+# container.yml), two students open NICOS through the address of the class, each gets a pod of their own, and its
+# screen comes through the class address (container/nicos_pods_test.py). A picture of the screen of the first student
+# is kept as an artifact.
+name: nicos-pods
+
+on:
+  workflow_run:
+    workflows: [container]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pods:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Free disk space on the runner (the image is 3.7 GB, loaded twice)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: A Kubernetes cluster on the runner (kind)
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: twin
+
+      - name: The image of the class in the cluster
+        run: |
+          IMG=ghcr.io/${{ github.repository }}:latest-amd64
+          docker pull "$IMG"
+          kind load docker-image "$IMG" --name twin
+          echo "IMG=$IMG" >> "$GITHUB_ENV"
+
+      - name: Deploy the class server (container/kubernetes.yaml), as on UCloud
+        run: |
+          # the image just tested, never pulled again by the nodes; no Ingress on kind (a port-forward instead)
+          sed -e "s#ghcr.io/aglaenze/access-digital-twins:latest#$IMG#g" \
+              -e "s#imagePullPolicy: Always#imagePullPolicy: IfNotPresent#g" container/kubernetes.yaml > /tmp/k8s.yaml
+          kubectl create secret generic twin-web --from-literal=password=ci-class
+          kubectl apply -f /tmp/k8s.yaml
+          kubectl set env deployment/twin-web NICOS_MEM_REQUEST=1Gi NICOS_CPU_REQUEST=500m
+          kubectl rollout status deployment/twin-web --timeout=30m
+          kubectl get pods -o wide
+
+      - name: Two students open NICOS through the class address
+        run: |
+          pip install --quiet websockets
+          kubectl port-forward svc/twin-web 7860:7860 > /tmp/pf.log 2>&1 &
+          sleep 5
+          python container/nicos_pods_test.py http://127.0.0.1:7860 ci-class
+
+      - name: The screen of the first student (NICOS), and the state of the pods
+        if: always()
+        run: |
+          kubectl get pods -o wide
+          POD=$(kubectl get pods -l app=twin-nicos -o name | head -1)
+          if [ -n "$POD" ]; then
+            sleep 60
+            kubectl exec "$POD" -- sh -c 'DISPLAY=:1 scrot /tmp/nicos_screen.png' && kubectl cp "${POD#pod/}:/tmp/nicos_screen.png" nicos_screen.png
+            kubectl exec "$POD" -- sh -c 'tail -40 /data/twin/nicos-pods/*/control_room.log; ls /data/twin/nicos-pods/*/' || true
+            kubectl logs "$POD" --tail=40 || true
+          fi
+          kubectl logs deployment/twin-web --tail=60 || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nicos-pods
+          path: nicos_screen.png
+          if-no-files-found: ignore
