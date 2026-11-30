@@ -77,7 +77,7 @@ The first cell makes `M = module_page.Module(experiment, module, options)` and c
    never written in the page. Questions on a value the student measures accept the range a correct measurement gives
    (e.g. the ratio of a clast: from 2.5 to the true ratio, the blur lowers it).
 
-Data folder: as NICOS, `TWIN_RUN_ROOT/data/<instrument>/<year>/<proposal>/raw`; in the online version (one server,
+Data folder: as NICOS, `TWIN_RUN_ROOT/data/<instrument>/<proposal>/raw`; in the online version (one server,
 anonymous students) one per student, `TWIN_RUN_ROOT/<instrument>/<session>/<proposal>/raw`. The state of the
 experiment (sample mounted, catch-up done, the spot measured in the meteorite's module 5) is in
 `<proposal>/.twin/experiment_<id>.json`.

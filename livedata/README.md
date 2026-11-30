@@ -41,7 +41,12 @@ on GitHub, 2026-11-09: 1.8 % of the neutrons of a 10 s count of ODIN missing).
 * Only the counts that write a file (inside `nexusfile_open`) are published: a count outside a file (`write=false`)
   is not seen by esslivedata yet.
 * The dashboard is not in the control room of the app yet (a browser page on port 5009 of the container).
-* NICOS does not read the derived devices of esslivedata yet (it shows the histograms of just-bin-it, `--live`).
+* NICOS reads the derived devices of esslivedata for ODIN, as at ESS (2026-11-30): with `--livedata` the launcher starts
+  the workflow of the Timepix3 image and loads the setup `livedata` of the ESS fork of NICOS
+  (`nicos/nicos_twin/odin/setups/livedata.py`: `LiveDataCollector` and the channel `timepix3_image`; it replaces
+  just-bin-it, as at ESS). The ESS setup also has beam monitors 1 and 2: left out, the twin's ODIN has none. LoKI keeps
+  just-bin-it, as at ESS. The device names follow the device contract of esslivedata 26.11.0, which matches this
+  commit of the fork (newer esslivedata releases rename the monitors `beam_monitor_<n>`).
 * LoKI: the I(Q) workflow needs its parameters (transmission run, beam center): not tested yet.
 * The reference data that some workflows download on first use (`SCIPP_DATA_DIR`, `<TWIN_RUN_ROOT>/livedata/cache`)
   need the network the first time.

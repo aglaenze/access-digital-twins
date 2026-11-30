@@ -6,7 +6,7 @@ NICOS devices only send orders over HTTP (standard library), exactly like the co
   * TwinReadable: a read-only value that follows from the settings (chopper speeds and delays...);
   * TwinDetector: a NICOS Measurable; count(t=10) asks the twin to count, then returns the number of counts and the
     file number, and sends the detector image to the live-view panel of the GUI. As at ESS (file-writer), the file
-    goes to the proposal folder <dataroot>/<instrument>/<year>/<proposal>/raw, with the experiment title, and a
+    goes to the proposal folder <dataroot>/<instrument>/<proposal>/raw, with the experiment title, and a
     proposal number must be set first;
   * TwinExperiment: the ESS experiment (proposal, users, samples, as in the "Experiment" panel of the ESS GUI),
     without the "current" symlinks (Windows forbids symlinks to ordinary users).
@@ -21,10 +21,11 @@ import urllib.request
 import numpy as np
 
 from nicos import session
-from nicos.core import ArrayDesc, CommunicationError, DeviceMixinBase, HasLimits, InvalidValueError, Measurable, Moveable, NicosError, \
+from nicos.core import MASTER, ArrayDesc, CommunicationError, DeviceMixinBase, HasLimits, InvalidValueError, Measurable, Moveable, NicosError, \
     Override, Param, Readable, Value, anytype, status
 from nicos.devices.experiment import Experiment
 from nicos_ess.devices.experiment import EssExperiment
+from nicos_ess.devices.sample import EssSample
 
 
 def _request(url, path, data=None, timeout=3600):
@@ -44,7 +45,7 @@ def _request(url, path, data=None, timeout=3600):
 
 
 def proposal_folder():
-    """Raw-data folder of the current proposal, as the ESS file-writer: <dataroot>/<instrument>/<year>/<proposal>/raw."""
+    """Raw-data folder of the current proposal, as the ESS file-writer: <dataroot>/<instrument>/<proposal>/raw."""
     exp = session.experiment
     return os.path.join(exp.dataroot, exp.proposalpath_of(exp.propinfo.get("proposal"))).replace(os.sep, "/")
 
@@ -351,8 +352,36 @@ if _EssJustBinItDetector is not None:
             return config
 
 
+def _ess_sample(s):
+    """A sample dict as the ESS fork of NICOS keeps it ("samplename"); the MLZ version of the ESS panels saved "name"."""
+    s = dict(s)
+    if "samplename" not in s and "name" in s:
+        s["samplename"] = s.pop("name")
+    return s
+
+
+class TwinSample(EssSample):
+    """The ESS sample device, reading the samples that the NICOS of MLZ saved before 2026-11-30.
+
+    The ESS fork of NICOS keeps each sample as a dict with the key "samplename" (its Samples and Experiment panels
+    read it); the MLZ version of the ESS panels saved "name". A cache written by the older twin broke the Samples panel
+    (KeyError: 'samplename'): the samples are given renamed (samples_ess), and saved renamed once the device can write
+    (master mode: the daemon switches to it after creating the devices)."""
+
+    def samples_ess(self):
+        old = self.samples or {}
+        new = {k: _ess_sample(s) for k, s in old.items()}
+        if new != old and self._mode == MASTER:
+            try:
+                self._setROParam("samples", new)
+                self.log.info("samples of an older version of the twin renamed for the ESS NICOS")
+            except Exception:                     # noqa: BLE001 (read-only moment: given renamed anyway)
+                pass
+        return new
+
+
 class TwinExperiment(EssExperiment):
-    """ESS experiment (proposal number, title, users, samples; data in <dataroot>/<instrument>/<year>/<proposal>/raw),
+    """ESS experiment (proposal number, title, users, samples; data in <dataroot>/<instrument>/<proposal>/raw, as the ESS fork of NICOS),
     without the "current" symlinks (not allowed for ordinary users on Windows).
     Proposals: as at ESS, from the twin's user office (user_office.py, written to the proposal cache cache_filepath
     by start_nicos.py): "Find my proposal" in the Experiment tab lists the proposals of the exercises and the student's own (free
@@ -367,16 +396,16 @@ class TwinExperiment(EssExperiment):
             EssExperiment.doInit(self, mode)
             return
         Experiment.doInit(self, mode)
-        self._client = None
+        self._yuos_client = None
 
     def new(self, proposal, title=None, localcontact=None, user=None, **kwds):
         EssExperiment.new(self, proposal, title, localcontact, user, **kwds)
-        if self._client is None:
+        if self._yuos_client is None:
             return
         # a new experiment starts with nothing in the beam: the sample of the previous one is taken off, and
         # mounting the sample of this proposal is the student's first step (nothing is mounted for them)
         try:
-            found = [p for p in self._client.all_proposals() if str(p.id) == str(proposal)]
+            found = [p for p in self._yuos_client.all_proposals() if str(p.id) == str(proposal)]
             names = [s.name for s in found[0].samples] if found else []
             changer = session.getDevice("sample_holder")
         except Exception:                  # noqa: BLE001 (no proposal, or no sample changer in this setup)
@@ -400,8 +429,13 @@ class TwinExperiment(EssExperiment):
             self.log.warning("not on the sample changer yet: %s; build %s with the sample builder (same short "
                              "name)", ", ".join(missing), "them" if len(missing) > 1 else "it")
 
+    def get_samples(self):
+        """The samples, as the ESS fork keeps them ("samplename"; older caches renamed: TwinSample)."""
+        conv = getattr(self.sample, "samples_ess", None)
+        return list(conv().values()) if conv else [_ess_sample(x) for x in self.sample.samples.values()]
+
     def _canQueryProposals(self):
-        return self._client is not None
+        return self._yuos_client is not None
 
     # the local contact of every proposal of the twin (the proposal cache of ESS, read by yuos_query, carries none:
     # EssExperiment gives an empty list, and "Apply" in the Experiment tab then failed with "localcontacts must be a
@@ -423,7 +457,7 @@ class TwinExperiment(EssExperiment):
     @property
     def scriptpath(self):
         """Folder of the user's scripts (default folder of Open/Save in the Scripting tab):
-        <dataroot>/<instrument>/<year>/<proposal>/scripts, next to raw/. (The generic value, based on the
+        <dataroot>/<instrument>/<proposal>/scripts, next to raw/. (The generic value, based on the
         proposalpath parameter that EssExperiment does not update, is a stale relative path.)"""
         proposal = self.propinfo.get("proposal") or self.proposal or "0"
         folder = os.path.join(self.dataroot, os.path.dirname(self.proposalpath_of(str(proposal))), "scripts")

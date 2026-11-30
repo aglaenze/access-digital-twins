@@ -403,13 +403,13 @@ notebook reads your files from part 1 on.
 
 PART1_TEXT = (
     "## 1. Your files\n\n"
-    "As at ESS, NICOS has written your files in the folder of your proposal, `data/<instrument>/<year>/<proposal>/raw`. "
-    "The cell below goes to the folder of proposal 1234, this year, and lists the files it finds there. If there is no "
+    "As at ESS, NICOS has written your files in the folder of your proposal, `data/<instrument>/<proposal>/raw`. "
+    "The cell below goes to the folder of proposal 1234 and lists the files it finds there. If there is no "
     "file yet, it stops with a message: measure first (part 0).")
 PART1_CODE = ('from odin_paths import TWIN_RUN_ROOT          # root of the results of the twins\n'
               'import datetime\n'
               'PROPOSAL = "1234"                              # the proposal of this exercise (part 0)\n'
-              'FOLDER = f"{TWIN_RUN_ROOT}/data/odin/{datetime.date.today().year}/{PROPOSAL}/raw"')
+              'FOLDER = f"{TWIN_RUN_ROOT}/data/odin/{PROPOSAL}/raw"')
 # part 2: the three kinds of measurement are explained before part 0; here only how the logbook is read
 PART2_TEXT = (
     "## 2. The logbook: which file is what?\n\n"
@@ -531,7 +531,7 @@ up to you. Keep notes of your choices: they are part of your report.
 - `curve_fit` (scipy) for fits, `erfc` for smoothed steps; `h5py` to look inside a NeXus file.
 """), code(PATH_CELL), code(
     'from odin_paths import TWIN_RUN_ROOT\n'
-    'FOLDER = f"{TWIN_RUN_ROOT}/data/odin/2026/1234/raw"     # the folder of your proposal (NICOS)'),
+    'FOLDER = f"{TWIN_RUN_ROOT}/data/odin/1234/raw"     # the folder of your proposal (NICOS)'),
       starter_imports, clean(logbook), md("## Your analysis"), code(""), code(""), code(""),
       md("## Results for the committee\n\n(edge position, $d_{110}$, $a$, with uncertainties; logbook of your choices)"),
       md("## Check your results (after writing them)\n\nThe twin knows the true sample: put your final numbers below "

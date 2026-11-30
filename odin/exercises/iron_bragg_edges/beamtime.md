@@ -31,7 +31,7 @@ the plane spacing *d* of a reference: a **5 mm iron plate**. The beamtime commit
    sample are filled in; nothing is mounted yet: mount the sample first, `move(sample_holder, 'iron_plate')`. Without a proposal NICOS
    does not record data, as at ESS.
 3. Record data with `nexusfile_open`, e.g. `with nexusfile_open('my title'): count(t=60)`.
-   Your files go to `data/odin/2026/1234/raw`.
+   Your files go to `data/odin/1234/raw`.
 4. Analyze them with the **starter notebook** (button *Starter notebook* of the catalogue). The tools are there; the
    decisions are yours.
 

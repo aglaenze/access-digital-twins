@@ -11,7 +11,7 @@ that opens NICOS only). folder: where the files go (default: the folder of the p
 instrument already made by the page (odin_virtual.VirtualOdin, virtual_loki.VirtualLoki), else one is made.
 Panel(..., show=False).widget() gives the panel as a widget, to put it in a box of one's own.
 
-Either way the files go to the folder of the proposal (data/<instrument>/<year>/<proposal>/raw), read by the rest of
+Either way the files go to the folder of the proposal (data/<instrument>/<proposal>/raw), read by the rest of
 the notebook: NICOS writes odin_job_NNNNNN.hdf (the file writer), the panel odin_NNNNNN.nxs (the twin itself, as NICOS
 where the file writer is not running); odin_reduction.data_files reads both.
 
@@ -107,7 +107,8 @@ def _run_root():
 
 
 def proposal_folder(instrument, proposal):
-    return os.path.join(_run_root(), "data", instrument, str(datetime.date.today().year), str(proposal), "raw")
+    import user_office
+    return user_office.raw_folder(instrument, proposal)
 
 
 def _spin(what, detail=""):

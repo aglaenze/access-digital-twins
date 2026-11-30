@@ -25,9 +25,9 @@ built on its `nicos_ess` counterpart:
 
 | | ESS (`nicos_ess/<instrument>/`) | Twin (`nicos_twin/<instrument>/`) |
 |---|---|---|
-| GUI | `guiconfig.py`: tabs Experiment, Setup, Instrument interaction (command line, output, scan plot, detector image, script status, devices), Scripting, History, Logs | **the same file** (copied), with small changes in `nicos_twin/gui.py`: workaround for a NICOS bug, scrolling on small screens, Apply button of the Experiment tab under the form, detector-image color levels recomputed for each new image (ODIN), device list that can be enlarged (the detector-image panel no longer blocks the splitter handle) |
+| GUI | `guiconfig.py` of the ESS fork of NICOS: dashboard on top; tabs Experiment, Samples, Setup, Instrument interaction (command line, output, scan plot, detector image, live data panel, choppers, script status, devices), Scripting, History, Logs | **the same file** (copied, since 2026-11-30 from the ESS fork), with the ESS main window subclassed in `nicos_twin/gui.py`: kept within small screens, and a test mode (tabs shown, screenshot) |
 | Experiment | `EssExperiment`: proposal number, title, users, samples; look-up in the ESS user office | `TwinExperiment` = `EssExperiment` with the twin's user office (Find my proposal: the proposals of the exercises and the student's own, § 3 "Proposals"); the first sample of a proposal mounted on Apply |
-| Data files | written by the ESS file-writer (Kafka), started by NICOS; `<instrument>/<year>/<proposal>/raw/` | with `--filewriter` or `--ess` (the control room of the app; Linux x86-64): written by the real ESS file-writer, one per `nexusfile_open` block, in `<TWIN_RUN_ROOT>/data/<instrument>/<year>/<proposal>/raw/`, the twin's own files apart in `<proposal>/.twin`; without it, written by the twin, one per count, in `raw/` (`../filewriter/README.md`) |
+| Data files | written by the ESS file-writer (Kafka), started by NICOS; `<instrument>/<proposal>/raw/` | with `--filewriter` or `--ess` (the control room of the app; Linux x86-64): written by the real ESS file-writer, one per `nexusfile_open` block, in `<TWIN_RUN_ROOT>/data/<instrument>/<proposal>/raw/`, the twin's own files apart in `<proposal>/.twin`; without it, written by the twin, one per count, in `raw/` (`../filewriter/README.md`) |
 | Recording commands | `nexusfile_open`, `start_filewriting`, `stop_filewriting`, `list_filewriting_jobs` (`nicos_ess.commands`) | the same commands (`nicos_twin.commands`) |
 | Devices | EPICS (motors, choppers...), detector data through Kafka | HTTP orders to the twin server; names of `nicos_ess` where they exist (LoKI: `heavy_shutter`, `fast_shutter`); with `--epics`, every device of the real file as an EPICS PV and the sample stage driven through its EPICS motor records (`../epics/README.md`) |
 | Which instrument | the computer you sit at | `start_nicos.py` asks (or `--instrument`): like walking into a control room |
@@ -98,9 +98,9 @@ list_filewriting_jobs()                        # what was written
 without a proposal number NICOS refuses to count ("cannot start writing as proposal number not set"), as at ESS.
 `nexusfile_open('title')` sets the title, which is also the experiment title shown at the top of the GUI.
 The tab **Detector image** shows the image of the last count; the files go to
-`<TWIN_RUN_ROOT>/data/<instrument>/<year>/<proposal>/raw/` (shown by `det.lastfile`). Scripts: tab **Scripting**
+`<TWIN_RUN_ROOT>/data/<instrument>/<proposal>/raw/` (shown by `det.lastfile`). Scripts: tab **Scripting**
 (editor: Save, Run), saved by default in the scripts folder of the proposal,
-`<TWIN_RUN_ROOT>/data/<instrument>/<year>/<proposal>/scripts/`, where `run('my_script.py')` also finds them; or
+`<TWIN_RUN_ROOT>/data/<instrument>/<proposal>/scripts/`, where `run('my_script.py')` also finds them; or
 `run_nicos_script.py my_script.py` from a terminal (§ 4).
 
 Devices of **ODIN** (`nicos_twin/odin/setups/odin.py`):
@@ -196,7 +196,7 @@ installed: `docker run ... -e TWIN_LIVE=1 ... nicos`.
 As at ESS, a beamtime has a **proposal** (number, title, team, samples) accepted beforehand by the user office, and
 NICOS reads the proposals from a cache that a service writes for the instrument (`yuos_query`): in the **Experiment**
 tab, **Find my proposal** lists the proposals of the logged-in user and **Apply** fills in the number, title, users and samples
-(they can then no longer be typed in). The data of a proposal go to `<instrument>/<year>/<proposal>/raw`.
+(they can then no longer be typed in). The data of a proposal go to `<instrument>/<proposal>/raw`.
 
 The twin has its own user office (`twin/user_office.py`), written to the cache by `start_nicos.py`
 (`<run root>/nicos/cached_proposals_<instrument>.json`, read again every ~1 min):
@@ -232,7 +232,7 @@ mounted sample (materials, sizes; for LoKI particles, solvent, cell) and saves i
 | `nicos_twin/<instrument>/setups/` | `startup.py`, `<instrument>.py` (devices), `system.py` (instrument, experiment, data sinks, as in `nicos_ess`), `special/` (cache, poller, daemon) |
 | `nicos_twin/<instrument>/guiconfig.py` | copy of `nicos_ess/<instrument>/guiconfig.py` |
 
-Outputs in `<TWIN_RUN_ROOT>/` (default `~/McStas_runs/twin/`): `data/<instrument>/<year>/<proposal>/raw/` (data files
+Outputs in `<TWIN_RUN_ROOT>/` (default `~/McStas_runs/twin/`): `data/<instrument>/<proposal>/raw/` (data files
 and the logbook `log.jsonl` of the twin), `nicos/*.log` (one log per service), `nicos/<instrument>/cache/` (NICOS
 cache). NICOS's own logs and pid files: `log/` and `pid/` in the NICOS root.
 
@@ -245,29 +245,35 @@ sub-package `nicos_twin/<instrument>/` built from `nicos_ess/<instrument>/`.
 **Easiest: the container image** (`../container/`, Linux): NICOS is already installed. Nothing to do.
 
 **On Windows** (`%USERPROFILE%` is your home folder, e.g. `C:\Users\you`):
-1. NICOS sources in `%USERPROFILE%\McStas_runs\nicos_src` (other place: variable `NICOS_ROOT`):
+1. NICOS sources in `%USERPROFILE%\McStas_runs\nicos_src` (other place: variable `NICOS_ROOT`): **the ESS fork of
+   NICOS**, the one run at ESS (github.com/ess-dmsc/nicos, mirror of gitlab.esss.lu.se/ecdc/ess-dmsc/nicos; since
+   2026-11-30, before: the MLZ NICOS, `mlz-ictrl/nicos`):
    ```
-   git clone --depth 1 https://github.com/mlz-ictrl/nicos %USERPROFILE%\McStas_runs\nicos_src
+   git clone https://github.com/ess-dmsc/nicos %USERPROFILE%\McStas_runs\nicos_src
+   git -C %USERPROFILE%\McStas_runs\nicos_src checkout dc4637637e108a5d12ccb96f97a617055f953ce7
    ```
-   (version tested: commit `44bec9c`). A shallow clone has no version tag, and NICOS refuses to start without a
-   version number: create the file `nicos\RELEASE-VERSION` (ignored by git, as in the NICOS release tarballs) with
-   the content `3.13.2.dev0+g44bec9c` (last release tag + commit). Nothing else is changed in the NICOS repository.
-2. Separate conda environment:
+   (version tested: commit `dc46376`, 3.11.6.rc1). With a shallow clone (no version tag) NICOS refuses to start
+   without a version number: then create the file `nicos\RELEASE-VERSION` with the content `3.11.6.rc1+gdc46376`.
+   Nothing else is changed in the NICOS repository.
+2. Separate conda environment (the fork needs Python 3.12 or later and numpy < 2):
    ```
    conda create -n nicos -c conda-forge python=3.12 numpy=1.26
    ```
-3. `nicos-pyctl` (C extension of the daemon, from the MLZ package index) must be compiled with Visual Studio. From
-   **PowerShell**, with the compiler environment set up by the `mcstas` env activation (from Git Bash, the Unix
-   `link.exe` of Git shadows the Visual Studio linker and the build fails):
+3. `nicos-pyctl` (C extension of the daemon) must be compiled with Visual Studio. From **PowerShell**, with the
+   compiler environment set up by the `mcstas` env activation (from Git Bash, the Unix `link.exe` of Git shadows the
+   Visual Studio linker and the build fails):
    ```
    conda run -n mcstas %USERPROFILE%\AppData\Local\miniforge3\envs\nicos\python.exe -m pip install --extra-index-url https://forge.frm2.tum.de/simple nicos-pyctl
    ```
-4. Remaining requirements, GUI, and what the ESS setups need (`yuos_query`: ESS experiment; `h5py`, `pyqtgraph`: ESS
-   GUI panels):
+4. Remaining requirements and GUI. The `requirements-gui.txt` of the fork pins every package but names the internal
+   package index of ESS (not reachable from outside): install the same versions from PyPI, without that line, plus
+   what its `nicos_ess` package needs (`confluent-kafka`, `kafka-logging-handler`, `yuos-query` 0.2.0, a git tag):
    ```
    cd %USERPROFILE%\McStas_runs\nicos_src
-   %USERPROFILE%\AppData\Local\miniforge3\envs\nicos\python.exe -m pip install -r requirements.txt PyQt5 PyQtWebEngine QScintilla gr pyqtgraph "h5py<3.15" https://github.com/ess-dmsc/yuos_query/releases/download/v0.1.21/yuos_query-0.1.21-py3-none-any.whl
+   findstr /v /b /c:"--index-url" requirements-gui.txt > %TEMP%\req-nicos.txt
+   %USERPROFILE%\AppData\Local\miniforge3\envs\nicos\python.exe -m pip install -r %TEMP%\req-nicos.txt confluent-kafka kafka-logging-handler git+https://github.com/ess-dmsc/yuos_query@0.2.0
    ```
+   (`systemd-python`, an optional extra of the fork for Linux services, is not needed.)
 The launcher runs the twin server with its own Python (start it from the activated twin environment) and finds the
 `nicos` environment in the same conda installation; otherwise: variables `MCSTAS_PYTHON`, `NICOS_PYTHON`,
 `CONDA_ROOT`.
@@ -297,14 +303,14 @@ The commands are those of `../container/Containerfile`.
 
 ## 8. Validation (2026-11-04, Windows)
 - ODIN, scripted session through the daemon: `count(t=2)` without proposal refused with the ESS message;
-  `NewExperiment(1234, ...)`, then `with nexusfile_open('open beam'): count(t=5)` → `data/odin/2026/1234/raw/odin_000001.nxs`
+  `NewExperiment(1234, ...)`, then `with nexusfile_open('open beam'): count(t=5)` → `data/odin/1234/raw/odin_000001.nxs`
   (2.7 million counts), job listed by `list_filewriting_jobs()`; sample in the beam: 2.1 million counts; shutter
   closed: 16 counts (background).
 - ESS GUI (`nicos_ess/odin/guiconfig.py`): starts and connects, header "Instrument: ODIN, Experiment: <title>",
   Experiment tab with the proposal number and title editable. **Still to check by a user**: the detector image
   (tab Instrument interaction → Detector image) after a count.
 - LoKI: `move(heavy_shutter, 'Open', fast_shutter, 'Open')`, `with nexusfile_open('silica spheres, 10 min'):
-  count(t=600)` → `data/loki/2026/3001/raw/loki_000001.h5` (I(Q) of the 3 banks), in 25 s once the simulations are
+  count(t=600)` → `data/loki/3001/raw/loki_000001.h5` (I(Q) of the 3 banks), in 25 s once the simulations are
   cached. Since 2026-11-05 the file is a NeXus event file of the real LoKI's format (`loki_000001.nxs`, ~1 min).
 - Samples (2026-11-05, Windows, scripted session): an unknown sample refused with the list (built-in and the student's
   own sample of the proposal), `sample_info()` (description, drawing saved in `<proposal>/samples/`), the student's

@@ -24,7 +24,7 @@ feasibility); the student writes after each one. A field that still holds only i
 What each student writes is kept in progress/<student>/free_beamtime_<instrument>.json (title, question, why, plan,
 samples, answer, the proposal and its data folder); the proposal is a "free" proposal of the user office
 (user_office.create), owned by the student (the anonymous id of the class): its files go to
-data/<instrument>/<year>/<proposal>/raw, one folder per student.
+data/<instrument>/<proposal>/raw, one folder per student.
 """
 import datetime
 import html
@@ -244,7 +244,7 @@ class FreeBeamtime:
             if self.proposal:
                 go.description = "Save the changes"
                 msg.value = (f'<div class="fb-ok">The user office accepted your proposal: number <b>{self.proposal}</b>. '
-                             f'Your files go to its folder (<code>{self.instrument}/{datetime.date.today().year}/'
+                             f'Your files go to its folder (<code>{self.instrument}/'
                              f'{self.proposal}/raw</code>). You may still improve your proposal: a good plan changes '
                              f'as you learn.</div>')
 

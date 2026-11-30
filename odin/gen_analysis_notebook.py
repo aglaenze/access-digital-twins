@@ -6,7 +6,7 @@ The outputs already in ODIN_analysis.ipynb are kept for every cell whose code is
 erase an analysis that was run); the cells that changed come without outputs.
 
 The notebook works on any folder of the twin: a session of the web page or of the console
-(TWIN_RUN_ROOT/odin/<session>) or a NICOS proposal (TWIN_RUN_ROOT/data/odin/<year>/<proposal>/raw). Without a folder,
+(TWIN_RUN_ROOT/odin/<session>) or a NICOS proposal (TWIN_RUN_ROOT/data/odin/<proposal>/raw). Without a folder,
 it measures a small demonstration session first (about 1 min).
 """
 import os
@@ -40,8 +40,8 @@ md(r"""
 
 Write in `FOLDER` the folder of your measurements:
 - web page or console: `f"{TWIN_RUN_ROOT}/odin/<session>"`, e.g. `f"{TWIN_RUN_ROOT}/odin/my_first_session"`;
-- NICOS: the folder of your proposal, `f"{TWIN_RUN_ROOT}/data/odin/<year>/<proposal>/raw"`,
-  e.g. `f"{TWIN_RUN_ROOT}/data/odin/2026/1234/raw"`.
+- NICOS: the folder of your proposal, `f"{TWIN_RUN_ROOT}/data/odin/<proposal>/raw"`,
+  e.g. `f"{TWIN_RUN_ROOT}/data/odin/1234/raw"`.
 
 `TWIN_RUN_ROOT` is the root of the results of the twin (`/data/twin` in the container,
 `C:\Users\<you>\McStas_runs\twin` on Windows). With `FOLDER = None` (remove the `#` in front of it and put one in
@@ -51,8 +51,8 @@ plate, 10 s each; about 1 min).
 
 code(r"""
 from odin_paths import TWIN_RUN_ROOT          # root of the results of the twins
-# FOLDER = None                                  # or e.g. f"{TWIN_RUN_ROOT}/data/odin/2026/1234/raw"
-FOLDER = f"{TWIN_RUN_ROOT}/data/odin/2026/1234/raw"
+# FOLDER = None                                  # or e.g. f"{TWIN_RUN_ROOT}/data/odin/1234/raw"
+FOLDER = f"{TWIN_RUN_ROOT}/data/odin/1234/raw"
 """)
 
 code(r"""

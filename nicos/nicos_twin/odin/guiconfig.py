@@ -1,76 +1,86 @@
-"""NICOS GUI of the ODIN digital twin: copy of nicos_ess/odin/guiconfig.py (the GUI of the real ODIN)."""
+"""NICOS GUI of the ODIN digital twin: copy of nicos_ess/odin/guiconfig.py of the ESS fork of NICOS (the GUI of the real
+ODIN, commit dc46376), unchanged but for the main window (nicos_twin.gui.MainWindow: the ESS window with a fit to small
+screens and a test mode)."""
 
-main_window = docked(
+main_window = vbox(
+    panel("nicos_ess.gui.panels.dashboard.Dashboard"),
     tabbed(
-        ('Experiment', panel('nicos_twin.gui.ExpPanel')),
-        ('Setup',
-         panel('nicos.clients.flowui.panels.setup_panel.SetupsPanel')),
-        ('  ', panel('nicos.clients.flowui.panels.empty.EmptyPanel')),
+        ("Experiment", panel("nicos_ess.gui.panels.exp_panel.ExpPanel")),
+        ("Samples", panel("nicos_ess.gui.panels.samples.SamplePanel")),
+        ("Setup", panel("nicos_ess.gui.panels.setups.SetupsPanel")),
+        ("  ", panel("nicos_ess.gui.panels.empty.EmptyPanel")),
         (
-            'Instrument interaction',
+            "Instrument interaction",
             hsplit(
                 vbox(
                     panel(
-                        'nicos.clients.flowui.panels.cmdbuilder.CommandPanel',
+                        "nicos_ess.gui.panels.cmdbuilder.CommandPanel",
                     ),
                     tabbed(
-                        ('Output',
-                         panel(
-                             'nicos.clients.flowui.panels.console.ConsolePanel',
-                             hasinput=False)),
-                        ('Scan Plot',
-                         panel('nicos.clients.flowui.panels.scans.ScansPanel')
-                         ),
-                        ('Detector Image',
-                         panel(
-                             'nicos_twin.gui.LiveDataPanel'
-                         )),
-                        ('Script Status',
-                         panel(
-                             'nicos.clients.flowui.panels.status.ScriptStatusPanel',
-                             eta=True)),
+                        (
+                            "Output",
+                            panel(
+                                "nicos_ess.gui.panels.console.ConsolePanel",
+                                hasinput=False,
+                            ),
+                        ),
+                        ("Scan Plot", panel("nicos_ess.gui.panels.scans.ScansPanel")),
+                        (
+                            "Detector Image",
+                            panel("nicos_ess.odin.gui.panels.live.MultiLiveDataPanel"),
+                        ),
+                        (
+                            "Component Tracking",
+                            panel(
+                                "nicos_ess.odin.gui.metrology_system.MetrologySystemPanel"
+                            ),
+                        ),
+                        (
+                            "Live Data Panel",
+                            panel("nicos_ess.gui.panels.livedata.LiveDataPanel"),
+                        ),
+                        (
+                            "Choppers",
+                            panel("nicos_ess.gui.panels.chopper.ChopperPanel"),
+                        ),
+                        (
+                            "Script Status",
+                            panel(
+                                "nicos_ess.gui.panels.status.ScriptStatusPanel",
+                                eta=True,
+                            ),
+                        ),
                     ),
                 ),  # vsplit
                 panel(
-                    'nicos.clients.flowui.panels.devices.DevicesPanel',
-                    dockpos='right',
-                    param_display={'Exp': ['lastpoint', 'lastscan']},
-                    filters=[],
+                    "nicos_ess.gui.panels.devices.DevicesPanel",
+                    dockpos="right",
                 ),
             ),  # hsplit
         ),
         (
-            'Scripting',
-            panel('nicos.clients.flowui.panels.editor.EditorPanel',
-                  tools=None),
+            "Scripting",
+            panel("nicos_ess.gui.panels.editor.EditorPanel", tools=None),
         ),
         (
-            'History',
-            panel('nicos.clients.flowui.panels.history.HistoryPanel'),
+            "History",
+            panel("nicos_ess.gui.panels.history.HistoryPanel"),
         ),
         (
-            'Logs',
+            "Logs",
             tabbed(
-                ('Errors',
-                 panel('nicos.clients.gui.panels.errors.ErrorPanel')),
-                ('Log files',
-                 panel('nicos.clients.gui.panels.logviewer.LogViewerPanel')),
+                ("Errors", panel("nicos_ess.gui.panels.errors.ErrorPanel")),
+                ("Log files", panel("nicos_ess.gui.panels.logviewer.LogViewerPanel")),
             ),
         ),
-        position='left',
-        margins=(0, 0, 0, 0),
+        position="left",
+        margins=(25, 10, 25, 35),
         textpadding=(30, 20),
     ),  # tabbed
 )  # docked
 
 windows = []
 
-tools = [
-    tool('Report NICOS bug or request enhancement',
-         'nicos.clients.gui.tools.bugreport.BugreportTool'),
-]
-
 options = {
-    # ESS flowui window, with a workaround for a NICOS bug (see nicos_twin/gui.py)
-    'mainwindow_class': 'nicos_twin.gui.MainWindow',
+    "mainwindow_class": "nicos_twin.gui.MainWindow",  # the ESS window (nicos_twin/gui.py)
 }

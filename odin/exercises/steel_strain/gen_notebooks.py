@@ -139,13 +139,13 @@ move(load, 0)
     stop(md(r"""
 ## 1. Your files
 
-The files of proposal 1240 are in `data/odin/<year>/1240/raw`. The logbook below is read from the files themselves:
+The files of proposal 1240 are in `data/odin/1240/raw`. The logbook below is read from the files themselves:
 the state of the instrument during each measurement, and the force of the load frame (`load_kN`, written by the
 frame in `entry/sample/applied_force`).
 """)), code(r'''
 from odin_paths import TWIN_RUN_ROOT
 PROPOSAL = "1240"
-FOLDER = f"{TWIN_RUN_ROOT}/data/odin/{datetime.date.today().year}/{PROPOSAL}/raw"
+FOLDER = f"{TWIN_RUN_ROOT}/data/odin/{PROPOSAL}/raw"
 rows = red.measurements(FOLDER)
 if not rows:
     raise SystemExit("No file yet in " + FOLDER + ": measure first (part 0).")
@@ -347,7 +347,7 @@ NICOS writes them to the folder of the proposal; the logbook is read from the fi
 the load frame `load_kN`).
 """)), code(SETUP.replace('q = quiz.Quiz("odin_steel_msc")       # the questions of this notebook', "")), code(r'''
 from odin_paths import TWIN_RUN_ROOT
-FOLDER = f"{TWIN_RUN_ROOT}/data/odin/{datetime.date.today().year}/1240/raw"     # the folder of your proposal
+FOLDER = f"{TWIN_RUN_ROOT}/data/odin/1240/raw"     # the folder of your proposal
 rows = red.measurements(FOLDER)
 for r in rows:
     print(r)

@@ -323,8 +323,10 @@
 
   // ------------------------------------------------------------------ the catalogue of the class
   function meet(t) {
-    var n = CLASS.cards.filter(function (c) { return c.thread === t; }).length;
-    CV.openTeam(t, { counts: n ? [n + " request" + (n > 1 ? "s" : "") + " today"] : [] });
+    var mine = CLASS.cards.filter(function (c) { return CV.teamOf(c) === t; });
+    var n = mine.filter(function (c) { return !(c.introduction || c.level === "all"); }).length, i = mine.length - n;
+    CV.openTeam(t, { counts: (n ? [n + " request" + (n > 1 ? "s" : "") + " today"] : [])
+      .concat(i ? [i + " introduction" + (i > 1 ? "s" : "")] : []) });
   }
   function beam() {
     var p = power();
@@ -356,14 +358,9 @@
       onPick: function (k) { instr = k; openKey = null; try { sessionStorage.setItem("twin-instr", instr); } catch (e) { } render(); },
     });
     CV.beamRow($("beamrow"), p, { onClick: beam });
-    // the clients of this class only (her remark of 2026-11-27): the thread of each request; an introduction or a free
-    // beamtime belongs to our own team (the instrument thread), so a class without requests shows only that one
-    var used = {};
-    CLASS.cards.forEach(function (c) {
-      var t = (c.introduction || c.level === "all" || !c.thread || ["energy", "planets", "instrument"].indexOf(c.thread) < 0) ? "instrument" : c.thread;
-      used[t] = true;
-    });
-    CV.clients($("teams"), ["energy", "planets", "instrument"].filter(function (k) { return used[k]; }).map(function (k) { return { key: k }; }), meet);
+    // the clients of this class only (her remarks of 2026-11-27 and 11-30): the client of each request; an introduction
+    // or a free beamtime is the work of our own team (CV.teamOf, shared with the app)
+    CV.clients($("teams"), CV.teamsOf(CLASS.cards).map(function (k) { return { key: k }; }), meet);
     $("how").textContent = named()
       ? "Your teacher asked for your name: it goes with your answers. This browser remembers your measurements and answers: come back with the same browser to continue. Each page opens in its own tab, under the top bar; the Catalogue tab brings you back here. At the end of a request, leave a comment and submit your work."
       : "No name is asked. This browser remembers your measurements and answers while the session is open: come back with the same browser to continue. Each page opens in its own tab, under the top bar; the Catalogue tab brings you back here. A page takes a few seconds to open (up to a minute when many open at once); a measurement may wait for its turn on the server: the page tells you.";
@@ -389,7 +386,7 @@
     var msg;
     if (named() && !storedName()) msg = "Welcome to the team! First tell us your name (top right): your teacher asked for it.";
     else if (intro && !opened(intro.page)) msg = "Welcome to the team! Start with the introduction just below: it shows how " + I.name + " works. Then the requests are yours.";
-    else if (next) msg = (next.client || "A client") + " is waiting for you: “" + next.title + "”. Everything is set up on " + I.name + ".";
+    else if (next) msg = (next.client || CV.TEAMS[CV.teamOf(next)].name) + " is waiting for you: “" + next.title + "”. Everything is set up on " + I.name + ".";
     else if (reqs.length) msg = "You have opened every request of today: finish each one, then leave a comment and submit your work at its end.";
     else msg = "Welcome to the team!";
     CV.mentor($("mentor"), CV.SCIENTIST[instr], msg);
@@ -408,7 +405,7 @@
     $("requests").className = "requests" + (named() && !storedName() ? " locked" : "");
     $("requests").innerHTML = CV.head(["REF", "FROM", "REQUEST", "STATUS"]) + '<div class="r-scroll" id="r-scroll">' +
       (reqs.length ? reqs.map(function (c) {
-        var t = CV.TEAMS[c.thread] ? c.thread : "instrument";
+        var t = CV.teamOf(c);
         num[t] = (num[t] || 0) + 1;
         var o = opened(c.page), st = o ? "opened" : (c === next ? "next" : "new");
         var parts = c.title.split(": "), main = parts.length > 1 && /\(/.test(parts[parts.length - 1]) ? parts.slice(0, -1).join(": ") : c.title;

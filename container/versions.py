@@ -86,7 +86,7 @@ LATEST = {
     **{n: (lambda n=n: pypi_latest(n)) for n in PIP},
     "LIVEDATA_VERSION": lambda: github_release("scipp/esslivedata"),
     "FORWARDER_VERSION": lambda: git_latest_tag("https://github.com/ess-dmsc/forwarder.git"),
-    "NICOS_COMMIT": lambda: git_head("https://github.com/mlz-ictrl/nicos.git", "master"),
+    "NICOS_COMMIT": lambda: git_head("https://github.com/ess-dmsc/nicos.git", "main"),     # the ESS fork (mirror)
     "JBI_COMMIT": lambda: git_head("https://github.com/ess-dmsc/just-bin-it.git"),
     "ODIN_COMMIT": lambda: git_head("https://git.esss.dk/dmsc-instrumentmodels/odin.git"),
     "LOKI_COMMIT": lambda: git_head("https://git.esss.dk/dmsc-instrumentmodels/LOKI.git"),

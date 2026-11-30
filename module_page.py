@@ -17,7 +17,7 @@ created in the order of the cells, so that their numbers (Q1, Q2...) never chang
 from the true values of the sample mounted (M.truth), never written in the page.
 
 What the context gives the page:
-  * M.folder: the data folder of the student's proposal (as NICOS: data/<instrument>/<year>/<proposal>/raw; in the
+  * M.folder: the data folder of the student's proposal (as NICOS: data/<instrument>/<proposal>/raw; in the
     online version, one folder per anonymous student), M.instrument: the virtual instrument writing there;
   * M.sample, M.spec: the sample mounted (fixed by the teacher, or chosen by the student among the teacher's list);
   * M.truth: the true values of that sample (computed by the kit of the experiment, kit.truth);
@@ -88,16 +88,16 @@ def load_kit(exp):
 
 
 def data_folder(instrument, proposal):
-    """The raw-data folder of the student's proposal: as NICOS and the measuring panel (data/<instrument>/<year>/
-    <proposal>/raw); in the online version (one server for a class, anonymous students) one per student, below the
+    """The raw-data folder of the student's proposal: as NICOS and the measuring panel (data/<instrument>/<proposal>/
+    raw); in the online version (one server for a class, anonymous students) one per student, below the
     student's session."""
     if os.environ.get("TWIN_MODULES_FOLDER"):             # checks of the pages: a folder of their own
         return os.path.join(os.environ["TWIN_MODULES_FOLDER"], instrument, str(proposal), "raw").replace(os.sep, "/")
     if _web():
         session = os.environ.get(f"{instrument.upper()}_SESSION") or os.environ.get("TWIN_USER") or "student"
         return os.path.join(_run_root(), instrument, session, str(proposal), "raw").replace(os.sep, "/")
-    return os.path.join(_run_root(), "data", instrument, str(datetime.date.today().year), str(proposal),
-                        "raw").replace(os.sep, "/")
+    import user_office
+    return user_office.raw_folder(instrument, proposal)
 
 
 class Module:

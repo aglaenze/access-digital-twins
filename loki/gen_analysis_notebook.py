@@ -3,7 +3,7 @@
     python gen_analysis_notebook.py          # writes the notebook (keeps the outputs of the unchanged code cells)
 
 The notebook works on any folder of the twin: a session of Python or of the console (TWIN_RUN_ROOT/loki/<session>) or
-a NICOS proposal (TWIN_RUN_ROOT/data/loki/<year>/<proposal>/raw). Without a folder, it measures an empty beam, the
+a NICOS proposal (TWIN_RUN_ROOT/data/loki/<proposal>/raw). Without a folder, it measures an empty beam, the
 solvent and the silica spheres first (a few minutes; ~20 min the very first time: McStas simulations, then kept).
 """
 import os
@@ -37,8 +37,8 @@ md(r"""
 
 Write in `FOLDER` the folder of your measurements:
 - web page, Python or console: `f"{TWIN_RUN_ROOT}/loki/<session>"`, e.g. `f"{TWIN_RUN_ROOT}/loki/student"`;
-- NICOS: the folder of your proposal, `f"{TWIN_RUN_ROOT}/data/loki/<year>/<proposal>/raw"`,
-  e.g. `f"{TWIN_RUN_ROOT}/data/loki/2026/3001/raw"`.
+- NICOS: the folder of your proposal, `f"{TWIN_RUN_ROOT}/data/loki/<proposal>/raw"`,
+  e.g. `f"{TWIN_RUN_ROOT}/data/loki/3001/raw"`.
 
 `TWIN_RUN_ROOT` is the root of the results of the twin (`/data/twin` in the container,
 `C:\Users\<you>\McStas_runs\twin` on Windows). Leave `FOLDER = None` to measure first, 10 min each, an empty beam,
@@ -48,7 +48,7 @@ the beamline and of the samples, then kept).
 
 code(r"""
 from loki_paths import TWIN_RUN_ROOT          # root of the results of the twins
-FOLDER = None                                  # or e.g. f"{TWIN_RUN_ROOT}/data/loki/2026/3001/raw"
+FOLDER = None                                  # or e.g. f"{TWIN_RUN_ROOT}/data/loki/3001/raw"
 """)
 
 code(r"""

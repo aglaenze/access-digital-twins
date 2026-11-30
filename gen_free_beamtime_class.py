@@ -53,7 +53,7 @@ HELP = {
                  "my proposal</b> sends them to the user office of the twin, which gives your proposal a number at "
                  "once (at ESS, a review panel first ranks all the proposals, months before the beamtime). The "
                  "number names the folder where every file you measure is written: "
-                 "<code>data/{instr}/&lt;year&gt;/&lt;number&gt;/raw</code>. Write after each instruction (after "
+                 "<code>data/{instr}/&lt;number&gt;/raw</code>. Write after each instruction (after "
                  "its \":\"): a field that still holds only its instructions counts as empty."),
     "samples": ("Each sample of the library is a model: its shape, its sizes and its materials, with their neutron "
                 "cross sections (from the NCrystal library). The twin uses this model to simulate, with McStas, how "

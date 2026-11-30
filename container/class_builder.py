@@ -12,7 +12,7 @@ What keeps it safe on a server shared by a class:
   * the proposal is never taken from the page: it is the one the student made on the free beamtime page, found from
     the anonymous id (progress/anon_<sid>/free_beamtime_<instr>.json) and checked in the user office (owner anon_<sid>);
     without it the student can build, look and download, not save. Samples are written only in that proposal's folder
-    (data/<instr>/<year>/<proposal>/samples, by sample_library.save, whose names are checked);
+    (data/<instr>/<proposal>/samples, by sample_library.save, whose names are checked);
   * only what a student needs: no "save as a model" (a folder shared by everybody), no fit to measurements;
   * no file of the server is read from a recipe: no "file" anywhere (meshes and voxels from files), NCrystal
     configurations limited to the names of its data library, compositions (solid::) and mixtures of them; requests

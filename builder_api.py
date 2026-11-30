@@ -96,7 +96,8 @@ def run_root():
 
 def data_folder(instrument, proposal):
     p = str(proposal or "").strip()
-    return f"{run_root()}/data/{instrument}/{datetime.date.today().year}/{p}/raw" if p.isdigit() else None
+    import user_office
+    return user_office.raw_folder(instrument, p) if p.isdigit() else None
 
 
 def _key(*obj):

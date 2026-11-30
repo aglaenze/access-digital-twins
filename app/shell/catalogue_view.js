@@ -16,7 +16,7 @@
 //                             items: [{key, name, kind, sub, live}] (live: a button; otherwise a gray "later" label)
 //   splash(el)                the beamlines of the opening screen of the app (ODIN and LoKI, the others gray)
 //   beamRow(el, power, {note, onClick})            beamScreen.open(state) / .render(state)
-//   clients(el, threads, onMeet)    openTeam(key, {name, counts})
+//   clients(el, threads, onMeet)    teamOf(card)  teamsOf(cards)  openTeam(key, {name, counts})
 //   mentor(el, scientist, message)  introBar({...})  row({...})  vig(thread, small)  esc(text)
 (function () {
   "use strict";
@@ -435,6 +435,17 @@
     }).join("");
     Array.prototype.forEach.call(el.querySelectorAll(".team"), function (b) { b.onclick = function () { onMeet(b.dataset.t); }; });
   }
+  // the client (thread) of a request: an introduction or a free beamtime is the work of our own team (the instrument
+  // thread); a thread that is not in TEAMS too. teamsOf(cards): the clients of these requests only, in the order of TEAMS
+  // (the class page shows the clients of its requests, not the three: her remark of 2026-11-30)
+  function teamOf(c) {
+    return c.introduction || c.level === "all" || c.level === "free" || !TEAMS[c.thread] ? "instrument" : c.thread;
+  }
+  function teamsOf(cards) {
+    var used = {};
+    cards.forEach(function (c) { used[teamOf(c)] = true; });
+    return Object.keys(TEAMS).filter(function (k) { return used[k]; });
+  }
   // o: {name (of the client), counts: ["2 requests on ODIN", ...]}
   function openTeam(k, o) {
     o = o || {};
@@ -491,6 +502,6 @@
     TEAMS: TEAMS, SCIENTIST: SCIENTIST, PARTS: PARTS, PORTS: PORTS, LOGO: LOGO, Q: Q, PEAK_MA: PEAK_MA, energyGeV: energyGeV,
     esc: esc, vig: vig, mount: mount, hall: hall, layoutHall: layoutHall, splash: splash,
     beamRow: beamRow, pulsesToday: pulsesToday, beamScreen: { open: beamOpen, render: beamRender },
-    clients: clients, openTeam: openTeam, mentor: mentor, introBar: introBar, head: head, row: row, ref: ref,
+    clients: clients, teamOf: teamOf, teamsOf: teamsOf, openTeam: openTeam, mentor: mentor, introBar: introBar, head: head, row: row, ref: ref,
   };
 })();

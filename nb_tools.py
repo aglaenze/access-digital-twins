@@ -139,7 +139,7 @@ def proposal_sample(exercise, watch=True):
         ex = yaml.safe_load(f)
     instr = ex["instrument"]
     prop = str(((ex.get("modes") or {}).get("beamtime") or {}).get("proposal", {}).get("id", ""))
-    folder = os.path.join(user_office.run_root(), "data", instr, str(datetime.date.today().year), prop, "raw")
+    folder = user_office.raw_folder(instr, prop)
     mine_dir = sl.user_folder(folder) if prop else None
     given = list(ex.get("samples") or {})
 
@@ -237,7 +237,7 @@ def imported_samples(instr, proposal):
     if not p or p.get("kind") != "imported" or not p.get("samples"):
         return
     import datetime
-    folder = os.path.join(user_office.run_root(), "data", instr, str(datetime.date.today().year), str(proposal), "raw")
+    folder = user_office.raw_folder(instr, proposal)
     built = sample_library.load(instr, folder)
     rows = []
     for s in p["samples"]:

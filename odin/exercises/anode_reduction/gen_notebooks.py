@@ -32,7 +32,7 @@ q = quiz.Quiz("odin_anode_msc")       # the questions of this notebook
 FILES = r'''
 from odin_paths import TWIN_RUN_ROOT
 import sample_library as sl
-FOLDER = f"{TWIN_RUN_ROOT}/data/odin/{datetime.date.today().year}/@@PROPOSAL@@/raw"
+FOLDER = f"{TWIN_RUN_ROOT}/data/odin/@@PROPOSAL@@/raw"
 LIB = sl.load("odin")
 NAMES = {LIB[k]["name"]: k for k in ("anode_standards_a", "anode_standards_b", "anode_loaded_700C")}
 rows = [r for r in red.measurements(FOLDER) if r.get("detector") == "tof histogram"]

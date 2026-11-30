@@ -27,7 +27,7 @@ devices = dict(
         facility='European Spallation Source (digital twin)',
     ),
     Sample=device(
-        'nicos_ess.devices.sample.EssSample',
+        'nicos_twin.devices.TwinSample',     # the ESS sample (EssSample), reading older caches
         description='The currently used sample',
     ),
     Exp=device(

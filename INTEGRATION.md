@@ -24,7 +24,7 @@ Each layer has its own README with the details, the problems met and how they we
 
 | ESS software | Version used | Modified? | What the twin adds around it |
 |---|---|---|---|
-| **NICOS** (`mlz-ictrl/nicos`, with `nicos_ess`) | commit `44bec9c` (3.13.2.dev0) | **no** | the package `nicos_twin`, one folder per instrument, built like `nicos_ess/<instrument>` (same GUI layout, `EssExperiment`, the commands `nexusfile_open`...). Its devices send their orders to the twin over HTTP (except the EPICS motors, below). `nicos_twin/gui.py` subclasses the ESS window: a workaround for a crash at start (the flowui window lacks the action `actionInstrumentWebsite` that the generic window uses) and layout changes for small screens. `TwinJustBinItDetector` subclasses the ESS just-bin-it device with an explicit time window |
+| **NICOS**, the ESS fork ([`ess-dmsc/nicos`](https://github.com/ess-dmsc/nicos), mirror of the ESS GitLab; since 2026-11-30, before: the NICOS of MLZ) | commit `dc46376` (3.11.6.rc1) | **no** | the package `nicos_twin`, one folder per instrument, built like `nicos_ess/<instrument>`: the GUI configuration of ESS copied unchanged, `EssExperiment`, the commands `nexusfile_open`..., ODIN's setup `livedata`. Its devices send their orders to the twin over HTTP (except the EPICS motors, below). `nicos_twin/gui.py` subclasses the ESS window (kept within small screens; a test mode). `TwinSample` reads samples saved by the older twin. `TwinJustBinItDetector` subclasses the ESS just-bin-it device with an explicit time window |
 | **Event Formation Unit** (`ess-dmsc/event-formation-unit`, programs `timepix3` and `loki`) | `master`, commit written in the image (`/opt/efu/EFU_VERSION`) | **yes: one line**, a bug fix ([issue #852](https://github.com/ess-dmsc/event-formation-unit/issues/852)); `EFU_PATCH=0` builds it unchanged | the raw readout of the detectors over UDP (Timepix3 pixel and TDC words, EVR packets; CAEN readouts of the LoKI tubes), coded from the EFU's sources. Our own configuration files: the ones used at ESS are not public |
 | **EPICS forwarder** (`ess-dmsc/forwarder`) | release 2.2.1, run from its source tree as at ESS | no | a soft IOC (p4p, pvAccess) that serves the twin's devices under the real PV names |
 | **File-writer** (`ess-dmsc/kafka-to-nexus`) | commit `b6722d0d`, built from its sources with the Conan configuration of ECDC | no | its template and start command made from a real ESS file of the instrument; the start/stop commands sent as NICOS does |
@@ -33,6 +33,20 @@ Each layer has its own README with the details, the problems met and how they we
 | **essimaging, esssans, essreduce** (scipp) | essimaging 26.10.1, esssans 26.10.0, essreduce 26.10.1 | no | the workflows are used through their public API. Where a file of the file-writer holds several values of a setting during one job, we replace one *provider* by one that takes the last value (choppers: `odin_reduction._settled_choppers`; LoKI detector carriage: `loki_reduction.settled_transform`) |
 | **Streaming schemas** (`ess-streaming-data-types`) | from PyPI | no | ev44 (neutrons), f144 (device values), pl72/6s4t (file-writer start/stop) |
 | **McStas instrument models** (DMSC: ODIN `ea4fc94`, LoKI `00fc29c`) | official repositories | no (the sample and detector parts are added by the twin, outside the model) | the upstream part (source, guides, choppers) is simulated once per chopper mode and kept as MCPL files |
+
+**Note on NICOS (2026-11-30).** ESS does not run the NICOS of MLZ but its fork, "NICOS (ESS fork)"
+([github.com/ess-dmsc/nicos](https://github.com/ess-dmsc/nicos), a mirror of the ESS GitLab), with a separate history,
+and the twin now runs it too. What changed for the twin:
+
+* the GUI is the one of the fork (dashboard, tabs Samples, Live Data Panel, Choppers...), from its `guiconfig.py`;
+* the data go to `<instrument>/<proposal>/raw`, without the year folder of the MLZ version (older folders are moved
+  once, `user_office.migrate_year_folders`);
+* ODIN reads esslivedata as at ESS: its setup `livedata` (`LiveDataCollector` and the channel `timepix3_image`)
+  replaces just-bin-it when the live reduction runs; LoKI keeps just-bin-it, as at ESS;
+* the requirements of the fork name the internal package index of ESS (not reachable from outside): the same pinned
+  versions are installed from PyPI (on Windows the pinned Qt build is not on PyPI: the installed PyQt5 is kept);
+* still to adopt: the fuller ODIN setups of the fork (chopper systems, beam monitors, Orca camera, Timepix, shutter)
+  where the twin has the device.
 
 All versions are fixed in [container/Containerfile](container/Containerfile) and
 [container/environment-mcstas.yml](container/environment-mcstas.yml).
@@ -77,20 +91,47 @@ flowchart LR
 
 ## 3. Live data: one computation per count, replayed in real time
 
-There are not several McStas runs during a count. For `count(t=10)`:
+There are not several McStas runs during a count, and nothing is shown before the neutrons exist: the twin first
+makes the list of every neutron of the measurement, then plays it back. For `count(t=10)` (ODIN, hybrid model, the
+default):
 
-1. **Once for all** (per chopper mode): the upstream part of the instrument (source, guides, choppers, up to the
-   pinhole) is simulated with the official McStas model and kept as MCPL files (10⁸ to 10¹⁰ neutrons).
-2. **At each count**: the twin computes the sample and the detector (hybrid model by default; a downstream McStas run
-   in `--mode mcstas`, cached per configuration) and draws the neutrons of the 10 s, with their Poisson statistics.
-   This takes a few seconds.
-3. **Then** the neutrons are sent pulse by pulse, **14 pulses per second, in real time**: as ev44 messages, or as raw
-   readout to the EFU. just-bin-it and esslivedata histogram them, and NICOS shows the image filling up during the
-   10 s.
+1. **Once for all** (per chopper mode, long before any count): the upstream part of the instrument (source, guides,
+   choppers, up to the pinhole) is simulated with the official McStas model and kept as MCPL files (10⁸ to 10¹⁰
+   neutrons), with the wavelength and arrival time of each.
+2. **At each count, before any neutron is sent** (NICOS "prepare", a few seconds): the twin draws **the individual
+   neutrons of the 10 s**. Their spectrum and times come from the McStas neutrons of step 1; what happens between the
+   pinhole and the camera is computed with formulas instead of a second McStas run (`odin/odin_hybrid.py`): the
+   fraction that reaches the field of view and its shape (both fitted once on a full McStas simulation), and the
+   transmission of the sample, exp(−Σ·L), with the cross sections of NCrystal and the path through each part of the
+   sample. The number of neutrons follows Poisson statistics; each neutron gets a pixel, an arrival time and its
+   source pulse. This list is written at once to the twin's own NeXus file. (In `--mode mcstas`, the part after the
+   pinhole is a real McStas run instead, cached per configuration.)
+3. **Then, from NICOS "start"**: the same neutrons are sent pulse by pulse, **14 pulses per second, in real time**,
+   as ev44 messages (or as raw readout to the EFU). just-bin-it, esslivedata and the ESS file-writer all read this
+   stream: NICOS shows the image filling up during the 10 s, and the file-writer writes the official file from it.
+   The twin's own file and the file-writer's file therefore hold the same neutrons, and NICOS checks it ("same data").
 
 So the "live" data are the real-time replay of a measurement already computed: the physics cannot change during a
 count. After each count the twin keeps sending 1.5 to 2 s of empty pulses, as a real detector streams all the time:
 just-bin-it and esslivedata close a time window only when a later pulse arrives.
+
+### When a setting changes in NICOS
+
+(A question from DMSC, 2026-11-30: "if a user then adjusts something in NICOS, does it know a new MCPL file needs to
+be done?") Yes. The replay is per count, not per session: each `count()` is computed with the settings in force when
+it starts, and what must be simulated again is found from those settings (`odin/odin_virtual.py`). There are three
+levels:
+
+| What changes | What the twin does | Time |
+|---|---|---|
+| Chopper mode or WFM disc separation | Each mode has its own upstream MCPL file (table `FRONTS`), computed once in advance: switching mode switches file. A mode without a precomputed file is refused by the twin, with the list of the available ones. Upstream files are never computed during a session | 10–40 min each, in advance |
+| Pinhole, diffuser, measuring position, camera lens (and the sample itself in `--mode mcstas`) | A new configuration: the part after the pinhole is simulated with McStas from the upstream MCPL file (the open beam, from which the hybrid model is fitted; in `--mode mcstas`, the full measurement). Done once and cached on disk under a name built from the settings, so coming back to a setting costs nothing | 1–2 min the first time |
+| Sample, its position and rotation, load of the frame, battery cycle time, counting time, source power | Computed at each count, in the hybrid model (transmission along each path through the sample, NCrystal cross sections, Poisson statistics) | a few seconds |
+
+A setting cannot change during a count: as on the instrument, NICOS moves the devices between counts. The interface
+between NICOS and the physics is small (HTTP orders to `twin_server.py`: move, count, status), so how the McStas side
+works can improve without changing NICOS: for example simulating on demand on a cluster, or a machine-learned source
+model in place of the upstream MCPL files, as the DMSC tools improve.
 
 ## 4. ev44 and frame wrapping
 
@@ -168,7 +209,8 @@ students get, at every push to `main`; the EFU and file-writer end-to-end tests 
 * **File-writer**: ODIN and LoKI jobs started from NICOS. Its files must hold the same data as the twin's, and
   essimaging and esssans must give the same results on both.
 * **EPICS**: NICOS moves the stage through its motor record. The position must come back in the file-writer's file.
-* **esslivedata**: a workflow started as from the dashboard. Its total count must equal the neutrons of the file.
+* **esslivedata**: the workflow of the Timepix3 image, started as from the dashboard. Its total count must equal the
+  neutrons of the file, and NICOS (setup `livedata` of the ESS fork) must read the same total.
 * **just-bin-it**: its histograms must hold every streamed neutron.
 
 ## 7. Open questions for ESS
@@ -179,4 +221,5 @@ students get, at every push to `main`; the EFU and file-writer end-to-end tests 
 * Which kafka-to-nexus version to use, and is there a ready-made image?
 * The scipp team: chopper settings that change during a long file-writer job; the bias of the "analytical" wavelength
   table (section 4).
-* Should NICOS read the derived devices of esslivedata (totals, images), as at ESS?
+* esslivedata after 26.11.0 renames the ODIN monitors (`beam_monitor_<n>`) while the `livedata` setup of the fork
+  (`dc46376`) still uses `monitor1`/`monitor2`: which releases go together?

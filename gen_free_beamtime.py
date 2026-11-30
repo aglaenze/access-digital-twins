@@ -41,7 +41,7 @@ of NICOS.
 **Your proposal**: each free beamtime is a new proposal of the user office of the twin, made by the app (button *New
 free beamtime*, or *Import a proposal* for a real one): its number is in `PROPOSAL` below. In NICOS, tab *Experiment*:
 **Find my proposal**, choose it, **Apply**. No sample is imposed: mount any sample of the library, or your own. Your files are in
-`data/{instr}/<year>/<proposal>/raw`.
+`data/{instr}/<proposal>/raw`.
 
 """
 
@@ -100,7 +100,7 @@ HELP = {
     "proposal": ("This cell is your proposal, kept in this notebook (and sent with it when you submit). The number of "
                  "your free beamtime (<code>PROPOSAL</code> below) was given by the user office of the twin when the "
                  "app made it; at ESS a review panel first ranks all the proposals, months before the beamtime. Every "
-                 "file you measure goes to its folder, <code>data/{instr}/&lt;year&gt;/&lt;number&gt;/raw</code>."),
+                 "file you measure goes to its folder, <code>data/{instr}/&lt;number&gt;/raw</code>."),
     "axes": ("The axes of McStas, the simulation behind the twin: z follows the beam, y points up, x completes them "
              "(horizontal). NICOS, the panel and the sample builder use the same ones."),
     "sample": ("Each sample of the library is a model: its shape, its sizes and its materials, with their neutron "
@@ -179,7 +179,7 @@ def main():
             if c.cell_type == "code" and "FOLDER = " in c.source and f"/{number}/raw" in c.source:
                 c.source = (f"from {instr}_paths import TWIN_RUN_ROOT\nimport datetime\n"
                             f"PROPOSAL = \"1000\"          # the number of this free beamtime (set by the app)\n"
-                            f"FOLDER = f\"{{TWIN_RUN_ROOT}}/data/{instr}/{{datetime.date.today().year}}/{{PROPOSAL}}/raw\"")
+                            f"FOLDER = f\"{{TWIN_RUN_ROOT}}/data/{instr}/{{PROPOSAL}}/raw\"")
             if c.cell_type == "markdown" and c.source.startswith("## Results for the committee"):
                 c.source = ("## My answer\n\nDouble-click this cell and write after each instruction.\n\n"
                             + "\n".join(f"- {line}" for line in fbp.template("answer", instr).splitlines()))

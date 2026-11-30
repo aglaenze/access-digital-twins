@@ -51,7 +51,7 @@ for name, hidden in sl.exercise_hidden("exercise.yml").items():
 FILES = r'''
 from odin_paths import TWIN_RUN_ROOT
 PROPOSAL = "1250"
-FOLDER = f"{TWIN_RUN_ROOT}/data/odin/{datetime.date.today().year}/{PROPOSAL}/raw"
+FOLDER = f"{TWIN_RUN_ROOT}/data/odin/{PROPOSAL}/raw"
 rows = red.measurements(FOLDER)
 if not rows:
     raise SystemExit("No file yet in " + FOLDER + ": measure first (part 0).")
@@ -361,7 +361,7 @@ al., arXiv:2601.08390 (2026).
     code(SETUP.replace('q = quiz.Quiz("odin_meteorite_msc")       # the questions of this notebook', "")),
     code(r'''
 from odin_paths import TWIN_RUN_ROOT
-FOLDER = f"{TWIN_RUN_ROOT}/data/odin/{datetime.date.today().year}/1250/raw"     # the folder of your proposal
+FOLDER = f"{TWIN_RUN_ROOT}/data/odin/1250/raw"     # the folder of your proposal
 rows = red.measurements(FOLDER)
 for r in rows:
     print(r)

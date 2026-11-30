@@ -36,7 +36,7 @@ MATS = sl.load("odin")["battery_graphite"]["materials"]
 '''
 FILES = r'''
 from odin_paths import TWIN_RUN_ROOT
-FOLDER = f"{TWIN_RUN_ROOT}/data/odin/{datetime.date.today().year}/@@PROPOSAL@@/raw"
+FOLDER = f"{TWIN_RUN_ROOT}/data/odin/@@PROPOSAL@@/raw"
 rows = [r for r in red.measurements(FOLDER) if r.get("detector") == "camera"]
 if not rows:
     raise SystemExit("No camera image yet in " + FOLDER + ": measure first (part 0).")

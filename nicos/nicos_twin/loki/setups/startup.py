@@ -20,6 +20,6 @@ printinfo("1. Your proposal:    tab Experiment, Find my proposal, choose it, App
 printinfo("2. Measure:          move(heavy_shutter, 'Open', fast_shutter, 'Open')")
 printinfo("                     with nexusfile_open('silica spheres, 10 min'):")
 printinfo("                         count(t=600)")
-printinfo("Files (I(Q) per detector bank): <dataroot>/loki/<year>/<proposal>/raw/")
+printinfo("Files (I(Q) per detector bank): <dataroot>/loki/<proposal>/raw/")
 printinfo("============================================================")
 '''

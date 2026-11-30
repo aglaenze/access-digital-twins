@@ -14,7 +14,7 @@ Two tools, in the free beamtime starter notebooks (gen_free_beamtime.py) and usa
      beams and darks, beam interruptions through the availability of the source) are added: they are assumptions,
      written in the page and in the saved plan, to be checked with the instrument scientists. Output: a table per
      step, the total in hours and in 8-hour shifts, a sentence for the "beam time request" section of a proposal,
-     saved as markdown in the proposal folder (<TWIN_RUN_ROOT>/data/<instr>/<year>/<proposal>/proposal_plan.md).
+     saved as markdown in the proposal folder (<TWIN_RUN_ROOT>/data/<instr>/<proposal>/proposal_plan.md).
   A. "What should I measure first?" (strategy advisor, ODIN). The funnel used by instrument scientists: (1) a short
      survey in a white beam (all the neutrons, no wavelength resolution) to find where the contrast is, (2) a spectrum
      in natural mode on one region (are there Bragg edges, where?), (3) the fine measurement (WFM) only around the
@@ -140,10 +140,10 @@ def power_now():
 
 
 def proposal_folder(instr, proposal, year=None):
-    """<TWIN_RUN_ROOT>/data/<instr>/<year>/<proposal>: the folder of a proposal (its raw/ data are inside)."""
+    """<TWIN_RUN_ROOT>/data/<instr>/<proposal>: the folder of a proposal (its raw/ data are inside), as the ESS fork of
+    NICOS (no year folder; year: ignored, kept for older callers)."""
     import user_office
-    year = year or datetime.date.today().year
-    return os.path.join(user_office.run_root(), "data", instr, str(year), str(proposal)).replace(os.sep, "/")
+    return user_office.proposal_folder(instr, proposal)
 
 
 # =========================================================================== ODIN

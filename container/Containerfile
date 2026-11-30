@@ -80,15 +80,24 @@ ARG LOKI_COMMIT=00fc29c76df3087648b1f133c549e981ef3084c3
 RUN git clone --quiet "$LOKI_REPO_URL" "$HOME/loki_model" \
  && git -C "$HOME/loki_model" checkout --quiet "$LOKI_COMMIT"
 
-# NICOS sources, fixed commit; a shallow checkout has no version tag, so the version is written by hand
-ARG NICOS_COMMIT=44bec9c74fea00406a936ae327b2fd71253e3138
-ARG NICOS_VERSION=3.13.2.dev0+g44bec9c
+# NICOS sources: the ESS fork of NICOS, as run at ESS ("NICOS (ESS fork)", github.com/ess-dmsc/nicos, mirror of
+# gitlab.esss.lu.se/ecdc/ess-dmsc/nicos; since 2026-11-30, before: mlz-ictrl/nicos 44bec9c), fixed commit; a shallow
+# checkout has no version tag, so the version is written by hand. Its requirements.txt pins every package but names
+# the internal package index of ESS (not reachable from outside): the same pinned versions come from PyPI. Its
+# nicos_ess workspace also needs confluent-kafka, kafka-logging-handler and yuos-query (0.2.0: a git tag, no wheel).
+ARG NICOS_REPO=https://github.com/ess-dmsc/nicos
+ARG NICOS_COMMIT=dc4637637e108a5d12ccb96f97a617055f953ce7
+ARG NICOS_VERSION=3.11.6.rc1+gdc46376
+ARG YUOS_QUERY_VERSION=0.2.0
 RUN git init --quiet "$HOME/nicos_src" \
  && cd "$HOME/nicos_src" \
- && git fetch --quiet --depth 1 https://github.com/mlz-ictrl/nicos "$NICOS_COMMIT" \
+ && git fetch --quiet --depth 1 "$NICOS_REPO" "$NICOS_COMMIT" \
  && git checkout --quiet FETCH_HEAD \
  && echo "$NICOS_VERSION" > nicos/RELEASE-VERSION \
- && micromamba run -n nicos pip install --no-cache-dir -r requirements.txt pyqtgraph "h5py<3.15" https://github.com/ess-dmsc/yuos_query/releases/download/v0.1.21/yuos_query-0.1.21-py3-none-any.whl
+ && grep -v "^--index-url" requirements.txt > /tmp/req-nicos.txt \
+ && micromamba run -n nicos pip install --no-cache-dir -r /tmp/req-nicos.txt \
+        "confluent-kafka>=2.13.0" "kafka-logging-handler>=0.2.4" \
+        "git+https://github.com/ess-dmsc/yuos_query@${YUOS_QUERY_VERSION}"
 
 # Live data, as at ESS (start_nicos.py --live): Kafka broker (Apache Kafka 3.9, KRaft mode, Java 21 in the conda
 # environment "kafka", archive checked against its SHA-512), just-bin-it (ESS histogrammer, fixed commit, run from its
@@ -104,10 +113,8 @@ RUN micromamba create -y -n kafka -c conda-forge "openjdk=21" && micromamba clea
  && git -C "$HOME/just-bin-it" checkout --quiet "$JBI_COMMIT" \
  && pip install --no-cache-dir "confluent-kafka>=2.14,<3" "ess-streaming-data-types>=0.27,<0.28" "graphyte>=1.7.1,<2" \
         "ConfigArgParse>=1.7.5,<2" \
- && micromamba run -n nicos pip install --no-cache-dir "confluent-kafka>=2.1" "ess-streaming-data-types>=0.21" \
-        "keyring>=10.6" "keyrings.alt>=4.0" "pycryptodomex>=3.4.7" \
- && (micromamba run -n nicos pip install --no-cache-dir "p4p>=4.0.0,<=4.2.0" \
-     || echo "p4p NOT installed in the nicos environment: no EPICS devices in NICOS")
+ && micromamba run -n nicos python -c "import confluent_kafka, streaming_data_types, keyring, p4p" \
+ && echo "nicos environment: the Kafka and EPICS libraries of the ESS fork (its requirements.txt) are there"
 
 # NICOS window (GUI client, Qt 5) in the nicos environment, and the desktop in JupyterLab. On ARM (Apple Silicon,
 # arm64) PyPI has no PyQt5 wheels: Qt 5, QtWebEngine and QScintilla come from conda-forge, the rest from
@@ -115,7 +122,7 @@ RUN micromamba create -y -n kafka -c conda-forge "openjdk=21" && micromamba clea
 ARG TARGETARCH
 RUN if [ "$TARGETARCH" = "arm64" ]; then \
       micromamba install -y -n nicos -c conda-forge "pyqt=5.15" pyqtwebengine qscintilla2 && micromamba clean -a -y \
-      && grep -viE "^(pyqt|qscintilla|gr[=<>;]|gr$)" "$HOME/nicos_src/requirements-gui.txt" > /tmp/req-gui.txt \
+      && grep -viE "^(--index-url|pyqt|qscintilla|gr[=<>;]|gr$)" "$HOME/nicos_src/requirements-gui.txt" > /tmp/req-gui.txt \
       && micromamba run -n nicos pip install --no-cache-dir -r /tmp/req-gui.txt lttb \
       && (micromamba run -n nicos pip install --no-cache-dir --extra-index-url https://forge.frm2.tum.de/simple \
             "gr>=1.23.2" || echo "gr not available on arm64") \
@@ -124,7 +131,8 @@ RUN if [ "$TARGETARCH" = "arm64" ]; then \
                "class QPyDesignerCustomWidgetPlugin:" "    def __init__(self, *args): pass" \
                > "$(micromamba run -n nicos python -c 'import PyQt5, os; print(os.path.dirname(PyQt5.__file__))')/QtDesigner.py"); \
     else \
-      micromamba run -n nicos pip install --no-cache-dir -r "$HOME/nicos_src/requirements-gui.txt" lttb; \
+      grep -v "^--index-url" "$HOME/nicos_src/requirements-gui.txt" > /tmp/req-gui.txt \
+      && micromamba run -n nicos pip install --no-cache-dir -r /tmp/req-gui.txt lttb; \
     fi \
  && pip install --no-cache-dir "jupyter-remote-desktop-proxy>=3,<4"
 

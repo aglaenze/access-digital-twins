@@ -364,13 +364,13 @@ notebook reads your files from part 1 on.
 
 PART1_TEXT = (
     "## 1. Your files\n\n"
-    "As at ESS, NICOS has written your files in the folder of your proposal, `data/<instrument>/<year>/<proposal>/raw`. "
-    "The cell below goes to the folder of proposal 3001, this year, and lists the files it finds there. If there is no "
+    "As at ESS, NICOS has written your files in the folder of your proposal, `data/<instrument>/<proposal>/raw`. "
+    "The cell below goes to the folder of proposal 3001 and lists the files it finds there. If there is no "
     "file yet, it stops with a message: measure first (part 0).")
 PART1_CODE = ('from loki_paths import TWIN_RUN_ROOT          # root of the results of the twins\n'
               'import datetime\n'
               'PROPOSAL = "3001"                              # the proposal of this exercise (part 0)\n'
-              'FOLDER = f"{TWIN_RUN_ROOT}/data/loki/{datetime.date.today().year}/{PROPOSAL}/raw"')
+              'FOLDER = f"{TWIN_RUN_ROOT}/data/loki/{PROPOSAL}/raw"')
 PICK_TEXT = ("The cell below takes your last sample measurement, and the last solvent and empty beam measured in the same "
              "configuration: those you have just measured.")
 Q_PART = {
@@ -464,7 +464,7 @@ up to you. Keep notes of your choices: they are part of your report.
 - `h5py` to look inside a NeXus file; `scipy.optimize` for your own fits.
 """), code(PATH_CELL), code(
     'from loki_paths import TWIN_RUN_ROOT\n'
-    'FOLDER = f"{TWIN_RUN_ROOT}/data/loki/2026/3001/raw"     # the folder of your proposal (NICOS)'),
+    'FOLDER = f"{TWIN_RUN_ROOT}/data/loki/3001/raw"     # the folder of your proposal (NICOS)'),
       imports, clean(logbook), md("## Your analysis"), code(""), code(""), code(""),
       md("## Results for the committee\n\n($I(Q)$, $R_g$, $R$, $\\phi$, with uncertainties; logbook of your choices)"),
       md("## Check your results (after writing them)\n\nThe twin knows the true sample: put your final numbers below "

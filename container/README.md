@@ -57,7 +57,7 @@ container itself and talks to this server. **The NICOS window**: the button *Ope
 NICOS and its window, full screen and logged in (`student`), as in the control room of the instrument. Teachers:
 JupyterLab with all the files is still at `/lab`. Other entry points: `... access-digital-twins voila` (student page,
 port 8866), `... nicos` (NICOS services of ODIN, port 1301; another instrument: `-e TWIN_INSTRUMENT=...`), `... test`.
-Results and NICOS data (`/data/twin/data/<instrument>/<year>/<proposal>/raw/`) are in the volume (`/data/twin`).
+Results and NICOS data (`/data/twin/data/<instrument>/<proposal>/raw/`) are in the volume (`/data/twin`).
 Live data as at ESS (Kafka broker + just-bin-it, ODIN): `-e TWIN_LIVE=1` with the entry point `nicos`
 (`../nicos/README.md`, "Live data").
 The ESS file-writer (kafka-to-nexus, Intel/AMD image only): `-e TWIN_FILEWRITER=1` (entry point `nicos`, or the

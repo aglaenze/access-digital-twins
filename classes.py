@@ -128,7 +128,8 @@ def offer():
                             page=page, what="Each student asks their own question, gets their own proposal, chooses "
                                             "samples of the library and measures with the panel of the instrument.",
                             mission="Your own question: write it and your plan, then measure and answer it.",
-                            duration=FREE_DURATION, introduction=False, quiz=None, thread="", client="The user office"))
+                            duration=FREE_DURATION, introduction=False, quiz=None, thread="instrument",
+                            client="Your own team"))      # an own question: the client is our own team
     # the modules of the modular experiments (modules.py, experiments/README.md): one page each, "<experiment>/<module>";
     # the page given here is that of the default configuration, a class gets the pages built for its options (new())
     out += module_offer()
@@ -240,7 +241,7 @@ def grid():
         if instr in by_instr:
             by_instr[instr]["rows"].append(dict(
                 exercise="free_beamtime", title="Free beamtime: their own question", short="Free beamtime", number="",
-                client="The user office", thread="", free=True,
+                client="Your own team", thread="instrument", free=True,
                 cells={"beamtime": [dict(id=p["id"] if p else None, offered=bool(p), label="Free beamtime web page",
                                          variant="", duration=FREE_DURATION, minutes=minutes(FREE_DURATION),
                                          what=p["what"] if p else "", why="" if p else NOT_YET,
@@ -651,7 +652,7 @@ def live(code, now=None):
                              submitted=sub))
             r = rows[-1]
             if p["level"] == "free":
-                r["proposal"] = free.get(p["instrument"], {}).get("proposal")      # its files: data/<instr>/<year>/<it>
+                r["proposal"] = free.get(p["instrument"], {}).get("proposal")      # its files: data/<instr>/<it>
             r["help"] = hlp
             r["state"] = ("needs help" if hlp else "submitted" if sub else "stuck" if stuck else
                           "idle" if r["idle_min"] is not None and r["idle_min"] > IDLE_MIN else

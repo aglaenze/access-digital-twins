@@ -34,7 +34,7 @@ C = pol.C_LARMOR                              # 46 320 rad per (Å · T · m)
 '''
 FILES = r'''
 from odin_paths import TWIN_RUN_ROOT
-FOLDER = f"{TWIN_RUN_ROOT}/data/odin/{datetime.date.today().year}/@@PROPOSAL@@/raw"
+FOLDER = f"{TWIN_RUN_ROOT}/data/odin/@@PROPOSAL@@/raw"
 import sample_library as sl
 NAME = sl.load("odin")[SAMPLE]["name"]
 rows = [r for r in red.measurements(FOLDER) if r.get("detector") == "polarized" and r.get("sample") == NAME]

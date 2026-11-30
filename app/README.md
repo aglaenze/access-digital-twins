@@ -82,7 +82,7 @@ download; saved with the proposal, the values come back and stay hidden (`hidden
 
 **Where things are.** Logbooks: `TWIN_RUN_ROOT/progress/<account>/`; measurements of the pages:
 `TWIN_RUN_ROOT/<instrument>/<account>/`; notebooks: `work/<account>/`. NICOS data stay in the proposal folders
-(`data/<instrument>/<year>/<proposal>`), shared by the accounts of one computer.
+(`data/<instrument>/<proposal>`), shared by the accounts of one computer.
 
 **The server.** `local` mode: the conda environment `mcstas` of this computer and the twin folder next to the app
 (teachers, developers); chosen when the app runs from the repository and that Python is found. `container` mode: the

@@ -3,7 +3,8 @@
 At ESS a proposal (number, title, team, samples) is written and accepted in the user office system before the
 beamtime. NICOS does not ask the user office itself: a service writes the proposals of the instrument to a cache file
 (yuos_query), and EssExperiment reads it. In the Experiment tab, "Find my proposal" lists the proposals of the logged-in user and
-"Apply" fills in the number, title, users and samples; the files then go to <instrument>/<year>/<proposal>/raw.
+"Apply" fills in the number, title, users and samples; the files then go to <instrument>/<proposal>/raw (as the ESS
+fork of NICOS: no year folder; proposal_folder() below).
 
 The twin holds three kinds of proposals:
   * exercise   the proposal of the beamtime of an exercise (modes.beamtime.proposal of its exercise.yml): its samples
@@ -21,6 +22,8 @@ central one, shared by a course, is a later step).
     proposals(instrument=None, owner=None)              exercise proposals + those of the owner (all owners: None)
     get(proposal_id)                                    one proposal, or None
     write_cache(instrument, path, owner=None)           the cache file of NICOS (format of yuos_query)
+    proposal_folder(instrument, proposal)               TWIN_RUN_ROOT/data/<instrument>/<proposal> (raw/ inside)
+    raw_folder(instrument, proposal)                    its raw/ folder, where NICOS and the pages write the files
 
     python user_office.py <instrument> <cache path> [--owner ID]    writes the cache (start_nicos.py)
     python user_office.py --check <cache path>                      reads it back with yuos_query (NICOS environment)
@@ -43,6 +46,53 @@ INSTRUMENTS = ("odin", "loki")
 
 def run_root():
     return os.environ.get("TWIN_RUN_ROOT", os.path.join(os.path.expanduser("~"), "McStas_runs", "twin"))
+
+
+_MIGRATED = set()
+
+
+def migrate_year_folders(root=None):
+    """Moves the proposal folders of the layout of the MLZ NICOS, data/<instrument>/<year>/<proposal>, to the layout of
+    the ESS fork of NICOS, data/<instrument>/<proposal> (2026-11-30). A folder whose new place already exists is left
+    where it is (reported). Done once per process and data root. Returns [(old, new)] moved."""
+    root = root or os.path.join(run_root(), "data")
+    if root in _MIGRATED:
+        return []
+    _MIGRATED.add(root)
+    moved = []
+    for year_dir in glob.glob(os.path.join(root, "*", "[12][0-9][0-9][0-9]")):
+        if not os.path.isdir(year_dir):
+            continue
+        for prop in sorted(os.listdir(year_dir)):
+            old, new = os.path.join(year_dir, prop), os.path.join(os.path.dirname(year_dir), prop)
+            if not os.path.isdir(old):
+                continue
+            if os.path.exists(new):
+                print(f"[user office] not moved (already exists): {new}", file=sys.stderr)
+                continue
+            try:
+                os.replace(old, new)
+                moved.append((old, new))
+            except OSError as e:                     # a file open elsewhere (Windows): tried again next time
+                _MIGRATED.discard(root)
+                print(f"[user office] could not move {old}: {e}", file=sys.stderr)
+        try:
+            os.rmdir(year_dir)                       # only if empty
+        except OSError:
+            pass
+    return moved
+
+
+def proposal_folder(instrument, proposal):
+    """TWIN_RUN_ROOT/data/<instrument>/<proposal>: the folder of a proposal, as the ESS fork of NICOS writes it
+    (<dataroot>/<instrument>/<proposal>/raw; no year folder)."""
+    migrate_year_folders()
+    return os.path.join(run_root(), "data", instrument, str(proposal)).replace(os.sep, "/")
+
+
+def raw_folder(instrument, proposal):
+    """The raw-data folder of a proposal (the files of NICOS and of the measuring panels)."""
+    return proposal_folder(instrument, proposal) + "/raw"
 
 
 def store_path():
@@ -253,7 +303,7 @@ def check(path):
     from yuos_query.yuos_client import YuosCacheClient
     client = YuosCacheClient.create(path)
     client.update_cache()
-    return [(p.id, p.title, [(s.name, s.formula) for s in p.samples], [u[2] for u in p.users])
+    return [(p.id, p.title, [(s.name, getattr(s, "formula", "")) for s in p.samples], [u[2] for u in p.users])
             for p in client.proposals_for_user(LOGIN)], len(client.all_proposals())
 
 

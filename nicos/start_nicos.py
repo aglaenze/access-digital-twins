@@ -57,6 +57,10 @@ RUN_ROOT = os.environ.get("TWIN_RUN_ROOT", os.path.join(HOME, "McStas_runs", "tw
 LOGS = os.path.join(RUN_ROOT, "nicos")
 PROCS = []
 AUX = []          # optional services (esslivedata): stopped with the rest, but their failure does not stop NICOS
+# Instruments whose NICOS reads esslivedata at ESS (setup "livedata" of the ESS fork of NICOS: ODIN; LoKI keeps
+# just-bin-it), with the esslivedata workflows behind the channels of that setup: (workflow name, source)
+LIVEDATA_WORKFLOWS = {"odin": [("odin_detector_xy", "timepix3")]}
+LD_STARTED = {}   # when esslivedata was started (its backend services need some seconds to subscribe)
 # instruments with a NICOS package nicos_twin/<name> (same names as in twin_server.INSTRUMENTS)
 INSTRUMENTS = {"odin": "ODIN — neutron imaging", "loki": "LoKI — small-angle neutron scattering (first version)"}
 LIVE = {"odin", "loki"}    # instruments with live data (setup nicos_twin/<instrument>/setups/live.py)
@@ -253,6 +257,7 @@ def main():
         if o.livedata:                 # esslivedata: its backend services and dashboard, its topics created first
             for name, p in ld_service.start(instr, logdir=LOGS):
                 AUX.append((f"livedata_{name}", p))
+            LD_STARTED["t"] = time.time()
             print(f"  esslivedata started ({ld_what}; dashboard http://127.0.0.1:{ld_service.DASHBOARD_PORT}, "
                   f"logs {LOGS}/livedata_*.log)", flush=True)
         if o.efu:                      # the EFU: raw readout of the detector (UDP) -> neutrons (Kafka)
@@ -283,7 +288,22 @@ def main():
             start("nicos_gui", [NICOS_PY, os.path.join(NICOS_ROOT, "bin", "nicos-gui"),
                                 "-c", os.path.join(HERE, "nicos_twin", instr, "guiconfig.py"),
                                 "student:student@localhost:1301"], env=env, cwd=NICOS_ROOT)   # logged in at once
-        if o.live:                 # load the live-data setup in the daemon (as AddSetup('live') typed by the user)
+        ld_setup = o.livedata and instr in LIVEDATA_WORKFLOWS
+        if ld_setup:               # ODIN as at ESS: NICOS reads esslivedata (setup livedata, which excludes just-bin-it)
+            status("connecting NICOS to the live reduction of ESS (esslivedata)")
+            # the workflows behind the channels of the setup, as the instrument team keeps them running at ESS (from
+            # the dashboard): started once the backend services have subscribed to their command topic
+            time.sleep(max(0.0, LD_STARTED.get("t", 0) + 40 - time.time()))
+            for wf, src in LIVEDATA_WORKFLOWS[instr]:
+                try:
+                    ld_service.start_workflow(instr, wf, src)
+                except Exception as e:                     # noqa: BLE001 (esslivedata never stops NICOS)
+                    print(f"  esslivedata workflow {wf} NOT started: {e}", flush=True)
+            r = subprocess.run([NICOS_PY, os.path.join(HERE, "run_nicos_script.py"), "-c", "AddSetup('livedata')"],
+                               capture_output=True, text=True, timeout=300, cwd=HERE)
+            print("  setup 'livedata' loaded (NICOS reads esslivedata)" if r.returncode == 0
+                  else f"  setup 'livedata' NOT loaded: {r.stdout[-500:]}", flush=True)
+        if o.live and not ld_setup:   # load the live-data setup in the daemon (as AddSetup('live') typed by the user)
             status("connecting the live detector image")
             r = subprocess.run([NICOS_PY, os.path.join(HERE, "run_nicos_script.py"), "-c", "AddSetup('live')"],
                                capture_output=True, text=True, timeout=300, cwd=HERE)

@@ -247,7 +247,7 @@ Answer `1` (ODIN). After ~30 s the NICOS window of ESS opens. Log in with user *
        count(t=10)
    ```
    In **Scripting**, *Save* proposes the scripts folder of your proposal
-   (`McStas_runs\twin\data\odin\<year>\<proposal>\scripts\`); a saved script can be run again later with
+   (`McStas_runs\twin\data\odin\<proposal>\scripts\`); a saved script can be run again later with
    `run('my_script.py')`.
    `with nexusfile_open('title'):` is the ESS way of recording: what is measured in the indented block is written to
    a data file with this title. (In NICOS, positions are in **millimeters**.)
@@ -292,10 +292,10 @@ You see what NICOS answers (devices moving, file written). To stop the services:
 ## Part 5 — Your data and their analysis
 
 **Where are the files?** Web page and console: one folder per session; NICOS: one folder per proposal, as at ESS:
-- route A: `/data/twin/odin/<session>/` and `/data/twin/data/odin/<year>/<proposal>/raw/` in the container (visible in
+- route A: `/data/twin/odin/<session>/` and `/data/twin/data/odin/<proposal>/raw/` in the container (visible in
   JupyterLab's terminal: `ls /data/twin/odin`);
 - route B: `%USERPROFILE%\McStas_runs\twin\odin\<session>\` and
-  `%USERPROFILE%\McStas_runs\twin\data\odin\<year>\<proposal>\raw\`.
+  `%USERPROFILE%\McStas_runs\twin\data\odin\<proposal>\raw\`.
 
 Each measurement is a NeXus file `odin_000001.nxs`, `odin_000002.nxs`, ... (the same format as at ESS: every
 detected neutron with its pixel and arrival time, plus the state of the instrument), and `log.jsonl` is the logbook

@@ -78,7 +78,7 @@ twin/
 ├── builder/            the sample builder, a page of the app (ODIN: builder_api.py, scene_builder.py; LoKI: builder_loki.py)
 ```
 Results (outside the repository and OneDrive, no spaces in the path: McStas needs it): `<TWIN_RUN_ROOT>/<instrument>/`,
-data recorded with NICOS in `<TWIN_RUN_ROOT>/data/<instrument>/<year>/<proposal>/raw/` (as at ESS); environment variable `TWIN_RUN_ROOT`, default `~/McStas_runs/twin`
+data recorded with NICOS in `<TWIN_RUN_ROOT>/data/<instrument>/<proposal>/raw/` (as at ESS); environment variable `TWIN_RUN_ROOT`, default `~/McStas_runs/twin`
 (`C:/Users/<user>/McStas_runs/twin` on Windows). Each instrument folder is self-contained (its McStas engine, components,
 pages); the McStas models of the instruments themselves are the official ESS ones (below).
 

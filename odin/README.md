@@ -131,7 +131,7 @@ python ../nicos/start_nicos.py --instrument odin  # twin server + NICOS + the ES
 ```
 Then in the NICOS GUI: a proposal number (Experiment tab, or `NewExperiment(1234, 'title')`),
 `move(shutter, 'open', stage_x, 500)` (stage in mm in NICOS), `with nexusfile_open('open beam'): count(t=10)`,
-`scan(stage_rot, 0, 3, 60, t=10)`. Files: `<TWIN_RUN_ROOT>/data/odin/<year>/<proposal>/raw/`. Details, accounts,
+`scan(stage_rot, 0, 3, 60, t=10)`. Files: `<TWIN_RUN_ROOT>/data/odin/<proposal>/raw/`. Details, accounts,
 devices: `../nicos/README.md`.
 
 ### c) With the console (no NICOS needed)
@@ -594,7 +594,7 @@ by `../gen_free_beamtime.py`; `proposal_coach.coach("odin", proposal)` in any no
   above `MAX_COUNTS`, projections below half the N needed). A foldable **How this is computed** gives the formulas
   with the numbers of the case substituted: flux of the twin and share of the region, T, e, o, b, the counting time,
   then every row of the block with its formula. Blocks are added to a plan: table (each row with its formula), hours,
-  8-hour shifts, a sentence for the proposal, saved as `<TWIN_RUN_ROOT>/data/odin/<year>/<proposal>/proposal_plan.md`.
+  8-hour shifts, a sentence for the proposal, saved as `<TWIN_RUN_ROOT>/data/odin/<proposal>/proposal_plan.md`.
 - **Time model** (audit of 2026-11-27; every value an **assumption**, shown and editable in the page, to check with
   the ODIN team; `ODIN_OVERHEADS`): start of the beamtime 2 h (handover, safety, camera focus and resolution check);
   sample change 15 min (hutch access, search); alignment 15 min per sample, + 30 min per tomography (rotation axis);

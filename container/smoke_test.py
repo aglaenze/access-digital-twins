@@ -450,7 +450,7 @@ print(f"  start-up of the chain (launcher -> NICOS ready): {ESS.get('ready_s', f
       f"{ESS['mem0']:.0f} MB before, {ESS.get('mem_ready', float('nan')):.0f} MB when ready "
       f"(+{ESS.get('mem_ready', float('nan')) - ESS['mem0']:.0f} MB), {ESS.get('mem_after', float('nan')):.0f} MB after "
       "the three jobs", flush=True)
-raw = f"{os.environ.get('TWIN_RUN_ROOT', '')}/data/odin/{datetime.date.today().year}/1241/raw"
+raw = f"{os.environ.get('TWIN_RUN_ROOT', '')}/data/odin/1241/raw"
 kinds, rows = [], []
 if os.path.isdir(raw):
     print("  " + raw + ": " + ", ".join(sorted(os.listdir(raw))))
@@ -517,10 +517,9 @@ else:
                 LD["dashboard"] = time.time() - t0
             except Exception:                        # noqa: BLE001
                 time.sleep(3)
-        time.sleep(20)                               # the backend services subscribe to their topics
-        # the image of the Timepix3 detector, started as from the dashboard (NICOS reads its total)
-        LD["job"] = ld.start_workflow("odin", "odin_detector_xy", "timepix3")
-        time.sleep(15)
+        # the image of the Timepix3 detector (workflow odin_detector_xy) is started by the launcher, as the instrument
+        # team keeps it running at ESS, and NICOS has loaded the setup "livedata" of the ESS fork (it reads it)
+        time.sleep(5)
 
     def ld_after():
         import glob
@@ -548,7 +547,8 @@ else:
     ready, out = nicos_session("odin", "ci_livedata",
                                "NewExperiment(1237, 'live reduction test')\n"
                                "move(choppers, 'wfm', wfm_delta, 0.1); move(shutter, 'open', stage_x, 500)\n"
-                               "with nexusfile_open('open beam'):\n    count(t=10)\n",
+                               "with nexusfile_open('open beam'):\n    count(t=10)\n"
+                               "sleep(5)\nprintinfo('NICOS_LIVEDATA_IMAGE_TOTAL %d' % timepix3_image.read(0)[0])\n",
                                ["--livedata"], before=ld_before, after=ld_after)
     check(ready, "NICOS started with esslivedata (ODIN)")
     check("dashboard" in LD, "esslivedata dashboard answers on port "
@@ -567,6 +567,11 @@ else:
     n_last = int(np.sum(np.asarray(LD["ids"]) == 4096 * 4096)) if LD.get("ids") is not None else 0
     if n_last:
         print(f"  {n_last} neutron(s) in the last pixel of the camera (id 16777216), which the live image leaves out")
+    m = re.search(r"NICOS_LIVEDATA_IMAGE_TOTAL (\d+)", out or "")
+    nicos_total = int(m.group(1)) if m else None
+    print(f"NICOS (setup livedata of the ESS fork, device timepix3_image): {nicos_total}")
+    check(nicos_total is not None and nicos_total == LD.get("total"),
+          "NICOS reads the live image of esslivedata (setup livedata of the ESS fork: timepix3_image), as at ESS")
     check(LD.get("events", 0) > 0 and LD.get("total") == LD.get("events") - n_last,
           "esslivedata: the live image of ODIN holds all the neutrons of the count (but those of the last pixel, "
           "which esslivedata leaves out)")

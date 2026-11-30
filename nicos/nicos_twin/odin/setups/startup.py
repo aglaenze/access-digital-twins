@@ -26,6 +26,6 @@ printinfo("1. Your proposal:    tab Experiment, Find my proposal, choose it, App
 printinfo("2. Measure:          move(shutter, 'open', stage_x, 500)")
 printinfo("                     with nexusfile_open('open beam'):")
 printinfo("                         count(t=10)")
-printinfo("Files: <dataroot>/odin/<year>/<proposal>/raw/  (see Exp.proposalpath)")
+printinfo("Files: <dataroot>/odin/<proposal>/raw/  (see Exp.proposalpath)")
 printinfo("============================================================")
 '''
