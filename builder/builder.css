@@ -145,6 +145,9 @@ textarea.code { width: 100%; font-family: var(--mono); font-size: 12px; min-heig
 .vtabs button.on { border-color: var(--teal); background: var(--teal-soft); font-weight: 600; }
 .vtabs .grow { flex: 1; }
 .vtabs .small { padding: 4px 8px; }
+.vtabs { flex-wrap: wrap; }
+#field-box { white-space: nowrap; }
+#field { padding: 3px 6px; font-size: 12.5px; color: var(--ink); }
 .stage { position: relative; flex: 1; min-height: 300px; }
 #three { position: absolute; inset: 0; }
 #three canvas { display: block; }
@@ -173,6 +176,23 @@ textarea.code { width: 100%; font-family: var(--mono); font-size: 12px; min-heig
 .mcard .sw { width: 20px; height: 20px; border-radius: 5px; border: 1px solid rgba(0,0,0,.15); flex: none; }
 .mcard .t { font-weight: 600; font-size: 13px; }
 .mcard .s { font-size: 11.5px; color: var(--mute); }
+
+/* isotope editor (Isotopes… on the material card) */
+#iso-body { overflow-y: auto; padding: 10px 14px 14px; }
+.iso-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.iso-presets button { font-size: 12.5px; padding: 4px 9px; }
+.iso-el { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; }
+.iso-el .khead { margin-bottom: 4px; }
+.iso-el .khead b { font-size: 15px; }
+table.iso { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.iso th, table.iso td { padding: 3px 6px; text-align: right; border-bottom: 1px solid var(--soft-line); white-space: nowrap; }
+table.iso th:first-child, table.iso td:first-child { text-align: left; }
+table.iso th { color: var(--mute); font-weight: 600; }
+table.iso input { width: 72px; text-align: right; }
+table.iso tr.on td { background: var(--teal-soft); }
+.iso-result { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 10px 0; font-size: 13.5px; }
+.iso-result .big { font-size: 15px; font-weight: 600; }
+.iso-apply { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
 /* ---------------- the LoKI page (builder/loki.html) ---------------- */
 .choice { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-bottom: 10px; }
@@ -238,7 +258,7 @@ body.loki .viewer { overflow: hidden; }
 .how-body .dot.g { background: var(--green); } .how-body .dot.a { background: var(--amber); } .how-body .dot.r { background: var(--red); }
 @media (max-width: 760px) { .how-body .row { flex-direction: column; } }
 #tour-hole { position: fixed; z-index: 30; border-radius: 6px; box-shadow: 0 0 0 9999px rgba(27, 31, 36, .45);
-  outline: 3px solid var(--sel); pointer-events: none; transition: all .25s ease; }
+  outline: 3px solid var(--sel); pointer-events: none; transition: width .2s ease, height .2s ease; }
 #tour-tip { position: fixed; z-index: 31; width: 340px; background: var(--card); border-radius: 12px; padding: 12px 14px;
   box-shadow: 0 6px 24px rgba(27, 31, 36, .25); }
 #tour-tip .k { font-size: 11px; color: var(--mute); }
@@ -299,3 +319,15 @@ button:hover { border-color: var(--ink); }
 .fit-frame { position: relative; cursor: crosshair; user-select: none; touch-action: none; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .fit-frame img { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; }
 .fit-roi-box { position: absolute; border: 2px solid var(--sel); background: rgba(242, 194, 48, .15); pointer-events: none; }
+
+/* the eyes: hide a part, its grains or a material in the 3D view (only there) */
+.eye { border: 0; background: none; padding: 0 2px; margin: 0; color: var(--mute); cursor: pointer; display: inline-flex;
+  align-items: center; gap: 3px; line-height: 1; flex: none; border-radius: 4px; vertical-align: -3px; }
+.eye:hover:not(:disabled) { color: var(--ink); background: rgba(0,0,0,.06); }
+.eye:disabled { opacity: .3; cursor: default; }
+.eye.off { color: var(--mute); opacity: .7; }
+.eye.sm { font-family: var(--mono); font-size: 10.5px; margin-left: auto; border: 1px solid var(--line); padding: 1px 5px; }
+.eye.sm svg { width: 13px; height: 13px; }
+.tree li.hid .nm, .tree li.hid .sw, .legend .hid { opacity: .45; }
+.legend .eye { margin-right: 3px; }
+:root[data-theme="dark"] .eye:hover:not(:disabled) { background: rgba(255,255,255,.08); }

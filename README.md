@@ -44,6 +44,9 @@ proposals a student imports), with Find my proposal in the Experiment tab. The a
 | DREAM | — | powder diffraction (bispectral, time-of-flight; also single-crystal) | to do (waiting for the official McStas model) |
 | BIFROST | — | inelastic scattering: indirect-geometry time-of-flight spectrometer (cold neutrons, multiplexing analysers) | to do (waiting for the official McStas model) |
 
+**How the twins fit with the ESS software** (what is used unchanged, the data chain, live data, frame wrapping, EPICS
+names, tests): [INTEGRATION.md](INTEGRATION.md).
+
 You choose the instrument when you start a twin (`--instrument odin|loki`; the NICOS launcher asks), as you walk into
 the control room of one instrument at ESS.
 
@@ -52,6 +55,8 @@ the control room of one instrument at ESS.
 ```
 twin/
 ├── README.md            this file
+├── INTEGRATION.md       how the twins use the ESS software (NICOS, Kafka, EFU, EPICS, file-writer, esslivedata, scipp)
+├── kafka/ efu/ epics/ filewriter/ livedata/   the layers of the ESS data chain, each with its README
 ├── twin_server.py       server: one virtual instrument in its own process, driven over HTTP (local)
 ├── twin_console.py      console with the NICOS commands (standard library only)
 ├── nicos/               NICOS: setup package nicos_twin (one sub-package per instrument, as nicos_ess) + launcher — read nicos/README.md
@@ -66,6 +71,10 @@ twin/
 ├── model_builder.py     model builders of the MSc notebooks: choose a model, a range, start values, fit (no code to write)
 ├── gen_free_beamtime.py starter notebooks of the free beamtime (<instrument>/exercises/free_beamtime/)
 ├── progress_summary.py  teachers: the answers of a class, from the students' progress files
+├── modules.py, module_page.py   the modular experiments (<instrument>/experiments/<name>/): modules of 15-30 min, pages
+│                        built for a choice of modules and options — read experiments/README.md
+├── classes.py           the classes of a teacher (pages, modules and their options, live follow-up, results)
+├── proposal_coach.py    the proposal coach (how long at ESS, what to measure first) of the free beamtimes
 ├── builder/            the sample builder, a page of the app (ODIN: builder_api.py, scene_builder.py; LoKI: builder_loki.py)
 ```
 Results (outside the repository and OneDrive, no spaces in the path: McStas needs it): `<TWIN_RUN_ROOT>/<instrument>/`,

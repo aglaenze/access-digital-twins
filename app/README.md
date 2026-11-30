@@ -11,7 +11,7 @@ tab of the app, comes back to the catalogue, and submits each exercise at its en
 | `backend.js` | the server behind the app: Jupyter with the API of the app, started with the app (while the student signs in) |
 | `accounts.js` | accounts on this computer (`accounts.json` in the data folder of the app): name, email, salted scrypt hash of the password |
 | `preload.js` | what the shell may ask the main process |
-| `shell/` | the interface (sign in, catalogue, tabs): `index.html`, `style.css`, `app.js` |
+| `shell/` | the interface (sign in, catalogue, tabs): `index.html`, `style.css`, `app.js`; `classes.js` (Classes tab); `clean_view.js` (MSc *Without code*); copies of the shared `catalogue_view.js`, `catalogue.css`, `tour.js` (below) |
 | `../container/twin_app.py` | the API on the server side (`/twin/catalogue`, `user`, `open`, `reset`, `proposal`, `nicos`, `handin`, `classes`, `source_power`, `builder`: all listed in its docstring) |
 | `../container/app_data/voila/templates/twin/static/twin.css` | the look of the app on the Voilà pages |
 
@@ -54,7 +54,7 @@ sliders in mm; materials as cards with their Σ at 3 Å and a search; grains pla
 shapes and the whole recipe as text under *Advanced*); **2. Holder**, apart from the sample (none, pin, base plate,
 quartz cell, vanadium can, tensile grips: placed from the bounds of the sample, only size and material change; kept
 in the sample file as `holder: {type, ...}` and joined to the scene as bodies `holder: true`); **3. Check & save**
-(traffic lights: in the 14 mm field of view, transmission at 3 Å, no overlap, holder in or out of the beam; Σ of
+(traffic lights: in the field of view chosen above the view, zoom lens 14 mm or full lens 10 / 20 cm, transmission at 3 Å, no overlap, holder in or out of the beam; Σ of
 the materials; save with the proposal, `sample_library.save`, NICOS: `move(sample_holder, '<name>')`; or as a model;
 or download the recipe). On the right, always: the 3D view (drag to turn; the main material see-through; the part
 selected in the list outlined; the field of view and the beam drawn) and the beam's eye view (radiograph at the
@@ -103,6 +103,13 @@ ODIN BSc page (answers a question), the MSc notebook, and saves screenshots:
 
     TWIN_RUN_ROOT=<empty folder> TWIN_APP_DATA=<empty folder> TWIN_APP_SELFTEST=<folder for the screenshots> electron .
 
+It also checks that the shared files of the catalogue are identical in `shell/` and in the class page (below), that
+the tour is offered and can be declined (then runs it to its end), that the huts of the hall stay inside their box
+at four window sizes, the teacher view (with `TWIN_TEACHER_CODE=<code>`: the level chips, the lines of a row, the
+filter; the modules of the meteorite, module 1 opened in Voila; the class wizard with a ready-made selection of modules, the settings of step 3, the class created with its pages), the modules a Trainee gets, and types a title into the measurement panel of the MSc notebook in both views (*With code*, *Without code*).
+`TWIN_APP_SELFTEST_ONLY=catalogue` stops after the catalogue (about 30 s); `TWIN_APP_SELFTEST_ONLY=msc` only opens the
+MSc notebook of the meteorite in both views and types in its panel.
+
 ## The window
 
 No title bar of the system: the dark header of the app is the title bar (drag it to move the window, double-click to
@@ -128,11 +135,41 @@ Linux; light on the sign-in screen, dark in the app; macOS: its three buttons on
 
 ## The catalogue: the hall, the requests, the story, the teacher view
 
-One screen, no scrolling of the page (designed 2026-11-25; mockups on claude.ai, "Catalogue mockups"):
+One screen, no scrolling of the page (designed 2026-11-25; mockups on claude.ai, "Catalogue mockups").
+
+**One view for the app and the class page** (2026-11-27): the catalogue is drawn by
+`../container/app_data/voila/templates/twin/static/catalogue_view.js` with `catalogue.css` (the colors of both themes
+and the whole catalogue), used by the app and by the online class page (`tree-lab.html`): the same hall, beam status,
+clients (always one row), message, introduction bar, table and dialogs (a client, the beam status screen); only the
+data (the catalogue of the account / the cards of the class) and the buttons differ. **The source is the static
+folder**; the app cannot load scripts from the server (its Content-Security-Policy allows scripts from 'self' only,
+and its opening screen is drawn before the server runs), so it ships identical copies in `shell/` (packaged with the
+installers). After a change, copy them:
+
+    cp container/app_data/voila/templates/twin/static/{catalogue_view.js,catalogue.css,tour.js} app/shell/
+
+(the self-test fails while they differ).
+
+**The hall**, top view, after Andersen et al., NIM A 957 (2020) 163402, fig. 5: the protons come from the right (the
+linac) onto the target; the beamlines leave in their real directions (angle from the axis toward the linac,
+counter-clockwise): ODIN S2 (-144.7°, 60 m), DREAM S3 (-138°, 76.5 m), LoKI N7 (+66°, 23.5 m), BIFROST W4 (132.7°,
+162 m), with gray lines of other beamports; the lengths are compressed (`PORTS`, `rel()` in catalogue_view.js). The
+positions are computed in pixels from the size of the box (ResizeObserver): the target where the lines are longest
+while every hut stays inside the box, off the target, the other huts and the other beamlines; on a small box (a
+phone) the huts show their name only. The opening screen uses the same directions (`CatalogueView.splash`).
+
+**The guided tour** (`static/tour.js`, also copied in `shell/`): Lena Dahl, of the user office, shows the top bar,
+the hall, the beam status, the choice of an instrument (she waits for the click), the clients, the scientists, the
+introduction, the requests and the employee card (the account menu). Offered once per account (kept with the
+account's choices on this computer); afterwards the **Tour** button of the top bar (it glows until the tour is done
+or declined). API at the head of tour.js (`TwinTour.start(steps, opts)`, `TwinTour.offer(key, steps, opts)`), for
+other pages (e.g. the Classes tab).
+
+The parts:
 
 - **left**: the **hall**, a schematic of the target and its beamlines: the instruments of the twin are buttons at the
   end of their line (the beam runs along the chosen one), the others grey ("later"); under it the **beam status**
-  (power, current, protons per pulse, pulses today; a click opens the beam status screen), then the **clients** of the
+  (power, proton energy, current, pulses today; a click opens the beam status screen), then the **clients** of the
   story (`../STORY.md`, `THREADS` in `container/twin_app.py`): a card each, their story and how ESS helps them in a dialog;
 - **right**: the chosen instrument, a **message** of its scientist (Maja Holm for ODIN, Tomas Berg for LoKI: what to do
   now, from the progress), its **introduction** (a bar where a neutron runs along the parts of the instrument), then the
@@ -151,8 +188,12 @@ a fact about ESS; it fades out when they are ready (or *Continue to sign in* aft
 (a proton pulse hits the target, the neutrons leave in every direction), made into `icon.png` and
 `../container/app_icon.png/.ico` by `python make_icons.py`.
 
-**Teacher view** (every exercise at every level on one page): menu of the account, *Teacher view…*, then the teacher
-code. Only a salted hash of the code is shipped (`teacher_code.json`); change it with `node set_teacher_code.js <code>`
+**Teacher view** ("All levels", mockup C, 2026-11-26): the students' table (REF, FROM, REQUEST) where each request
+carries the chips of its levels and their durations (BSC 2H, MSC 3H, BT 1D; underlined: started, filled: done); a
+click opens one line per level with its ways in (Trainee: the guided page; Method scientist: the notebook with or
+without code; Lead scientist: the proposal and the notebook; the sample when there is a choice; Start again). Above
+the table, the levels shown: All levels, BSc, MSc, Beamtime (the chips and the lines). The free beamtime stays under
+it. Entered from the menu of the account, *Teacher view…*, then the teacher code. Only a salted hash of the code is shipped (`teacher_code.json`); change it with `node set_teacher_code.js <code>`
 (or set `TWIN_TEACHER_CODE`). As for the accounts, a convenience, not a protection.
 
 ## For the teacher: classes (prepare, open, follow live)
@@ -170,6 +211,17 @@ anonymous id), the page, the questions answered (of all) and the last one reache
 the measurements, the last activity, submitted or not; above, the students, the active ones, the submissions, the
 question most students are stuck on. No server yet: the class runs on the teacher's computer (keep it on and awake);
 the access is a convenience (the code is in the link), not a protection. The local app only (not the container mode).
+
+**Modules in a class** (2026-11-27): the guide *Prepare a class* (`shell/classes.js`) shows, under a request given in
+modules (`../experiments/README.md`), a row **New: modules** that unfolds into a checkbox per module (any subset; the
+ready-made selections of the experiment, e.g. "Inside the rock, 90 min"), counted in the total time. Step 3 then sets,
+per experiment: the measuring step (the panel of the page; NICOS is disabled: it runs in the app, one per student,
+and a class sends web pages), the "Going further" questions, the code (1 none, 2 *Show this in Python*; 3 *write your
+own* is disabled: JupyterLab, the app only) and the samples (one for everybody, or a list each student chooses from
+in the step *Sample mounting*). The class keeps them (`classes.py`, `experiments`) with the pages built for them.
+In the catalogue the same requests show their modules as ways in (teacher view: chip *NEW · n MODULES*, filter
+*Modules*, the options of the pages; a student: the modules of the grade). The class page *Free beamtime* has an
+optional section, the proposal coach (`../proposal_coach.py`).
 
 ## For the teacher: collecting the work
 

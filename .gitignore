@@ -17,3 +17,8 @@ work/
 app/node_modules/
 app/dist/
 container/app_data/voila/templates/twin/static/class.json
+
+# Modular experiments: the pages built for other configurations (a class, a teacher's options) are made again when
+# needed; only pages/default/ (all modules, default options) is kept
+*/experiments/*/pages/*
+!*/experiments/*/pages/default/

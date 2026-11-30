@@ -181,7 +181,7 @@ def msc():
     cells = [md(r"""
 # How does lithium enter a battery electrode? (MSc: develop the method)
 
-**Your mission.** You are a method scientist in the Neutron Solutions Team of ESS. Fyrø Energy Island stores the
+**Your mission.** You are a method scientist in the Neutron Solutions Team of ESS. Fyr Energy Island stores the
 power of its wind farm in batteries, and will compare ultra-thick electrodes from several suppliers. It needs a method
 it can trust to measure, inside a working cell, how much lithium is in the electrode at each depth and time, from the raw images to
 numbers comparable with the charge counted by the cycler; and you find out what biases it. You develop it on the

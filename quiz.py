@@ -1,7 +1,7 @@
 """Interactive questions of the digital twins, for work without a teacher in the room (Voila pages and notebooks).
 
-Every question can be answered several times. A wrong answer gets an explanation of why it is wrong; after a first
-try the student can reveal the right answer and its explanation. Answers are kept in a small logbook
+Every question can be answered several times. A wrong answer gets an explanation of why it is wrong; after three
+wrong tries (REVEAL_AFTER) the student can reveal the right answer and its explanation; each wrong try gives a more precise hint. Answers are kept in a small logbook
 (TWIN_RUN_ROOT/progress/<user>/<quiz>.jsonl, <user> = the account of the app, TWIN_USER; without the app
 TWIN_RUN_ROOT/progress/<quiz>.jsonl) and the student can download a report of the session. When the page or notebook is
 opened again, the questions already answered right (or whose answer was shown) are shown as they were left.
@@ -94,12 +94,47 @@ def _box(kind, text):
     return f'<div class="twq-fb twq-{kind}">{_md(text)}</div>'
 
 
-def _hint(item, hints):
-    """The hint for the current wrong try: the first one, then more and more precise ones (the last one repeats)."""
-    if not hints:
+REVEAL_AFTER = 3          # "Show the answer" is offered only after this many wrong tries (her choice, 2026-11-26)
+
+
+def _wrong(item):
+    return sum(1 for a in item["answers"] if a != "revealed") - (1 if item["state"] == "right" else 0)
+
+
+def _hint(item, hints, auto=()):
+    """The hint for the current wrong try: the hints written for the question first, one more precise at each try,
+    then the automatic ones (auto: a range that narrows, wrong options ruled out), so that every new try helps more."""
+    every = list(hints) + list(auto)
+    if not every:
         return ""
-    n = sum(1 for a in item["answers"]) - (1 if item["state"] == "right" else 0)
-    return "<br>**Hint:** " + hints[min(max(n, 1), len(hints)) - 1]
+    n = _wrong(item)
+    return "<br>**Hint:** " + every[min(max(n, 1), len(every)) - 1]
+
+
+def _can_reveal(item):
+    return _wrong(item) >= REVEAL_AFTER
+
+
+def _nice(x):
+    """A round bound for a range hint (2 significant figures)."""
+    if x == 0:
+        return "0"
+    return f"{float(f'{x:.2g}'):g}"
+
+
+def _range_hints(value, tol, rel):
+    """Automatic hints for a value: its order of magnitude, then a range around it that is not centered on it."""
+    v = abs(value)
+    t = tol * v if rel else tol
+    if v == 0:
+        return [f"the answer is within ±{_nice(10 * t)}."]
+    k = math.floor(math.log10(v))
+    lo1, hi1 = sorted((value * 0.6, value * 1.3))
+    lo2, hi2 = sorted((value - 3 * t, value + 2 * t))
+    a, b = (f"-{_nice(10 ** (k + 1))}", f"-{_nice(10 ** k)}") if value < 0 else (_nice(10 ** k), _nice(10 ** (k + 1)))
+    return [f"the answer is a {'negative' if value < 0 else 'positive'} number between {a} and {b}.",
+            f"the answer is between {_nice(lo1)} and {_nice(hi1)}.",
+            f"the answer is between {_nice(lo2)} and {_nice(hi2)}."]
 
 
 def _run_root():
@@ -251,9 +286,11 @@ class Quiz:
                 parts.append("Some right answers are missing.")
             elif multi and not parts:
                 parts.append("At least one of the ticked answers is wrong.")
+            wrongs = [k for k in range(len(options)) if k not in right]
+            ruled = [f"it is not “{options[k].rstrip('.')}”." for k in wrongs[:max(len(wrongs) - 1, 0)]]
             fb.value = _box("no", "**Not quite.** " + " ".join(parts or ["Think again, and try another answer."])
-                            + _hint(item, hints))
-            reveal.layout.display = ""
+                            + _hint(item, hints, ruled if not multi else ()))
+            reveal.layout.display = "" if _can_reveal(item) else "none"
 
         def show_answer():
             good = "; ".join(f"**{options[k].rstrip('.')}**" for k in sorted(right))     # (". " follows)
@@ -277,7 +314,7 @@ class Quiz:
             fb.value = _box("ok", "**Right** (answered earlier). " + explanation)
         elif item["state"] == "revealed" or teacher_view():
             show_answer()
-        elif b and b["tries"]:
+        elif b and b["tries"] >= REVEAL_AFTER:
             reveal.layout.display = ""
         display(w.VBox([head, picker, w.HBox([check, reveal]), fb]).add_class("twq"))
 
@@ -318,8 +355,8 @@ class Quiz:
             known = next((txt for v, txt in mistakes if close(x, v)), None)
             msg = known or ("too large." if x > value else "too small.")
             msg = msg if msg.rstrip()[-1:] in ".!?" else msg + "."
-            fb.value = _box("no", f"**Not quite**: {x:g} {unit} is {msg}" + _hint(item, hints))
-            reveal.layout.display = ""
+            fb.value = _box("no", f"**Not quite**: {x:g} {unit} is {msg}" + _hint(item, hints, _range_hints(value, tol, rel)))
+            reveal.layout.display = "" if _can_reveal(item) else "none"
 
         def show_answer():
             fb.value = _box("ans", f"Answer: **{_round(value, sig)} {unit}**. {explanation}")
@@ -337,7 +374,7 @@ class Quiz:
             fb.value = _box("ok", f"**Right** ({_round(value, sig)} {unit}, answered earlier). " + explanation)
         elif item["state"] == "revealed" or teacher_view():
             show_answer()
-        elif b and b["tries"]:
+        elif b and b["tries"] >= REVEAL_AFTER:
             reveal.layout.display = ""
         display(w.VBox([head, w.HBox([box, w.Label(unit)]), w.HBox([check, reveal]), fb]).add_class("twq"))
 

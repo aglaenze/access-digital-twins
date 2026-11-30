@@ -163,6 +163,10 @@ def _quiet_ncrystal():
 _quiet_ncrystal()
 
 
+# real time of a count shown live in the pages (_in_slices): at most this long, a longer count is played faster
+# (the counts are those of the full time). TWIN_MAX_WALL_S=0: no limit (real time, as on the instrument)
+MAX_WALL_S = float(os.environ.get("TWIN_MAX_WALL_S", "20")) or float("inf")
+
 class Cancelled(Exception):
     """A measurement stopped by the user (VirtualOdin.cancel): nothing was written, nothing logged."""
 
@@ -491,16 +495,21 @@ class VirtualOdin:
             import source_power
             return source_power.current()
         except ImportError:
-            return 5.0
+            return 2.0
 
     @power_mw.setter
     def power_mw(self, v):
         self._power_mw = None if v is None else float(v)
 
     def charge_per_pulse(self):
-        """Protons per pulse (µC) at the power of the source: 71.4 µC at 2 MW (2 GeV protons, 14 Hz). The neutrons made
-        are proportional to it; the reduction divides each run by its own proton charge, written in the file."""
-        return nx.Q_NOMINAL * self.power_mw / 2.0
+        """Protons per pulse (µC): 178.6 µC at every power (62.5 mA for 2.86 ms); the power sets their energy
+        (source_power.proton_energy_gev). The reduction divides each run by its own proton charge, written in the file."""
+        return nx.Q_NOMINAL
+
+    def beam_factor(self, charge, ppf):
+        """Neutrons relative to the McStas model (2 MW, every pulse at its nominal charge): the power of the source / 2 MW,
+        times the mean charge of the useful pulses (one in ppf) / nominal (pulse fluctuations, beam outages)."""
+        return charge[0::ppf].mean() / nx.Q_NOMINAL * self.power_mw / 2.0
 
     def rename(self, file, title):
         """Changes the title of a measurement already taken (a wrong name typed): in the logbook and in the NeXus file
@@ -539,7 +548,7 @@ class VirtualOdin:
         outages = [(self.rng.uniform(0, t), self.rng.uniform(5, 60)) for _ in range(n_out)]
         charge = nx.pulse_charges(t, self.rng, nominal=self.charge_per_pulse(), fluctuation=self.fluctuation, outages=outages)
         ppf = nx.PULSES_PER_FRAME[state["choppers"]]
-        beam_factor = charge[0::ppf].mean() / nx.Q_NOMINAL          # useful pulses (one in two with the band-pass choppers)
+        beam_factor = self.beam_factor(charge, ppf)                 # useful pulses (one in two with the band-pass choppers)
         if progress is not None:
             progress(np.zeros((128, 128)), np.zeros(TOA_BINS), 0.0, t, "preparing")
         if state["shutter"] == "closed":                              # background only
@@ -632,7 +641,7 @@ class VirtualOdin:
             raise ValueError(f"beamtime exhausted: {self.budget_s - self.beam_used():.0f} s left of {self.budget_s:.0f} s")
         ppf = nx.PULSES_PER_FRAME[state["choppers"]]
         charge = nx.pulse_charges(t, self.rng, nominal=self.charge_per_pulse(), fluctuation=self.fluctuation, outages=[])
-        beam_factor = charge[0::ppf].mean() / nx.Q_NOMINAL
+        beam_factor = self.beam_factor(charge, ppf)
         if state["shutter"] == "closed":
             img = self.rng.poisson(2.0 * t * (128 / pixels) ** 2, (pixels, pixels))
         else:
@@ -698,7 +707,7 @@ class VirtualOdin:
             raise ValueError("polarized imaging is modeled in the hybrid mode only")
         ppf = nx.PULSES_PER_FRAME[state["choppers"]]
         charge = nx.pulse_charges(t, self.rng, nominal=self.charge_per_pulse(), fluctuation=self.fluctuation, outages=[])
-        beam_factor = charge[0::ppf].mean() / nx.Q_NOMINAL
+        beam_factor = self.beam_factor(charge, ppf)
         smp = self.samples()[state["sample"]]
         lams = np.linspace(1.5, 6.0, n_lam + 1)
         lam = 0.5 * (lams[1:] + lams[:-1])
@@ -775,7 +784,7 @@ class VirtualOdin:
         edges = np.arange(lam_range[0], lam_range[1] + lam_bin / 2, lam_bin)
         ppf = nx.PULSES_PER_FRAME[state["choppers"]]
         charge = nx.pulse_charges(t, self.rng, nominal=self.charge_per_pulse(), fluctuation=self.fluctuation, outages=[])
-        beam_factor = charge[0::ppf].mean() / nx.Q_NOMINAL
+        beam_factor = self.beam_factor(charge, ppf)
         smp = self.samples()[state["sample"]]
         if state["shutter"] == "closed":
             cube = self.rng.poisson(1e-3 * t, (edges.size - 1, pixels, pixels))
@@ -849,7 +858,15 @@ class VirtualOdin:
 
     def tomography(self, angles, t, title="tomography", progress=None, pixels=128):
         """Camera images at each stage_rot of `angles` (degrees), t seconds each; returns the files.
-        progress(k, n, file): after each image."""
+        progress(k, n, file): after each image.
+        Any number of angles and any step: the twin sets no cap on the projections (real tomographies use a few
+        hundred to a few thousand over 180°); a real rotation stage turns in steps of about 0.001-0.01° (to check
+        with the ODIN team). All the angles are checked against the limits of stage_rot before the first image."""
+        angles = [float(a) for a in angles]
+        if not angles:
+            raise ValueError("tomography: no angle given")
+        for a in (min(angles), max(angles)):
+            self.devices["stage_rot"].check(a)
         files = []
         for k, a in enumerate(angles):
             self.move(stage_rot=float(a))
@@ -872,17 +889,20 @@ class VirtualOdin:
     def _in_slices(self, draw, t, progress):
         """draw(dt) -> counts of dt seconds. Without progress: one draw. With progress: the counting time in slices
         (about 2 s, 4 to 15 slices), the image and the spectrum shown after each, never ahead of the clock (the count
-        lasts t, as on the instrument; longer if drawing the neutrons is slower), then the slices put together."""
+        lasts t, as on the instrument, but at most MAX_WALL_S of real time: a long count is played faster, so that a
+        student never waits 25 minutes before a page (her remark of 2026-11-26); longer if drawing the neutrons is
+        slower), then the slices put together."""
         if progress is None:
             return draw(t)
         n = int(min(15, max(4, round(t / 2))))
+        wall = min(t, MAX_WALL_S)
         parts, image, toa = [], np.zeros((128, 128)), np.zeros(TOA_BINS)
         t0 = time.time()
         for k in range(n):
             self._check()
             c = draw(t / n)
             # in real time, as on the instrument; a Stop (cancel) ends the wait at once
-            self._stop.wait(max(0.0, t0 + t * (k + 1) / n - time.time()))
+            self._stop.wait(max(0.0, t0 + wall * (k + 1) / n - time.time()))
             self._check()
             parts.append(c)
             image += self._image(c)
@@ -1033,6 +1053,10 @@ class VirtualOdin:
             v = d.to_nexus(d.value) if d.to_nexus else d.value
             for path in (d.nexus if isinstance(d.nexus, tuple) else (d.nexus,)):
                 out[path.replace("spst1_", "spst2_") if stage2 else path] = v
+        # the proton beam, in the logs of the accelerator of the real file (energy in keV, flat-top current in mA)
+        import source_power
+        out["source/energy"] = int(round(source_power.proton_energy_gev(self.power_mw) * 1e6))
+        out["source/flat_top_current"] = source_power.PEAK_MA
         return out
 
     def _last_number(self):

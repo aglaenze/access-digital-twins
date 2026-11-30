@@ -180,6 +180,38 @@ The Monte Carlo noise of S is the same for the sample and the open beam: it canc
 What hybrid mode neglects: neutrons **scattered** by the sample that reach the detector (< 0.3 % for the iron plate,
 § 9.4) and the variation of the spectrum with position in the field of view.
 
+**Shape of the pinhole.** The real ODIN pinhole is two 4-blade variable slits at the same place, the second one
+offset by 45° (ESS-00100656, *ODIN Preliminary System Design* rev. 2.0, 2017: "two 4-blades variable slit systems
+(one of which will be offset by 45 degrees) will precisely define the geometry of the beam"; the ODIN NeXus file of
+2026-10-22 used as template has `pinhole_1` and `pinhole_2`, both NXaperture `shape = bladed` with left/right/top/
+bottom blades, both 10.5 m before the sample). With both gaps at D the opening is a regular octagon of width D: area
+2(√2 − 1) D² = 0.83 D² (a circle of diameter 1.03 D), rms width 0.257 D in every direction. The twin, like the
+official McStas model (`ODIN_instr/make.py`: `pinhole_2 = Slit`, 3 × 3 cm), uses one square slit of side D: area D²,
+rms width 0.289 D (√12), 1.41 D wide along its diagonals; `odin_hybrid` draws the start point uniformly over D × D
+(event mode) or blurs by D·l/L/√12 (images). Consequences for the same D: blur about 12 % too large; neutrons through
+the pinhole (white-beam upstream file, rays propagated to 50 m, square / octagon) +17 % (1 cm), +11 % (2 cm), +7 %
+(3 cm), +2 % (4 cm), small because the corners sit where the focused beam is weakest. L/D is the same number (D is
+the width in both). Not corrected (the twin follows the official model); said in the introduction (part 3, figure
+`odin_pinhole_shape.png`).
+
+**What Σ_tot contains** (checked 2026-11-27). `sigma_tot` (here, `odin_mcstas.sigma_tot` and
+`samplecraft.materials.sigma`) is `(scatter.xsect + absorption.xsect) × number density` of NCrystal with no process
+switched off: coherent elastic (Bragg edges), **incoherent elastic**, inelastic (coherent and incoherent, through the
+material's phonon density of states or, for liquid water, its scattering kernel) and absorption (1/v). Incoherent
+scattering therefore attenuates the beam in every mode. Per atom, NCrystal 4.4.6 (`comp=` breakdown):
+vanadium (`V_sg229`) at 1.8 / 4 Å: coh. elastic 0.014 / 0.020 b, incoh. elastic 4.31 / 4.91 b, inelastic 0.62 /
+0.29 b, absorption 5.09 / 11.3 b, so T(1 cm) = 0.48 / 0.30, against 0.69 / 0.44 with absorption alone; liquid
+H₂O: scattering 35.9 / 56.2 b per atom (108 / 169 b per molecule, the incoherent scattering of H, in the kernel),
+absorption 0.22 / 0.49 b, T(1 mm) = 0.70 / 0.57; α-iron: Bragg 10.3 / 14.1 b, incoh. elastic 0.36 / 0.39 b,
+inelastic 0.85 / 0.46 b, absorption 2.56 / 5.70 b; beyond the last edge (6 Å) 0.91 b of scattering is left, all
+incoherent or inelastic. `solid::` materials (formula, minerals) are treated the same way (incoherent elastic and
+inelastic from a Debye model, no Bragg edge). McStas mode (`Union_NCrystal_material`, same configurations) has the
+same processes and also follows the scattered neutrons. **Not included**: in hybrid mode, neutrons scattered by the
+sample (coherently or not) that still reach the detector (they are removed as if absorbed: the transmission is
+slightly underestimated for strongly scattering, hydrogen-rich samples close to the camera; < 0.3 % for the iron
+plate, § 9.4); in both modes, small-angle scattering (no SANS process in the materials), texture and extinction
+(NCrystal's polycrystals are ideal fine-grained powders), and multiple scattering in hybrid mode.
+
 "mcstas" mode (`VirtualOdin(mode="mcstas")`) simulates everything with McStas, sample included (scattering included),
 but only for short counts; it is used to validate hybrid mode. It uses a "focused" diffuser
 (`components/Graphite_Diffuser_focus.comp`): same physics as the diffuser of the official model, but neutrons are sent
@@ -224,9 +256,13 @@ requirement: 20 cm × 20 cm illuminated at L = 14 m). The camera has the high-ma
   chain (`filewriter/`) is that of position 1, zoom.
 
 ### 4.4 The source and time in the NeXus file
-- **Proton charge**: each source pulse carries 71.4 µC (2 MW, 2 GeV protons, 14 Hz, as in the McStas model), with 1 %
-  pulse-to-pulse fluctuation, and optional beam outages (`outages_per_hour`). Counts follow the charge of the pulse
-  that produced them. The log `entry/instrument/source/pulse_charge` contains the charge of each pulse.
+- **Proton charge**: each source pulse carries 178.6 µC at every power (62.5 mA for 2.86 ms, 14 Hz, as the ESS linac);
+  the power sets the proton energy (0.8 GeV at 2 MW, 1.2 GeV at 3 MW, 2.0 GeV at 5 MW; `source_power.py`, changed on
+  2026-11-30: before, the twin kept 2 GeV and scaled the charge). 1 % pulse-to-pulse fluctuation, optional beam
+  outages (`outages_per_hour`). Counts follow the power (the McStas models are normalized at 2 MW) and the charge of
+  the pulse that produced them. The logs `entry/instrument/source/pulse_charge` (each pulse), `energy` (keV) and
+  `flat_top_current` (mA) are written. Dividing by the charge does not correct a change of power: open beam and sample
+  must be measured at the same power.
 - **Time**: at ESS, each count is stamped with the time of the previous pulse (`event_time_zero`, 14 Hz) and the time
   elapsed since (`event_time_offset`, < 71.4 ms). A neutron emitted by pulse k arrives at k/14 s + t. With the
   band-pass choppers (7 Hz), only one pulse in two goes through (frame of 2 pulses); in white mode every pulse emits,
@@ -267,7 +303,7 @@ mode; in "mcstas" mode it is computed for each count, written to the log, and sh
 | `choppers` | `wfm`, `natural`, `white` | speeds of the 10 choppers (`wfm1`…`foc5`, `bpc1/2`, `t0`) | chopper mode (§ 6) |
 | `wfm_delta` | 0.10, 0.30, 0.45 m | `wfmc_translation` (+ transformations of `wfm1`, `wfm2`) | separation of the WFM discs |
 | `shutter` | `open`, `closed` | `experiment_shutter/status` (3 / 0) | experiment shutter |
-| `pinhole` | 0.01 to 0.04 m | `pinhole_2/horizontal_gap`, `vertical_gap` (mm) | side D of the square pinhole at 50 m (L/D = 10.5/D) |
+| `pinhole` | 0.01 to 0.04 m | `pinhole_2/horizontal_gap`, `vertical_gap` (mm) | width D of the pinhole at 50 m (L/D = 10.5/D); a square in the twin, an octagon on ODIN (§ 4.2) |
 | `diffuser` | `in`, `out` | `pinhole_diffuser/status` (3 / 0, assumed) | graphite diffuser after the pinhole |
 | `stage_x` | −0.5 to 0.5 m | `spst1_lin_x` (mm) | sample translation (0.5 = out of the beam) |
 | `stage_rot` | −180 to 180° | `spst1_rot_y` | rotation about the vertical axis |
@@ -538,3 +574,51 @@ work; the output widgets themselves need a browser).
 Carlo table, whose noise did not cancel between sample and open beam (spectra scattered far more than their error
 bars). `odin_reduction.lookup_table` now computes **one table per chopper configuration** (read from the file) and
 reuses it for every run, as a real reduction does.
+
+## 12. Proposal coach (beam time estimator and strategy advisor)
+*2026-11-27.* `../proposal_coach.py`, in the free beamtime starter notebook (section "Plan your beamtime", generated
+by `../gen_free_beamtime.py`; `proposal_coach.coach("odin", proposal)` in any notebook). No code for the student.
+- **How long would this take at ESS?** Sample (library or the student's own), a square region (center, side from
+  55 µm to 5 mm, drawn on the white-beam transmission map), the goal (noise of the transmission per pixel or region,
+  or the position of a Bragg edge to ± x %), chopper mode, pinhole, **radiographs** (images per sample) or a
+  **tomography** (projections over 180°, one image per angle, all divided by the same open beam; 10 to 20 000, the
+  page shows N ≈ (π/2) × width / pixel for the sample and pixel chosen), samples, the **open beam** (sets of M images
+  of the same exposure as the sample images, averaged; repeated before and after each tomography or block and every
+  2/4/8 h: repeating corrects drifts, the noise depends on M only), power (2 or 5 MW). The twin caps nothing:
+  `VirtualOdin.tomography` takes any angles (checked against the limits of `stage_rot` before the first image);
+  a real rotation stage steps by ~0.001–0.01° (to check with the ODIN team), so the beam time is the limit. Flux: the hybrid model of the open beam (all McStas neutrons through the pinhole, acceptance, profile,
+  detector efficiency; × power / 2); transmission: NCrystal and the exact path lengths (`odin_hybrid`). Image noise:
+  (σ_T/T)² = (e + b)/(t e²) + (o + b)/(M t o²) (sample, open beam of M images, detector background b). Edge: Cramér-Rao bound
+  of a fit with free edge position, level, slope and width, on the twin's spectrum and T(λ) blurred by the resolution
+  of the mode (`odin_resolution`). Spatial resolution l·D/L and warnings (Timepix3 rate, pixel below the blur, files
+  above `MAX_COUNTS`, projections below half the N needed). A foldable **How this is computed** gives the formulas
+  with the numbers of the case substituted: flux of the twin and share of the region, T, e, o, b, the counting time,
+  then every row of the block with its formula. Blocks are added to a plan: table (each row with its formula), hours,
+  8-hour shifts, a sentence for the proposal, saved as `<TWIN_RUN_ROOT>/data/odin/<year>/<proposal>/proposal_plan.md`.
+- **Time model** (audit of 2026-11-27; every value an **assumption**, shown and editable in the page, to check with
+  the ODIN team; `ODIN_OVERHEADS`): start of the beamtime 2 h (handover, safety, camera focus and resolution check);
+  sample change 15 min (hutch access, search); alignment 15 min per sample, + 30 min per tomography (rotation axis);
+  chopper mode change 20 min; per image 2 s (camera readout, file, control system) and per projection 2 s (rotation
+  step and settling); per open-beam set M × (t + 2 s) + 2 min (stage out to 500 mm and back); two dark sets of M
+  images per camera block (one background set with the Timepix3); beam availability 90 % (the ESS accelerator
+  requirement is > 95 % of the scheduled time; lower in the first years), added as a row "beam interruptions" =
+  sum / 0.9 − sum. Orders of magnitude of real tomographies: ICON (PSI) 1125 projections × 4 min of NWA 7034 (Naver
+  et al., 75 h), 2700 × 10 s in a dark-field tomography (PMC6976693, 7.5 h of exposure alone), 720 × 30 s for rocks
+  (Solid Earth 7, 1281, 2016). Examples (2 MW, white beam, 1000 projections, 2 % per pixel, M = 10, every 4 h, all
+  overheads): iron plate, pinhole 3 cm, 110 µm: 5.1 s per projection, 6.3 h (before the audit: 5.0 h, with an open
+  beam of one image per image); 55 µm: 20.5 s, 11.3 h; meteorite NWA 7034, pinhole 1 cm, 55 µm: 82 s, 32.9 h (before:
+  42.8 h: an open beam as long as one image doubles the noise²); same at 1 %: 330 s, 135 h. Before the audit a
+  1000-projection tomography had no rotation, alignment of the axis, availability or repeated references; the open
+  beam was "c × one image" (a field from 0.1 in steps of 0.5: 0.6, 1.1… unclear), now a number of images per set.
+- **What should I measure first?** The funnel measured by the twin on the student's sample (hybrid mode, no files):
+  white-beam survey (integrating camera), natural-mode spectrum of a 1 mm region, WFM fit of the strongest edge; and
+  WFM from the start for the beam time of steps 1 + 2. Rates of the twin (2 MW, pinhole 3 cm, iron plate): per 110 µm
+  pixel the white beam gives 26 times the useful neutrons of WFM δ = 0.30, the natural mode 10 times WFM in 3–5 Å.
+- **Validation** (`python ../test_proposal_coach.py validate`, iron plate, 2 MW, pinhole 3 cm; counting time given by
+  the coach for 3 % per 110 µm pixel; noise measured over 2916 pixels of the middle of the plate): WFM histogram
+  mode 88 s: predicted 3.00 %, measured 2.95 ± 0.04 %; natural 7 s: 3.00 / 3.07 ± 0.04 %; white beam, camera 3 s:
+  3.19 / 3.17 ± 0.04 %; event mode (NeXus path of NICOS) WFM 60 s: 3.64 / 3.61 ± 0.05 %. Edge (110) of α-iron in a
+  0.99 mm region, 30 repeated counts each fitted: WFM 600 s: σ predicted 1.90·10⁻⁴, measured (1.68 ± 0.22)·10⁻⁴
+  (mean offset +1.2·10⁻⁴: the fit's template is sampled at the bin centers, the twin integrates the bins; it cancels
+  in a strain, which is a difference of edges); natural mode 60 s: predicted 7.1·10⁻⁴, measured (6.0 ± 0.8)·10⁻⁴ (mean offset +7·10⁻⁴, about one σ: same remark). The coach is thus right, or 10–15 % pessimistic, for the edges. Cross-check: the open beam of the coach in the
+  white beam, 890 counts/s per 110 µm pixel at 2 MW, as measured on the pages (894).

@@ -71,8 +71,11 @@ const HOW = `
   <h3>5. Check and save</h3>
   <p>Step <b>3. Check &amp; save</b> gives traffic lights: <span class="dot g"></span> fine,
     <span class="dot a"></span> worth a look, <span class="dot r"></span> to fix before saving (a part outside its
-    parent, two parts that overlap, a sample larger than the 14 mm field of view, a sample so thick that no neutron
-    gets through). It also lists Σ of every material. Then give it a <b>short name</b> and <b>Save it with my
+    parent, two parts that overlap, a sample larger than the field of view, a sample so thick that no neutron
+    gets through). It also lists Σ of every material. The field of view is the one chosen above the view
+    (<b>field</b>): the <i>zoom lens, 14 mm</i> (fine pixels, the setting of the exercises), or the <i>full lens</i>,
+    10 cm at measuring position 1 or 20 cm at position 2 (a whole large sample, coarser pixels). It is a setting of
+    the instrument, not of the sample: in NICOS, the devices <code>lens</code> and <code>position</code>. Then give it a <b>short name</b> and <b>Save it with my
     proposal</b>. In NICOS: <code>move(sample_holder, 'your_short_name')</code>. <i>Save it as a model</i> lets
     anyone start from it.</p>
   ${IMG("check", "Step 3: the checks, Σ of the materials, and saving.")}
@@ -83,6 +86,12 @@ const HOW = `
   <ul>
     <li><b>Hidden parts</b> (🔒) of an exercise stay hidden: what you have to find out is not shown, and is kept
       when you change the rest.</li>
+    <li>Click a part in the <b>3D view</b> to select it, as in <i>Parts of the sample</i> (a part seen through the
+      transparent main material is the one picked; the holder opens step 2).</li>
+    <li>To see a part inside another, click the <b>eye</b> in front of the outer part (in <i>Parts of the sample</i>, or
+      in front of a material under the view): it is hidden in the <b>3D view only</b>, and the parts inside it stay
+      visible. Tick <b>ghost</b> to see hidden parts as faint outlines. The sample, its Beam's eye view and the
+      measurements keep every part.</li>
     <li>Your work is kept in this browser as a <b>draft</b> until you save it: it is first in <i>Start from</i>.</li>
     <li>The 3D view is drawn on a grid, so the finest details look smoothed; the model itself, used by the twin,
       is exact.</li>
@@ -111,11 +120,12 @@ function openHow() {
 // ------------------------------------------------------------------ "Tour"
 const STOPS = [
   ["#steps", "The steps", "Make your sample: 1. the sample, 2. what holds it, 3. check and save. You can go back and forth."],
-  ["#gallery-box", "Start from", "Start from the closest example or sample, from the simplest to the most complex, then change it."],
-  [".box:has(#tree)", "The parts", "Your sample is a tree of parts, each one shape of one material. Click a part to change it; + Inside puts a new part inside it (an inclusion, a hole)."],
-  ["#part-box", "The selected part", "Its material (Change: the materials with their Σ), its shape (the icons), its size and position in mm; at the bottom, the grains placed at random in it."],
-  ["#advanced", "Advanced", "The whole sample as text, in three boxes that do not overlap: the materials, the components, the parts and the rest (also what has no button)."],
+  ["#gallery-box", "Start from", "Start from the closest example or sample, from the simplest to the most complex, then change it.", 1],
+  [".box:has(#tree)", "The parts", "Your sample is a tree of parts, each one shape of one material. Click a part to change it; + Inside puts a new part inside it (an inclusion, a hole). The eye hides a part in the 3D view only, to see what is inside it.", 1],
+  ["#part-box", "The selected part", "Its material (Change: the materials with their Σ), its shape (the icons), its size and position in mm; at the bottom, the grains placed at random in it.", 1],
+  ["#advanced", "Advanced", "The whole sample as text, in three boxes that do not overlap: the materials, the components, the parts and the rest (also what has no button).", 1],
   [".vtabs", "The views", "The 3D view, and the Beam's eye view: what the camera of ODIN would see, at the wavelength you choose."],
+  ["#field-box", "Field of view", "What ODIN's camera sees: the zoom lens (14 mm, fine pixels) or the full lens (10 cm at position 1, 20 cm at position 2). The dashed square of the 3D view, the Beam's eye view and the checks follow it."],
   ["#grains-box", "Grains", "A sample with many grains is slow to build: untick this while you change its shape."],
   ["#help-btn", "Help", "How to use: a worked example with pictures. You can take this tour again from there."],
 ];
@@ -123,33 +133,52 @@ let at = -1;
 function tour() { at = 0; show(); }
 function endTour() {
   at = -1;
+  if (watch) { watch.disconnect(); watch = null; }
   for (const id of ["tour-hole", "tour-tip"]) { const e = $(id); if (e) e.remove(); }
   try { localStorage.setItem("twin-builder-toured", "1"); } catch (e) { /* private window */ }
 }
-function show() {
-  const [sel, title, text] = STOPS[at];
-  const t = document.querySelector(sel);
-  if (!t) { if (at < STOPS.length - 1) { at++; show(); } else endTour(); return; }
-  if (sel === "#gallery-box") t.open = true;
-  t.scrollIntoView({ block: "nearest" });
+// each stop: the step of the builder it is on (the tab is opened first), scrolled into view; the highlight follows
+// the element when the page or a panel scrolls, or when the element grows (her remark of 2026-11-26)
+function place() {
+  const t = at >= 0 && document.querySelector(STOPS[at][0]), hole = $("tour-hole"), tip = $("tour-tip");
+  if (!t || !hole) return;
   const r = t.getBoundingClientRect();
+  Object.assign(hole.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` });
+  const below = r.bottom + 200 < innerHeight;
+  const left = Math.min(Math.max(12, r.left), innerWidth - 352);
+  Object.assign(tip.style, { left: `${left}px`, top: below ? `${Math.min(r.bottom + 14, innerHeight - 190)}px` : "",
+                             bottom: below ? "" : `${Math.min(Math.max(12, innerHeight - r.top + 14), innerHeight - 190)}px` });
+}
+let watch = null;
+function show() {
+  const [sel, title, text, step] = STOPS[at];
+  if (step) {             // its step of the builder first (the boxes of step 1 are hidden on the other steps)
+    const b = document.querySelector(`#steps button[data-step="${step}"]`);
+    if (b && !b.classList.contains("on")) b.click();
+  }
+  const t = document.querySelector(sel);
+  if (!t || !t.getClientRects().length) { if (at < STOPS.length - 1) { at++; show(); } else endTour(); return; }
+  if (sel === "#gallery-box") t.open = true;
+  t.scrollIntoView({ block: "center", behavior: "instant" });
   let hole = $("tour-hole"), tip = $("tour-tip");
   if (!hole) {
     hole = document.createElement("div"); hole.id = "tour-hole"; document.body.append(hole);
     tip = document.createElement("div"); tip.id = "tour-tip"; document.body.append(tip);
   }
-  Object.assign(hole.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` });
   tip.innerHTML = `<div class="k">${at + 1} / ${STOPS.length}</div><h4>${title}</h4><p>${text}</p>
     <div class="tb"><button id="tour-end">Close</button><span class="grow"></span>
     ${at ? '<button id="tour-back">Back</button>' : ""}<button class="primary" id="tour-next">${at < STOPS.length - 1 ? "Next" : "Done"}</button></div>`;
-  const below = r.bottom + 200 < innerHeight;
-  const left = Math.min(Math.max(12, r.left), innerWidth - 352);
-  Object.assign(tip.style, { left: `${left}px`, top: below ? `${r.bottom + 14}px` : "", bottom: below ? "" : `${Math.max(12, innerHeight - r.top + 14)}px` });
+  place();
+  if (watch) watch.disconnect();
+  if (window.ResizeObserver) { watch = new ResizeObserver(re); watch.observe(t); }
   $("tour-end").onclick = endTour;
   $("tour-next").onclick = () => { if (at < STOPS.length - 1) { at++; show(); } else endTour(); };
   if ($("tour-back")) $("tour-back").onclick = () => { at--; show(); };
 }
-addEventListener("resize", () => { if (at >= 0) show(); });
+let raf = 0;
+function re() { if (at >= 0 && !raf) raf = requestAnimationFrame(() => { raf = 0; place(); }); }
+addEventListener("scroll", re, true);          // (capture: the scrolls of the panels too, which do not reach the window)
+addEventListener("resize", re);
 addEventListener("keydown", (e) => { if (e.key === "Escape") { endTour(); const m = $("how"); if (m) m.classList.add("hidden"); } });
 
 // ------------------------------------------------------------------ the buttons, and the first visit

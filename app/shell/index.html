@@ -5,26 +5,17 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; script-src 'self'">
 <title>ESS digital twins</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=IBM+Plex+Sans+Condensed:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="catalogue.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="classes.css">
 </head>
 <body>
 
 <!-- 0. The opening screen: the instruments are loading (the status of app/backend.js), then sign in or the app -->
 <div id="splash" class="splash" aria-live="polite"><div class="dragbar" aria-hidden="true"></div>
-  <div class="sp-hall" aria-hidden="true">
-    <svg viewBox="0 0 100 100">
-      <circle cx="50" cy="52" r="16" fill="#11161D" stroke="#283240" stroke-width="1.5" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"></circle>
-      <g stroke="#1C2430" stroke-width="7" stroke-linecap="round">
-        <path d="M50 52 L50 96" vector-effect="non-scaling-stroke"></path><path d="M50 52 L20 92" vector-effect="non-scaling-stroke"></path>
-        <path d="M50 52 L82 93" vector-effect="non-scaling-stroke"></path><path d="M50 52 L97 68" vector-effect="non-scaling-stroke"></path>
-        <path d="M50 52 L3 66" vector-effect="non-scaling-stroke"></path><path d="M50 52 L62 4" vector-effect="non-scaling-stroke"></path>
-        <path d="M50 52 L16 14" vector-effect="non-scaling-stroke"></path><path d="M50 52 L88 32" vector-effect="non-scaling-stroke"></path>
-      </g>
-      <path class="sp-line odin" d="M50 52 L16 14" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
-      <path class="sp-line loki" d="M50 52 L88 32" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
-    </svg>
+  <!-- the target and its beamlines in their real directions (CatalogueView.splash, catalogue_view.js) -->
+  <div class="sp-hall" id="sp-hall" aria-hidden="true">
     <div class="sp-target"><b>TARGET</b><span id="sp-beam">waiting</span></div>
-    <span class="sp-name odin">ODIN</span><span class="sp-name loki">LoKI</span>
   </div>
   <div class="sp-side">
     <div class="sp-brand"><img src="../icon.png" width="56" height="56" alt="">
@@ -109,6 +100,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"></circle><circle cx="16" cy="8" r="3"></circle><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M10 20c0-3.3 2.7-6 6-6s6 2.7 6 6"></path></svg>Classes</button>
     </nav>
     <div class="right">
+      <button id="tour-btn" class="tour-btn" type="button" title="A short tour of the app with Lena Dahl, of the user office"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg>Tour</button>
       <button id="src" class="src" title="Beam status of the ESS source"><i class="src-dot"></i><span id="src-txt">Beam</span></button>
       <span id="saved" class="saved"></span>
       <button id="save" class="ghost hidden">Save</button>
@@ -125,30 +117,10 @@
     </div>
   </header>
   <div id="stage">
-    <section id="pane-cat" class="pane on">
-      <!-- the catalogue: the instruments on the target and its beamlines (left), the requests of the chosen one (right) -->
-      <main class="cat">
-        <section class="c-col">
-          <div class="kick">Choose an instrument</div>
-          <div id="hall" class="hall" title="The neutrons start at the target, and go down the beamlines to the instruments. Schematic, not to scale; in grey, the other instruments of ESS, not in the twin yet."></div>
-          <button id="beamrow" class="beamrow" type="button" title="The beam status screen"></button>
-          <div class="c-teams">
-            <div class="kick">Our clients</div>
-            <div id="teams" class="teams"></div>
-          </div>
-        </section>
-        <section class="c-col">
-          <div class="c-head"><div id="inst-head" class="inst-head"></div></div>
-          <div id="mentor" class="mentor"></div>
-          <div id="intro"></div>
-          <div class="reqbox">
-            <div class="req-top"><span id="req-title" class="kick"></span><span id="req-count" class="kick"></span></div>
-            <div id="requests" class="requests"></div>
-          </div>
-          <div id="free" class="freebox"></div>
-        </section>
-      </main>
-    </section>
+    <!-- the catalogue (CatalogueView.mount, catalogue_view.js: the same view as the online class page): the hall of
+         the target and its beamlines, the beam, the clients (left); the instrument chosen, its scientist, its
+         introduction, its requests (right) -->
+    <section id="pane-cat" class="pane on"></section>
     <!-- the teacher's classes (classes.py): prepare, open (a link for the students), follow live -->
     <section id="pane-classes" class="pane">
       <main class="cls">
@@ -164,11 +136,6 @@
   </div>
 </div>
 
-<dialog id="team" class="team-dlg"><div id="team-band" class="team-band"></div><div class="team-body">
-  <p id="team-life"></p>
-  <div class="team-help"><span class="kick">How ESS helps them</span><p id="team-help"></p></div>
-  <div id="team-counts" class="team-counts"></div></div>
-  <form method="dialog"><button class="primary">Close</button></form></dialog>
 <dialog id="recovery"><div class="sheet-body"><h2>Your recovery code</h2>
   <p>Write it down (or take a photo). If you forget your password, it lets you choose a new one: <i>Forgot your
   password?</i> on the sign-in screen. It is shown only now.</p>
@@ -192,57 +159,81 @@
     <input id="t-code" type="password" autocomplete="off" spellcheck="false"></div>
   <p id="t-error" class="error"></p></div>
   <div class="prop-acts"><button type="button" class="btn" id="t-cancel">Cancel</button><button class="primary">Open the teacher view</button></div></form></dialog>
-<dialog id="beam" class="beam" aria-label="Beam status"><div class="beam-screen">
-  <div class="beam-top"><img src="../icon.png" width="28" height="28" alt=""><span class="beam-title">ESS · BEAM STATUS</span><span id="beam-clock" class="beam-clock"></span>
-    <button type="button" class="beam-x" id="beam-close" aria-label="Close">✕</button></div>
-  <div class="beam-state"><i class="src-dot"></i> BEAM ON TARGET</div>
-  <div class="beam-big"><div><b id="beam-power">–</b><span>MW beam power</span></div>
-    <div><b id="beam-current">–</b><span>mA average proton current</span></div>
-    <div><b id="beam-pulses">–</b><span>pulses on target today</span></div></div>
-  <div class="beam-grid">
-    <div><span>Proton energy</span><b>2.0 GeV</b></div>
-    <div><span>Repetition rate</span><b>14 Hz</b></div>
-    <div><span>Pulse length</span><b>2.86 ms</b></div>
-    <div><span>Protons per pulse</span><b id="beam-charge">–</b></div>
-    <div><span>Peak current in the pulse</span><b id="beam-peak">–</b></div>
-    <div><span>Target</span><b>tungsten wheel, 23.3 rpm</b></div>
-  </div>
-  <svg id="beam-pulse" class="beam-pulse" viewBox="0 0 600 70" aria-label="Time structure of the beam"></svg>
-  <div class="beam-set">
-    <b>Power of the source</b>
-    <div id="beam-opts" class="beam-opts"></div>
-    <p id="beam-note" class="beam-note"></p>
-  </div>
-  <p class="beam-foot">The neutrons, and so the counts of every measurement, are proportional to the power; each file
-    records the proton charge it received, and the reductions divide by it. It is not a setting of a measurement: the
-    source delivers it to all the instruments. In the twin the protons have their design energy, 2 GeV, at both powers:
-    the protons per pulse follow the power. The wheel turns one sector of 36 per pulse.</p>
-</div></dialog>
-<dialog id="newclass" class="wide"><form id="nc-form" class="prop-form"><div class="sheet-body"><h2 id="nc-head">New class</h2>
+<dialog id="newclass" class="wide nc-wizard"><form id="nc-form" class="prop-form"><div class="sheet-body">
+  <h2 id="nc-head">Prepare a class</h2>
+  <ol id="nc-steps" class="nc-steps">
+    <li><button type="button" data-step="1"><b>1</b>Audience and time</button></li>
+    <li><button type="button" data-step="2"><b>2</b>Requests</button></li>
+    <li><button type="button" data-step="3"><b>3</b>Settings</button></li>
+    <li><button type="button" data-step="4"><b>4</b>Try it</button></li>
+    <li><button type="button" data-step="5"><b>5</b>Create and open</button></li>
+  </ol>
   <p id="nc-locked" class="hint hidden"></p>
-  <div class="field"><label for="nc-title">Title (shown to the students)</label>
-    <input id="nc-title" type="text" autocomplete="off" required placeholder="e.g. Advanced X-ray imaging, 23 November"></div>
-  <div class="nc-row">
-    <fieldset class="nc-box"><legend>Students</legend>
-      <label><input type="radio" name="nc-id" value="anonymous" checked> Anonymous: no name asked</label>
-      <label><input type="radio" name="nc-id" value="named"> Named: each student types a name (e.g. a graded session)</label>
-    </fieldset>
-    <fieldset class="nc-box"><legend>Power of the source</legend>
-      <select id="nc-power" required><option value="5">5 MW (ESS design power)</option><option value="2">2 MW (ESS at the start of its user programme)</option></select>
-      <p class="hint">All the students of the class measure with this power: they read it on their pages and on the
-        beam status screen, and nobody can change it while the class is open.</p>
-    </fieldset>
-  </div>
-  <fieldset class="nc-box"><legend>Pages the students may open (in this order)</legend>
-    <div id="nc-pages" class="nc-pages"></div>
-    <p class="hint">Only the pages a browser can show alone: the introductions, the guided pages (Trainee level) and the
-      class pages. The notebooks (MSc) and the beamtimes (NICOS) need a server per student: later.</p>
-  </fieldset>
+  <section class="nc-step" data-step="1">
+    <p class="nc-help">Who comes, and for how long: the next step suggests the level that fits and adds up the time.</p>
+    <div class="field"><label for="nc-title">Title (shown to the students)</label>
+      <input id="nc-title" type="text" autocomplete="off" placeholder="e.g. Advanced X-ray imaging, 23 November"></div>
+    <div class="nc-row">
+      <fieldset class="nc-box"><legend>Audience</legend>
+        <label><input type="radio" name="nc-aud" value="class"> A lecture or a lab session (any level)</label>
+        <label><input type="radio" name="nc-aud" value="bsc" checked> BSc students</label>
+        <label><input type="radio" name="nc-aud" value="msc"> MSc students</label>
+        <label><input type="radio" name="nc-aud" value="beamtime"> PhD students, future users</label>
+      </fieldset>
+      <fieldset class="nc-box"><legend>Time available</legend>
+        <select id="nc-time"><option value="45">45 min</option><option value="90">1 h 30</option>
+          <option value="120" selected>2 hours</option><option value="180">3 hours</option>
+          <option value="240">Half a day (4 hours)</option><option value="480">A day (8 hours)</option>
+          <option value="960">Two days or more</option></select>
+        <p class="hint">Counted against the durations of the pages you tick (step 2).</p>
+      </fieldset>
+    </div>
+  </section>
+  <section class="nc-step" data-step="2">
+    <p class="nc-help">Tick the pages: one row per request, one column per level. Gray cells cannot be given to a class yet. A request marked <b>New: modules</b> opens into its modules (15–30 min each): tick any of them.</p>
+    <div id="nc-total" class="nc-total"></div>
+    <div id="nc-pages" class="nc-grids"></div>
+  </section>
+  <section class="nc-step" data-step="3">
+    <p class="nc-help">What you fix for the whole class, then for each experiment given in modules: how the students measure, the "Going further" questions, the code, the samples.</p>
+    <div class="nc-row">
+      <fieldset class="nc-box"><legend>Students</legend>
+        <label><input type="radio" name="nc-id" value="anonymous" checked> Anonymous: no name asked</label>
+        <label><input type="radio" name="nc-id" value="named"> Named: each student types a name (e.g. a graded session)</label>
+      </fieldset>
+      <fieldset class="nc-box"><legend>Power of the source</legend>
+        <select id="nc-power"><option value="2">2 MW (ESS at the start of its user programme)</option><option value="3">3 MW (on the way to the design power)</option><option value="5">5 MW (ESS design power)</option></select>
+        <p class="hint">All the students of the class measure with this power: they read it on their pages and on the
+          beam status screen, and nobody can change it while the class is open.</p>
+      </fieldset>
+    </div>
+    <div id="nc-modset" class="nc-modset"></div>
+  </section>
+  <section class="nc-step" data-step="4">
+    <p class="nc-help">See the class as your students will: its start page opens in your browser, on this computer only. A class open now is not disturbed.</p>
+    <div class="cls-acts"><button type="button" class="primary" id="nc-try">Try it as a student</button>
+      <button type="button" class="btn hidden" id="nc-try-stop">Stop the trial</button></div>
+    <p id="nc-try-status" class="hint"></p>
+  </section>
+  <section class="nc-step" data-step="5">
+    <p class="nc-help">Check, then create. Open it now, or later from the list of your classes: the students get a link and a QR code.</p>
+    <div id="nc-summary" class="nc-summary"></div>
+    <div id="nc-open-now" class="nc-box"><label><input type="checkbox" id="nc-open"> Open it as soon as it is created</label>
+      <label><input type="checkbox" id="nc-open-tunnel" checked> through the tunnel (students outside this network)</label>
+      <p id="nc-open-note" class="hint"></p></div>
+  </section>
   <p id="nc-error" class="error"></p></div>
-  <div class="prop-acts"><button type="button" class="btn" id="nc-cancel">Cancel</button><button class="primary" id="nc-submit">Create the class</button></div></form></dialog>
+  <div class="prop-acts"><button type="button" class="btn" id="nc-cancel">Cancel</button>
+    <span class="nc-gap"></span>
+    <button type="button" class="btn" id="nc-back">Back</button>
+    <button type="button" class="primary" id="nc-next">Next</button>
+    <button class="primary" id="nc-submit">Create the class</button></div></form></dialog>
 <div id="toast" role="status"></div>
 <script src="vendor/qrcode.js"></script>
 <script src="clean_view.js"></script>
+<script src="catalogue_view.js"></script>
+<script src="tour.js"></script>
 <script src="app.js"></script>
+<script src="classes.js"></script>
 </body>
 </html>

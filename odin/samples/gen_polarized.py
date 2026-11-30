@@ -7,8 +7,9 @@ ordinary images (camera, Timepix) and their drawing.
 
   * magnet_solenoid: the solenoid of M. Sales et al., Three Dimensional Polarimetric Neutron Tomography of Magnetic
     Fields, Sci. Rep. 8, 2214 (2018), measured at RADEN (J-PARC): 13.5 windings of aluminium wire 1 mm thick, length
-    15.5 mm, radius 5.5 mm, 0.6 A, its axis along x tilted by about 9° (as in the paper). The wire is drawn by spheres
-    of 1 mm along the helix (and its two leads, going up). Its field: odin_polarized.solenoid_field (Biot–Savart).
+    15.5 mm, radius 5.5 mm, 0.6 A, its axis along x tilted by about 9° (as in the paper). The wire is a samplecraft
+    scene: a cylinder of 1 mm per chord of the helix (about 30 per turn, each turned along its chord), and its two leads,
+    going up. Its field: odin_polarized.solenoid_field (Biot–Savart, along the same helix).
   * nwa7034_fragment: the fragment of NWA 7034 of C. Qvistgaard et al., Geochem. Geophys. Geosyst. 27, e2025GC012641
     (2026): 2 mm thick, about 10 mm wide and 13 mm tall, magnetized with a small whiteboard magnet before the
     measurement (no remanent field was left in it); measured at RADEN at 33 angles. Its field and its attenuation: the
@@ -17,31 +18,102 @@ ordinary images (camera, Timepix) and their drawing.
     as meteorite_nwa7034.yml), so that the ordinary images and the polarized ones show the same piece.
 """
 import os
+import sys
 
 import numpy as np
 import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))          # twin/: samplecraft
+
+
+WIRE_D = 1.0                # [mm] diameter of the aluminium wire
+CHORDS_PER_TURN = 30.4      # the helix drawn by straight pieces of wire (chords of 1.14 mm); not a whole number, so
+                            # that the joints of successive turns do not line up (in a radiograph their small gaps
+                            # would draw faint lines across the coil)
+LEAD_MM = 8.5               # the two leads, straight up from the ends of the helix (the old drawing: 8 spheres of 1 mm)
+
+
+def _cylinder_between(a, b, trim_a, trim_b, diameter=WIRE_D):
+    """A samplecraft cylinder along the segment a -> b, shortened by trim_a at a and trim_b at b (mm); its local y axis
+    is turned onto the segment (rotation matrix: local -> parent)."""
+    d = b - a
+    L = float(np.linalg.norm(d))
+    d = d / L
+    e1 = np.cross(d, [0.0, 0.0, 1.0]) if abs(d[2]) < 0.9 else np.cross(d, [1.0, 0.0, 0.0])
+    e1 /= np.linalg.norm(e1)
+    e3 = np.cross(e1, d)                                       # (e1, d, e3): right-handed, det +1
+    R = np.c_[e1, d, e3]
+    c = a + d * (trim_a + 0.5 * (L - trim_a - trim_b))
+    return {"type": "cylinder", "diameter": diameter, "height": round(L - trim_a - trim_b, 6),
+            "position": [round(float(x), 6) for x in c], "rotation": {"matrix": np.round(R, 12).tolist()}}
 
 
 def solenoid():
+    """The coil as a samplecraft scene: one cylinder of wire per chord of the helix (about 30 per turn), turned along it, the
+    two leads (one cylinder each, a sphere at the corner where they leave the helix) and the terminal block. The
+    pieces meet without overlapping (a point is of one body only): at each bend of angle a between two chords, each
+    is shortened by r·tan(a/2) (r the radius of the wire), so that the inner sides of the two just touch; the outer
+    side keeps a wedge-shaped gap, at most 2·r·tan(a/2) = 0.11 mm wide (a 12° bend). These gaps leave out r/R = 9 %
+    of the volume of a bent wire (whatever the number of chords: R the radius of the helix); the former drawing, by
+    tangent spheres of 1 mm, left out 33 %. The helix is the path of the Biot–Savart field
+    (odin_polarized.solenoid_field): same length, radius, turns and tilt; there the leads go up 20 mm, out of the
+    field of view."""
     length, radius, turns, tilt = 15.5, 5.5, 13.5, np.radians(9.0)
-    n = int(2 * np.pi * radius * turns / 1.0)                  # a sphere every millimeter of wire
-    s = np.linspace(0, 1, n)
+    r = 0.5 * WIRE_D
+    n = int(round(CHORDS_PER_TURN * turns))
+    s = np.linspace(0, 1, n + 1)
     th = 2 * np.pi * turns * s
-    pts = np.c_[length * (s - 0.5), radius * np.cos(th), radius * np.sin(th)]
-    up = np.arange(1.0, 9.0, 1.0)                               # the leads, up to the edge of the field of view
-    pts = np.r_[np.c_[np.full(up.size, pts[0, 0]), pts[0, 1] + up, np.full(up.size, pts[0, 2])], pts,
-                np.c_[np.full(up.size, pts[-1, 0]), pts[-1, 1] + up, np.full(up.size, pts[-1, 2])]]
+    helix = np.c_[length * (s - 0.5), radius * np.cos(th), radius * np.sin(th)]
+    up = np.array([0.0, LEAD_MM, 0.0])
     R = np.array([[np.cos(tilt), 0, np.sin(tilt)], [0, 1, 0], [-np.sin(tilt), 0, np.cos(tilt)]])
-    pts = pts @ R.T
-    vols = [dict(material="aluminium wire", shape="sphere", center_mm=[round(float(c), 3) for c in p],
-                 size_mm=[1.0, 1.0, 1.0]) for p in pts]
+    helix, up = helix @ R.T, R @ up
+    margin = 1e-3                                              # [mm] so that touching pieces do not share points
+    d = np.diff(helix, axis=0)
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    bend = np.arccos(np.clip((d[1:] * d[:-1]).sum(1), -1, 1))   # angle between successive chords
+    trim = r * np.tan(bend / 2) + margin                       # at each inner vertex of the helix
+    lead_d = up / np.linalg.norm(up)
+    # at the two corners with the leads (about 90°, a sphere of wire there): r, or r·tan(a/2) if more (the cylinders
+    # must not overlap each other either)
+    corner = [np.arccos(np.clip(-lead_d @ d[0], -1, 1)), np.arccos(np.clip(d[-1] @ lead_d, -1, 1))]
+    end_trim = [max(r, r * np.tan(a / 2)) + margin for a in corner]
+    bodies = []
+    for k in range(n):
+        ta = end_trim[0] if k == 0 else trim[k - 1]
+        tb = end_trim[1] if k == n - 1 else trim[k]
+        bodies.append({"name": f"wire {k + 1}", "material": "aluminium wire",
+                       "shape": _cylinder_between(helix[k], helix[k + 1], ta, tb)})
+    for name, p, et in (("lead 1", helix[0], end_trim[0]), ("lead 2", helix[-1], end_trim[1])):
+        bodies.append({"name": name + " (corner)", "material": "aluminium wire",
+                       "shape": {"type": "sphere", "diameter": WIRE_D, "position": [round(float(x), 6) for x in p]}})
+        bodies.append({"name": name, "material": "aluminium wire",
+                       "shape": _cylinder_between(p, p + up, et, 0.0)})
     # the holder (assumed): the coil hangs from its two leads, screwed in a terminal block of aluminium above the field
     # of view (it also brings the current)
-    top = float(pts[:, 1].max()) + 0.5
-    vols.append(dict(material="aluminium", center_mm=[0, round(top + 2.0, 3), 0], size_mm=[20.0, 4.0, 6.0],
-                     holder=True))
+    top = float(max(helix[0, 1], helix[-1, 1]) + up[1])
+    bodies.append({"name": "terminal block", "material": "aluminium", "holder": True,
+                   "shape": {"type": "box", "size": [20.0, 4.0, 6.0], "position": [0.0, round(top + 2.0, 3), 0.0]}})
+    import samplecraft as sc
+    recipe = {
+        "samplecraft": 1, "name": "Solenoid (Sales et al. 2018), 0.6 A",
+        "provenance": {
+            "sources": ["M. Sales et al., Sci. Rep. 8, 2214 (2018): 13.5 windings of aluminium wire 1 mm thick, length "
+                        "15.5 mm, radius 5.5 mm, axis tilted by about 9°"],
+            "assumptions": [f"the helix drawn by {n} straight pieces ({n / turns:.1f} per turn, chords of "
+                            f"{2 * radius * np.sin(np.pi / CHORDS_PER_TURN):.2f} mm, 0.03 mm inside the helix at most)",
+                            f"the two leads go straight up {LEAD_MM} mm from the ends of the helix; the terminal block "
+                            "that holds them is assumed (aluminium, 20 × 4 × 6 mm)"]},
+        "materials": {"aluminium wire": {"ncrystal": "Al_sg225.ncmat"}, "aluminium": {"ncrystal": "Al_sg225.ncmat"}},
+        "bodies": bodies,
+    }
+    scene = sc.Scene.from_dict(recipe)
+    problems = scene.check()
+    print(f"solenoid: {n} chords, bends {np.degrees(bend.min()):.2f}-{np.degrees(bend.max()):.2f}°, trims "
+          f"{trim.min():.4f}-{trim.max():.4f} mm; corners with the leads {np.degrees(corner[0]):.1f}° and "
+          f"{np.degrees(corner[1]):.1f}°; check: {problems or 'no problem'}")
+    if problems:
+        raise ValueError(problems)
     return {
         "name": "Solenoid (Sales et al. 2018), 0.6 A",
         "description": (
@@ -55,8 +127,7 @@ def solenoid():
         "field": "solenoid",
         "reference": ("M. Sales et al., Three Dimensional Polarimetric Neutron Tomography of "
                       "Magnetic Fields, Sci. Rep. 8, 2214 (2018). Generated by odin/samples/gen_polarized.py."),
-        "materials": {"aluminium wire": "Al_sg225.ncmat", "aluminium": "Al_sg225.ncmat"},
-        "volumes": vols,
+        "scene": scene.to_dict(),
     }
 
 

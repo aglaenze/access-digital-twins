@@ -39,7 +39,32 @@ for _p in (HERE, os.path.join(HERE, "odin")):
 import matplotlib  # noqa: E402
 matplotlib.use("Agg")
 
-FIELD_MM = 14.0                 # the field of view of ODIN's cameras (14 mm square around the beam axis)
+# The fields of view of ODIN's camera (a square around the beam axis), from the twin's engine (odin/odin_mcstas.py:
+# field_width; the devices "position" and "lens" of odin/odin_virtual.py): the zoom lens (14.1 mm, the Timepix3 of the
+# ODIN file, at either position) or the full field of the camera box (10 cm at position 1, 20 cm at position 2).
+# [(field in mm, position, lens, label)], the first one the default (position 1, zoom lens: the setting of the exercises)
+import odin_mcstas as _tw  # noqa: E402  (numpy only: McStasScript is imported on first use)
+FIELDS = [(round(_tw.field_width(1, "zoom") * 1e3, 1), 1, "zoom", "Zoom lens, 14 mm (position 1)"),
+          (round(_tw.field_width(1, "full") * 1e3, 1), 1, "full", "Full lens, 10 cm (position 1)"),
+          (round(_tw.field_width(2, "full") * 1e3, 1), 2, "full", "Full lens, 20 cm (position 2)")]
+FIELD_MM = FIELDS[0][0]         # the default field of view [mm]: the zoom lens, 14.1 mm
+
+
+def field_mm(value=None):
+    """The field of view asked by the page [mm], one of FIELDS (None: the default, the zoom lens). 14 is the zoom lens
+    too (its rounded size, what the page sent before the field could be chosen)."""
+    if value is None or value == "":
+        return FIELD_MM
+    v = float(value)
+    for f, *_ in FIELDS:
+        if abs(v - f) <= 0.5:
+            return f
+    raise ValueError(f"field of view {v:g} mm: one of {', '.join(f'{f:g}' for f, *_ in FIELDS)} mm")
+
+
+def field_text(fmm):
+    """The field of view as a short text: "14.1 mm", "10 cm", "20 cm"."""
+    return f"{fmm:g} mm" if fmm < 50 else f"{fmm / 10:g} cm"
 LOCK = threading.Lock()         # one build at a time (memory)
 THUMB_LOCK = threading.Lock()   # the thumbnails: one at a time, apart (they never wait for the views, nor these for them)
 _WARM_LOCK = threading.Lock()
@@ -117,13 +142,52 @@ CATALOGUE = {   # materials offered as cards: group -> [(label, material spec)]
         ("polyethylene (plastic)", {"formula": "C2H4", "density": 0.94}),
         ("void (a pore, a hole)", {"ncrystal": "void.ncmat"}),
     ],
+    "Isotopes: absorbers and contrast": [   # (Isotopes… of the material card changes the isotopes of any material)
+        ("water with 50 % D₂O", {"ncrystal": "stdlib::LiquidWaterH2O_T293.6K.ncmat", "isotopes": {"H": {"D": 0.5, "H": 0.5}}}),
+        ("deuterated polyethylene", {"formula": "C2H4", "density": 0.94, "isotopes": {"H": {"D": 1.0}}}),
+        ("lithium fluoride", {"formula": "LiF", "density": 2.635}),
+        ("lithium fluoride, ⁶Li-enriched (95 %)", {"formula": "LiF", "density": 2.635,
+                                                  "isotopes": {"Li": {"Li6": 0.95, "Li7": 0.05}}}),
+        ("boron carbide", {"formula": "B4C", "density": 2.52}),
+        ("boron carbide, ¹⁰B-enriched (95 %)", {"formula": "B4C", "density": 2.52,
+                                               "isotopes": {"B": {"B10": 0.95, "B11": 0.05}}}),
+        ("gadolinium oxide", {"formula": "Gd2O3", "density": 7.41}),
+        ("nickel-58", {"ncrystal": "Ni_sg225.ncmat", "isotopes": {"Ni": {"Ni58": 1.0}}}),
+        ("nickel-62", {"ncrystal": "Ni_sg225.ncmat", "isotopes": {"Ni": {"Ni62": 1.0}}}),
+    ],
 }
+# The presets of the isotope editor (Isotopes… on the material card): {label, element, isotopes of that element,
+# why}; the page offers those whose element is in the material. Deuteration (H → D) is a slider of its own.
+ISOTOPE_PRESETS = [
+    dict(label="⁶Li-enriched (95 %)", element="Li", isotopes={"Li6": 0.95, "Li7": 0.05},
+         why="⁶Li absorbs strongly (940 b): neutron shielding, scintillators of detectors"),
+    dict(label="⁷Li-enriched (99.99 %)", element="Li", isotopes={"Li7": 0.9999, "Li6": 0.0001},
+         why="almost no absorption: lithium seen by its scattering (batteries, Li diffusion)"),
+    dict(label="¹⁰B-enriched (95 %)", element="B", isotopes={"B10": 0.95, "B11": 0.05},
+         why="¹⁰B absorbs 3835 b: shielding, absorbing coatings of detectors"),
+    dict(label="¹¹B-enriched (99 %)", element="B", isotopes={"B11": 0.99, "B10": 0.01},
+         why="boron almost transparent: borides, glasses seen by their structure"),
+    dict(label="¹⁶⁰Gd (no absorption)", element="Gd", isotopes={"Gd160": 1.0},
+         why="natural Gd absorbs 49700 b (¹⁵⁷Gd, ¹⁵⁵Gd): ¹⁶⁰Gd lets the neutrons through"),
+    dict(label="¹⁵⁷Gd-enriched (90 %)", element="Gd", isotopes={"Gd157": 0.9, "Gd158": 0.1},
+         why="the strongest absorber of all (259000 b): converters, contrast agents"),
+    dict(label="⁵⁸Ni", element="Ni", isotopes={"Ni58": 1.0}, why="large coherent scattering (b = 14.4 fm): supermirrors"),
+    dict(label="⁶²Ni", element="Ni", isotopes={"Ni62": 1.0},
+         why="negative scattering length (b = −8.7 fm): contrast with ⁵⁸Ni, null-scattering alloys"),
+    dict(label="¹¹³Cd removed (¹¹⁴Cd)", element="Cd", isotopes={"Cd114": 1.0},
+         why="natural Cd absorbs 2520 b, almost all by ¹¹³Cd"),
+    dict(label="¹⁵N", element="N", isotopes={"N15": 1.0}, why="¹⁴N absorbs 1.9 b; ¹⁵N almost nothing"),
+]
 _MINERAL_FORMULA = {"plagioclase (feldspar)": "(Na,Ca)(Al,Si)₄O₈", "orthopyroxene": "(Mg,Fe)₂Si₂O₆",
                     "clinopyroxene": "(Ca,Mg,Fe)₂Si₂O₆", "olivine": "(Mg,Fe)₂SiO₄", "quartz": "SiO₂", "calcite": "CaCO₃",
                     "magnetite": "Fe₃O₄", "hematite": "Fe₂O₃", "ilmenite": "FeTiO₃", "chlorapatite": "Ca₅(PO₄)₃Cl",
                     "pyrite": "FeS₂", "goethite (holds H)": "FeO(OH)", "serpentine (holds H)": "Mg₃Si₂O₅(OH)₄",
                     "gypsum (holds H)": "CaSO₄·2H₂O", "kaolinite (holds H)": "Al₂Si₂O₅(OH)₄", "water": "H₂O",
-                    "heavy water": "D₂O", "fused silica (glass)": "SiO₂", "polyethylene (plastic)": "(C₂H₄)ₙ"}
+                    "heavy water": "D₂O", "fused silica (glass)": "SiO₂", "polyethylene (plastic)": "(C₂H₄)ₙ",
+                    "water with 50 % D₂O": "H₂O + D₂O", "deuterated polyethylene": "(C₂D₄)ₙ",
+                    "lithium fluoride": "LiF", "lithium fluoride, ⁶Li-enriched (95 %)": "⁶LiF",
+                    "boron carbide": "B₄C", "boron carbide, ¹⁰B-enriched (95 %)": "¹⁰B₄C", "gadolinium oxide": "Gd₂O₃",
+                    "nickel-58": "⁵⁸Ni", "nickel-62": "⁶²Ni"}
 
 
 def material_catalogue():
@@ -563,36 +627,32 @@ def _b64(a, dt):
 _SURF = {}
 
 
-def _surfaces(scene, n, key=None):
-    """scene_builder.surfaces, the secret bodies left out (a scene of the views has none: sealed parts dropped);
-    cached by the key of the built scene (the same view asked again: the step changed, the page reloaded)."""
+def _surfaces(scene, n, key=None, keys=None):
+    """scene_builder.part_surfaces (one surface per part and material), the secret bodies left out (a scene of the
+    views has none: sealed parts dropped); cached by the key of the built scene (the same view asked again: the step
+    changed, the page reloaded). keys: {id(body): path of the part in the recipe}."""
     import scene_builder as sb
     if key is None:
-        return sb.surfaces(scene, n)
+        return sb.part_surfaces(scene, n, keys)
     if (key, n) not in _SURF:
         if len(_SURF) > 8:
             _SURF.pop(next(iter(_SURF)))
-        _SURF[(key, n)] = sb.surfaces(scene, n)
+        _SURF[(key, n)] = sb.part_surfaces(scene, n, keys)
     return _SURF[(key, n)]
 
 
 def preview(recipe, holder, n=56, grains=True):
-    """The 3D view of the sample and its holder: meshes per material (vertices as float32, faces as uint32, base64),
-    the bounds of every body of the recipe (to highlight one), problems, the bounds of the sample."""
+    """The 3D view of the sample and its holder: one mesh per part of the recipe and per material in it (vertices as
+    float32, faces as uint32, base64; part = the path of the part in the recipe, "0.1"; the grains placed in a part,
+    and other bodies that are not parts of the recipe, are one mesh per material as the part "0.1/g"; the holder is
+    the part "holder"), so that the page can hide a part (only in its 3D view); the bounds of every body of the
+    recipe (to highlight one), problems, the bounds of the sample."""
     import sample_library as sl
     import time
     t0 = time.time()
     scene, lines, problems, full, k = built(recipe, holder, view=True, grains=grains)
-    surf = _surfaces(scene, n, k)
-    names = [s[0] for s in surf if not s[3]]
-    colors = _colors(scene, names)
-    label = lambda m: sl._rock_label(dict(materials=dict(scene.cfg())), m) if m else m
-    meshes = [dict(material=m, label=label(m), holder=bool(h), share=float(sh),
-                   color="#C9CFD8" if h else colors.get(m, "#8C7B6B"),
-                   vertices=_b64(v, np.float32), faces=_b64(f, np.uint32), n_vertices=int(len(v)), n_faces=int(len(f)))
-              for m, v, f, h, sh in surf]
-    # bounds of the bodies of the recipe (path -> bounds), found by name along the tree of the built scene
-    bounds = {}
+    # the parts of the recipe in the built scene (path -> body), found by name along the tree; their bounds
+    bounds, keys, names_of = {}, {}, {}
 
     def go(rb, sb_, path):
         by_name = {}
@@ -602,11 +662,30 @@ def preview(recipe, holder, n=56, grains=True):
             x = by_name.get(b.get("name"))
             if x is None:
                 continue
+            p = ".".join(map(str, path + (i,)))
+            keys[id(x)], names_of[p] = p, b.get("name") or ""
             lo, hi = x.shape.bounds()
-            bounds[".".join(map(str, path + (i,)))] = [list(map(float, lo)), list(map(float, hi))]
+            bounds[p] = [list(map(float, lo)), list(map(float, hi))]
             go(b.get("children", []), getattr(x, "children", []), path + (i,))
 
     go([b for b in full["bodies"] if not b.get("holder")], [b for b in scene.bodies if not getattr(b, "holder", False)], ())
+    surf = _surfaces(scene, n, k, keys)
+    names = list(dict.fromkeys(s[1] for s in surf if not s[4]))
+    colors = _colors(scene, names)
+    label = lambda m: sl._rock_label(dict(materials=dict(scene.cfg())), m) if m else m
+
+    def part_name(p, grainy):
+        if p == "holder":
+            return "holder"
+        if p.endswith("/g"):
+            host = names_of.get(p[:-2], "")
+            return (f"grains in {host}" if grainy else f"parts inside {host}") if host else "other parts"
+        return names_of.get(p, p)
+
+    meshes = [dict(part=p, part_name=part_name(p, gr), grains=bool(gr and p.endswith("/g")), material=m, label=label(m),
+                   holder=bool(h), share=float(sh), color="#C9CFD8" if h else colors.get(m, "#8C7B6B"),
+                   vertices=_b64(v, np.float32), faces=_b64(f, np.uint32), n_vertices=int(len(v)), n_faces=int(len(f)))
+              for p, m, v, f, h, sh, gr in surf]
     lo, hi = _sample_bounds(unseal(recipe, drop=True))
     return dict(key=k, meshes=meshes, bounds=bounds, problems=blocking(problems) if grains else [], lines=lines,
                 sample_bounds=[lo.tolist(), hi.tolist()], n_bodies=sum(1 for _ in scene.walk()), grains=grains,
@@ -628,16 +707,21 @@ def _transmission(recipe, holder, lam, n=241, half=FIELD_MM / 2):
     return T(X.ravel(), Y.ravel(), np.full(X.size, float(lam))).reshape(X.shape), g * 1e3
 
 
-def radiograph(recipe, holder, lam=3.0):
+def radiograph(recipe, holder, lam=3.0, field=None):
     """The radiograph (beam's eye view) at the wavelength lam: transmission, no noise, no blur, over the field of
-    view; PNG (base64) and numbers."""
+    view (field: its side in mm, one of FIELDS; None: the zoom lens); PNG (base64) and numbers."""
     import matplotlib.pyplot as plt
-    t, g = _transmission(recipe, holder, lam)
+    fmm = field_mm(field)
+    t, g = _transmission(recipe, holder, lam, n=241 if fmm < 50 else 401, half=fmm / 2)
     fig, ax = plt.subplots(figsize=(4.6, 4.0), dpi=110)
+    # the gray scale from the pixels the sample attenuates (a small sample in a 10 or 20 cm field: 1 % of the pixels
+    # or less, its contrast would be lost in a percentile of the whole field)
+    seen = t[t < 0.9999]
+    low = float(np.percentile(seen if seen.size else t, 1))
     im = ax.imshow(t, origin="lower", extent=(g[0], g[-1], g[0], g[-1]), cmap="gray",
-                   vmin=max(0.0, float(np.percentile(t, 1)) - 0.02), vmax=1.0)
+                   vmin=max(0.0, low - 0.02), vmax=1.0)
     ax.set(xlabel="x [mm]", ylabel="y [mm]")
-    ax.set_title(f"What the camera sees at {lam:.1f} Å (no noise, no blur)", fontsize=9)
+    ax.set_title(f"The camera at {lam:.1f} Å, {field_text(fmm)} field (no noise, no blur)", fontsize=9)
     fig.colorbar(im, ax=ax, label="transmission T", shrink=0.85)
     fig.tight_layout()
     buf = io.BytesIO()
@@ -654,7 +738,19 @@ def sigmas(recipe, holder, lams=(1.8, 3.0)):
     cfg, notes = sc.resolve_materials(full.get("materials") or {})
     colors = sl._rock_colors(dict(materials=cfg), list(cfg))
     return [dict(material=k, label=sl._rock_label(dict(materials=cfg), k), color=colors.get(k, "#8C7B6B"),
-                 sigma=[round(float(x), 4) for x in sc.sigma(c, list(lams))], how=notes[k]) for k, c in cfg.items()]
+                 sigma=[round(float(x), 4) for x in sc.sigma(c, list(lams))], how=notes[k], elements=_elements(c))
+            for k, c in cfg.items()]
+
+
+def _elements(cfg):
+    """The elements of a material (atom fractions, as NCrystal shows them: D for the H of D2O) and the isotopes of
+    each (their cross sections): what the isotope editor of the page shows."""
+    from samplecraft import materials as M
+    try:
+        return [dict(element=el, fraction=round(fr, 5), shown=lab, isotopes=M.isotope_table(el))
+                for el, fr, lab in M.elements(cfg)]
+    except Exception:                                   # noqa: BLE001 (an element NCrystal knows no isotope of)
+        return []
 
 
 _CAT_SIG = {}
@@ -677,31 +773,38 @@ def catalogue_sigmas(lam=3.0):
     return out
 
 
-def check(recipe, holder):
-    """The traffic lights of step 3: [(status green/amber/red, title, text)]."""
+def check(recipe, holder, field=None):
+    """The traffic lights of step 3: [(status green/amber/red, title, text)]. field: the side of the field of view
+    [mm], one of FIELDS (None: the zoom lens, 14.1 mm)."""
     items = []
     scene, lines, problems, full, k = built(recipe, holder, view=True)
     lo, hi = _sample_bounds(unseal(recipe, drop=True))
-    h = FIELD_MM / 2
+    fmm = field_mm(field)
+    h = fmm / 2
+    fov = f"Field of view ({field_text(fmm)})"
     inside = (lo[0] >= -h) and (hi[0] <= h) and (lo[1] >= -h) and (hi[1] <= h)
     seen = (hi[0] > -h) and (lo[0] < h) and (hi[1] > -h) and (lo[1] < h)
     size = f"{hi[0] - lo[0]:.1f} × {hi[1] - lo[1]:.1f} × {hi[2] - lo[2]:.1f} mm (x × y × z)"
     if inside:
         rmax = float(np.max(np.hypot(np.r_[lo[0], hi[0]][:, None], np.r_[lo[2], hi[2]][None, :])))
         if rmax > h:
-            items.append(("amber", "Field of view (14 mm)", f"The sample ({size}) is in the field of view, but turned "
+            items.append(("amber", fov, f"The sample ({size}) is in the field of view, but turned "
                           f"for a tomography its corners go {rmax:.1f} mm from the axis, out of the field."))
         else:
-            items.append(("green", "Field of view (14 mm)", f"The whole sample ({size}) is in the field of view, at "
+            items.append(("green", fov, f"The whole sample ({size}) is in the field of view, at "
                           "every angle of a tomography."))
     elif seen:
-        items.append(("amber", "Field of view (14 mm)", f"Part of the sample ({size}) is out of the 14 mm field of "
-                      "view: only the part inside will be measured (or move it with the stage)."))
+        items.append(("amber", fov, f"Part of the sample ({size}) is out of the {field_text(fmm)} field of "
+                      "view: only the part inside will be measured (or move it with the stage, or choose a larger "
+                      "field)."))
     else:
-        items.append(("red", "Field of view (14 mm)", f"The sample ({size}) is out of the field of view: move it "
+        items.append(("red", fov, f"The sample ({size}) is out of the field of view: move it "
                       "closer to the beam axis (x = 0, y = 0)."))
     try:
-        t, g = _transmission(recipe, holder, 3.0, n=161)
+        # the transmission over the part of the field that holds the sample (a grid as fine in a large field as in
+        # the zoom's one: a small sample in a 20 cm field keeps its details)
+        hs = min(h, max(float(np.max(np.abs(np.r_[lo[:2], hi[:2]]))), 0.5))
+        t, g = _transmission(recipe, holder, 3.0, n=161, half=hs)
         X, Y = np.meshgrid(g, g)
         m = (X >= lo[0]) & (X <= hi[0]) & (Y >= lo[1]) & (Y <= hi[1]) & (t < 0.9999)
         if m.any():
@@ -924,7 +1027,7 @@ def fit_params(recipe):
         if isinstance(spec, dict) and "density_factor" not in spec:     # always offered: 1 when not written
             leaves.append(("density_factor", 1.0))
         for p, v in leaves:
-            frac = p.startswith(("mix.", "minerals.")) or p.endswith("fraction")
+            frac = p.startswith(("mix.", "minerals.", "isotopes.")) or p.endswith("fraction")
             lo, hi = (0.0, 1.0) if frac or p == "density_factor" else (round(v * 0.5, 6), round(v * 1.5, 6) or 1.0)
             if p == "density_factor":            # (samplecraft: between 0 and 1, the pores of a porous material)
                 lo, hi = 0.05, 1.0
@@ -1080,10 +1183,11 @@ def from_yaml(text):
 
 def info(instrument="odin", proposal="", start=""):
     """Everything the page needs at its opening."""
-    return dict(instrument=instrument, proposal=proposal, field_mm=FIELD_MM, shapes=[
+    return dict(instrument=instrument, proposal=proposal, field_mm=FIELD_MM, fields=[
+        dict(field_mm=f, position=p, lens=l, label=lab, text=field_text(f)) for f, p, l, lab in FIELDS], shapes=[
         dict(type=t, label=l, fields=[dict(key=a, label=b, n=c, default=d, min=e, max=f_) for a, b, c, d, e, f_ in fs])
         for t, l, fs in SHAPES], holders=holder_catalogue(), materials=material_catalogue(),
-        starts=starts(instrument, proposal), start=start)
+        isotope_presets=ISOTOPE_PRESETS, starts=starts(instrument, proposal), start=start)
 
 
 if __name__ == "__main__":

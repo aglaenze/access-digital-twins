@@ -21,7 +21,7 @@ A night of beamtime on **ODIN**, the imaging instrument of the European Spallati
 McStas simulation of the instrument, files in the ESS NeXus format, official ESS reduction), for you and the Neutron
 Solutions Team.
 
-**Mission 1, "Unknown metals"**: a request from Fyrø Energy Island. Its recycling yard takes old wind turbines apart,
+**Mission 1, "Unknown metals"**: a request from Fyr Energy Island. Its recycling yard takes old wind turbines apart,
 and three plates have arrived with their labels lost (only A, B, C are left); sent to the wrong furnace, a plate ruins
 a whole batch of alloy.
 Chemical tests would damage them: identify each metal and measure its lattice parameter with the Bragg edges of
@@ -62,7 +62,7 @@ chop = w.Dropdown(options=CHOP, value=("wfm", 0.30), description="Choppers", lay
 shut = w.ToggleButtons(options=["closed", "open"], value="closed", description="Shutter")
 smp = w.Dropdown(options=list(games.CODES), value=games.CODES[0], description="Sample")
 stage = w.Dropdown(options=[("in the beam (0 mm)", 0.0), ("out of the beam (500 mm)", 0.5)], value=0.0, description="Stage")
-ttime = w.Dropdown(options=[2, 5, 10, 20, 30], value=20, description="Time (s)")
+ttime = w.Dropdown(options=[2, 5, 10, 20, 30, 60], value=30, description="Time (s)")
 import source_power                          # the power of the source: read-only (the teacher, or the app)
 power = source_power.control(odin)
 title = w.Text(placeholder="e.g. open beam", description="Title")

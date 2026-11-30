@@ -5,7 +5,14 @@
 
 The button makes the file to hand in for this exercise: a zip with a summary (who, what, when, the score of the
 questions), the logbook of the questions, the logbook of the measurements and, for notebooks, the student's notebooks
-of the exercise. The file is kept (TWIN_RUN_ROOT/submissions/<user>/) and offered for download, to send to the teacher
+of the exercise.
+
+A module of a modular experiment (experiments/README.md) is submitted on its own, its id as the mode:
+
+    submit.Submit("odin/experiments/meteorite_water", "m3_sigma", quiz=q, module=True, notebook=False,
+                  log=M.folder + "/log.jsonl", title="...: What the rock is made of")
+
+(the texts say "this module"; notebook: code level 3, the student's copy of the page goes with it). The file is kept (TWIN_RUN_ROOT/submissions/<user>/) and offered for download, to send to the teacher
 (email, course page). The catalogue of the app then shows the exercise as submitted. A student may submit again: the
 newest file counts. progress_summary.py reads the logbooks of a class.
 """
@@ -101,31 +108,35 @@ def _who():
 
 
 class Submit:
-    def __init__(self, exercise, mode, quiz=None, title=None):
+    def __init__(self, exercise, mode, quiz=None, title=None, module=False, notebook=None, log=None):
         self.exercise, self.mode, self.quiz = exercise.strip("/"), mode, quiz
+        self.module = bool(module)                 # a module of a modular experiment: mode = the id of the module
+        self.notebook = (mode != "bsc") if notebook is None else bool(notebook)
+        self.log = log                             # the logbook of the measurements (default: that of the session)
+        what = "module" if self.module else "exercise"
         self.title = title or self._title()
         btn = w.Button(description="Submit my work", icon="paper-plane", button_style="primary", layout=w.Layout(width="auto"))
         out = w.HTML()
         btn.on_click(lambda _: setattr(out, "value", self.make()))
-        self.comment = w.Textarea(placeholder="What did you think of this exercise? What was clear, what was hard, what "
+        self.comment = w.Textarea(placeholder=f"What did you think of this {what}? What was clear, what was hard, what "
                                               "would you change? (optional)",
                                   layout=w.Layout(width="100%", height="110px"))
         uid, name, _ = _who()
         if _web():
-            text = ('<p>When you are done, write what you thought of the exercise below (optional) and click '
+            text = (f'<p>When you are done, write what you thought of the {what} below (optional) and click '
                     '<b>Submit my work</b>: your answers, the time you spent and your comment are sent to your teacher. '
                     '<b>Everything is anonymous</b>: no name is asked or kept, your comment is read without knowing who '
                     'wrote it. You can submit again later: the newest submission counts.</p>')
         else:
             who = f"as <b>{html.escape(name)}</b>" if name else "(no account: the file will not carry your name)"
-            text = (f'<p>When you are done, you may write what you thought of the exercise below (optional), then '
-                    f'submit your work {who}: a file is made with your answers, your '
-                    f'measurements{" and your notebooks" if mode != "bsc" else ""}. Download it and send it to your '
-                    f'teacher. You can submit again later: the newest file counts.'
-                    + (" Save your notebook first (<i>Save</i> in the app, or Ctrl+S)." if mode != "bsc" else "")
+            nb = (" and your notebook" + ("" if self.module else "s")) if self.notebook else ""
+            text = (f'<p>When you are done, you may write what you thought of the {what} below (optional), then '
+                    f'submit your work {who}: a file is made with your answers, your measurements{nb}. '
+                    f'Download it and send it to your teacher. You can submit again later: the newest file counts.'
+                    + (" Save your notebook first (<i>Save</i> in the app, or Ctrl+S)." if self.notebook else "")
                     + '</p>')
         display(w.VBox([w.HTML('<div class="twq-q">Submit</div>' + text),
-                        w.HTML("<b>Your comments on the exercise</b>"), self.comment,
+                        w.HTML(f"<b>Your comments on the {what}</b>"), self.comment,
                         w.HBox([btn]), out]).add_class("twq"))      # (in a row: the button keeps its own width)
 
     def _send_web(self, uid, now, summary, comment, rr, instr):
@@ -133,13 +144,17 @@ class Submit:
         import web_results
         import web_user
         qs = [i for i in (self.quiz.items if self.quiz is not None else []) if i["kind"] != "solution"]
-        page = os.path.basename(self.exercise)
-        started = web_user.opened(page) or web_user.opened(self.exercise)
+        if self.module:                            # the page of this module (pages/<configuration>/<module>.ipynb)
+            started = web_user.opened(f"/{self.mode}.ipynb", within=self.exercise)
+        else:
+            page = os.path.basename(self.exercise)
+            started = web_user.opened(page) or web_user.opened(self.exercise)
         minutes = None
         if started:
             minutes = round((now - datetime.datetime.fromisoformat(started)).total_seconds() / 60, 1)
         n, t, mtimes, waited = _measurements(
-            os.path.join(rr, instr, os.environ.get(f"{instr.upper()}_SESSION") or uid, "log.jsonl"), detail=True)
+            self.log or os.path.join(rr, instr, os.environ.get(f"{instr.upper()}_SESSION") or uid, "log.jsonl"),
+            detail=True)
         items = self.quiz.items if self.quiz else []
         qtimes = _question_times(items, started)
         all_times = [started, now.isoformat(timespec="seconds")] + mtimes + [x for i in items for x in i.get("times", [])]
@@ -149,7 +164,7 @@ class Submit:
         except Exception:
             pictures = {}
         web_results.send("submitted", uid, dict(
-            exercise=self.exercise, mode=self.mode, title=self.title, started=started, minutes=minutes,
+            exercise=self.exercise, mode=self.mode, module=self.module, title=self.title, started=started, minutes=minutes,
             active_minutes=_active_minutes(all_times), summary=summary, questions=len(qs),
             right=sum(i["state"] == "right" for i in qs),
             revealed=sum(i["state"] == "revealed" for i in qs),
@@ -166,7 +181,8 @@ class Submit:
     def _title(self):
         try:
             import yaml
-            with open(os.path.join(ROOT, self.exercise, "exercise.yml"), encoding="utf-8") as f:
+            name = "experiment.yml" if self.module else "exercise.yml"
+            with open(os.path.join(ROOT, self.exercise, name), encoding="utf-8") as f:
                 return yaml.safe_load(f).get("title", self.exercise)
         except Exception:
             return self.exercise
@@ -198,11 +214,12 @@ class Submit:
                     if os.path.isfile(f):
                         z.write(f, "questions/" + os.path.basename(f))
             sess = os.environ.get(f"{instr.upper()}_SESSION") or uid
-            f = os.path.join(rr, instr, sess, "log.jsonl") if sess else ""
+            f = self.log or (os.path.join(rr, instr, sess, "log.jsonl") if sess else "")
             if f and os.path.isfile(f):
                 z.write(f, f"measurements_{instr}.jsonl")
-            if self.mode != "bsc" and uid:
-                for f in glob.glob(os.path.join(ROOT, "work", uid, f"{instr}_{ex}", "*.ipynb")):
+            if self.notebook and uid:
+                mine = f"{self.mode}.ipynb" if self.module else "*.ipynb"     # a module: its own notebook only
+                for f in glob.glob(os.path.join(ROOT, "work", uid, f"{instr}_{ex}", mine)):
                     z.write(f, "notebooks/" + os.path.basename(f))
         data = buf.getvalue()
         fname = f"{uid or 'student'}_{instr}_{ex}_{self.mode}_{now:%Y%m%d_%H%M}.zip"

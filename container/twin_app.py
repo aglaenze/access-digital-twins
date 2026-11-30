@@ -17,19 +17,29 @@ All requests need the token of the server (header "Authorization: token ...").
                                    the user office of the twin (user_office.py): a new free beamtime (kind "free", a
                                    new number each time) or an imported proposal (kind "imported": its number, title,
                                    samples [{name, formula}]); NICOS finds it in Find my proposal within a minute
+    POST /twin/open {experiment, module, modules, options}   a module of a modular experiment (modules.py): its page
+                                   built for this selection and options (cached), opened by Voila, or (code level 3) the
+                                   student's own copy of the notebook in JupyterLab (work/<user>/<instr>_<experiment>/)
+    POST /twin/reset {experiment, module}   starts a module again (its answers, state and notebook put aside)
     POST /twin/reset {dir,mode}    starts one way into an exercise again: the student's copy of its notebook, the
                                    answers to its questions and its state (started, submitted) are put aside (folder
                                    _old/ of the student, nothing is deleted); the measurements stay
     POST /twin/nicos {instrument}  opens NICOS of this instrument: windows of this computer (local app), or the control
                                    room of the container (returns the address of the remote screen)
     GET  /twin/classes             the classes of the teacher (classes.py), the pages that can be given, the open one
-    POST /twin/classes {title, pages, identity, power_mw}   a new class
+    POST /twin/classes {title, pages, identity, power_mw, experiments}   a new class (experiments: the options of its
+                                   modular experiments, [{experiment, options}], classes.new)
     POST /twin/classes {code, title, pages, identity, power_mw}   changes a class (classes.update: everything before
                                    any student opened it, then only new pages)
     DELETE /twin/classes?code=C    removes a class (the work of its students stays)
     POST /twin/classes/open {code, tunnel}   opens a class: web_class.py --class (Voila, and the tunnel)
     POST /twin/classes/close       closes the open class
     GET  /twin/classes/live?code=C where each student of the class is (classes.live)
+    GET  /twin/classes/results?code=C   the results of the class as an Excel file (classes.results_xlsx)
+    POST /twin/classes/help {code, student}   a call for help seen by the teacher: cleared (classes.clear_help)
+    POST /twin/classes/preview {title, pages, identity, power_mw}   tries the class as a student (classes.preview,
+                                   port 7872, local only, the open class untouched); GET /twin/classes/preview: ready?
+    POST /twin/classes/preview_close   stops it
     GET|POST /twin/source_power {power_mw}   the power of the source of the twin on this computer (beam status screen,
                                    chip of the top bar, any user), locked while a class is open (source_power.py)
     GET  /twin/handin              the work of the student as a zip file (logbooks, notebooks, measurements logbook)
@@ -37,7 +47,9 @@ All requests need the token of the server (header "Authorization: token ...").
                                    of the app: builder/index.html for ODIN, builder/loki.html for LoKI, their files
                                    under /twin/builder/static/)
     GET|POST /twin/builder/api/<what>   what the page asks. ODIN (builder_api.py): info, load, preview, radiograph,
-                                   check, sigmas, catalogue_sigmas, thumb (PNG), yaml, parse, save, save_model;
+                                   check, sigmas, catalogue_sigmas, thumb (PNG), yaml, parse, save, save_model
+                                   (radiograph and check: "field_mm", the field of view chosen on the page, 14.1, 100
+                                   or 200; the zoom lens's 14.1 if absent);
                                    the fit to the measurements (step 4): fit_files, fit_params, fit_run, fit_image.
                                    LoKI ("instrument": "loki", builder_loki.py): info, load (also kind "file": a sample
                                    file downloaded before), view, check, thumb, save, save_model, download, fit_files,
@@ -70,7 +82,7 @@ INSTRUMENTS = {
 }
 # the threads of the story of the exercises (STORY.md): the columns of the catalogue of a student
 THREADS = {
-    "energy": dict(name="Energy", client="Fyrø Energy Island",
+    "energy": dict(name="Energy", client="Fyr Energy Island",
                    text="Wind power, hydrogen, batteries and recycling: the requests of an energy island"),
     "planets": dict(name="Planets", client="The Mars team",
                     text="What Martian rocks tell about the water and the magnetic field of early Mars"),
@@ -158,6 +170,15 @@ class Catalogue(Base):
                     for n, v in enumerate(m["variants"]):
                         v["progress"] = self.mode_progress(e["dir"], key, variant=n)
             ex.append(e)
+        # the modular experiments (modules.py): attached to the exercise they come from ("New: modules" in the
+        # catalogue), each module with its progress; an experiment without its exercise gets an entry of its own
+        for m in self.modular():
+            host = next((e for e in ex if e["dir"] == m["exercise"]), None)
+            if host is None:
+                host = dict(dir=m["id"], instrument=m["instrument"], title=m["title"], mission=m["mission"],
+                            story=m.get("story"), modes={})
+                ex.append(host)
+            host["modular"] = m
         planned = os.path.join(self.root, "catalogue_planned.yml")
         if os.path.isfile(planned):
             with open(planned, encoding="utf-8") as fh:
@@ -173,7 +194,19 @@ class Catalogue(Base):
         self.finish(json.dumps(dict(instruments=INSTRUMENTS, threads=THREADS, exercises=ex, free=free, proposals=mine, user=user(),
                                     local=bool(os.environ.get("TWIN_APP_LOCAL")))))
 
-    def mode_progress(self, d, mode, variant=None):
+    def modular(self):
+        """The modular experiments (modules.offer_modules), each module with the progress of the student."""
+        try:
+            import modules
+            exps = modules.offer_modules()
+        except Exception:                      # noqa: BLE001 (a broken experiment must not break the catalogue)
+            return []
+        for e in exps:
+            for m in e["modules"]:
+                m["progress"] = self.mode_progress(e["id"], m["id"], quizzes=(m["quiz"],))
+        return exps
+
+    def mode_progress(self, d, mode, variant=None, quizzes=None):
         """{"status": "new" | "started" | "done", "text": ..., "pct": 0-100, "total", "right", "first", "revealed",
         "submitted"}: the questions answered (right at the first try, answers shown) and the submission.
         variant: one sample of an exercise with a choice of samples (its own quiz); None: the furthest one."""
@@ -181,7 +214,7 @@ class Catalogue(Base):
         when = self.opened().get(f"{d}:{mode}")
         if when:
             out.update(status="started", text=f"Started {when[:10]}", pct=5)
-        qs, p = QUIZ.get((d, mode)), self.progress()
+        qs, p = quizzes or QUIZ.get((d, mode)), self.progress()
         qs = (qs,) if isinstance(qs, str) else (qs or ())
         if variant is not None:
             qs = qs[variant:variant + 1]
@@ -249,6 +282,8 @@ class Reset(Base):
         import shutil
         import yaml
         b = self.body()
+        if b.get("experiment"):
+            return self.module(b)
         d, mode = b.get("dir", ""), b.get("mode", "")
         who = user()
         if not who or not d or ".." in d.split("/"):
@@ -289,10 +324,50 @@ class Reset(Base):
         self.finish(json.dumps(dict(reset=True, put_aside=moved, folder=old if moved else None)))
 
 
+    def module(self, b):
+        """Starts a module again: its answers, its state in the catalogue and the student's notebook of it (code level
+        3) are put aside, and the sample is taken off (the state of the experiment in the proposal, .twin/experiment_<id>
+        .json, put aside too: the student mounts it again, as in a class; her choice of 2026-11-27); the measurements
+        stay."""
+        import shutil
+        import modules
+        import module_page
+        who, exp_id, mod = user(), b.get("experiment", ""), b.get("module", "")
+        if not who or ".." in exp_id.split("/"):
+            raise web.HTTPError(400, "sign in, and give experiment and module")
+        exp = module_page.load_experiment(exp_id)
+        stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        old = os.path.join(run_root(), "progress", who, "_old", f"{exp['id']}_{mod}_{stamp}")
+        moved = []
+        paths = [os.path.join(run_root(), "progress", who, modules.quiz_of(exp, mod) + ext)
+                 for ext in (".jsonl", ".meta.json")]
+        paths.append(os.path.join(self.root, "work", who, f"{exp['instrument']}_{exp['id']}", mod + ".ipynb"))
+        folder = module_page.data_folder(exp["instrument"], str(exp["proposal"]["id"]))
+        paths.append(os.path.join(os.path.dirname(folder), ".twin", f"experiment_{exp['id']}.json"))
+        for path in paths:
+            if os.path.exists(path):
+                os.makedirs(old, exist_ok=True)
+                shutil.move(path, os.path.join(old, os.path.basename(path)))
+                moved.append(os.path.basename(path))
+        for name in ("opened.json", "submitted.json"):
+            f = os.path.join(run_root(), "progress", who, name)
+            try:
+                with open(f, encoding="utf-8") as fh:
+                    state = json.load(fh)
+            except (OSError, ValueError):
+                continue
+            if state.pop(f"{exp_id}:{mod}", None) is not None:
+                with open(f, "w", encoding="utf-8") as fh:
+                    json.dump(state, fh)
+        self.finish(json.dumps(dict(reset=True, put_aside=moved, folder=old if moved else None)))
+
+
 class Open(Base):
     @web.authenticated
     def post(self):
         b = self.body()
+        if b.get("experiment"):
+            return self.module(b)
         d, mode, what = b.get("dir", ""), b.get("mode", ""), b.get("what", "file")
         rel = b.get("file")
         if not rel:
@@ -321,6 +396,44 @@ class Open(Base):
             with open(os.path.join(self.progress(), "opened.json"), "w", encoding="utf-8") as f:
                 json.dump(o, f)
         self.finish(json.dumps(dict(url=url, kind=kind)))
+
+    def module(self, b):
+        """A module of a modular experiment: its page built for the selection of modules and the options (modules.build,
+        cached), opened by Voila; code level 3: the student's own copy of the notebook (made once, then kept), opened
+        in JupyterLab."""
+        import shutil
+        import modules
+        import module_page
+        exp_id, mod = b.get("experiment", ""), b.get("module", "")
+        if ".." in exp_id.split("/"):
+            raise web.HTTPError(400, exp_id)
+        exp = module_page.load_experiment(exp_id)
+        chosen = [m for m in (b.get("modules") or []) if isinstance(m, str)]
+        if mod not in chosen:
+            chosen = None                          # (the module alone is not a selection: the whole experiment)
+        try:
+            paths = modules.build(exp_id, chosen, b.get("options") or {})
+        except ValueError as e:
+            raise web.HTTPError(400, str(e))
+        rel = next((p for p in paths if p.endswith(f"/{mod}.ipynb")), None)
+        if not rel:
+            raise web.HTTPError(404, f"{exp_id}/{mod}")
+        if int((b.get("options") or {}).get("code") or 1) >= 3:
+            dst_rel = f"work/{user() or 'guest'}/{exp['instrument']}_{exp['id']}/{mod}.ipynb"
+            dst = os.path.join(self.root, dst_rel)
+            if not os.path.isfile(dst):
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copyfile(os.path.join(self.root, rel), dst)     # (it finds twin/ by walking up: no path to fix)
+            url, kind = "/notebooks/" + dst_rel, "notebook"
+        else:
+            url, kind = "/voila/render/" + rel, "page"
+        if self.progress():
+            o = self.opened()
+            o.setdefault(f"{exp_id}:{mod}", datetime.datetime.now().isoformat(timespec="minutes"))
+            os.makedirs(self.progress(), exist_ok=True)
+            with open(os.path.join(self.progress(), "opened.json"), "w", encoding="utf-8") as f:
+                json.dump(o, f)
+        self.finish(json.dumps(dict(url=url, kind=kind, page=rel)))
 
     def personal_copy(self, rel, proposal=""):
         """The student's own copy of a notebook (made once, then kept), its relative paths made absolute. With a
@@ -546,9 +659,9 @@ class BuilderApi(Base):
             elif what == "preview":
                 out = await self._run(B.preview, rec, hol, int(d.get("n", 56)), bool(d.get("grains", True)))
             elif what == "radiograph":
-                out = await self._run(B.radiograph, rec, hol, float(d.get("lam", 3.0)))
+                out = await self._run(B.radiograph, rec, hol, float(d.get("lam", 3.0)), d.get("field_mm"))
             elif what == "check":
-                out = dict(items=await self._run(B.check, rec, hol))
+                out = dict(items=await self._run(B.check, rec, hol, d.get("field_mm")))
             elif what == "sigmas":
                 out = dict(rows=await self._run(B.sigmas, rec, hol, tuple(d.get("lams", (1.8, 3.0)))))
             elif what == "catalogue_sigmas":
@@ -633,12 +746,24 @@ class Classes(Base):
     def get(self, what=""):
         C = self.classes()
         if what == "live":
-            self.finish(json.dumps(dict(rows=C.live(self.get_argument("code")), open=C.open_status())))
+            self.finish(json.dumps(dict(rows=C.live(self.get_argument("code")), open=C.open_status(),
+                                        rules=dict(stuck_tries=C.STUCK_TRIES, stuck_min=C.STUCK_MIN, idle_min=C.IDLE_MIN))))
+            return
+        if what == "preview":                      # the class tried as a student (classes.preview): ready yet?
+            self.finish(json.dumps(dict(preview=C.preview_status())))
+            return
+        if what == "results":                      # the results of the class as an Excel file (classes.results_xlsx)
+            self.set_header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            self.finish(C.results_xlsx(self.get_argument("code")))
             return
         cls = C.classes()
         for c in cls:                              # students already in it: then only pages can be added
             c["n_students"] = len(C.students(c["code"]))
-        self.finish(json.dumps(dict(classes=cls, offer=C.offer(), open=C.open_status())))
+        # where the work of the students is kept (in the container: the Podman volume twin-data, not a folder of Windows)
+        rr = C.run_root()
+        where = (f"{rr}/progress and web_results" if not rr.startswith("/data") else
+                 "the Podman volume twin-data: download the results to have them as a file")
+        self.finish(json.dumps(dict(classes=cls, offer=C.offer(), grid=C.grid(), open=C.open_status(), where=where)))
 
     @web.authenticated
     def post(self, what=""):
@@ -648,12 +773,20 @@ class Classes(Base):
                 out = C.open_class(d["code"], tunnel=bool(d.get("tunnel", True)))
             elif what == "close":
                 out = dict(closed=C.close_class())
+            elif what == "help":                   # the teacher has seen a call for help: cleared (class_ping.py)
+                out = dict(cleared=C.clear_help(d.get("code", ""), d.get("student", "")))
+            elif what == "preview":                # try the class being prepared as a student (port 7872, local)
+                out = C.preview(d.get("title", ""), d.get("pages", []), identity=d.get("identity", "anonymous"),
+                                settings=dict(power_mw=d.get("power_mw")), experiments=d.get("experiments"))
+            elif what == "preview_close":
+                out = dict(closed=C.close_preview())
             else:
                 power = d.get("power_mw")
                 make = (lambda *a, **k: C.update(d["code"], *a, **k)) if d.get("code") else C.new
+                # the audience and the time of the class (the "Prepare a class" guide): kept with its settings
                 out = make(d.get("title", ""), d.get("pages", []), identity=d.get("identity", "anonymous"),
-                           settings=dict(power_mw=power),
-                           note=d.get("note", ""))
+                           settings=dict(power_mw=power, **{k: d[k] for k in ("audience", "minutes") if d.get(k)}),
+                           note=d.get("note", ""), experiments=d.get("experiments"))
         except (ValueError, KeyError, OSError) as e:
             self.set_status(400)
             out = dict(error=str(e))

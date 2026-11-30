@@ -1,0 +1,159 @@
+"""Module 2 of the meteorite: the high-resolution setup (blur l·D/L, pixels, neutrons per pixel), its dark, open beam
+and radiograph. Texts from odin/exercises/meteorite_imaging/gen_page.py (parts 1, 3, Going further X7)."""
+from page_texts import measurement_table
+
+PY_BLUR = r"""
+l, D, L = 0.05, 0.01, 10.5          # m: sample to camera, side of the pinhole, pinhole to sample
+print(f"geometric blur l·D/L = {l * D / L * 1e6:.0f} µm")
+"""
+
+PY_RADIOGRAPH = r"""
+import numpy as np, matplotlib.pyplot as plt
+import odin_reduction as red, odin_radiography as tomo
+FOLDER = "@FOLDER@"                 # the folder of your proposal
+rows = [r for r in red.measurements(FOLDER) if r.get("detector") == "camera" and r["pixels"] == 512
+        and not r["title"].startswith("tomography")]
+last = lambda kind: FOLDER + "/" + [r for r in rows if r["kind"] == kind][-1]["file"]
+T = tomo.transmission(last("sample"), last("open beam"), last("dark"))
+plt.imshow(T, origin="lower", extent=tomo.extent(), cmap="gray", vmin=0.8, vmax=1.0)
+plt.colorbar(label="transmission T"); plt.xlabel("x (mm)"); plt.ylabel("y (mm)"); plt.show()
+"""
+
+
+def make(P):
+    P.md(r"""
+## Two setups, one trade-off
+
+The clasts the Mars team is after are 0.1 to 0.4 mm. To see them, two things must be well below that size:
+
+- the **pixels** of the camera, as projected on the sample;
+- the **blur**. A pinhole camera makes a sharp image only if the source is a point. ODIN's beam comes through a
+  pinhole of side $D$, at $L$ = 10.5 m before the sample; seen from the camera, at a distance $l$ = 5 cm behind the
+  sample, each point of the sample is lit from the whole pinhole and makes a spot of size
+
+$$\text{blur} = \frac{l \cdot D}{L}$$
+
+  (part 3 of the introduction to ODIN). The scintillator adds its own blur (0.1 mm for the thick bright one, 0.02 mm
+  for the thin one).
+
+A smaller pinhole and a thinner scintillator with smaller pixels give a sharper image, but fewer neutrons reach each
+pixel: a smaller pinhole lets fewer through, a smaller pixel collects fewer of them, and a thin scintillator stops
+fewer of them. The exposures must then be longer.
+""")
+    P.code(r"""
+pw = M.instrument.power_mw
+t = M.truth
+NL = chr(10)
+rows_ = [f"| Setup | Camera | Pinhole D | Blur | Neutrons per pixel and second (open beam, {pw:g} MW) |",
+         "|---|---|---|---|---|",
+         f"| **standard** | 128 × 128 pixels of 110 µm, thick bright scintillator | 3 cm | about 0.17 mm | "
+         f"{t['rate_std_per_mw'] * pw:.0f} |",
+         f"| **high resolution** | 512 × 512 pixels of 27.5 µm, thin scintillator | 1 cm | about 0.05 mm | "
+         f"{t['rate_hr_per_mw'] * pw:.1f} |"]
+display(Markdown(NL.join(rows_) + NL + NL +
+                 f"The neutrons per pixel are computed by the twin at the power of the source now ({pw:g} MW); at the "
+                 f"design power of ESS, 5 MW, they would be {5 / pw:.1f} times more."))
+""")
+    P.md(r"""
+**The measurements to take**, with the high-resolution setup:
+
+""" + measurement_table([
+        ("B1", "dark", "closed", "0 (in)", "300"),
+        ("B2", "open beam", "open", "500 (out)", "1500"),
+        ("B3", "meteorite at 0°", "open", "0 (in)", "300"),
+    ], ("Step", "Image", "Shutter", "Stage x (mm)", "Exposure (s)")) + r"""
+
+The open beam B2 is **five times longer** than the radiograph on purpose: it divides every image, so its own noise
+is printed on all of them; the longer it is, the less noise it adds.
+""")
+    P.measure(r"""
+### Your measurements, with the panel
+
+Card **Beam**: *Choppers* **white (none)**, *Pinhole* **0.01**; card **Detector B · Camera**: *Resolution* **high
+resolution (512 px, 27.5 µm)**. For each line of the table: set the *Shutter*, the *Stage x* and the *Time*, give a
+title, and click **Camera image**. The twin computes the images at once (on the instrument the three would take 35
+minutes).
+""", r"""
+### Your measurements, in NICOS
+
+`radiograph(t, title, pixels)` with `pixels=512`: the high-resolution camera.
+
+```
+move(choppers, 'white', pinhole, 0.01, diffuser, 'in')
+move(shutter, 'closed', stage_x, 0, stage_rot, 0)
+radiograph(300, 'dark', 512)
+move(shutter, 'open', stage_x, 500)
+radiograph(1500, 'open beam', 512)
+move(stage_x, 0)
+radiograph(300, 'meteorite 0 deg', 512)
+```
+
+Your files appear below (click *Refresh my files*).
+""")
+    P.md(r"""
+## The high-resolution radiograph
+
+The same computation as in module 1, $T = (S - D)/(O - D)$, with your images of the high-resolution setup. The line of
+the profile starts at the height where the largest clasts of this piece are (the slider moves it).
+""")
+    P.code("R2 = {}\nM.kit.radiograph_box(M, 'high resolution', round(M.truth['y1'] / 0.05) * 0.05, R2)")
+    P.python("the high-resolution radiograph", PY_RADIOGRAPH)
+    P.md(r"""
+**Reading the radiograph.** The mean transmission is the same as with the standard setup (the same rock), but small
+darker and brighter specks appear, a few pixels wide: denser or lighter grains, and perhaps the clasts with hydrogen.
+The image is also noisier: each pixel counts about a hundred times fewer neutrons. And a radiograph adds up the whole
+2 mm along the beam: a speck can be one grain or several, near the front or the back. Module 4 will separate them in
+depth.
+""")
+    P.python("the blur", PY_BLUR)
+    P.code(r"""
+t = M.truth
+q.number("The blur of the high-resolution setup: $l \\cdot D / L$ with $l$ = 5 cm (sample to camera), D = 1 cm, "
+         "L = 10.5 m. How many micrometers?", value=0.05 * 0.01 / 10.5 * 1e6, tol=3, unit="µm",
+         mistakes=[(0.05 * 0.03 / 10.5 * 1e6, "this is the blur with the 3 cm pinhole"),
+                   (0.05 * 0.01 / 10.5 * 1e3, "right, but in mm; the answer is asked in µm")],
+         hints=["Put everything in meters: 0.05 × 0.01 / 10.5, then × 10⁶ for µm."],
+         explanation=f"0.05 m × 0.01 m / 10.5 m = {0.05 * 0.01 / 10.5 * 1e6:.0f} µm: three times sharper than with the "
+                     "3 cm pinhole (143 µm), and below the size of the clasts.", title="Q1. The blur")
+ratio = t["rate_std_per_mw"] / t["rate_hr_per_mw"]
+q.number("Read the table above: how many times **fewer neutrons per pixel and second** does the high-resolution "
+         "setup give, compared with the standard one?", value=ratio, tol=0.1, rel=True,
+         mistakes=[(16, "16 is the ratio of the areas of the pixels alone (110 µm against 27.5 µm); the pinhole and "
+                        "the scintillator count too")],
+         hints=["Divide the two numbers of the last column."],
+         explanation=f"{ratio:.0f} times fewer: the pixels are 16 times smaller in area, the 1 cm pinhole lets fewer "
+                     "neutrons through than the 3 cm one, and the thin scintillator stops fewer of them. Hence 300 s "
+                     "instead of 10 s for the radiograph.", title="Q2. The price of sharpness")
+q.choice("Why must the **open beam** be measured much longer than the radiograph?",
+         ["Every image is divided by the same open beam: its noise is printed identically on all of them, so it must "
+          "be small.",
+          "Because the open beam is brighter.",
+          "To use more beam time.",
+          "It does not matter."],
+         answer=0, why={1: "It is brighter, which helps, but the point is that it is the same in every image.",
+                        2: "Beam time is precious: here it is well spent.",
+                        3: "In a tomography (module 4) the same open beam divides 60 images: its noise draws rings."},
+         explanation="A noise that changes from image to image averages out when many images are combined; a noise "
+                     "that is the same in all of them (the open beam's) does not. Long open beams (or several) are the "
+                     "standard remedy.", hints=["What do all the images have in common?"], title="Q3. A long open beam")
+""")
+    P.further("The noise of one pixel, computed.", r"""
+t = M.truth
+pw = M.instrument.power_mw
+r = t["rate_hr_per_mw"] * pw
+NS, NO = t["t_matrix"] * r * 300, r * 1500
+noise = 100 * np.sqrt(1 / NS + 1 / NO)
+q.number(f"**Noise.** In the high-resolution open beam, a pixel collects about {r:.1f} neutrons per second "
+         f"({pw:g} MW); the rock lets {t['t_matrix']:.2f} of them through. The radiograph lasts 300 s and the open beam "
+         "1500 s. N counted neutrons fluctuate by √N. What is the relative noise of T = S / O in one pixel (%)? "
+         "(Neglect the dark.)",
+         value=noise, tol=0.03, rel=True, unit="%",
+         mistakes=[(100 / np.sqrt(NS), "that is the noise of the radiograph alone; the open beam is counted too, and "
+                                        "its noise adds"),
+                   (100 / np.sqrt(NO), "that is the open beam alone")],
+         hints=["The relative noise of N counts is 1/√N; for a ratio, the relative noises add in quadrature.",
+                f"√(1/N_S + 1/N_O), with N_S = {t['t_matrix']:.2f} × {r:.1f} × 300 and N_O = {r:.1f} × 1500."],
+         explanation=f"N_S = {NS:.0f}, N_O = {NO:.0f}: √(1/N_S + 1/N_O) = {noise:.2f} %. A clast of 0.3 mm lowers T by a "
+                     "few %: about as much as the noise of one pixel. Combining many pixels and many angles (the "
+                     "tomography) lowers the noise.", title="X1. The noise of one pixel")
+""")

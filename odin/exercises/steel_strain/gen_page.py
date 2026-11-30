@@ -29,7 +29,7 @@ ESS software.
 
 """ + learn_md(['how the position of a Bragg edge gives the distance between planes of atoms;', 'how a shift of the edge by one part in ten thousand measures the strain inside the steel;', "how to compare a measurement with Hooke's law, with its uncertainty;", 'how long ODIN needs, compared with the test beamline V20.']) + QUANTITIES_MD + r"""
 
-**Your mission.** You are a trainee in the Neutron Solutions Team of ESS. The structures department of Fyrø Energy
+**Your mission.** You are a trainee in the Neutron Solutions Team of ESS. The structures department of Fyr Energy
 Island comes back (after its steel plates). Steel parts of its wind turbines (bolts, flanges, welded joints) carry
 large forces for 25 years, and a part fails where its material is the most strained, which is often **inside**: where
 the section of the part changes, around a weld, or where the making of the part left stresses locked in the metal
@@ -39,9 +39,9 @@ look inside releases the very stresses one wants to measure.
 
 Neutrons go through centimeters of steel, and the wavelength of a **Bragg edge** is set by the distance between planes
 of atoms: if the load changes this distance by one part in ten thousand, the edge moves by one part in ten thousand.
-Before trusting the method on their own parts, Fyrø wants it tested on a case whose answer is known: a steel
+Before trusting the method on their own parts, Fyr wants it tested on a case whose answer is known: a steel
 specimen pulled by a known force, for which Hooke's law (part 0) predicts the strain. Your job: measure it without load
-and under load, deduce the strain of its crystal lattice in its narrow middle and in its wide ends, and tell Fyrø
+and under load, deduce the strain of its crystal lattice in its narrow middle and in its wide ends, and tell Fyr
 whether the measurement agrees with the prediction (the last questions).
 
 **The specimen is real.** In September 2018, a tensile specimen of austenitic stainless steel was measured exactly this
@@ -151,15 +151,16 @@ md(r"""
 """ + beam_tof_md("wfm") + r"""""" + transmission_md("stage at 500 mm: the specimen and its load frame out of the field", per_wavelength=True) + r"""
 **The measurements to take.** Set the controls, then click *Count*: the detector image and the spectrum of arrival
 times fill up during the count, as on the instrument. A strain of $10^{-3}$ moves the edge by only 0.004 Å, so you need
-many neutrons: **repeat** each measurement of the specimen and of the open beam **4 times** (30 s each, at 5 MW); the
-analysis adds up the repeated counts.
+many neutrons: **repeat** each measurement of the specimen and of the open beam **4 times** (60 s each); the analysis
+adds up the repeated counts. (If your source runs at 5 MW, 2.5 times more neutrons arrive:
+30 s each give more neutrons than 60 s at 2 MW, and 60 s would go beyond the twin's limit of counts per file.)
 
 | Measurement | Shutter | Stage x (mm) | Load | Time (s) | Repeat |
 |---|---|---|---|---|---|
-| 1. dark | **closed** | 0 | 0 | 30 | 1 |
-| 2. open beam | **open** | **500** | 0 | 30 | **4** |
-| 3. reference | open | **0** | **0 kN** | 30 | **4** |
-| 4. under load | open | 0 | **10.75 kN** (600 MPa) | 30 | **4** |
+| 1. dark | **closed** | 0 | 0 | 60 | 1 |
+| 2. open beam | **open** | **500** | 0 | 60 | **4** |
+| 3. reference | open | **0** | **0 kN** | 60 | **4** |
+| 4. under load | open | 0 | **10.75 kN** (600 MPa) | 60 | **4** |
 
 Why these settings:
 - the **choppers** are in WFM mode (wavelength frame multiplication, discs 0.30 m apart) and the **pinhole** is
@@ -169,7 +170,7 @@ Why these settings:
 - the **reference at 0 kN** is measured on the specimen itself, in the same position: the strain is the *change* of
   the edge, and everything else must stay the same;
 - each count lasts as long as on the instrument, plus the time to compute it (about a minute): the 13 counts take
-  about 20 minutes. Meanwhile, read the next parts.
+  about 25 minutes. Meanwhile, read the next parts.
 """)
 
 code(r"""
@@ -179,7 +180,7 @@ stage = w.BoundedFloatText(value=st["stage_x"] * 1000, min=-500, max=500, step=1
 load = w.Dropdown(options=[("0 kN (no load)", 0.0), ("5.38 kN (300 MPa in the middle)", 5.38),
                            ("10.75 kN (600 MPa in the middle)", F600)], value=0.0, description="Load",
                   layout=w.Layout(width="420px"))
-ttime = w.Dropdown(options=[15, 30], value=30, description="Time (s)")
+ttime = w.Dropdown(options=[30, 60], value=60, description="Time (s)")
 title = w.Text(value="", placeholder="e.g. steel 0 kN", description="Title")
 button = w.Button(description="Count", button_style="primary", icon="play", layout=w.Layout(width="auto"))
 live_label = w.Label()
@@ -582,7 +583,7 @@ q.number("Which strain **along the beam** did you measure in the middle at 10.75
                    (30.8, "the strain along the force (Q4); the measurement gives the strain along the beam")],
          hints=["Part 3 prints it for the middle.", "It is negative, about −9 × 10⁻⁴."],
          explanation="Expected −ν σ/E = −0.29 × 594 / 195 000 = −8.8 × 10⁻⁴ in the middle region (594 MPa on average). "
-                     "With 4 × 30 s per measurement at 5 MW your value has an uncertainty of about ± 3 × 10⁻⁴: yours is right "
+                     "With 4 × 60 s per measurement your value has an uncertainty of about ± 3 × 10⁻⁴: yours is right "
                      "if it agrees within about twice this uncertainty. V20 measured −7.6 ± 3.0 × 10⁻⁴.",
          title="Q5. Your measurement")
 q.choice("Why measure the specimen **without load** rather than use the textbook value of the edge?",
@@ -613,12 +614,12 @@ q.choice("The edge is about 0.02 Å wide and moves by 0.004 Å. How can such a s
          hints=["How many points of the spectrum does the fit use?",
                 "The mean of N values is known √N times better than one value."],
          title="Q7. Smaller than the resolution")
-q.number("V20 needed 25 + 48 hours of measurement for an uncertainty of ± 3 × 10⁻⁴; you needed 4 minutes (4 × 30 s at "
-         "each load, at 5 MW). How many times faster is ODIN here?", value=1100, tol=120,
-         hints=["73 hours in minutes, divided by 4."],
-         explanation="73 h = 4380 min, / 4 min ≈ 1100. V20 imitated the ESS pulse on a research reactor, keeping only "
+q.number("V20 needed 25 + 48 hours of measurement for an uncertainty of ± 3 × 10⁻⁴; you needed 8 minutes (4 × 60 s at "
+         "each load, at 2 MW). How many times faster is ODIN here?", value=550, tol=60,
+         hints=["73 hours in minutes, divided by 8."],
+         explanation="73 h = 4380 min, / 8 min ≈ 550. V20 imitated the ESS pulse on a research reactor, keeping only "
                      "about 4 % of its neutrons (2.86 ms every 71 ms); ODIN gets the full pulses of the spallation "
-                     "source of ESS (here at its design power of 5 MW): hundreds of times more neutrons, with the same "
+                     "source of ESS (here at 2 MW, its power at the start; 2.5 times more at its design power of 5 MW): hundreds of times more neutrons, with the same "
                      "WFM resolution.", title="Q8. ODIN and V20")
 q.choice("You want error bars on the strain **twice** smaller. How long should each measurement be?",
          ["4 times longer", "twice longer", "1.5 times longer", "the same, with narrower wavelength bins"],
@@ -633,7 +634,7 @@ q.number("Which Poisson's ratio ν do your measurements give (part 5)?", value=0
          hints=["Part 5 prints it: ν = −slope × E.", "For steel it is close to 0.3; your uncertainty is large."],
          explanation="ν ≈ 0.29 for this steel. With one load and three regions your value is uncertain by about ± 0.1: "
                      "more loads and longer counts would tighten it.", title="Q10. Poisson's ratio")
-q.choice("**Your verdict for Fyrø.** What do your measurements show?",
+q.choice("**Your verdict for Fyr.** What do your measurements show?",
          ["Under 600 MPa the lattice contracts across the specimen by about 10⁻³ in the middle, less in the wide ends: "
           "the strain follows the stress, as elasticity predicts with ν ≈ 0.3.",
           "The middle has yielded: its strain is larger than that of the ends.",

@@ -3,10 +3,16 @@ const T = window.twins;
 const $ = (s) => document.querySelector(s);
 if (T && T.platform === "darwin") document.documentElement.classList.add("mac");   // room for its window buttons
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// the catalogue and the opening screen: the view shared with the online class page (catalogue_view.js, catalogue.css)
+const CV = window.CatalogueView;
+CV.mount($("#pane-cat"));
+CV.splash($("#sp-hall"));
 let server = null;          // {base, token}
 let user = null;
 let catalogue = null;
-let instr = localStorage.getItem("instr") || "odin";
+// no instrument chosen when the app opens (her choice, 2026-11-26): the right column asks to choose one; the choice
+// then lasts while the app runs
+let instr = null;
 const tabs = new Map();     // key -> {btn, pane, view, kind, path}
 let activeKey = "cat";
 
@@ -207,50 +213,26 @@ function enterApp() {
 
 // ------------------------------------------------------------------ the beam status of the source (source_power.py)
 // A chip of the top bar ("Beam 2 MW") opens the beam status screen, as the screens in the halls of ESS: the power and
-// what follows from it (current, protons per pulse, pulses), for every user. The power can be changed there outside a
+// what follows from it (proton energy, current, protons per pulse, pulses), for every user. The power can be changed there outside a
 // class; while a class is open on this computer, its power (always fixed by the teacher) is shown, locked.
 var Source = (() => {
-  const HZ = 14, Q2 = 2e6 / 2e9 / 14 * 1e6, PULSE_MS = 2.857;           // twin: 2 GeV protons, 71.4 µC per pulse at 2 MW (odin_nexus.py)
-  let st = null, timer = null;
-  const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  function pulseSvg(q) {            // two periods of the time structure: 2.86 ms pulses every 71.4 ms (to scale)
-    const W = 600, x0 = 20, per = 260, w = Math.max(per * PULSE_MS / (1000 / HZ), 3), h = 14 + 34 * q / (Q2 * 2.5);
-    let s = `<line x1="${x0}" y1="52" x2="${W - 10}" y2="52" stroke="#2C3644"/>`;
-    for (let k = 0; k < 3; k++) {
-      const x = x0 + k * per;
-      if (x + w > W - 10) break;
-      s += `<rect x="${x}" y="${52 - h}" width="${w}" height="${h}" fill="#4ADE80"/>`;
-    }
-    s += `<text x="${x0 + per / 2}" y="66" fill="#97A2B3" font-size="11" font-family="IBM Plex Mono, monospace" text-anchor="middle">71.4 ms between pulses (14 Hz)</text>`;
-    s += `<text x="${x0 + w + 6}" y="${52 - h + 10}" fill="#97A2B3" font-size="11" font-family="IBM Plex Mono, monospace">pulse of 2.86 ms, ${q.toFixed(0)} µC</text>`;
-    return s;
-  }
-  function tick() {
-    const now = new Date(), midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
-    $("#beam-pulses").textContent = Math.floor((now - midnight) / 1000 * HZ).toLocaleString("en-US");
-    $("#beam-clock").textContent = now.toLocaleTimeString("en-GB");
-  }
+  let st = null;
+  // the screen itself (and its time structure, its clock) is drawn by catalogue_view.js, shared with the class page
+  const state = () => st && {
+    power_mw: st.power_mw, choices: st.choices, fixed_by: st.fixed_by, onSet: set,
+    note: st.fixed_by ? `Fixed by the class "${st.fixed_by}", open on this computer: it can be changed again when the class is closed.`
+      : "Applies to the next measurements of every page and of NICOS on this computer; the open pages show it within a few seconds.",
+  };
   function render() {
     if (!st) return;
-    const p = st.power_mw, q = Q2 * p / 2;
-    $("#src-txt").textContent = `Beam ${p} MW`;
-    $("#beam-power").textContent = p.toFixed(1);
-    $("#beam-current").textContent = (q * HZ / 1000).toFixed(2);
-    $("#beam-charge").textContent = `${q.toFixed(1)} µC`;
-    $("#beam-peak").textContent = `${(q / PULSE_MS).toFixed(1)} mA`;
-    $("#beam-pulse").innerHTML = pulseSvg(q);
-    $("#beam-opts").innerHTML = st.choices.map(([label, v]) =>
-      `<label class="${v === p ? "on" : ""}"><input type="radio" name="beam-p" value="${v}"${v === p ? " checked" : ""}${st.fixed_by ? " disabled" : ""}> <span>${esc(label)}</span></label>`).join("");
-    $("#beam-note").textContent = st.fixed_by
-      ? `Fixed by the class "${st.fixed_by}", open on this computer: it can be changed again when the class is closed.`
-      : "Applies to the next measurements of every page and of NICOS on this computer; the open pages show it within a few seconds.";
-    for (const r of document.querySelectorAll('input[name="beam-p"]')) r.onchange = () => set(Number(r.value));
+    $("#src-txt").textContent = `Beam ${st.power_mw} MW`;
+    CV.beamScreen.render(state());
   }
   async function load() {
     try { st = await T.api("GET", "/twin/source_power"); render(); } catch (err) { /* older server */ }
     if (typeof renderBeamRow === "function" && catalogue) { renderBeamRow(); const hb = $("#hall-beam"); if (hb) hb.textContent = beamText(); }
   }
-  function open() { load(); tick(); clearInterval(timer); timer = setInterval(tick, 250); $("#beam").showModal(); }
+  function open() { load(); CV.beamScreen.open(state() || { power_mw: 2, choices: [["2 MW", 2]] }); }
   async function set(mw) {
     try {
       const r = await T.api("POST", "/twin/source_power", { power_mw: mw });
@@ -260,9 +242,6 @@ var Source = (() => {
     load();
   }
   $("#src").onclick = open;
-  $("#beam-close").onclick = () => $("#beam").close();
-  $("#beam").addEventListener("close", () => { clearInterval(timer); timer = null; });
-  $("#beam").addEventListener("click", (e) => { if (e.target === $("#beam")) $("#beam").close(); });
   return { load, open, get: () => st };
 })();
 if (!$("#app").classList.contains("hidden")) Source.load();     // (app entered before this script part ran)
@@ -306,6 +285,8 @@ $("#signout").onclick = async () => {
   saveAll();
   for (const key of [...tabs.keys()]) closeTab(key);
   await T.signOut();
+  if (window.TwinTour) TwinTour.stop();
+  loadCatalogue.offered = false;
   user = null;
   $("#app").classList.add("hidden");
   $("#login").classList.remove("hidden");
@@ -324,7 +305,6 @@ $("#handin").onclick = async () => {
 };
 
 // ------------------------------------------------------------------ catalogue
-const ICON_TARGET = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>';
 const LEVEL = { bsc: "BSc", msc: "MSc", beamtime: "Beamtime", all: "All levels" };
 
 async function loadCatalogue() {
@@ -335,6 +315,7 @@ async function loadCatalogue() {
     return;
   }
   renderCatalogue();
+  if (!loadCatalogue.offered) { loadCatalogue.offered = true; setTimeout(offerTour, 600); }
 }
 
 // order of the catalogue: the introduction, then by number (0, 0 bis, 1, 2...), the planned ones in their place
@@ -392,44 +373,12 @@ function renderMenu() {
   $("#me-name").textContent = user ? user.name + (lvl ? " · " + ROLES[lvl].grade : "") : "";
 }
 
-// ---- the world of the story (STORY.md): the clients, the scientists of the instruments, the hall
-const TEAM_ICON = {
-  energy: "M12 12v9 M12 12 7 4.5 M12 12l8.5 1.5 M12 12 4.5 16 M10 21h4",
-  planets: "M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M3 14c3 2 15 0 18-4",
-  instrument: "M14.5 6.5a3.5 3.5 0 0 0-4.6 4.4L4 16.8 7.2 20l5.9-5.9a3.5 3.5 0 0 0 4.4-4.6l-2.2 2.2-2.4-.6-.6-2.4z",
-};
-const vig = (t, small) => `<span class="vig ${small ? "s " : ""}${t}-bg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TEAM_ICON[t] || ""}"/></svg></span>`;
-const TEAMS = {
-  energy: { kind: "Energy consortium", short: "Wind, hydrogen, batteries and recycling, on an island in the Kattegat.",
-    life: "Fyrø is an artificial island in the Kattegat. Around it turn the turbines of an offshore wind farm; on the island, part of the power becomes hydrogen, part is stored in batteries, and the old blades and towers are taken apart for recycling. Four departments run it, Structures, Hydrogen plant, Storage and Circularity, and each has a problem it cannot see into: steel that must last decades at sea, electrodes that age inside a closed cell, resins full of nanoparticles.",
-    help: "Neutrons cross centimeters of steel and see light elements such as lithium and hydrogen. ODIN maps the strain inside a loaded steel part and follows the lithium inside a working battery; LoKI measures the nanoparticles of the blade resin." },
-  planets: { kind: "Planetary scientists", short: "Meteorites that tell about the water and the magnetic field of early Mars.",
-    life: "A small group of planetary scientists and paleomagnetists who keep a collection of Martian meteorites. They want to know what early Mars was like: was there water, where did it go, and did the planet have a magnetic field? Their pieces are rare and precious: they cannot be cut, ground or dissolved to find out.",
-    help: "Neutrons see hydrogen, so water, through a rock without harming it, and a tomography shows where it is held inside. Polarized neutrons see the magnetic field inside a sample." },
-  instrument: { kind: "Inside ESS", short: "Maja, Tomas and the workshop: the instruments themselves.",
-    life: "Maja Holm runs ODIN and Tomas Berg runs LoKI: they are instrument scientists, and your mentors. With them works the workshop, which builds sample holders, load frames and coils. Before each user arrives the instruments must be ready, tested and understood.",
-    help: "Their requests are the everyday work of an instrument scientist: check a new coil before it goes on ODIN, find a fault in the data before the next user comes." },
-};
+// ---- the world of the story (STORY.md): the clients, the scientists, the hall (catalogue_view.js: shared with the
+// online class page)
 const PREFIX = { energy: "E", planets: "M", instrument: "I" };
-const SCIENTIST = {
-  odin: { name: "Maja Holm", initials: "MH", role: "instrument scientist, ODIN" },
-  loki: { name: "Tomas Berg", initials: "TB", role: "instrument scientist, LoKI" },
-};
-const PARTS = {
-  odin: [["source", 0], ["choppers", 24], ["pinhole", 56], ["sample", 82], ["camera", 100]],
-  loki: [["source", 0], ["choppers", 20], ["collimation", 50], ["sample", 76], ["detectors", 100]],
-};
-// the hall (schematic, % of its box): the target, the instruments at the end of their beamline, other beamlines in grey
-const TARGET = [50, 56];
-const HALL = { odin: [20, 18], loki: [83, 36], dream: [24, 90], bifrost: [80, 92] };
-const GREY = [[50, 98], [97, 72], [3, 74], [60, 3]];
-const Q2 = 2e6 / 2e9 / 14 * 1e6;               // µC per pulse at 2 MW (2 GeV protons, 14 Hz)
-function beamPower() { const st = Source.get(); return st ? st.power_mw : 5; }
+const vig = CV.vig;
+function beamPower() { const st = Source.get(); return st ? st.power_mw : 2; }
 function beamText() { return `${beamPower()} MW · 14 Hz`; }
-function pulsesToday() {
-  const now = new Date(), midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
-  return Math.floor((now - midnight) / 1000 * 14).toLocaleString("en-US");
-}
 
 function chapterProgress(s, m) {
   return (s.variant !== undefined && m.variants ? (m.variants[s.variant] || {}).progress : m.progress) ||
@@ -468,7 +417,26 @@ function renderCatalogue() {
   const c = catalogue;
   const lvl = currentLevel();
   const count = (k) => c.exercises.filter((e) => e.instrument === k && e.status !== "planned" && e.kind !== "introduction").length;
-  if (!count(instr)) instr = Object.keys(c.instruments).find((k) => count(k)) || "odin";
+  if (instr && !count(instr)) instr = null;
+  $("#pane-cat").classList.toggle("noinst", !instr);
+  $("#req-filter").innerHTML = "";
+  if (!instr) {            // nothing chosen yet: the hall, the beam and the clients; on the right, how to choose
+    cards = [];
+    renderHall(count, lvl);
+    renderBeamRow();
+    renderTeams();
+    $("#inst-head").innerHTML = "";
+    $("#mentor").innerHTML = ""; $("#intro").innerHTML = ""; $("#free").innerHTML = ""; $("#free").classList.add("hidden");
+    $("#req-title").textContent = ""; $("#req-count").textContent = "";
+    const avail = Object.keys(c.instruments).filter((k) => CV.PORTS[k] && count(k));
+    $("#requests").innerHTML = `<div class="req-empty pick-inst"><h3>Choose an instrument</h3>
+      <p>Click an instrument at the end of its beamline, on the hall of the target (left), to see its scientist, its
+        introduction and the requests of our clients on it.</p>
+      <div class="grade-pick">${avail.map((k) => `<button type="button" data-k="${k}"><b>${esc(c.instruments[k].name)}</b>
+        <span>${esc(c.instruments[k].kind)}</span></button>`).join("")}</div></div>`;
+    $("#requests").querySelectorAll("[data-k]").forEach((b) => b.onclick = () => { instr = b.dataset.k; renderCatalogue(); });
+    return;
+  }
   const I = c.instruments[instr];
   const ex = c.exercises.filter((e) => e.instrument === instr).sort(byPlace);
   const intro = ex.find((e) => e.kind === "introduction");
@@ -481,101 +449,68 @@ function renderCatalogue() {
   renderMentor(intro, lvl);
   $("#intro").innerHTML = intro ? introBar(intro) : "";
   const live = cards.filter((x) => x.live);
-  $("#req-title").textContent = lvl === "all" ? `Every exercise on ${I.name}, at every level` : `Requests for ${I.name}`;
+  $("#req-title").textContent = lvl === "all" ? `Every request on ${I.name}` : `Requests for ${I.name}`;
   $("#req-count").textContent = lvl && lvl !== "all" ? `${live.filter((x) => x.p.submitted || x.p.status === "done").length} / ${live.length} answered` : "";
   if (!lvl) gradePicker();
-  else if (lvl === "all") {
-    $("#requests").innerHTML = `<div class="r-scroll" id="r-scroll"></div>`;
-    renderAll(rest);
-    $("#r-scroll").querySelectorAll("[data-act]").forEach((b) => b.onclick = () => {
-      const pick = b.closest(".level, .ex") && b.closest(".level, .ex").querySelector(".variant-pick");
-      act(pick ? { ...b.dataset, variant: pick.value } : b.dataset);
-    });
-  } else renderTable(lvl);
+  else if (lvl === "all") renderTeacher(rest);
+  else renderTable(lvl);
   renderFree(lvl);
   $("#intro").querySelectorAll("[data-act]").forEach((b) => b.onclick = () => act(b.dataset));
 }
 
-// the hall: the target, the beamlines; the instruments of the twin are buttons at the end of theirs
+// the hall: the target, the beamlines in their real directions; the instruments of the twin are buttons at the end
+// of theirs (catalogue_view.js places them in the box)
 function renderHall(count, lvl) {
   const c = catalogue;
-  const keys = Object.keys(c.instruments).filter((k) => HALL[k]);
-  const avail = keys.filter((k) => count(k)), later = keys.filter((k) => !count(k));
-  const line = (p, cls) => `<path class="${cls}" d="M${TARGET[0]} ${TARGET[1]} L${p[0]} ${p[1]}" vector-effect="non-scaling-stroke"/>`;
-  const svg = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-    ${GREY.concat(later.map((k) => HALL[k])).map((p) => line(p, "gl")).join("")}
-    ${avail.map((k) => line(HALL[k], "il")).join("")}${avail.includes(instr) ? line(HALL[instr], "fl") : ""}</svg>`;
   const progress = (k) => {
-    if (!lvl || lvl === "all") return `${count(k)} requests`;
+    if (!lvl || lvl === "all") return `${count(k)} request${count(k) > 1 ? "s" : ""}`;
     const ex = c.exercises.filter((e) => e.instrument === k && e.kind !== "introduction");
     const saved = instr; instr = k;                      // (the next request is found per instrument)
     const live = requestCards(ex, lvl).filter((x) => x.live);
     instr = saved;
     return `${live.filter((x) => x.p.submitted || x.p.status === "done").length} of ${live.length} answered`;
   };
-  $("#hall").innerHTML = `${svg}<div class="monolith"></div><div class="target"><b>TARGET</b><span id="hall-beam">${esc(beamText())}</span></div>
-    ${avail.map((k) => `<button type="button" class="hut ${k === instr ? "on" : ""}" data-k="${k}" style="left:${HALL[k][0]}%;top:${HALL[k][1]}%"
-      aria-pressed="${k === instr}"><b>${esc(c.instruments[k].name)}</b><span>${esc(c.instruments[k].kind.toLowerCase())}</span>
-      <span>${esc(progress(k))}</span></button>`).join("")}
-    ${later.map((k) => `<span class="later" style="left:${HALL[k][0]}%;top:${HALL[k][1]}%">${esc(c.instruments[k].name)} · later</span>`).join("")}
-`;
-  $("#hall").querySelectorAll(".hut").forEach((b) => b.onclick = () => {
-    instr = b.dataset.k; localStorage.setItem("instr", instr); renderCatalogue();
+  CV.hall($("#hall"), {
+    items: Object.keys(c.instruments).filter((k) => CV.PORTS[k]).map((k) => ({ key: k, name: c.instruments[k].name,
+      kind: c.instruments[k].kind.toLowerCase(), live: !!count(k), sub: count(k) ? progress(k) : "later" })),
+    selected: instr, beamText: beamText(),
+    onPick: (k) => { instr = k; renderCatalogue(); },
   });
 }
 
 // the beam status under the hall (the beam status screen when clicked)
-function renderBeamRow() {
-  const p = beamPower(), q = Q2 * p / 2;
-  $("#beamrow").innerHTML = `<span class="on"><i></i>BEAM ON TARGET</span>
-    <span class="v"><b>${p.toFixed(1)}</b><span>MW</span></span><span class="v"><b>${(q * 14 / 1000).toFixed(2)}</b><span>mA</span></span>
-    <span class="v"><b>${q.toFixed(0)}</b><span>µC / pulse</span></span><span class="v"><b id="br-pulses">${pulsesToday()}</b><span>pulses today</span></span>
-    <span class="clock" id="br-clock">${new Date().toLocaleTimeString("en-GB")} ›</span>`;
-}
-$("#beamrow").onclick = () => Source.open();
-setInterval(() => {
-  const a = $("#br-pulses");
-  if (a && activeKey === "cat") { a.textContent = pulsesToday(); $("#br-clock").textContent = new Date().toLocaleTimeString("en-GB") + " ›"; }
-}, 1000);
+function renderBeamRow() { CV.beamRow($("#beamrow"), beamPower(), { onClick: () => Source.open() }); }
 
 // the clients of the story: a card each, their story in a dialog
 function renderTeams() {
   const c = catalogue;
-  $("#teams").innerHTML = Object.entries(c.threads || {}).map(([k, t]) => `<button type="button" class="team" data-t="${k}">
-      <span class="t-top">${vig(k)}<b>${esc(t.client)}</b></span><span class="t-go">Meet them ›</span></button>`).join("");
-  $("#teams").querySelectorAll(".team").forEach((b) => b.onclick = () => openTeam(b.dataset.t));
+  CV.clients($("#teams"), Object.entries(c.threads || {}).map(([k, t]) => ({ key: k, name: t.client })), openTeam);
 }
 function openTeam(k) {
-  const c = catalogue, t = c.threads[k], T2 = TEAMS[k] || {};
-  $("#team-band").className = `team-band ${k}-bg`;
-  $("#team-band").innerHTML = `${vig(k)}<div><small>${esc((T2.kind || "").toUpperCase())}</small><b>${esc(t.client)}</b></div>`;
-  $("#team-life").textContent = T2.life || t.text;
-  $("#team-help").textContent = T2.help || "";
+  const c = catalogue, t = c.threads[k] || {};
   const n = (i) => c.exercises.filter((e) => e.instrument === i && e.kind !== "introduction" && e.status !== "planned" &&
     (Array.isArray(e.story) ? e.story : e.story ? [e.story] : []).some((x) => x.thread === k)).length;
-  $("#team-counts").innerHTML = Object.entries(c.instruments).filter(([i]) => n(i)).map(([i, I]) =>
-    `<span>${n(i)} request${n(i) > 1 ? "s" : ""} on ${esc(I.name)}</span>`).join("");
-  $("#team").showModal();
+  CV.openTeam(k, { name: t.client, counts: Object.entries(c.instruments).filter(([i]) => n(i)).map(([i, I]) =>
+    `${n(i)} request${n(i) > 1 ? "s" : ""} on ${I.name}`) });
 }
 
 // the scientist of the instrument writes to the student: what to do now
 function renderMentor(intro, lvl) {
-  const S = SCIENTIST[instr];
+  const S = CV.SCIENTIST[instr];
   if (!S) { $("#mentor").innerHTML = ""; return; }
   const I = catalogue.instruments[instr];
   const ip = intro ? (((intro.modes || {}).all || {}).progress || { status: "new" }) : { status: "done" };
   const next = cards.find((x) => x.next), live = cards.filter((x) => x.live);
   let msg;
-  if (ip.status === "new") msg = `Welcome on ${I.name}! Start with the introduction just below: it shows how the instrument works. Then the requests are yours.`;
+  if (lvl === "all") msg = `Teacher view: every request on ${I.name}, at every level. Click a row for its ways in; the chips above the table choose the levels shown.`;
+  else if (ip.status === "new") msg = `Welcome on ${I.name}! Start with the introduction just below: it shows how the instrument works. Then the requests are yours.`;
   else if (!lvl) msg = "Choose your grade in the team: the requests, and the way you work on them, follow from it.";
-  else if (lvl === "all") msg = `Teacher view: every exercise on ${I.name}, at every level.`;
-  else if (next) msg = `${next.s.client || "A client"} is waiting for your answer: \u201c${next.e.title}\u201d ` +
+  else if (next) msg = `${next.s.client || "A client"} is waiting for your answer: “${next.e.title}” ` +
     (lvl === "bsc" ? "I have set up the instrument for you." : lvl === "msc" ? "They need a method they can trust and repeat." :
      "Your proposal was accepted: the beamtime is yours.");
   else if (live.length) msg = `Every request on ${I.name} is answered at this grade. Well done!`;
   else msg = `No request on ${I.name} at this grade yet.`;
-  $("#mentor").innerHTML = `<div class="av">${esc(S.initials)}<i aria-label="new message"></i></div><div class="m-txt">
-    <div class="who"><b>${esc(S.name)}</b> <span>${esc(S.role)} · message</span></div><div class="bub">${esc(msg)}</div></div>`;
+  CV.mentor($("#mentor"), S, msg);
 }
 
 // the introduction of the instrument: a bar, its parts drawn as a line that a neutron runs along
@@ -583,17 +518,14 @@ function introBar(e) {
   const m = (e.modes || {}).all || {};
   const p = m.progress || { status: "new", text: "Not started", pct: 0 };
   const label = `${catalogue.instruments[e.instrument].name} · Introduction`;
-  const d = `data-dir="${esc(e.dir)}" data-mode="all" data-label="${esc(label)}"`;
-  const badge = p.status === "new" ? ["start", "START HERE ›"] : p.status === "done" ? ["cont", "OPEN AGAIN ›"] : ["cont", "CONTINUE ›"];
-  const parts = (PARTS[e.instrument] || []).map(([n, x]) => `<span class="part" style="left:${x}%"></span><span class="lab" style="left:${x}%">${n}</span>`).join("");
-  const again = p.status === "new" ? "" :
-    `<button type="button" class="ib-badge again2" data-act="reset" ${d} data-file="${esc(m.file || "")}" data-page="${m.open === "voila" ? 1 : 0}"
-       title="Your answers and the state of this introduction are put aside: you start from the beginning.">START AGAIN</button>`;
-  const state = p.status === "done" ? "done ✓" : p.status === "started" ? `started · ${p.pct || 0} %` : "";
-  return `<div class="ib-main"><button type="button" class="ib-open" data-act="open" ${d}>
-      <span class="ib-txt"><b>Introduction${durOf(m) ? " · " + esc(durOf(m)) : ""}</b><span>how the instrument works${state ? ` <em>· ${state}</em>` : ""}</span></span>
-      <span class="ib-lw"><span class="ib-line" aria-hidden="true"><span class="rail"></span>${parts}<span class="dot"></span></span></span></button>
-      <span class="ib-acts"><button type="button" class="ib-badge ${badge[0]}" data-act="open" ${d}>${badge[1]}</button>${again}</span></div>`;
+  return CV.introBar({
+    instrument: e.instrument, duration: durOf(m),
+    data: `data-dir="${esc(e.dir)}" data-mode="all" data-label="${esc(label)}"`,
+    againData: `data-file="${esc(m.file || "")}" data-page="${m.open === "voila" ? 1 : 0}"`,
+    badge: p.status === "new" ? ["start", "START HERE ›"] : ["cont", p.status === "done" ? "OPEN AGAIN ›" : "CONTINUE ›"],
+    again: p.status !== "new",
+    state: p.status === "done" ? "done ✓" : p.status === "started" ? `started · ${p.pct || 0} %` : "",
+  });
 }
 
 // no grade yet: choose it (then it is in the menu of the account)
@@ -621,17 +553,14 @@ function renderTable(lvl) {
                     started: `STARTED · ${p ? p.pct || 0 : 0} %` }[st] || "NEW";
     const vl = s.variant !== undefined && x.m && x.m.variants ? (x.m.variants[s.variant] || {}).label : "";
     const open = x.key === openKey;
-    return `<button type="button" class="r-row${st === "done" ? " done" : ""}${st === "planned" ? " dim" : ""}${open ? " open" : ""}"
-        data-key="${esc(x.key)}" aria-expanded="${open}">
-      <span class="r-ref ${t}-fg">${PREFIX[t] || "X"}-${String(x.num).padStart(2, "0")}</span>
-      <span class="r-from">${vig(t, true)}<span>${esc((c.threads[t] || {}).client || String(s.client || "").split(" · ")[0])}</span></span>
-      <span class="r-title">${esc(e.title)}${vl ? `<small>${esc(vl)}</small>` : ""}</span>
-      <span class="r-st ${st}">${label}</span></button>${open ? `<div class="r-detail" data-key="${esc(x.key)}">${detail(x, lvl)}</div>` : ""}`;
+    return CV.row({ key: x.key, thread: t, num: x.num, title: e.title, sub: vl,
+      client: (c.threads[t] || {}).client || String(s.client || "").split(" · ")[0],
+      status: [st, label], open, done: st === "done", dim: st === "planned", detail: open ? detail(x, lvl) : "" });
   };
   const prev = $("#r-scroll") ? $("#r-scroll").scrollTop : 0;
-  $("#requests").innerHTML = `<div class="r-head"><span>REF</span><span>FROM</span><span>REQUEST</span><span>STATUS</span></div>
-    <div class="r-scroll" id="r-scroll">${cards.map(row).join("") || `<div class="req-empty"><p>No request on this instrument at this grade yet.</p></div>`}
-      </div>`;
+  $("#requests").className = "requests";
+  $("#requests").innerHTML = CV.head(["REF", "FROM", "REQUEST", "STATUS"]) +
+    `<div class="r-scroll" id="r-scroll">${cards.map(row).join("") || `<div class="req-empty"><p>No request on this instrument at this grade yet.</p></div>`}</div>`;
   $("#r-scroll").scrollTop = prev;
   $("#requests").querySelectorAll(".r-row").forEach((b) => b.onclick = () => {
     openReq[`${instr}:${lvl}`] = b.dataset.key === openKey ? null : b.dataset.key;
@@ -681,18 +610,165 @@ function detail(x, lvl) {
     esc(String(p.text || "").replace(/^Started /, "Started on "));
   return `<div class="b-row"><div class="b-text"><p class="b-mission">${esc(mission)}</p>${durSpan(m) ? `<div class="b-intel">${durSpan(m)}</div>` : ""}
     ${where ? `<span class="b-where">${where}</span>` : ""}</div>
-    <div class="b-acts">${acts}${again}</div></div>`;
+    <div class="b-acts">${acts}${again}</div></div>${modularBlock(e, lvl)}`;
 }
 
-function renderAll(ex) {
-  const num = (e) => e.number !== undefined ? `Exercise ${esc(e.number)} · ` : "";
-  $("#r-scroll").innerHTML = ex.map((e, i) => e.status === "planned"
-    ? `<article class="ex planned${e.later ? " later" : ""}"><div><span class="tech">${num(e)}${esc(e.technique)} · ${e.later ? "later" : "in preparation"}</span><h3>${esc(e.title)}</h3></div>
-       ${e.sample ? `<p class="smp">${esc(e.sample)}</p>` : ""}<p class="q">${esc(e.question)}</p></article>`
-    : e.kind === "introduction" ? ""
-    : `<article class="ex"><div><span class="tech">${num(e)}${esc(e.technique)}</span><h3>${esc(e.title)}</h3></div>
-       ${e.mission ? `<div class="mission">${ICON_TARGET}<span><b>Your mission.</b> ${esc(e.mission)}</span></div>` : ""}
-       <div class="levels">${Object.entries(e.modes || {}).map(([k, m]) => level(e, k, m, i)).join("")}</div></article>`).join("");
+// ---- the modular version of a request (modules.py, experiments/README.md; "New: modules"): the experiment cut into
+// modules of 15-30 min, each a page of its own; they are its ways in. A student gets the modules and options of their
+// grade (grades: of experiment.yml); the teacher view shows every module and chooses the options (code level 1-3,
+// measuring with the panel or NICOS, "Going further", the sample), kept on this computer. Level 1-2: a Voila page;
+// level 3: the student's own copy of the notebook, in JupyterLab.
+const fmtMinutes = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? " " + String(m % 60).padStart(2, "0") : ""}`;
+function modOptions(X, lvl) {          // the options of the pages: the grade's, or those chosen in the teacher view
+  const g = ((X.grades || {})[lvl] || {});
+  if (lvl !== "all") return { modules: g.modules || X.modules.map((m) => m.id), options: Object.assign({}, g.options || {}) };
+  let o = {};
+  try { o = JSON.parse(pref(`mod:${X.id}`) || "{}"); } catch (err) { /* */ }
+  const options = { code: Number(o.code) || 1, measure: o.measure === "nicos" ? "nicos" : "panel", further: !!o.further };
+  if (o.sample && X.samples.some((s) => s.id === o.sample)) options.samples = [o.sample];
+  return { modules: X.modules.map((m) => m.id), options };
+}
+function modularBlock(e, lvl) {
+  const X = e.modular;
+  if (!X || !lvl) return "";
+  const teacher = lvl === "all", sel = modOptions(X, lvl), mods = X.modules.filter((m) => sel.modules.includes(m.id));
+  const total = mods.reduce((a, m) => a + m.minutes, 0);
+  const d = (m) => `data-exp="${esc(X.id)}" data-mod="${esc(m.id)}" data-mods="${esc(sel.modules.join(","))}"
+    data-opts="${esc(JSON.stringify(sel.options))}" data-label="${esc(`${catalogue.instruments[X.instrument].name} · ${short(X.title)} · M${X.modules.indexOf(m) + 1}`)}"`;
+  const lines = mods.map((m, k) => {
+    const p = m.progress || { status: "new", text: "Not started" };
+    const go = p.status === "new" ? (teacher ? "Open" : "Start") : p.status === "done" ? "Open again" : "Continue";
+    const prog = p.submitted ? `Submitted on ${p.submitted}` : p.status === "new" ? "" : p.text || "";
+    return `<div class="t-line mod-line${p.submitted || p.status === "done" ? " done" : ""}" data-k="module">
+      <span class="lv-chip mod${p.status === "started" ? " started" : ""}${p.submitted || p.status === "done" ? " done" : ""}" title="${esc(m.level_name || "")}, about ${m.minutes} min">M${X.modules.indexOf(m) + 1}${user && user.teacher ? " " + m.minutes + "MIN" : ""}</span>
+      <span class="t-what"><b>${esc(m.title)}</b><small title="${esc(m.goal)}">${esc(m.level_name)}${teacher ? "" : ` · module ${k + 1} of ${mods.length}`} · ${esc(m.goal)}</small>
+        ${prog ? `<small class="t-prog">${esc(prog)}</small>` : ""}</span>
+      <span class="t-acts"><button class="btn go" data-act="module" ${d(m)}>${go} ›</button>${p.status === "new" ? "" :
+        `<button class="btn" data-act="modreset" ${d(m)} title="Your answers to this module and its state are put aside (kept, not deleted), and the sample is taken off: you mount it again. Your measurements stay.">Start again</button>`}</span></div>`;
+  }).join("");
+  let opts = "";
+  if (teacher) {
+    const o = sel.options;
+    opts = `<div class="mod-opts" data-exp="${esc(X.id)}">
+      <label>Code <select data-o="code"><option value="1"${o.code === 1 ? " selected" : ""}>1 · no code</option>
+        <option value="2"${o.code === 2 ? " selected" : ""}>2 · Show this in Python</option>
+        <option value="3"${o.code === 3 ? " selected" : ""}>3 · write your own (JupyterLab)</option></select></label>
+      <label>Measure <select data-o="measure"><option value="panel"${o.measure === "panel" ? " selected" : ""}>panel of the page</option>
+        <option value="nicos"${o.measure === "nicos" ? " selected" : ""}>NICOS</option></select></label>
+      <label><input type="checkbox" data-o="further"${o.further ? " checked" : ""}> Going further</label>
+      ${X.samples.length > 1 ? `<label>Sample <select data-o="sample">${X.samples.map((s) => `<option value="${esc(s.id)}"${(o.samples || [X.default_sample])[0] === s.id ? " selected" : ""}>${esc(s.label)}</option>`).join("")}</select></label>` : ""}</div>`;
+  }
+  const head = teacher ? `${X.modules.length} modules, ${fmtMinutes(total)} in all: open any one (a <b>So far</b> box recalls the earlier ones, their data are measured for you if missing). The options below apply to the pages you open here; a class sets its own (tab Classes).`
+    : `The same request, cut into ${mods.length} modules${user && user.teacher ? ` (${fmtMinutes(total)})` : ""}: start with the first, or at any module (a <b>So far</b> box recalls the earlier ones).`;
+  // folded by default, so that the briefing stays short and the other requests in view (her remark, 2026-11-27); it
+  // stays open while the app runs once opened
+  const open = modOpen.has(X.id);
+  return `<details class="mod-block" data-exp="${esc(X.id)}"${open ? " open" : ""}><summary class="mod-head"><span class="new-tag">New: modules</span>
+    <span><b>${mods.length} modules${user && user.teacher ? ` · ${fmtMinutes(total)}` : ""}</b> <span class="mod-more">${open ? "hide" : "show"} ›</span></span></summary>
+    <p class="mod-note">${head}</p>${opts}<div class="t-lines">${lines}</div></details>`;
+}
+const modOpen = new Set();
+document.addEventListener("toggle", (e) => {           // (toggle does not bubble: caught on its way down)
+  const d = e.target;
+  if (!(d.matches && d.matches("details.mod-block"))) return;
+  if (d.open) modOpen.add(d.dataset.exp); else modOpen.delete(d.dataset.exp);
+  const m = d.querySelector(".mod-more"); if (m) m.textContent = d.open ? "hide ›" : "show ›";
+}, true);
+
+// ---- the teacher view ("All levels", mockup C of 2026-11-26): the students' table, each request with the chips of
+// its levels (and their durations); a click opens one line per level with its ways in. Above the table, the levels
+// shown (chips and lines): all, BSc, MSc or beamtime.
+const T_LEVELS = [["all", "All levels"], ["bsc", "BSc"], ["msc", "MSc"], ["beamtime", "Beamtime"], ["modules", "Modules"]];
+const CHIP = { bsc: "BSC", msc: "MSC", beamtime: "BT" };
+const GRADE_OF = { bsc: "Trainee", msc: "Method scientist", beamtime: "Lead scientist" };
+function durShort(d) {            // "2 hours" -> "2H", "1 day" -> "1D", "about 45 min" -> "45MIN"
+  const m = /(\d+(?:[.,]\d+)?)\s*(hour|hr|h|day|d|min)/i.exec(d || "");
+  return m ? m[1] + ({ hour: "H", hr: "H", h: "H", day: "D", d: "D", min: "MIN" })[m[2].toLowerCase()] : "";
+}
+function teacherFilter() { const f = pref("tfilter"); return T_LEVELS.some(([k]) => k === f) ? f : "all"; }
+function renderTeacher(rest) {
+  const c = catalogue, f = teacherFilter();
+  const shown = (k) => k !== "all" && (f === "all" || f === k);
+  $("#req-filter").innerHTML = `<span class="tf" role="group" aria-label="Levels shown">${T_LEVELS.map(([k, l]) =>
+    `<button type="button" data-tf="${k}" class="${k === f ? "on" : ""}" aria-pressed="${k === f}">${l}</button>`).join("")}</span>`;
+  $("#req-filter").querySelectorAll("[data-tf]").forEach((b) => b.onclick = () => { pref("tfilter", b.dataset.tf); renderCatalogue(); });
+  // one row per exercise, numbered along the thread of its first client (as the students' table)
+  const rows = rest.map((e) => {
+    const st = Array.isArray(e.story) ? e.story[0] : e.story;
+    return { e, t: (st && st.thread) || "instrument", client: st && st.client, key: e.dir || "planned:" + e.title };
+  });
+  for (const t of Object.keys(PREFIX)) rows.filter((r) => r.t === t).forEach((r, i) => { r.num = i + 1; });
+  const sel = openReq[`${instr}:all`];
+  const openKey = rows.some((r) => r.key === sel) ? sel : null;
+  const chip = (k, m) => {
+    const p = m.progress || {};
+    const done = p.submitted || p.status === "done";
+    return `<span class="lv-chip ${k}${p.status === "started" ? " started" : ""}${done ? " done" : ""}" title="${esc(GRADE_OF[k] || k)}${m.duration ? ", " + esc(m.duration) : ""}${p.text ? " · " + esc(p.text) : ""}">${CHIP[k] || esc(k)}${durShort(m.duration) ? " " + durShort(m.duration) : ""}${done ? " ✓" : ""}</span>`;
+  };
+  const html = rows.map((r) => {
+    const { e } = r, planned = e.status === "planned";
+    const modes = Object.entries(e.modes || {}).filter(([k]) => shown(k));
+    const X = shown("modules") && e.modular;          // the modular version (modules.py): one chip, its modules
+    const modChip = X ? (() => {
+      const ps = X.modules.map((m) => m.progress || {}), done = ps.filter((p) => p.submitted || p.status === "done").length;
+      const mins = X.modules.reduce((a, m) => a + m.minutes, 0);
+      return `<span class="lv-chip mod${ps.some((p) => p.status !== "new") ? " started" : ""}${done === ps.length ? " done" : ""}" title="New: the experiment in ${X.modules.length} modules (${fmtMinutes(mins)}), ${done} done">NEW · ${X.modules.length} MODULES</span>`;
+    })() : "";
+    const last = planned ? `<span class="r-st">${e.later ? "LATER" : "IN PREPARATION"}</span>`
+      : `<span class="lv-chips">${modes.map(([k, m]) => chip(k, m)).join("") + modChip || '<span class="lv-none">not at this level</span>'}</span>`;
+    const open = r.key === openKey;
+    return CV.row({ key: r.key, thread: r.t, num: r.num, refSub: e.number !== undefined ? `Ex. ${e.number}` : "",
+      client: (c.threads[r.t] || {}).client || String(r.client || "").split(" · ")[0], title: e.title, sub: e.technique,
+      statusHtml: last, open, dim: planned || (!modes.length && !X), detail: open ? teacherDetail(e, modes, !!X) : "" });
+  }).join("");
+  const prev = $("#r-scroll") ? $("#r-scroll").scrollTop : 0;
+  $("#requests").className = "requests teacher";
+  $("#requests").innerHTML = CV.head(["REF", "FROM", "REQUEST", "LEVELS"]) + `<div class="r-scroll" id="r-scroll">${html}</div>`;
+  $("#r-scroll").scrollTop = prev;
+  $("#requests").querySelectorAll(".r-row").forEach((b) => b.onclick = () => {
+    openReq[`${instr}:all`] = b.dataset.key === openKey ? null : b.dataset.key;
+    renderCatalogue();
+  });
+  $("#requests").querySelectorAll(".r-detail [data-act]").forEach((b) => b.onclick = () => {
+    const pick = b.closest(".t-line") && b.closest(".t-line").querySelector(".variant-pick");
+    act(pick ? { ...b.dataset, variant: pick.value } : b.dataset);
+  });
+  // the options of the modules of a request (teacher view): kept on this computer, the buttons follow them
+  $("#requests").querySelectorAll(".mod-opts [data-o]").forEach((i) => i.onchange = () => {
+    const box = i.closest(".mod-opts"), o = {};
+    box.querySelectorAll("[data-o]").forEach((x) => { o[x.dataset.o] = x.type === "checkbox" ? x.checked : x.value; });
+    pref(`mod:${box.dataset.exp}`, JSON.stringify(o));
+    renderCatalogue();
+  });
+}
+// the lines of one request in the teacher view: one per level shown, its format, progress, sample and buttons
+function teacherDetail(e, modes, withModules) {
+  if (e.status === "planned") return `<p class="b-mission">${esc(e.question)}</p>
+    <div class="b-intel">${e.sample ? `<span><i>Sample</i>${esc(e.sample)}</span>` : ""}<span><i>Technique</i>${esc(e.technique || "")}</span>
+      <span><i>Status</i>${e.later ? "Later" : "In preparation"}</span></div>`;
+  const lines = modes.map(([k, m]) => {
+    const p = m.progress || { status: "new", text: "Not started", pct: 0 };
+    const label = `${catalogue.instruments[e.instrument].name} · ${short(e.title)} · ${LEVEL[k] || k}`;
+    const d = `data-dir="${esc(e.dir)}" data-mode="${k}" data-label="${esc(label)}"`;
+    let acts;
+    if (k === "bsc") acts = `<button class="btn go" data-act="open" ${d}>Open ›</button>`;
+    else if (k === "msc") acts = `<button class="btn go" data-act="open" data-view="code" ${d} title="The code of each step is shown (and locked)">With code</button>
+      <button class="btn go" data-act="open" data-view="clean" ${d} title="As a page of the BSc level: text, widgets and plots, no code">Without code</button>`;
+    else acts = `<button class="btn" data-act="sheet" data-dir="${esc(e.dir)}" data-k="${k}">Proposal</button>
+      <button class="btn go" data-act="open" data-what="analysis" ${d}>Notebook ›</button>`;
+    const again = p.status === "new" ? "" :
+      `<button class="btn" data-act="reset" ${d} data-file="${esc(k === "beamtime" ? m.analysis || "" : m.file || "")}"
+         data-page="${m.open === "voila" ? 1 : 0}" title="Put aside the notebook, the answers and the state of this exercise at this level">Start again</button>`;
+    const variants = m.variants && k !== "beamtime" ? `<label class="variant">Sample <select class="variant-pick">${
+      m.variants.map((v, n) => `<option value="${n}">${esc(v.label)}</option>`).join("")}</select></label>` : "";
+    return `<div class="t-line" data-k="${k}">
+      <span class="lv-chip ${k}">${CHIP[k] || esc(k)}${durShort(m.duration) ? " " + durShort(m.duration) : ""}</span>
+      <span class="t-what"><b>${esc(GRADE_OF[k] || k)}</b> · ${esc(m.label || "")}<small title="${esc(m.what || "")}">${esc(m.what || "")}</small>
+        ${p.status !== "new" ? `<small class="t-prog">${esc(p.submitted ? "Submitted on " + p.submitted : p.text || "")}</small>` : ""}</span>
+      <span class="t-acts">${variants}${acts}${again}</span></div>`;
+  }).join("");
+  return `${e.mission ? `<p class="b-mission">${esc(e.mission)}</p>` : ""}${lines ? `<div class="t-lines">${lines}</div>` : ""}` +
+    (withModules ? modularBlock(e, "all") : "");
 }
 
 function renderFree(lvl) {
@@ -721,36 +797,6 @@ function short(title) {
   return t.length > 28 ? t.slice(0, 27) + "…" : t;
 }
 
-function level(e, k, m, i) {
-  const p = m.progress || { status: "new", text: "Not started", pct: 0 };
-  const label = `${catalogue.instruments[e.instrument].name} · ${short(e.title)} · ${LEVEL[k] || k}`;
-  const d = `data-dir="${esc(e.dir)}" data-mode="${k}" data-label="${esc(label)}"`;
-  const go = p.status === "new" ? "Start" : (p.status === "done" ? "Open again" : "Continue");
-  let acts;
-  if (k === "bsc" || k === "all") acts = `<button class="btn go" data-act="open" ${d}>${go}</button>`;
-  // (NICOS and the sample builder are opened from the notebook itself: measuring is part of the exercise)
-  // MSc: opened with its code (to read and follow the method) or without (as a BSc page: text, widgets, plots, and
-  // a button "Analyze my files"); the same notebook, the same work, either way
-  else if (k === "msc") {
-    acts = `<button class="btn go" data-act="open" data-view="code" ${d} title="${go}: the code of each step is shown (and locked)">With code</button>
-      <button class="btn go" data-act="open" data-view="clean" ${d} title="${go}: as a page of the BSc level (text, widgets and plots, no code)">Without code</button>`;
-  }
-  else acts = `<button class="btn" data-act="sheet" data-dir="${esc(e.dir)}" data-k="${k}">Your proposal</button>
-      <button class="btn go" data-act="open" data-what="analysis" ${d}>Starter notebook</button>`;
-  const again = p.status === "new" ? "" :
-    `<button class="again" data-act="reset" ${d} data-file="${esc(k === "beamtime" ? m.analysis || "" : m.file || "")}"
-       data-page="${m.open === "voila" ? 1 : 0}" title="Your notebook, your answers and the state of this exercise are put aside: you start from the beginning. Your measurements stay.">Start again</button>`;
-  // an exercise with a choice of samples: a menu above the buttons (the buttons open the sample chosen)
-  const variants = m.variants && k !== "beamtime" ? `<label class="variant">Sample <select class="variant-pick">${
-    m.variants.map((v, n) => `<option value="${n}">${esc(v.label)}</option>`).join("")}</select></label>` : "";
-  return `<div class="level"><div class="row"><span class="chip ${k}">${LEVEL[k] || k}</span><span class="dur">${esc(durOf(m))}${again}</span></div>
-    <span class="label">${esc(m.label)}</span><span class="what" title="${esc(m.what)}">${esc(m.what)}</span>
-    <div class="prog">${variants}<div class="row"><span>${esc(p.text)}</span><b>${p.pct ? p.pct + " %" : ""}</b></div>
-      <div class="track"><div class="fill ${k}" style="width:${p.pct}%"></div></div></div>
-    <div class="acts">${acts}</div></div>`;
-}
-
-
 async function act(d) {
   try {
     if (d.act === "open") {
@@ -758,6 +804,18 @@ async function act(d) {
                                                      variant: d.variant ?? "" });
       const clean = d.mode === "msc" && (d.what || "file") === "file" && d.view === "clean";
       openTab(r.url, r.kind, d.what === "analysis" ? d.label.replace(/Beamtime$/, "Beamtime notebook") : d.label, { clean });
+    } else if (d.act === "module") {        // a module of a modular experiment (modules.py): a page, or a notebook (code 3)
+      const options = JSON.parse(d.opts || "{}");
+      const r = await T.api("POST", "/twin/open", { experiment: d.exp, module: d.mod, modules: (d.mods || "").split(",").filter(Boolean), options });
+      openTab(r.url, r.kind, d.label);
+    } else if (d.act === "modreset") {
+      if (!confirm(`Start "${d.label}" again?\n\nYour answers to this module are put aside (kept in a folder, not deleted) and ` +
+                   "you start it from the beginning. Your measurements and the sample mounted stay.")) return;
+      for (const k of [...tabs.keys()]) if (k.includes(`/${d.mod}.ipynb`) && (k.includes(d.exp) || k.includes(`_${d.exp.split("/").pop()}/`))) closeTab(k, { save: false });
+      await new Promise((r) => setTimeout(r, 800));
+      const r = await T.api("POST", "/twin/reset", { experiment: d.exp, module: d.mod });
+      toast(r.put_aside && r.put_aside.length ? `Started again. Your previous answers are kept in ${r.folder}.` : "Started again.", 8000);
+      loadCatalogue();
     } else if (d.act === "file") {
       const r = await T.api("POST", "/twin/open", { file: d.file, kind: d.kind, proposal: d.proposal || "" });
       openTab(r.url, r.kind, d.label);
@@ -846,12 +904,14 @@ function activate(key) {
   $("#pane-cat").classList.toggle("on", key === "cat");
   $("#tab-classes").classList.toggle("on", key === "classes");
   $("#pane-classes").classList.toggle("on", key === "classes");
-  if (Classes) { if (key === "classes") Classes.show(); else Classes.hide(); }
+  if (window.Classes) { if (key === "classes") window.Classes.show(); else window.Classes.hide(); }
   for (const [k, t] of tabs) {
     t.btn.classList.toggle("on", k === key);
     t.pane.classList.toggle("on", k === key);
   }
   const t = tabs.get(key);
+  document.body.classList.toggle("tt-away", key !== "cat");   // (the invitation of the tour waits while another tab is shown)
+  $("#tour-btn").classList.toggle("hidden", key !== "cat");     // the Tour button: on the catalogue only (her remark, 2026-11-27)
   $("#save").classList.toggle("hidden", !(t && t.kind === "notebook"));
   $("#saved").textContent = !t ? "" : t.kind === "notebook" ? (t.savedAt ? `Saved ${t.savedAt}` : "") :
     t.kind === "page" ? "Your answers are saved as you go" : "";
@@ -861,7 +921,7 @@ $("#tab-cat").onclick = () => activate("cat");
 $("#tab-classes").onclick = () => activate("classes");
 
 // MSc "Without code": the notebook shown as a page of the BSc level (clean_view.js: no header, menus or
-// toolbar, outputs only, cells not selectable, a button "Analyze my files"); the choice can change while the tab is open
+// toolbar, outputs only, cells not selectable, a button "Update the analysis with my new files"); the choice can change while the tab is open
 async function applyView(t) {
   if (t.kind !== "notebook" || (!t.clean && !t.cleanApplied)) return;     // with code: nothing to change
   t.cleanApplied = true;
@@ -950,7 +1010,11 @@ function openTab(url, kind, label, { clean = false } = {}) {
           --jp-code-font-family: "IBM Plex Mono", Consolas, monospace; --jp-content-font-color1: #1B1F24;
           --jp-brand-color1: #1B1F24; --jp-brand-color0: #000; --jp-brand-color2: #566057; }
         .jp-RenderedHTMLCommon h1, .jp-RenderedHTMLCommon h2, .jp-RenderedHTMLCommon h3 {
-          font-family: "IBM Plex Sans Condensed", "Segoe UI", system-ui, sans-serif; font-weight: 700; }`).catch(() => {});
+          font-family: "IBM Plex Sans Condensed", "Segoe UI", system-ui, sans-serif; font-weight: 700; }
+        /* the scroll box of the notebook has its own gray (#EEE): under the end of the notebook it showed as a gray
+           rectangle with a shadow, another gray than the page (2026-11-27): the page's paper instead */
+        .jp-WindowedPanel-outer { background: transparent !important; }
+        .jp-WindowedPanel-inner { box-shadow: 0 1px 3px rgba(27, 31, 36, .08) !important; border-radius: 4px; }`).catch(() => {});
       view.insertCSS(`.jp-InputArea-editor.jp-mod-readOnly { background: #E6E9E2 !important; position: relative; }
         .jp-InputArea-editor.jp-mod-readOnly .cm-content { caret-color: transparent; cursor: default; }
         .jp-Cell-inputWrapper:has(.jp-InputPlaceholder) { display: none !important; }   /* hidden code (questions, buttons): not even its folded bar */
@@ -976,7 +1040,7 @@ function openTab(url, kind, label, { clean = false } = {}) {
             });
             // the widgets saved with the notebook (buttons, panels, pictures in an output area) cannot be drawn
             // again without the kernel that made them: they would show "Loading widget..." forever. Their outputs
-            // are cleared; the cells run again (at opening, or with "Analyze my files") draw them anew.
+            // are cleared; the cells run again (at opening, or with "Update the analysis with my new files") draw them anew.
             for (const c of cells) {
               if (c.model.type !== "code" || !c.model.outputs) continue;
               const outs = c.model.outputs.toJSON();
@@ -1087,185 +1151,46 @@ T.on("open-url", (url) => {
   openTab(p, u.pathname.startsWith("/notebooks/") ? "notebook" : "page", name);
 });
 
+// ------------------------------------------------------------------ the guided tour (tour.js), told by Lena Dahl of the
+// user office: offered once per account when the catalogue first shows; afterwards the Tour button of the top bar
+// (it glows until the tour is done or declined)
+const tourStore = { get: (k) => pref(k), set: (k, v) => pref(k, v) };
+function tourSteps() {
+  const onCat = () => { if (activeKey !== "cat") activate("cat"); $("#menu").classList.add("hidden"); };
+  const name = () => (catalogue && instr ? catalogue.instruments[instr].name : "the instrument");
+  return [
+    { title: "Welcome to ESS!", placement: "center", before: onCat,
+      text: "I'm Lena Dahl and I run the user office: every user of ESS passes by my desk. You have just joined the Neutron Solutions Team. Let me show you where things are." },
+    { sel: "#app > header", before: onCat, title: "The top bar",
+      text: "Your tabs live here: the Catalogue, and every exercise you open stays open in its own tab until you close it. On the right: the beam status and your employee card." },
+    { sel: "#hall", before: onCat, title: "The experimental hall",
+      text: "Seen from above: the protons come from the linac on the right and hit the target. The neutrons fly down the beamlines, in their real directions, to the instruments. In gray, the ones that are not in the twin yet." },
+    { sel: "#beamrow", title: "Beam status",
+      text: "Is the beam on? With what power? Click this row for the full beam status screen, as on the screens in the halls of ESS." },
+    { sel: "#hall", title: "Choose an instrument",
+      text: () => instr ? `You are in the control room of ${name()}. Click another instrument at any time to change.`
+        : "Click one of the instruments on the hall to step into its control room.",
+      waitFor: () => !!instr },
+    { sel: "#c-teams", title: "Our clients",
+      text: "Companies and scientists bring us their questions. Click a card to meet them: their story, and how neutrons help them." },
+    { sel: "#mentor", title: "Your instrument scientist",
+      text: "Maja Holm runs ODIN and Tomas Berg runs LoKI. They guide each request, and their message tells you what to do next." },
+    { sel: "#intro", title: "The introduction",
+      text: () => `How ${name()} works, from the source to the detector, with pictures and questions. Start here: about 40 minutes.` },
+    { sel: "#reqbox", title: "The requests",
+      text: "The requests of our clients for this instrument. Click a row for its briefing, then Start. Your progress is kept: come back any time." },
+    { sel: "#menu", before: () => { onCat(); $("#menu").classList.remove("hidden"); }, placement: "left", title: "Your employee card",
+      text: "Click your name for your card: your grade in the team (it sets the requests and how you work on them), light or dark appearance, and the export of all your work." },
+    { sel: "#tour-btn", before: onCat, title: "That's it!",
+      text: "Enjoy your stay at ESS. The tour is here in the top bar if you need it again." },
+  ];
+}
+function startTour() { TwinTour.start(tourSteps(), { button: "#tour-btn", store: tourStore, key: "tour:app" }); }
+$("#tour-btn").onclick = (e) => { e.stopPropagation(); startTour(); };
+function offerTour() {
+  if (!user || !window.TwinTour) return;
+  TwinTour.offer("tour:app", tourSteps(), { button: "#tour-btn", store: tourStore,
+    inviteText: `Hi ${user.name.split(/\s+/)[0]}, I'm Lena: I run the user office. Shall I show you around? It takes a minute.` });
+}
 
-// ------------------------------------------------------------------ the teacher's classes (classes.py, /twin/classes)
-// Prepare a class (its pages, anonymous or named, the power of the source), open it (web_class.py on this computer:
-// the students get one link, also as a QR code), follow it live (where each student is, read every 5 s).
-var Classes = (() => {
-  let data = { classes: [], offer: [], open: null }, selected = null, timer = null, liveRows = [];
-  const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const ago = (iso) => {
-    if (!iso) return "";
-    const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-    return m < 1 ? "now" : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`;
-  };
-  async function api(method, path, body) {
-    const r = await T.api(method, path, body);
-    if (r && r.error) throw new Error(r.error);
-    return r;
-  }
-  async function load() {
-    Source.load();
-    try { data = await api("GET", "/twin/classes"); } catch (err) { toast("Classes: " + (err.message || err)); return; }
-    if (!selected && data.classes.length) selected = (data.open && data.open.code) || data.classes[0].code;
-    renderList(); renderDetail(); poll();
-  }
-  function renderList() {
-    const box = $("#cls-list"); box.innerHTML = "";
-    if (!data.classes.length) box.innerHTML = '<p class="hint">No class yet.</p>';
-    for (const c of data.classes) {
-      const b = document.createElement("button");
-      b.className = "cls-item" + (c.code === selected ? " on" : "");
-      const isOpen = data.open && data.open.code === c.code;
-      b.innerHTML = `<b>${isOpen ? '<i class="live-dot"></i>' : ""}${esc(c.title)}</b>` +
-        `<span>${esc(c.created.slice(0, 10))} · ${c.pages.length} page(s) · ${c.identity === "named" ? "named" : "anonymous"}${isOpen ? " · open" : ""}</span>`;
-      b.onclick = () => { selected = c.code; liveRows = []; renderList(); renderDetail(); poll(); };
-      box.appendChild(b);
-    }
-  }
-  function qr(link) {
-    try { const q = qrcode(0, "M"); q.addData(link); q.make(); return q.createDataURL(6, 2); } catch (err) { return ""; }
-  }
-  function renderDetail() {
-    const box = $("#cls-detail");
-    const c = data.classes.find((x) => x.code === selected);
-    if (!c) { box.innerHTML = '<p class="hint">Choose a class, or make a new one.</p>'; return; }
-    const byId = Object.fromEntries(data.offer.map((p) => [p.id, p]));
-    const open = data.open && data.open.code === c.code ? data.open : null;
-    const power = c.settings && c.settings.power_mw ? `${c.settings.power_mw} MW` : "not fixed (older class)";
-    let openHtml;
-    if (!open) {
-      openHtml = `<div class="cls-acts"><button class="primary" id="cls-open">Open the class</button>
-        <label><input type="checkbox" id="cls-tunnel" checked> through the tunnel (students outside this network)</label></div>
-        <p class="hint">Opening starts the pages on this computer: the link works after a few seconds (up to half a minute through the tunnel); the beams are prepared meanwhile.
-        ${data.open ? `It closes the class open now (<b>${esc(data.open.title)}</b>).` : ""}</p>`;
-    } else if (!open.link) {
-      openHtml = `<p>Starting… the link appears here in a few seconds.</p><div class="cls-acts"><button class="btn" id="cls-close">Close the class</button></div>`;
-    } else {
-      openHtml = `<div class="cls-open"><div class="qr"><img alt="QR code of the link" src="${qr(open.link)}"></div>
-        <div style="flex:1;min-width:260px;display:flex;flex-direction:column;gap:10px">
-          <b>Link for the students</b><div class="cls-link">${esc(open.link)}</div>
-          <div class="cls-acts"><button class="btn" id="cls-copy">Copy the link</button>
-            <button class="btn" id="cls-try">Open it here (as a student)</button>
-            <button class="btn danger" id="cls-close">Close the class</button></div>
-          <p class="hint">Open since ${esc(open.started.slice(11, 16))}. ${open.tunnel ? "The tunnel's address changes at each opening." : "Local only: this computer and its network."}
-          Keep this computer on and awake.</p></div></div>`;
-    }
-    box.innerHTML = `<h1>${esc(c.title)}</h1>
-      <div class="cls-meta"><span class="chip ${c.identity === "named" ? "named" : ""}">${c.identity === "named" ? "Named students" : "Anonymous students"}</span>
-        <span class="chip">Power of the source: ${esc(power)}</span><span class="chip">Code ${esc(c.code)}</span></div>
-      <div class="cls-card"><h3>${open ? "Open now" : "Closed"}</h3>${openHtml}</div>
-      <div class="cls-card"><h3>Pages of the class</h3><ol>${c.pages.map((id) => {
-        const p = byId[id];
-        return p ? `<li>${esc(p.title)} <span>· ${esc(p.level_name)} · ${esc(p.instrument.toUpperCase())}</span></li>`
-                 : `<li>${esc(id)} <span>(no longer offered)</span></li>`;
-      }).join("")}</ol></div>
-      <div class="cls-card"><h3>Live</h3><div id="cls-live"><p class="hint">Reading…</p></div></div>
-      <div class="cls-acts"><button class="btn" id="cls-edit">${c.n_students ? "Add pages" : "Edit this class"}</button>
-        <span class="hint">${c.n_students ? `${c.n_students} student(s) already worked in it: you can add pages, not change the rest.`
-                                          : "No student has opened it yet: everything can be changed."}</span></div>
-      <div class="cls-acts"><button class="btn danger" id="cls-delete">Delete this class</button>
-        <span class="hint">Deleting removes the class only: the work of its students stays on this computer.</span></div>`;
-    const on = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
-    on("cls-open", async () => {
-      try { data.open = await api("POST", "/twin/classes/open", { code: c.code, tunnel: $("#cls-tunnel").checked }); }
-      catch (err) { toast("The class did not open: " + (err.message || err)); return; }
-      renderList(); renderDetail(); poll();
-    });
-    on("cls-close", async () => {
-      if (!confirm("Close the class? The students can no longer open its pages (their work is kept).")) return;
-      await api("POST", "/twin/classes/close", {}); data.open = null; renderList(); renderDetail();
-    });
-    on("cls-copy", () => { navigator.clipboard.writeText(open.link); toast("Link copied."); });
-    on("cls-try", () => T.openExternal(open.link));
-    on("cls-edit", () => form(c));
-    on("cls-delete", async () => {
-      if (!confirm(`Delete the class "${c.title}"? The work of its students stays on this computer.`)) return;
-      try { await api("DELETE", "/twin/classes?code=" + c.code); } catch (err) { toast(err.message || err); return; }
-      selected = null; load();
-    });
-    renderLive();
-  }
-  function renderLive() {
-    const box = document.getElementById("cls-live");
-    if (!box) return;
-    const rows = liveRows;
-    if (!rows.length) { box.innerHTML = '<p class="hint">No student yet. Their progress appears here as they work (every 5 s).</p>'; return; }
-    const students = new Set(rows.map((r) => r.student));
-    const active = new Set(rows.filter((r) => r.idle_min != null && r.idle_min < 5).map((r) => r.student));
-    const done = rows.filter((r) => r.submitted).length;
-    const stuckCount = {};
-    for (const r of rows) for (const q of r.stuck) stuckCount[q] = (stuckCount[q] || 0) + 1;
-    const worst = Object.entries(stuckCount).sort((a, b) => b[1] - a[1])[0];
-    box.innerHTML = `<div class="cls-summary">
-        <div><b>${students.size}</b><span>students</span></div>
-        <div><b>${active.size}</b><span>active (last 5 min)</span></div>
-        <div><b>${done}</b><span>submitted</span></div>
-        <div><b>${worst ? esc(worst[0]) : "–"}</b><span>${worst ? `most stuck: ${worst[1]} student(s)` : "nobody stuck"}</span></div></div>
-      <table class="live"><thead><tr><th>Student</th><th>Page</th><th>Answered</th><th>At</th><th>Right</th><th>1st try</th><th>Stuck on</th>
-        <th>Measurements</th><th>Last activity</th><th></th></tr></thead><tbody>${rows.map((r) => {
-          const pct = r.questions ? Math.round(100 * r.answered / r.questions) : 0;
-          const cls = (r.idle_min != null && r.idle_min > 10 ? "idle " : "") + (r.stuck.length ? "stuck" : "");
-          return `<tr class="${cls}"><td>${esc(r.name || "anonymous " + r.student.slice(5, 9))}</td><td>${esc(r.title)}</td>
-            <td><span class="meter"><i style="width:${pct}%"></i></span>${r.answered}/${r.questions || "?"}</td>
-            <td>${esc(r.last_question || "–")}</td><td>${r.right}</td>
-            <td>${r.first_try}</td><td class="tag-stuck">${esc(r.stuck.join(", "))}</td><td>${r.measurements}</td>
-            <td>${esc(ago(r.last_activity))}</td><td>${r.submitted ? '<span class="tag-ok">✓ submitted</span>' : ""}</td></tr>`;
-        }).join("")}</tbody></table>`;
-  }
-  async function poll() {
-    if (!selected) return;
-    try {
-      const r = await api("GET", "/twin/classes/live?code=" + selected);
-      liveRows = r.rows || [];
-      const was = data.open && data.open.link;
-      data.open = r.open;
-      if ((data.open && data.open.link) !== was) { renderList(); renderDetail(); } else renderLive();
-    } catch (err) { /* the next poll tries again */ }
-  }
-  // the form of a class: new (c null) or changed (c: everything if no student opened it yet, otherwise new pages only)
-  let editing = null;
-  function form(c) {
-    editing = c;
-    const locked = !!(c && c.n_students);
-    const box = $("#nc-pages"); box.innerHTML = "";
-    let instr = "";
-    for (const p of data.offer) {
-      if (p.instrument !== instr) { instr = p.instrument; box.insertAdjacentHTML("beforeend", `<h4>${esc(instr.toUpperCase())}</h4>`); }
-      const has = c && c.pages.includes(p.id);
-      box.insertAdjacentHTML("beforeend", `<label><input type="checkbox" value="${esc(p.id)}"${has ? " checked" : ""}${has && locked ? " disabled" : ""}> <div>${esc(p.title)}
-        <span>· ${esc(p.level_name)}${p.duration ? " · " + esc(p.duration) : ""}</span></div></label>`);
-    }
-    $("#nc-title").value = c ? c.title : "";
-    $("#nc-power").value = c && c.settings && c.settings.power_mw ? String(c.settings.power_mw) : "5";
-    document.querySelector(`input[name="nc-id"][value="${c ? c.identity : "anonymous"}"]`).checked = true;
-    for (const e of [$("#nc-title"), $("#nc-power"), ...document.querySelectorAll('input[name="nc-id"]')]) e.disabled = locked;
-    $("#nc-head").textContent = !c ? "New class" : locked ? "Add pages to the class" : "Edit the class";
-    $("#nc-submit").textContent = !c ? "Create the class" : "Save";
-    $("#nc-locked").textContent = locked ? `${c.n_students} student(s) already worked in this class: you can add pages; ` +
-      "the title, the students, the power and the pages already given stay (the results refer to them)." : "";
-    $("#nc-locked").classList.toggle("hidden", !locked);
-    $("#nc-error").textContent = "";
-    $("#newclass").showModal();
-  }
-  $("#cls-new").onclick = () => form(null);
-  $("#nc-cancel").onclick = () => $("#newclass").close();
-  $("#nc-form").onsubmit = async (ev) => {
-    ev.preventDefault();
-    let pages = [...document.querySelectorAll("#nc-pages input:checked")].map((i) => i.value);
-    if (editing) pages = [...editing.pages.filter((id) => pages.includes(id)), ...pages.filter((id) => !editing.pages.includes(id))];
-    if (!pages.length) { $("#nc-error").textContent = "Choose at least one page."; return; }
-    try {
-      const c = await api("POST", "/twin/classes", { code: editing ? editing.code : undefined, title: $("#nc-title").value, pages,
-        identity: document.querySelector('input[name="nc-id"]:checked').value, power_mw: Number($("#nc-power").value) });
-      selected = c.code; $("#newclass").close();
-      toast(editing ? "Class saved." + (data.open && data.open.code === c.code ? " The students see the new pages when they reload the start page." : "")
-                    : "Class created. Open it when the students are ready.");
-      load();
-    } catch (err) { $("#nc-error").textContent = err.message || String(err); }
-  };
-  return {
-    show() { load(); clearInterval(timer); timer = setInterval(poll, 5000); },
-    hide() { clearInterval(timer); timer = null; },
-  };
-})();
+// the teacher's classes: classes.js (loaded after this file)

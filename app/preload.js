@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld("twins", {
   api: (method, path, body) => ipcRenderer.invoke("api", method, path, body),
   closeNotebook: (path) => ipcRenderer.invoke("close-notebook", path),
   handIn: () => ipcRenderer.invoke("hand-in"),
+  classResults: (code, title) => ipcRenderer.invoke("class-results", code, title),
   openExternal: (url) => ipcRenderer.invoke("open-external", url),
   on: (channel, fn) => {
     if (["status", "open-url", "before-quit"].includes(channel)) ipcRenderer.on(channel, (_e, ...a) => fn(...a));

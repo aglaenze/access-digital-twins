@@ -1,0 +1,178 @@
+# An experiment of the modular format (experiments/README.md): "What is hidden inside a Martian meteorite?" cut into
+# modules of 15-30 min. Built from the exercise odin/exercises/meteorite_imaging (its BSc page gen_page.py, its MSc
+# notebook gen_notebooks.py): same sample, same client, same texts where they fit.
+id: meteorite_water
+instrument: odin
+instrument_title: ODIN
+exercise: odin/exercises/meteorite_imaging      # the exercise of the catalogue it comes from (story, catalogue node)
+title: What is hidden inside a Martian meteorite?
+short: Water from early Mars
+story: {thread: planets, client: "The Mars team"}
+role: >-
+  You are a trainee in the Neutron Solutions Team of ESS, at the ODIN imaging instrument; Maja Holm, the instrument
+  scientist, is your mentor. The Mars team, planetary scientists, brings the Martian meteorite NWA 7034: it holds water
+  from early Mars. Where is it, and how much? A gram of it is worth more than gold: find the richest clast without
+  cutting the meteorite, so that the team can drill it out.
+mission: >-
+  The Martian meteorite NWA 7034 holds water from early Mars. Where is it, and how much? Find the richest clast without
+  cutting the meteorite, so that the Mars team can drill it out.
+proposal: {id: "1250", title: "Water in a Martian meteorite by neutron tomography"}
+samples:
+  default: meteorite_nwa7034
+  # the samples a teacher may offer (built-in, or a file of samples/ in this folder); hidden: what is to be found
+  library:
+    meteorite_nwa7034:
+      label: "Piece of NWA 7034 of Naver et al. (2026), 12 × 8 × 2 mm"
+      story: >-
+        The sawn piece of 12 × 8 × 2 mm imaged by Naver et al. at ICON (PSI): a breccia of clasts in a fine matrix.
+        Maja has glued it on an aluminium pin on the rotation stage of ODIN; at 0° the beam crosses its 2 mm thickness.
+  hidden:
+    meteorite_nwa7034: [inclusions]
+mounting:
+  fixed: >-
+    The Mars team has sent one piece of the meteorite. <b>Mount it</b> on the rotation stage of ODIN (as Maja would:
+    glued on an aluminium pin, the beam across its 2 mm thickness at 0°). Where the hydrogen is, is not drawn: that is
+    what you will find.
+  choice: >-
+    The Mars team has sent several pieces. <b>Choose the one you will measure</b>, then mount it on the rotation
+    stage: all your measurements will be of this piece.
+catch_up:
+  who: Maja
+presets:                    # ready-made selections (the former BSc and MSc versions become presets)
+  full: {label: "Whole experiment (about 2 h 40)", modules: [m1_radiograph, m2_resolution, m3_sigma, m4_tomography, m5_clasts, m6_water, m7_verdict]}
+  bsc_90: {label: "Inside the rock, 90 min (from the tomography on)", modules: [m4_tomography, m5_clasts, m6_water, m7_verdict]}
+  hs_60: {label: "High school, 60 min", modules: [m1_radiograph, m5_clasts, m7_verdict]}
+# what a student of each grade gets in the catalogue of the app, outside a class (a teacher chooses for a class):
+# the preset of modules and the options (modules.OPTIONS: measure, further, code)
+grades:
+  bsc: {preset: bsc_90}
+  msc: {preset: full, further: true}
+  beamtime: {preset: full, further: true, measure: nicos}
+modules:
+  - id: m1_radiograph
+    title: Mount the sample and take a first radiograph
+    level: HS
+    minutes: 25
+    generator: m1_radiograph.py
+    measures: true
+    goal: >-
+      Mount the meteorite, take the three images of every radiograph (dark, open beam, sample) and read the
+      transmission T = I/I₀ of the rock.
+    learn:
+      - why neutrons see the water in a rock, which X-rays hardly see;
+      - what a radiograph is, and why it needs a dark image and an open beam;
+      - "how much of the beam 2 mm of rock let through: the transmission T."
+    questions: [the transmission of the rock, what the dark image is for, can the standard setup show the clasts]
+    further: [water seen by neutrons and by X-rays, per second or per proton]
+    needs: []
+    makes: [radio_standard]
+  - id: m2_resolution
+    title: "Sharper: the high-resolution setup"
+    level: BSc
+    minutes: 25
+    generator: m2_resolution.py
+    measures: true
+    so_far: >-
+      In module 1 the piece of NWA 7034 was mounted on the rotation stage and imaged with the standard setup: it lets
+      about {t_matrix_pct:.0f} % of the neutrons through, and looks uniform: the clasts of 0.1-0.4 mm are as small as the blur and the
+      pixels.
+    goal: >-
+      Choose the setup that can see clasts of 0.1-0.4 mm, compute its blur, and take its dark, open beam and
+      radiograph, the open beam long enough.
+    learn:
+      - "the geometric blur of a pinhole camera, l·D/L, and the size of the pixels;"
+      - why a sharper setup counts fewer neutrons per pixel, and needs longer exposures;
+      - why the open beam must be measured longer than the images it divides.
+    questions: [the blur, neutrons per pixel, why a long open beam]
+    further: [the noise of one pixel]
+    needs: []
+    makes: [radio_hr]
+  - id: m3_sigma
+    title: "What the rock is made of: Σ from a radiograph"
+    level: BSc
+    minutes: 20
+    generator: m3_sigma.py
+    so_far: >-
+      Module 1 took a first radiograph (standard setup, {t_matrix_pct:.0f} % transmission, uniform). Module 2 took the same with the
+      high-resolution setup (27.5 µm pixels, 48 µm blur): small specks appear, but each pixel adds up the whole 2 mm
+      of rock along the beam.
+    goal: >-
+      Turn the transmission into the attenuation coefficient Σ of the matrix, and see why one radiograph cannot tell
+      what the specks are.
+    learn:
+      - "the law of attenuation T = exp(−Σ L), and how to get Σ from T;"
+      - why Σ measured on ODIN differs from the value measured at ICON (the spectrum of the beam);
+      - why a small clast gives only a few % of contrast in a radiograph.
+    questions: [Σ of the matrix, why not 0.45, the contrast of a clast, what a radiograph cannot tell]
+    further: [beam hardening for neutrons]
+    needs: [radio_hr]
+  - id: m4_tomography
+    title: "Tomography: Σ at every point inside"
+    level: BSc
+    minutes: 30
+    generator: m4_tomography.py
+    measures: true
+    so_far: >-
+      Modules 1-3 imaged the piece with the high-resolution setup (dark, open beam of 1500 s, radiograph): the matrix
+      has Σ ≈ {sigma_matrix:.2f} cm⁻¹ in ODIN's beam, and the specks of a radiograph cannot be placed in depth.
+    goal: >-
+      Take a tomography (60 images over 180°), understand the sinogram and the filtered back-projection, and look
+      inside the piece slice by slice.
+    learn:
+      - what a sinogram is, and why 180° are enough with a parallel beam;
+      - "how filtered back-projection gives Σ at every point of a slice;"
+      - where the rings of a tomography come from.
+    questions: [why 180°, the rings, what the filter does]
+    further: [how many angles]
+    needs: [radio_hr]
+    makes: [tomography]
+  - id: m5_clasts
+    title: Find the clasts that hold hydrogen
+    level: BSc
+    minutes: 25
+    generator: m5_clasts.py
+    so_far: >-
+      Module 4 took a tomography of the piece (60 images of 300 s over 180°, 5 hours of beam) and reconstructed it by
+      filtered back-projection: Σ is known at every point inside. The figure is a horizontal slice of it.
+    goal: >-
+      Explore the slices, put the cross on a bright spot, measure its Σ and compare it with the minerals of the
+      meteorite: which element can attenuate that much?
+    learn:
+      - how to read Σ in a tomogram, and compare a spot with the matrix around it (a ratio);
+      - "the argument of Naver et al.: no anhydrous mineral of the rock reaches the Σ of the bright spots;"
+      - why a small spot looks fainter than it is (the blur of the instrument).
+    questions: [Σ of the matrix in the slices, where the hydrogen is, the ratio, which element]
+    further: [the contrast of a clast in one radiograph, compared with X-rays]
+    needs: [tomography]
+  - id: m6_water
+    title: How much water?
+    level: BSc
+    minutes: 20
+    generator: m6_water.py
+    so_far: >-
+      Module 5 found small bright regions (0.1-0.4 mm) in clusters, with a Σ several times that of the matrix, which
+      only hydrogen can explain. The cross on the slice is the spot measured there (or the largest clast if you start
+      here).
+    goal: Turn the excess attenuation of a bright spot into an amount of water, and judge the estimate.
+    learn:
+      - "how an excess of Σ becomes a fraction of water: f = (Σ_spot − Σ_clast) / Σ_water;"
+      - from a fraction of volume to a fraction of mass;
+      - why the estimate is lower than the truth in a small region.
+    questions: [the water in the spot, why lower, the share of these clasts]
+    further: [tune the wavelength for contrast, the catch at long wavelengths]
+    needs: [tomography]
+  - id: m7_verdict
+    title: The verdict for the Mars team
+    level: HS
+    minutes: 15
+    generator: m7_verdict.py
+    so_far: >-
+      The tomography showed clusters of small clasts whose Σ only hydrogen explains (module 5); turned into water, the
+      richest of them hold several % of water by mass (module 6). The figure is the slice through the largest of them.
+    goal: Tell the Mars team where the richest clast is, so that they can drill it, and what the measurement says.
+    learn:
+      - how to turn a tomogram into coordinates on the sample;
+      - "what neutron imaging found: a reservoir of water held in a few clasts, without cutting the meteorite."
+    questions: [where to drill, the report]
+    further: []
+    needs: [tomography]

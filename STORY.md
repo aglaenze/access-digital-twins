@@ -25,7 +25,7 @@ request often follows from the answer to an earlier one.
 
 **The three threads (the clients)**
 
-1. **Energy: the Fyrø Energy Island consortium.** A (fictional) artificial island in the Kattegat that gathers the
+1. **Energy: the Fyr Energy Island consortium.** A (fictional) artificial island in the Kattegat that gathers the
    power of an offshore wind farm, turns part of it into hydrogen, stores part of it in batteries, and recycles the
    old turbines. Its departments send requests: *Structures* (steel, blades), *Hydrogen plant* (solid-oxide and PEM
    electrolysis), *Storage* (batteries), *Circularity* (recycling).
@@ -64,19 +64,19 @@ requests arrive. (Same page; only its first paragraph is new: the welcome into t
 
 *Chapters 0 and 0 bis are hidden from the catalogue since 2026-11-16 (to be removed); Energy starts with the battery.*
 
-**0. How far apart are the atoms in iron?** Thread: Energy (Fyrø *Structures*).
-- Request ★: Fyrø's steel supplier has delivered plates for the foundations of the turbines, sold as ferritic steel
+**0. How far apart are the atoms in iron?** Thread: Energy (Fyr *Structures*).
+- Request ★: Fyr's steel supplier has delivered plates for the foundations of the turbines, sold as ferritic steel
   (α-iron). A mix-up with austenitic steel would matter, and the plates may not be cut. Neutrons see the crystal
   structure through the steel.
 - BSc: give your verdict on the plates: α-iron or not, and with which lattice parameter?
-- MSc: Fyrø will check every delivery: build the analysis of a Bragg edge and give the verdict with its uncertainty.
-- Beamtime (proposal 1234): before Fyrø's components are measured, show that ODIN measures the plane spacing of a
+- MSc: Fyr will check every delivery: build the analysis of a Bragg edge and give the verdict with its uncertainty.
+- Beamtime (proposal 1234): before Fyr's components are measured, show that ODIN measures the plane spacing of a
   reference plate reliably.
 - (Today the BSc page says "a company that builds parts for research facilities" and the MSc notebook "a materials
   engineer": two different roles, unified here.)
 
-**0 bis. Unknown metals (game).** Thread: Energy (Fyrø *Circularity*), then the instrument.
-- Mission 1 ★: Fyrø's recycling yard takes apart old turbines; three plates have lost their labels, and a plate in
+**0 bis. Unknown metals (game).** Thread: Energy (Fyr *Circularity*), then the instrument.
+- Mission 1 ★: Fyr's recycling yard takes apart old turbines; three plates have lost their labels, and a plate in
   the wrong furnace ruins a batch of alloy. Identify them, on a limited beamtime budget.
 - Mission 2 ★: the same night, Maja is away and you are on duty: a user says their data look strange. Find the
   hidden fault of the instrument before the next user arrives.
@@ -89,28 +89,28 @@ requests arrive. (Same page; only its first paragraph is new: the welcome into t
 - Beamtime (proposal 1250): plan the tomography yourself.
 - Opens chapter 7 (the same meteorite: after the water, the magnetic field).
 
-**2. How does lithium enter a battery electrode?** Thread: Energy (Fyrø *Storage*).
+**2. How does lithium enter a battery electrode?** Thread: Energy (Fyr *Storage*).
 - Request ★: the island stores the wind power of calm days in batteries. Thicker electrodes would store more energy
   in the same space, but does the lithium reach their far side, and how much is lost in the first cycle? Watch the
-  lithium move inside a working cell. (Today: "a battery maker"; the battery maker becomes Fyrø's storage supplier.)
+  lithium move inside a working cell. (Today: "a battery maker"; the battery maker becomes Fyr's storage supplier.)
 - BSc: film the cycle, read the profiles, answer the client.
-- MSc: Fyrø wants to compare electrodes from several suppliers: a method from the raw images to lithium amounts
+- MSc: Fyr wants to compare electrodes from several suppliers: a method from the raw images to lithium amounts
   comparable with the charge of the cycler.
 - Beamtime (proposal 1260).
 
-**3. Where is a loaded steel part strained?** Thread: Energy (Fyrø *Structures*).
+**3. Where is a loaded steel part strained?** Thread: Energy (Fyr *Structures*).
 - Request ★: a stainless steel part of the turbines carries a large force. Where, inside the steel, is it strained,
   and by how much? A strain gauge only sees the surface. (Today: "a team that designs steel parts for a wind
-  turbine": the same team, now Fyrø's.) Follows from chapter 0: the same department, now with a part under load.
+  turbine": the same team, now Fyr's.) Follows from chapter 0: the same department, now with a part under load.
 - BSc: strain in the middle and the ends, does the steel behave as designed?
 - MSc: a method to measure lattice strain under load, its systematic errors, Poisson's ratio.
 - Beamtime (proposal 1240).
 
-**4. Where has the fuel-cell anode been reduced?** Thread: Energy (Fyrø *Hydrogen plant*).
+**4. Where has the fuel-cell anode been reduced?** Thread: Energy (Fyr *Hydrogen plant*).
 - Request ★: the island turns wind power into hydrogen with stacks of solid-oxide cells. Before a stack runs,
   hydrogen turns the NiO of the anode supports into nickel, inside the stack, under load. Does the load make the
   reduction uneven? Map it without cutting the supports. (Today: "a company that builds stacks of solid-oxide cells":
-  it becomes Fyrø's stack supplier, who sends the bars.)
+  it becomes Fyr's stack supplier, who sends the bars.)
 - BSc, MSc, Beamtime (proposal 1280): as today.
 - Title: "fuel-cell anode" stays true (the same cells run as fuel cells or electrolysers); the text says both.
 
@@ -121,7 +121,7 @@ meteorite, orientations of its large crystals.
 imaging) is being set up: Maja asks you to show what it sees on a sample of known micrometer-sized structures, before
 it is offered to the users. A setup for the polarized imaging comes next (chapter 7, the coil): the two new pieces of
 equipment of the team. If the sample chosen with M. Strobl is an application (a fiber composite of the blades,
-microcracks in concrete...), the request can move to Fyrø's thread instead.
+microcracks in concrete...), the request can move to Fyr's thread instead.
 
 **7. Seeing a magnetic field with neutrons.** Two samples, two threads, and they are linked:
 - The coil ★ (thread: the instrument): the polarized setup of ODIN needs a new coil, built by the team's workshop.
@@ -136,7 +136,7 @@ microcracks in concrete...), the request can move to Fyrø's thread instead.
 
 **Introduction to LoKI** ★: Tomas shows you LoKI (same page, a new first paragraph).
 
-**How big are these nanoparticles?** Thread: Energy (Fyrø *Structures*: the blades).
+**How big are these nanoparticles?** Thread: Energy (Fyr *Structures*: the blades).
 - Request ★: the epoxy of the turbine blades is toughened with silica nanoparticles. A new batch must have a radius
   between 4.5 and 5.5 nm; an electron microscope sees a few hundred dried particles, SANS sees the billions of the
   batch, in the liquid. Measure the batch and decide whether it can be released.
@@ -146,7 +146,7 @@ microcracks in concrete...), the request can move to Fyrø's thread instead.
   **Decided (2026-11-16)**: the blades (one thread for the world); pages, notebook and proposal changed.
 - Proposal 3001 ★: "Size of silica nanoparticles for toughened turbine-blade epoxy".
 
-**Small structures in a membrane** (planned). Thread: Energy (Fyrø *Hydrogen plant*): the PEM membranes of the
+**Small structures in a membrane** (planned). Thread: Energy (Fyr *Hydrogen plant*): the PEM membranes of the
 electrolysers, contrast variation in H₂O/D₂O.
 
 ## Where the texts live

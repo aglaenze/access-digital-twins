@@ -27,6 +27,7 @@ dependencies:
   - ipympl=0.10.0
   - jupyterlab=4.6
   - nbformat
+  - openpyxl            # the results of a class as an Excel file (classes.results_xlsx)
   - git
   - pip
   - pip:

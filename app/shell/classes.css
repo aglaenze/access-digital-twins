@@ -1,0 +1,95 @@
+/* The Classes tab of the teacher view (classes.js): the guide "Prepare a class" (its steps, the table of the pages)
+   and the help of the live table. The rest of the tab is in style.css. */
+
+/* ---- the guide: five steps in the dialog #newclass */
+dialog.nc-wizard { max-width: 1080px; width: 94vw; }
+.nc-steps { display: flex; gap: 6px; list-style: none; margin: 4px 0 14px; padding: 0; flex-wrap: wrap; }
+.nc-steps li { flex: 1; min-width: 120px; }
+.nc-steps button { width: 100%; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--card);
+  color: var(--muted); border-radius: 10px; padding: 7px 10px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: left; }
+.nc-steps button b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 11px; background: var(--soft);
+  color: var(--text); font-size: 12.5px; flex-shrink: 0; }
+.nc-steps button.on { border-color: var(--teal); color: var(--text); box-shadow: 0 0 0 1px var(--teal) inset; }
+.nc-steps button.on b, .nc-steps button.done b { background: var(--teal); color: #fff; }
+.nc-help { color: var(--muted); font-size: 13.5px; margin: 0 0 10px; }
+.nc-step { min-height: 280px; }
+.prop-acts .nc-gap { flex: 1; }
+.nc-soon { opacity: .55; }
+.nc-soon .soon { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; background: var(--soft);
+  color: var(--muted); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
+
+/* ---- step 2: one table per instrument, requests as rows, levels as columns */
+.nc-grids h4 { margin: 14px 0 6px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+.nc-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+table.nc-grid { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 760px; table-layout: fixed; }
+table.nc-grid th, table.nc-grid td { border-bottom: 1px solid var(--line); padding: 7px 8px; vertical-align: top; text-align: left; }
+table.nc-grid thead th { font-size: 12.5px; color: var(--muted); font-weight: 600; background: var(--soft); }
+table.nc-grid thead th small, table.nc-grid tbody th small { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+table.nc-grid tbody th { font-weight: 600; width: 26%; }
+table.nc-grid tr:last-child th, table.nc-grid tr:last-child td { border-bottom: 0; }
+table.nc-grid .nc-sugg { background: color-mix(in srgb, var(--teal) 8%, transparent); }
+table.nc-grid thead th.nc-sugg { color: var(--text); }
+table.nc-grid tr.nc-intro td, table.nc-grid tr.nc-intro th { background: color-mix(in srgb, var(--amber) 10%, transparent); }
+table.nc-grid tr.nc-intro td { display: table-cell; }
+table.nc-grid tr.nc-intro .nc-cell { display: inline-flex; margin-right: 18px; }
+table.nc-grid tr.nc-free th { font-style: italic; }
+.nc-cell { display: flex; gap: 7px; align-items: flex-start; padding: 3px 0; cursor: pointer; line-height: 1.3; }
+.nc-cell input { margin-top: 2px; flex-shrink: 0; }
+.nc-cell span { display: flex; flex-direction: column; }
+.nc-cell b { font-weight: 600; font-size: 13px; }
+.nc-cell small { color: var(--muted); font-size: 12px; }
+.nc-cell em { font-style: normal; font-size: 11.5px; color: var(--muted); }
+.nc-cell.off { cursor: default; opacity: .5; }
+.nc-none { color: var(--muted); }
+.nc-total { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13.5px; margin-bottom: 4px; }
+.nc-bar { display: inline-block; width: 180px; height: 8px; border-radius: 4px; background: var(--soft); overflow: hidden; }
+.nc-bar i { display: block; height: 100%; background: var(--teal); }
+.nc-bar i.over { background: var(--amber); }
+.nc-over { color: var(--mission); font-size: 12.5px; }
+
+/* ---- step 5: the summary */
+.nc-summary dl { display: grid; grid-template-columns: 90px 1fr; gap: 6px 12px; margin: 0 0 6px; font-size: 14px; }
+.nc-summary dt { color: var(--muted); font-weight: 600; }
+.nc-summary dd { margin: 0; }
+.nc-summary ol { margin: 0; padding-left: 20px; line-height: 1.6; }
+.nc-summary ol span { color: var(--muted); font-size: 12.5px; }
+#nc-open-now label { margin: 3px 0; }
+
+/* ---- the "?" of the Live card */
+.cls-help-btn { width: 22px; height: 22px; border-radius: 11px; border: 1px solid var(--line2, var(--line)); background: var(--card);
+  color: var(--muted); font-weight: 700; font-size: 12.5px; cursor: pointer; margin-left: 6px; vertical-align: 2px; padding: 0; }
+.cls-help-btn[aria-expanded="true"] { background: var(--teal); border-color: var(--teal); color: #fff; }
+.cls-help { background: var(--soft); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 13.5px; line-height: 1.45; }
+.cls-help p { margin: 0 0 6px; }
+.cls-help dl { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; margin: 0; }
+.cls-help dt { font-weight: 600; }
+.cls-help dd { margin: 0; }
+.tag-gave { color: var(--muted); font-weight: 600; }
+.state-stuck { color: var(--mission); font-weight: 600; }
+.state-gave-up { color: var(--muted); }
+.state-idle { color: var(--muted); font-style: italic; }
+.cls-side-head { flex-wrap: wrap; row-gap: 8px; }
+.cls-side-head h2 { flex: 1 0 100%; white-space: nowrap; }
+.cls-side-head button { white-space: nowrap; }
+.cls-side-head .cls-tour { margin-left: auto; }
+
+/* ---- step 2: a request given in modules (classes.grid: row.experiment): a folded row of its modules under it */
+table.nc-grid tr.nc-mods th, table.nc-grid tr.nc-mods td { background: color-mix(in srgb, var(--mission-bg) 55%, transparent); }
+table.nc-grid tr.nc-mods th .new-tag { display: inline-block; margin-bottom: 4px; }
+.nc-mods summary { cursor: pointer; font-size: 13.5px; padding: 2px 0; }
+.nc-mods summary .hint { font-size: 12px; }
+.nc-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 6px; font-size: 12.5px; color: var(--muted); }
+.nc-presets .btn { height: auto; padding: 3px 10px; font-size: 12.5px; border-radius: 999px; }
+.nc-modlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 18px; }
+
+/* ---- step 3: the settings of each experiment given in modules */
+.nc-modset .nc-exp { margin-top: 14px; }
+.nc-exp legend small { color: var(--muted); font-weight: 400; }
+.nc-exp > .nc-row { margin-top: 4px; }
+.nc-sub { flex: 1; min-width: 220px; border: 0; border-left: 3px solid var(--line); padding: 2px 0 2px 12px; margin: 0; }
+.nc-sub legend { font-size: 12.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; padding: 0; }
+.nc-sub label { margin: 3px 0; }
+.nc-sub label.off { color: var(--muted); }
+.nc-sub .hint { font-size: 12px; margin: 4px 0 0; }
+.nc-sub select { height: 30px; max-width: 220px; }
+.nc-smp { display: flex; flex-direction: column; padding-left: 22px; }

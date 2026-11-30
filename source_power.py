@@ -1,15 +1,21 @@
 """The power of the source: a state of the facility, read by the students, never set by them.
 
-ESS starts its user programme at 2 MW and is designed for 5 MW. The power sets the protons per pulse (71.4 µC at
-2 MW, 14 pulses per second), and the neutrons made are proportional to it (VirtualOdin.power_mw, VirtualLoki.power_mw).
-Every measurement writes the proton charge it received, and the reductions divide by it: measurements at different
-powers compare.
+ESS starts its user programme at 2 MW and is designed for 5 MW (3 MW: a step on the way). The linac always accelerates
+the same beam: a peak current of 62.5 mA in pulses of 2.86 ms, 14 per second (4 % of the time), so 178.6 µC of protons
+per pulse at every power. What the power sets is the ENERGY of the protons, P = E x 62.5 mA x 0.04: 0.8 GeV at 2 MW
+(the linac at the start of the user programme), 2.0 GeV at 5 MW (design); 1.2 GeV at 3 MW is computed the same way
+(no published stage). Sources: ESS linac papers (LINAC2022 MO1PA02, IPAC2022 TUIYGD1; Phys. Scr. 93 (2018) 014001).
+The neutrons made are proportional to the power (VirtualOdin.power_mw, VirtualLoki.power_mw: the McStas models are
+normalized at 2 MW and scaled; a proton of higher energy makes more neutrons). Every measurement writes the proton
+charge it received (and the energy of the protons): dividing by the charge corrects the pulse-to-pulse fluctuations
+and the beam stops, but NOT a change of power, since the charge per pulse is the same at every power: an open beam and
+a sample must be measured at the same power (or the ratio of the powers applied).
 
 It is not a setting of a measurement (as at ESS, where the accelerator delivers it), but of the source as a whole:
   * in a class, the teacher fixes it (always: classes.py, settings.power_mw): the students read it;
   * otherwise the user of the app chooses it on the beam status screen (chip "Beam" of the top bar of the app,
     /twin/source_power, written in TWIN_RUN_ROOT/source_power.json, for the twin on this computer);
-  * 5 MW by default (the design power of ESS).
+  * 2 MW by default (ESS at the start of its user programme).
 current() is read again at each measurement (VirtualOdin.power_mw and VirtualLoki.power_mw follow it, in the pages and
 in the twin server driven by NICOS, where source_power is a read-only value), so a change applies to the next
 measurement.
@@ -20,8 +26,14 @@ measurement.
 import json
 import os
 
-CHOICES = [("5 MW (ESS design power)", 5.0), ("2 MW (ESS at the start of its user programme)", 2.0)]
-DEFAULT_MW = 5.0                 # the design power of ESS: the default everywhere (her choice, 2026-11-25)
+CHOICES = [("2 MW (ESS at the start of its user programme)", 2.0), ("3 MW (on the way to the design power)", 3.0),
+           ("5 MW (ESS design power)", 5.0)]
+PEAK_MA = 62.5                   # peak proton current in a pulse [mA], the same at every power
+PULSE_MS = 1000 * 0.04 / 14      # pulse length [ms]: 4 % duty factor at 14 Hz (2.857 ms, "2.86 ms")
+PULSE_HZ = 14
+CHARGE_PER_PULSE_UC = PEAK_MA * PULSE_MS      # protons per pulse [µC] (mA x ms): 178.6, at every power
+MODEL_MW = 2.0                   # power at which the McStas models of the twins are normalized
+DEFAULT_MW = 2.0                 # ESS at the start of its user programme: the default everywhere (her choice, 2026-11-26)
 
 
 def _file():
@@ -89,6 +101,11 @@ def set_machine(mw):
     return mw
 
 
+def proton_energy_gev(mw):
+    """Energy of the protons [GeV] for a beam power mw [MW]: P = E x I_peak x duty factor (0.8 GeV at 2 MW, 2 at 5)."""
+    return float(mw) / (PEAK_MA * 1e-3 * PULSE_MS * 1e-3 * PULSE_HZ) / 1e3
+
+
 def current():
     """The power of the source now (MW): the teacher's for the class, else the setting of this computer, else 2 MW."""
     return fixed_here() or machine() or DEFAULT_MW
@@ -101,14 +118,14 @@ def default():
 def describe(mw=None):
     """What the student reads: the power, who set it, what it means."""
     mw = current() if mw is None else mw
-    what = {2.0: "ESS at the start of its user programme", 5.0: "the design power of ESS"}.get(mw, "")
+    what = {2.0: "ESS at the start of its user programme", 3.0: "on the way to the design power",
+            5.0: "the design power of ESS"}.get(mw, "")
     in_class = bool(os.environ.get("TWIN_CLASS"))
     who = ("set by your teacher for the class" if fixed_here()
            else "the power of the source today" if in_class
            else "chosen on the beam status screen of the app (Beam, top bar)")
-    return (f"<b>{mw:g} MW</b>{' (' + what + ')' if what else ''}, {who}. The protons hit the target in 14 pulses "
-            f"per second of {71.4 * mw / 2:.0f} µC each; the neutrons, and so your counts, are proportional to the "
-            "power. It is not a setting of the measurement: as at ESS, the source delivers it to every instrument.")
+    # (short: the details are on the beam status screen of the app; her remark of 2026-11-26)
+    return f"<b>{mw:g} MW</b>{' (' + what + ')' if what else ''}, protons of {proton_energy_gev(mw):.1f} GeV, {who}."
 
 
 def control(instrument, description="Source power", width="100%"):

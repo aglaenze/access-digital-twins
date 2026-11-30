@@ -26,7 +26,7 @@ fig = lambda name, caption: cells.append(figure_cell(name, caption))
 md(r"""
 # Introduction to ODIN
 
-**Welcome to the Neutron Solutions Team of ESS.** This is your first day. Requests will soon arrive from Fyrø Energy
+**Welcome to the Neutron Solutions Team of ESS.** This is your first day. Requests will soon arrive from Fyr Energy
 Island, from the Mars team and from the team itself; before that, Maja, the instrument scientist of ODIN, shows you
 the instrument.
 
@@ -99,7 +99,8 @@ md(r"""
   are four kinds, explained in part 5: two **WFM** choppers, five **frame-overlap** choppers (FO), two **band-pass**
   choppers (BP) and one **T0** chopper;
 - the **neutron guide** (a tube of mirrors) carries the beam over 49 m without losing it;
-- the **pinhole**, at 50 m, is a hole of 1 to 4 cm: seen from the sample, it is the source of the beam (part 3);
+- the **pinhole**, at 50 m, is an opening of 1 to 4 cm made by movable blades: seen from the sample, it is the
+  source of the beam (part 3);
 - the **sample** sits on a stage that moves and turns it, at one of **two measuring positions**: 60.5 m (position 1)
   or 64 m (position 2), that is $L$ = 10.5 m or 14 m after the pinhole (part 3);
 - the **camera** just behind the sample records each neutron: where it arrived (which pixel) and when (part 4). Its
@@ -118,13 +119,28 @@ q.number("ESS sends 14 pulses per second. How many milliseconds are there betwee
 md(r"""
 ## 3. The pinhole: sharp or bright?
 
-ODIN works like a **pinhole camera**. Each point of the sample is lit by the whole opening of the pinhole, of side
+ODIN works like a **pinhole camera**. Each point of the sample is lit by the whole opening of the pinhole, of width
 $D$, at a distance $L$ (10.5 m at position 1). Behind the sample, the rays from the two edges of the hole spread apart
 again: on a camera at a distance $l$ behind the sample, a point becomes a spot of width
 $$\text{blur} = l \times \frac{D}{L}.$$
 """)
 fig("odin_pinhole.png", "Why a point of the sample becomes a spot on the camera: the rays from the two edges of the "
     "pinhole cross at the point and spread apart behind it.")
+md(r"""
+**What the pinhole looks like.** ODIN's pinhole is not a drilled hole but two sets of four movable blades (left,
+right, top, bottom) at the same place, the second set turned by 45°. Each set leaves a square opening of side $D$;
+together they leave only their overlap, a **regular octagon** of width $D$. An octagon is almost a circle: same area
+as a circle of diameter 1.03 $D$, so $D$ is the "diameter" of the pinhole, and $L/D$ means the same as on a pinhole
+with a round hole. The blades move continuously, so any $D$ can be set; the twin offers 1, 2, 3 and 4 cm.
+
+The twin uses **one square** of side $D$, as the official McStas model of ODIN does. Its four corners let more
+neutrons through (+17 % for 1 cm, +7 % for 3 cm, +2 % for 4 cm: the beam is weakest at the edge, where the corners
+are), and its blur is about 12 % larger (it is 1.41 $D$ wide along its diagonals). The twin's pictures are thus very
+slightly brighter and less sharp than ODIN's for the same $D$; the formulas below hold for both.
+""")
+fig("odin_pinhole_shape.png", "The pinhole seen along the beam: two sets of blades, the second turned by 45°, leave an "
+    "octagon (real ODIN); the twin uses a single square of the same width D. Blur (rms): the spread of the spot, as "
+    "a fraction of l·D/L.")
 md(r"""
 The ratio $L/D$ is the **collimation ratio**: the larger, the sharper the picture. But the neutrons that reach the
 sample are those that pass the hole. If the beam were equally bright over the whole hole, their number would go
@@ -163,7 +179,7 @@ q.choice("You change the pinhole from 3 cm to 1 cm, and count for the same time.
                      "area), 5.9 times fewer on the twin of ODIN: the guide focuses the beam onto the pinhole, brightest at its "
                      "center, so the outer part of the 3 cm hole is weakly lit. To "
                      "keep the same noise you would have to count about 6 times longer.",
-         hints=["How does the blur depend on D?", "How does the area of a square hole depend on its side?"],
+         hints=["How does the blur depend on D?", "How does the area of a hole depend on its width D?"],
          title="Q4. Sharp or bright?")
 """)
 
@@ -523,7 +539,7 @@ What sets a measurement on the twin's ODIN, and who decides: **you** (a setting 
 | | the ten discs: WFM 1–2 (7 m, 56 Hz), FO 1–5 (8.4 to 33 m, 42 to 14 Hz), BP 1–2 (8.4 and 12.2 m, 7 Hz), T0 (13.6 m, 28 Hz) | speeds and phases read in NICOS | follows (mode, δ) | which neutrons pass, when |
 | | wavelength band | 1 to 9 Å (WFM, natural); 0.5 to 15 Å (white) | follows (mode) | which Bragg edges are seen |
 | Beam | experiment shutter | open, closed | you | closed: the dark picture |
-| | pinhole side D | 1, 2, 3, 4 cm | you | sharpness against flux (part 3) |
+| | pinhole width D | 1, 2, 3, 4 cm (a square in the twin, an octagon on ODIN) | you | sharpness against flux (part 3) |
 | | distance pinhole → sample L | 10.5 m (L/D from 1050 to 262); real ODIN, position 2: 14 m | fixed | with D, the blur |
 | | diffuser | in, out | you | a more even beam |
 | Sample | sample mounted | the samples of your proposal; none | you | — |

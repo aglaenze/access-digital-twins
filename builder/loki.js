@@ -5,6 +5,8 @@
 // ------------------------------------------------------------------ server
 const Q = new URLSearchParams(location.search);
 const TOKEN = Q.get("token") || "";
+// an online class (container/class_builder.py): the anonymous id of the student, as on every page of the class
+const SID = (Q.get("sid") || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 16);
 const API = "builder/api/";
 const INSTR = "loki";
 function cookie(n) { const m = document.cookie.match(new RegExp("(?:^|; )" + n + "=([^;]*)")); return m ? decodeURIComponent(m[1]) : ""; }
@@ -12,14 +14,14 @@ async function api(what, body = {}) {
   const h = { "Content-Type": "application/json" };
   if (TOKEN) h.Authorization = "token " + TOKEN; else h["X-XSRFToken"] = cookie("_xsrf");
   const r = await fetch(API + what, { method: "POST", headers: h, credentials: "same-origin",
-    body: JSON.stringify({ instrument: INSTR, proposal: S.proposal, ...body }) });
+    body: JSON.stringify({ instrument: INSTR, proposal: S.proposal, ...(SID ? { sid: SID } : {}), ...body }) });
   if (!r.ok) throw new Error(`${what}: HTTP ${r.status}`);
   const d = await r.json();
   if (d.error) throw new Error(d.error);
   return d;
 }
 const thumbUrl = (s) => `${API}thumb?instrument=${INSTR}&kind=${encodeURIComponent(s.kind)}&ref=${encodeURIComponent(s.ref)}`
-  + `&proposal=${encodeURIComponent(S.proposal)}` + (TOKEN ? `&token=${encodeURIComponent(TOKEN)}` : "");
+  + `&proposal=${encodeURIComponent(S.proposal)}` + (SID ? `&sid=${SID}` : "") + (TOKEN ? `&token=${encodeURIComponent(TOKEN)}` : "");
 
 // ------------------------------------------------------------------ state
 const S = { info: null, proposal: (Q.get("proposal") || "").trim(), state: null, start: null, step: 1, view: null, viewKey: 0, dirty: false };
@@ -336,7 +338,8 @@ async function save() {
   S.proposal = $("f-proposal").value.trim();
   try {
     const d = await api("save", { state: S.state, name: $("f-name").value.trim(), title: $("f-title").value.trim(), description: $("f-desc").value.trim() });
-    m.className = "msg ok"; m.innerHTML = `Saved with proposal ${esc(S.proposal)}. In NICOS: <code>${esc(d.nicos)}</code>`;
+    m.className = "msg ok"; m.innerHTML = S.info.class_mode ? `Saved with your proposal ${esc(S.proposal)}: it is now on your sample changer (the measurement panel of the free beamtime page lists it under Sample; reload that page if it is open).`
+      : `Saved with proposal ${esc(S.proposal)}. In NICOS: <code>${esc(d.nicos)}</code>`;
     S.dirty = false; clearDraft();
   } catch (e) { m.className = "msg err"; m.textContent = "Not saved: " + e.message; }
 }
@@ -647,6 +650,7 @@ async function main() {
   status("Opening…");
   try { S.info = await api("info", { start: Q.get("start") || "" }); }
   catch (e) { status("The builder cannot reach the server: " + e.message, true); return; }
+  classMode();
   renderGallery();
   const given = Q.get("start");
   const st = given ? S.info.starts.find((s) => s.kind === "sample" && s.ref === given) : null;
@@ -658,5 +662,16 @@ async function main() {
     await startFrom(S.info.starts.find((s) => s.kind === "scratch"));
     $("gallery-box").open = true; $("start-now").textContent = "";
   }
+}
+// in an online class (container/class_builder.py): the proposal is the student's own one (made on the free beamtime
+// page), found by the server from the anonymous id; no models saved for everybody
+function classMode() {
+  if (!S.info.class_mode) return;
+  S.proposal = S.info.proposal || "";
+  $("f-proposal").value = S.proposal; $("f-proposal").readOnly = true;
+  $("f-proposal").title = "Your proposal (the free beamtime page of the class)";
+  $("save-model").closest("details")?.classList.add("hidden");
+  document.querySelector('#steps [data-step="4"]')?.classList.add("hidden");   // the fit: not in a class
+  $("where").textContent = `LoKI · small-angle scattering${S.proposal ? ` · proposal ${S.proposal}` : " · no proposal yet"}`;
 }
 main();

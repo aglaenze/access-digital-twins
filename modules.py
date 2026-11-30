@@ -1,0 +1,329 @@
+"""The modular experiments: builds the pages of the modules chosen for a class, and says what a class can offer.
+
+    python modules.py offer                                         # the experiments, their modules and options
+    python modules.py build odin/experiments/meteorite_water        # the default configuration (all modules)
+    python modules.py build odin/experiments/meteorite_water --modules m4_tomography,m5_clasts --measure nicos \
+                            --further --code 2
+    python modules.py build loki/experiments/nanoparticle_size --samples batch_a,batch_b,batch_c
+
+An experiment is a folder <instrument>/experiments/<name>/ with
+  * experiment.yml: the experiment (client, mission, proposal, samples, catch-up) and its modules (id, title,
+    learning goal, level, minutes, questions, "Going further" questions, data needs, generator);
+  * kit.py: what the pages of the experiment share at run time (the instrument, the files of the proposal, the
+    catch-up measurements, the true values of a sample, the "So far" figures);
+  * one generator per module (m*.py, a function make(P) that adds the cells of the page to P);
+  * samples/: samples of the experiment that are not in the library of the instrument (variants offered to choose).
+Format: experiments/README.md.
+
+build() writes one page per module chosen in <experiment>/pages/<configuration>/, the configuration being a short
+name of the options (the same options give the same folder: the pages are made once, then reused). The pages are
+Voila pages (no code) unless the code level is 3 (a notebook for JupyterLab, with cells to write).
+"""
+import argparse
+import glob
+import hashlib
+import importlib.util
+import json
+import os
+import sys
+
+import nbformat as nbf
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+import module_page  # noqa: E402
+
+LEVELS = {"HS": "High school", "BSc": "Bachelor", "MSc": "Master"}
+OPTIONS = dict(measure="panel", further=False, code=1, samples=None)
+
+
+# --------------------------------------------------------------------------- the pages, cell by cell
+class Page:
+    """What a module generator writes into (make(P)): text, deferred code, Python boxes, measuring step..."""
+
+    def __init__(self, exp, mod, opt):
+        self.exp, self.mod, self.opt = exp, mod, opt
+        self.notebook = int(opt["code"]) >= 3
+        self.cells = []
+
+    # plain pieces
+    def md(self, s):
+        self.cells.append(nbf.v4.new_markdown_cell(s.strip()))
+
+    def raw(self, s):
+        self.cells.append(nbf.v4.new_code_cell(s.strip()))
+
+    def code(self, s):
+        """A cell of the page: deferred until the page is ready (Voila); in a notebook, plain code after M.need()."""
+        s = s.strip()
+        if self.notebook:
+            self.raw("M.need()\n" + s)
+        else:
+            if "'''" in s:
+                raise ValueError("a cell of a module page cannot contain ''' (it is wrapped in M.run)")
+            self.raw("M.run(r'''\n" + s + "\n''')")
+
+    def python(self, title, snippet):
+        """Code level 2: the code that makes the figure or number above, folded (nothing at level 1)."""
+        if int(self.opt["code"]) < 2:
+            return
+        if '"""' in snippet:
+            raise ValueError('a Python box cannot contain """')
+        self.code(f'M.python({title!r}, r"""\n{snippet.strip()}\n""")')
+
+    def figure(self, name, caption=""):
+        from nbfig import figure_cell
+        self.cells.append(figure_cell(name, caption))
+
+    def further(self, intro, questions_code):
+        """The "Going further" questions of the module: only when the teacher has switched them on."""
+        if not self.opt["further"]:
+            return
+        self.md("### Going further\n\n" + intro)
+        self.code(questions_code)
+
+    def measure(self, panel_md, nicos_md):
+        """The measuring step: the panel of the instrument in the page, or the steps in NICOS (the app only)."""
+        if self.opt["measure"] == "nicos":
+            self.md(nicos_md)
+            self.code("M.kit.nicos_box(M)")
+        else:
+            self.md(panel_md)
+            self.code("M.kit.panel(M)")
+
+    def own(self, task_md, given, check, solution):
+        """Code level 3: a cell where the student writes the analysis, its test and its folded solution (notebooks
+        only); below level 3, nothing."""
+        if not self.notebook:
+            return
+        self.md("### Write your own analysis\n\n" + task_md)
+        self.raw("M.need()\n" + given.strip())
+        self.raw("# your code here: set the variable named in the task\n")
+        self.raw("M.need()\n_ = " + check.strip())
+        self.md("<details><summary><b>A solution</b> (click to open)</summary>\n\n```python\n" + solution.strip()
+                + "\n```\n</details>")
+
+
+def _load_generator(exp, mod):
+    path = os.path.join(exp["dir"], mod["generator"])
+    spec = importlib.util.spec_from_file_location(f"gen_{exp['id']}_{mod['id']}", path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def _head(P, k, chosen):
+    exp, mod = P.exp, P.mod
+    n = len(chosen)
+    pos = chosen.index(mod["id"]) + 1
+    learn = "".join(f"\n- {x}" for x in mod.get("learn", []))
+    P.md(f"""
+# {exp['title']}
+
+## Module {pos} of {n}: {mod['title']}
+
+*About {mod['minutes']} minutes. Level: {LEVELS.get(mod['level'], mod['level'])}.*
+
+**Your role.** {' '.join(str(exp['role']).split())}
+
+**This module.** {' '.join(str(mod['goal']).split())}
+
+**What you will learn:**{learn}
+""")
+    quiz_name = quiz_of(exp, mod["id"])
+    opts = dict(measure=P.opt["measure"], further=bool(P.opt["further"]), code=int(P.opt["code"]),
+                samples=P.opt["samples"] or [exp["samples"]["default"]], notebook=P.notebook)
+    opts["sample_choice"] = len(opts["samples"]) > 1
+    P.raw(f"""
+import os, sys, warnings
+warnings.filterwarnings("ignore")
+_r = os.path.abspath(".")
+while not os.path.isfile(os.path.join(_r, "module_page.py")):      # the root of the twins (twin/)
+    _r = os.path.dirname(_r)
+sys.path[:0] = [_r, os.path.join(_r, "{exp['instrument']}")]
+import numpy as np
+import matplotlib.pyplot as plt
+import ipywidgets as w
+from IPython.display import display, Markdown, clear_output
+import live_view
+from page_output import into, collapsed
+import module_page
+M = module_page.Module("{exp['rel']}", "{mod['id']}", {opts!r})
+import quiz
+q = quiz.Quiz("{quiz_name}")          # the questions of this module
+M.start()
+""")
+    if k > 0:
+        # what was done before: 3-4 lines and a figure, from the earlier modules of the experiment
+        # (a code cell: its numbers are those of the sample mounted, M.truth)
+        P.code(f'M.so_far({" ".join(str(mod["so_far"]).split())!r})')
+
+
+def quiz_of(exp, module_id):
+    """The name of the questions of a module (quiz.Quiz(name): the files of its answers), e.g. odin_meteorite_water_m3."""
+    return f"{exp['instrument']}_{exp['id']}_{module_id.split('_')[0]}"
+
+
+def grade_choice(exp, grade):
+    """What a student of a grade (bsc, msc, beamtime) gets in the catalogue of the app outside a class: (modules,
+    options), from grades: of experiment.yml (default: all the modules, the default options)."""
+    g = dict((exp.get("grades") or {}).get(grade) or {})
+    preset = g.pop("preset", None)
+    ids = [m["id"] for m in exp["modules"]]
+    mods = (exp.get("presets") or {}).get(preset, {}).get("modules") if preset else None
+    return [m for m in ids if m in (mods or ids)], {k: v for k, v in g.items() if k in OPTIONS}
+
+
+def _tail(P):
+    P.md("## Your results\n\nYour score on the questions of this module, and a report to download.")
+    P.code("q.report()")
+    P.md("## Submit\n\nWhen you are done with this module, tell what you thought of it and submit your work.")
+    # submitted per module: its id as the mode (the catalogue and the classes follow each module); a notebook (code
+    # level 3) goes with the student's copy of it; the logbook of the measurements is that of the proposal folder
+    P.code(f'import submit\n_ = submit.Submit("{P.exp["rel"]}", "{P.mod["id"]}", quiz=q, module=True, '
+           f'notebook={P.notebook}, log=M.folder + "/log.jsonl", '
+           f'title={P.exp["title"] + ": " + P.mod["title"]!r})')
+
+
+def normalize(exp, modules=None, options=None):
+    opt = dict(OPTIONS, **(options or {}))
+    ids = [m["id"] for m in exp["modules"]]
+    chosen = [m for m in ids if m in (modules or ids)]
+    if opt["measure"] not in ("panel", "nicos"):
+        raise ValueError("measure: panel or nicos")
+    if int(opt["code"]) not in (1, 2, 3):
+        raise ValueError("code: 1, 2 or 3")
+    allowed = set(exp["samples"].get("library", {})) | {exp["samples"]["default"]}
+    if opt["samples"]:
+        bad = [s for s in opt["samples"] if s not in allowed]
+        if bad:
+            raise ValueError(f"samples not offered by this experiment: {bad}; offered: {sorted(allowed)}")
+    opt["further"] = bool(opt["further"])
+    opt["code"] = int(opt["code"])
+    return chosen, opt
+
+
+def config_id(exp, chosen, opt):
+    key = json.dumps(dict(modules=chosen, **opt), sort_keys=True)
+    ids = [m["id"] for m in exp["modules"]]
+    if chosen == ids and opt == normalize(exp)[1]:
+        return "default"
+    return hashlib.sha1(key.encode()).hexdigest()[:10]
+
+
+def _sources(exp, chosen):
+    files = [os.path.join(exp["dir"], "experiment.yml"), os.path.join(exp["dir"], "kit.py"), __file__,
+             module_page.__file__]
+    files += [os.path.join(exp["dir"], m["generator"]) for m in exp["modules"] if m["id"] in chosen]
+    return max(os.path.getmtime(f) for f in files)
+
+
+def build(exp_dir, modules=None, options=None, force=False):
+    """Writes (or reuses) the pages of the modules chosen, with the options; returns their paths (relative to the
+    repository, as classes.py and Voila want them)."""
+    exp = module_page.load_experiment(exp_dir)
+    chosen, opt = normalize(exp, modules, options)
+    cid = config_id(exp, chosen, opt)
+    out_dir = os.path.join(exp["dir"], "pages", cid)
+    os.makedirs(out_dir, exist_ok=True)
+    newest = _sources(exp, chosen)
+    paths = []
+    for k, mod in enumerate(exp["modules"]):
+        if mod["id"] not in chosen:
+            continue
+        ext = ".ipynb"
+        path = os.path.join(out_dir, mod["id"] + ext)
+        paths.append(os.path.relpath(path, ROOT).replace(os.sep, "/"))
+        if not force and os.path.isfile(path) and os.path.getmtime(path) >= newest:
+            continue
+        P = Page(exp, mod, opt)
+        # "So far" whenever the page is not the first module of the experiment (a recap even when the student did
+        # the earlier ones; the catch-up data only when they did not)
+        _head(P, k, chosen)
+        _load_generator(exp, mod).make(P)
+        _tail(P)
+        nb = nbf.v4.new_notebook()
+        for c in P.cells:
+            if c.cell_type == "code":
+                c.metadata["jupyter"] = {"source_hidden": not P.notebook or c.source.startswith(("M.run", "import os"))}
+                if P.notebook and "# your code here" not in c.source:
+                    c.metadata["editable"] = False
+                    c.metadata["deletable"] = False
+        nb["cells"] = P.cells
+        nb["metadata"]["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
+        nb["metadata"]["twin"] = dict(experiment=exp["rel"], module=mod["id"], options=opt, modules=chosen,
+                                      open="lab" if P.notebook else "voila")
+        nbf.write(nb, path)
+    with open(os.path.join(out_dir, "configuration.json"), "w", encoding="utf-8") as f:
+        json.dump(dict(experiment=exp["rel"], modules=chosen, options=opt, pages=paths,
+                       minutes=sum(m["minutes"] for m in exp["modules"] if m["id"] in chosen)), f, indent=1)
+    return paths
+
+
+# --------------------------------------------------------------------------- what a class can offer
+def experiments():
+    return [module_page.load_experiment(os.path.dirname(f))
+            for f in sorted(glob.glob(os.path.join(ROOT, "*", "experiments", "*", "experiment.yml")))]
+
+
+def offer_modules():
+    """What a class can be given, per experiment (for the class wizard): its modules (with level, minutes, questions,
+    "Going further", data needs), the samples a teacher may offer, the presets, and the options."""
+    out = []
+    for e in experiments():
+        lib = e["samples"].get("library", {})
+        out.append(dict(
+            id=e["rel"], instrument=e["instrument"], title=e["title"], short=e.get("short", ""),
+            exercise=e.get("exercise"), mission=" ".join(str(e["mission"]).split()), story=e.get("story") or {},
+            modules=[dict(id=m["id"], title=m["title"], goal=" ".join(str(m["goal"]).split()), level=m["level"],
+                          level_name=LEVELS.get(m["level"], m["level"]), minutes=m["minutes"], quiz=quiz_of(e, m["id"]),
+                          questions=m.get("questions", []), further=m.get("further", []),
+                          needs=m.get("needs", []), measures=bool(m.get("measures"))) for m in e["modules"]],
+            grades={g: dict(zip(("modules", "options"), grade_choice(e, g))) for g in ("bsc", "msc", "beamtime")},
+            samples=[dict(id=n, label=v.get("label", n)) for n, v in lib.items()] or
+                    [dict(id=e["samples"]["default"], label=e["samples"]["default"])],
+            default_sample=e["samples"]["default"],
+            presets=e.get("presets", {}),
+            options=dict(measure=["panel", "nicos"], nicos_needs_app=True, code=[1, 2, 3], code3_needs_lab=True,
+                         further=[False, True])))
+    return out
+
+
+def _main(argv):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except AttributeError:
+        pass
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("offer")
+    b = sub.add_parser("build")
+    b.add_argument("experiment")
+    b.add_argument("--modules", default="")
+    b.add_argument("--preset", default="")
+    b.add_argument("--measure", default="panel")
+    b.add_argument("--further", action="store_true")
+    b.add_argument("--code", type=int, default=1)
+    b.add_argument("--samples", default="")
+    b.add_argument("--force", action="store_true")
+    a = ap.parse_args(argv)
+    if a.cmd == "offer":
+        for e in offer_modules():
+            print(f"{e['id']}: {e['title']}  ({sum(m['minutes'] for m in e['modules'])} min in all)")
+            for m in e["modules"]:
+                print(f"   {m['id']:22s} {m['level']:4s} {m['minutes']:3d} min  {m['title']}"
+                      + (f"   needs {', '.join(m['needs'])}" if m["needs"] else ""))
+            print("   samples:", ", ".join(s["id"] for s in e["samples"]), "| presets:", ", ".join(e["presets"]))
+        return
+    exp = module_page.load_experiment(a.experiment)
+    mods = a.modules.split(",") if a.modules else None
+    if a.preset:
+        mods = exp["presets"][a.preset]["modules"]
+    opts = dict(measure=a.measure, further=a.further, code=a.code, samples=a.samples.split(",") if a.samples else None)
+    for p in build(a.experiment, mods, opts, force=a.force):
+        print(p)
+
+
+if __name__ == "__main__":
+    _main(sys.argv[1:])

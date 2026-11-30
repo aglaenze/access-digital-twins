@@ -175,8 +175,12 @@
       <button data-view="3d" class="on">3D view</button>
       <button data-view="beam">Beam's eye view</button>
       <span class="grow"></span>
+      <label class="small" id="field-box" title="The field of view of ODIN's camera: the dashed square of the 3D view, the Beam's eye view and the checks of step 3. In NICOS: the devices lens (zoom or full) and position (1 or 2).">
+        field <select id="field"></select></label>
       <label class="small" id="grains-box" title="The grains placed at random: slower for a large sample">
         <input type="checkbox" id="grains" checked> grains</label>
+      <label class="small" id="ghost-box" title="Parts hidden with the eye: drawn as faint ghosts (ticked) or not at all. In the 3D view only: the sample itself, the Beam's eye view and the measurements keep them.">
+        <input type="checkbox" id="ghost"> ghost</label>
       <button class="small" id="reset-view" title="Back to the first view">Reset view</button>
     </div>
     <div class="stage" id="stage">
@@ -185,14 +189,16 @@
         <img id="radio" alt="">
         <div class="lam"><label>λ <input type="range" id="lam" min="1" max="9" step="0.1" value="3"></label>
           <span id="lam-v">3.0 Å</span></div>
-        <p class="small">What the camera would see (transmission, no noise, no blur), over the 14 mm field of view.
+        <p class="small">What the camera would see (transmission, no noise, no blur), over the field of view chosen
+          above (<span id="field-v">zoom lens, 14 mm</span>).
           The hidden parts of an exercise are left out.</p>
       </div>
       <div class="status" id="status"></div>
     </div>
     <div class="legend" id="legend"></div>
     <p class="small note">Turn: drag · zoom: wheel · move: right drag. A view on a grid: the finest details are
-      smoothed (the model itself is exact). Click a part in the list to outline it.</p>
+      smoothed (the model itself is exact). Click a part, here or in the list, to select it; its eye hides it in this view only
+      (the parts inside it stay visible).</p>
   </section>
 </main>
 
@@ -201,6 +207,13 @@
     <div class="sheet-head"><h2>Choose a material</h2><input class="search" id="mat-search" placeholder="Search (iron, quartz, water...)">
       <button id="picker-close">Close</button></div>
     <div id="mat-list"></div>
+  </div>
+</div>
+
+<div class="modal hidden" id="iso">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="iso-title">Isotopes</h2><span class="grow"></span><button id="iso-close">Close</button></div>
+    <div id="iso-body"></div>
   </div>
 </div>
 

@@ -2,7 +2,14 @@
 pages), chosen inside the exercise and changed at any time.
 
     import measure_panel
-    measure_panel.Panel("odin", proposal="1234", samples=["iron_plate"])
+    measure_panel.Panel("odin", proposal="1234", samples=["iron_plate"])      # the student chooses NICOS or the panel
+    measure_panel.Panel("odin", "1250", samples=["meteorite_nwa7034"], folder=M.folder, how="panel", device=M.instrument)
+                                                                               # one way only, fixed by the page
+
+how: None (the student chooses, the choice kept with the progress), "panel" (the panel only) or "nicos" (the button
+that opens NICOS only). folder: where the files go (default: the folder of the proposal, as NICOS); device: an
+instrument already made by the page (odin_virtual.VirtualOdin, virtual_loki.VirtualLoki), else one is made.
+Panel(..., show=False).widget() gives the panel as a widget, to put it in a box of one's own.
 
 Either way the files go to the folder of the proposal (data/<instrument>/<year>/<proposal>/raw), read by the rest of
 the notebook: NICOS writes odin_job_NNNNNN.hdf (the file writer), the panel odin_NNNNNN.nxs (the twin itself, as NICOS
@@ -14,6 +21,7 @@ a style sheet hides them (the question cells stay). The choice is kept with the 
 import datetime
 import json
 import os
+import re
 import sys
 import time
 
@@ -102,16 +110,395 @@ def proposal_folder(instrument, proposal):
     return os.path.join(_run_root(), "data", instrument, str(datetime.date.today().year), str(proposal), "raw")
 
 
+def _spin(what, detail=""):
+    """The loading visual of the app (nb_tools.loading) as a widget."""
+    import nb_tools
+    return w.HTML(nb_tools.loading(what, detail))
+
+
+# ---------------------------------------------------------------------------------------- the raw images of the files
+# What a file recorded, drawn as it is (before any reduction: no open beam, no normalization, no wavelength): the camera
+# image, or the events of the detector summed over the time of flight, pixel by pixel.
+
+_TOMO = re.compile(r"^(.*) rot=(-?[\d.]+)$")          # the images of a tomography: "<title> rot=<angle>"
+
+
+def _text(v):
+    v = v[()] if hasattr(v, "shape") else v
+    return v.decode("utf-8", "replace") if isinstance(v, bytes) else str(v)
+
+
+def _file_info(path):
+    """(title, kind) of a data file: kind "camera", "cube" (Timepix3 image per wavelength), "events" or "?"."""
+    import h5py
+    try:
+        with h5py.File(path, "r") as f:
+            title = _text(f["entry/title"]) if "entry/title" in f else ""
+            cam = f.get("entry/instrument/camera/data")
+            if cam is not None:
+                return title, ("cube" if cam.ndim == 3 else "camera")
+            return title, "events"
+    except (OSError, KeyError):
+        return "", "?"
+
+
+def raw_image(path):
+    """dict(image, extent (mm or m), xlabel, ylabel, what, note, log) of a data file of ODIN or LoKI: the raw counts
+    per pixel, summed over the exposure (and over the time of flight for the event files)."""
+    import h5py
+    import numpy as np
+    with h5py.File(path, "r") as f:
+        e = f["entry"]
+        title = _text(e["title"]) if "title" in e else ""
+        cam = e.get("instrument/camera/data")
+        if cam is not None:                                    # ODIN: camera image, or Timepix3 cube (λ, y, x)
+            g = e["instrument/camera"]
+            data = cam[()].astype(float)
+            n_lam = data.shape[0] if data.ndim == 3 else 0
+            img = data.sum(axis=0) if n_lam else data
+            xo = g["x_pixel_offset"][()] * 1e3 if "x_pixel_offset" in g else np.array([-7.05, 7.05])
+            yo = g["y_pixel_offset"][()] * 1e3 if "y_pixel_offset" in g else np.array([-7.05, 7.05])
+            if np.ptp(xo) < 1e-6 or np.ptp(xo) > 1e3:             # offsets in m already or missing: the 14.1 mm field
+                xo = yo = np.array([-7.05, 7.05])
+            angle = float(e["sample/rotation_angle"][()]) if "sample/rotation_angle" in e else 0.0
+            shutter = _text(g.attrs.get("shutter", ""))
+            note = ("Timepix3 image: the counts of each pixel, summed over its " + str(n_lam) + " wavelength bins."
+                    if n_lam else "Camera image: the counts of each pixel, summed over the exposure (all wavelengths "
+                                  "together: the camera does not know them).")
+            if shutter == "closed":
+                note += " The shutter was closed: this is a dark image (the camera's own signal, no beam)."
+            return dict(image=img, extent=(xo[0], xo[-1], yo[0], yo[-1]), xlabel="x (mm)", ylabel="y (mm)",
+                        what=f"{os.path.basename(path)} · {title}", note=note, log=False, angle=angle,
+                        counts=float(img.sum()))
+        tpx = e.get("instrument/timepix3")
+        if tpx is not None:                                    # ODIN: Timepix3 events, pixel ids of a 4096² grid
+            ids = tpx["data/event_id"][()].astype(np.int64)
+            xo, yo = tpx["x_pixel_offset"], tpx["y_pixel_offset"]
+            n = xo.shape[0]
+            ext = (xo[0] * 1e3, xo[-1] * 1e3, yo[0] * 1e3, yo[-1] * 1e3)
+            first = int(tpx["detector_number"][0, 0])
+            k = ids - first
+            ix, iy = k % n, k // n                              # detector_number[ix, iy] = first + ix + n·iy
+            b = max(1, n // 128)
+            img = np.zeros((n // b, n // b))
+            ok = (iy >= 0) & (iy < n)
+            np.add.at(img, (iy[ok] // b, ix[ok] // b), 1)
+            return dict(image=img, extent=ext, xlabel="x (mm)", ylabel="y (mm)",
+                        what=f"{os.path.basename(path)} · {title}", log=False, angle=None, counts=float(len(ids)),
+                        note=f"Timepix3 events: each of the {len(ids):,} neutrons put back in its pixel ({b} × {b} "
+                             f"pixels of the chip together), whatever its time of flight. The time of flight (so the "
+                             f"wavelength) is in the file too, but not used in this picture.")
+        bank = e.get("instrument/loki_detector_0")
+        if bank is not None:                                   # LoKI: the rear detector, events of its straws
+            num = bank["detector_number"][()]
+            x, y = bank["x_pixel_offset"][()], bank["y_pixel_offset"][()]
+            ids = bank["detector_events/event_id"][()]
+            c = np.bincount(np.clip(ids - num[0], 0, len(num) - 1), minlength=len(num)).astype(float)
+            xc, yc = x - 0.5 * (x.min() + x.max()), y - 0.5 * (y.min() + y.max())
+            img, ye, xe = np.histogram2d(yc, xc, bins=[160, 100], weights=c)
+            npix = np.histogram2d(yc, xc, bins=[ye, xe])[0]
+            img = np.where(npix > 0, img, np.nan)                 # no straw there: left blank
+            others = 0
+            for k in range(1, 9):
+                g = e.get(f"instrument/loki_detector_{k}/detector_events/event_id")
+                others += g.shape[0] if g is not None else 0
+            samp = None
+            if "twin/event_sampling" in e:
+                samp = float(e["twin/event_sampling"][()])
+            note = (f"Rear detector: the {len(ids):,} neutrons of this panel put back in their pixel (straw and "
+                    f"position along it), whatever their time of flight; log scale (the center is much brighter "
+                    f"than the edges). Dark around: the neutrons caught first by the panels in front of it; dark "
+                    f"square at the center: the beam stop (the direct beam). The {others:,} neutrons of the 8 panels in front of it are in the file too.")
+            if samp and samp < 0.999:
+                note += (f" The file keeps about one neutron in {1 / samp:,.0f} of those counted (to stay small); "
+                         f"the reduction scales them back.")
+            return dict(image=img, extent=(xe[0], xe[-1], ye[0], ye[-1]), xlabel="x on the detector (m)",
+                        ylabel="y on the detector (m)", what=f"{os.path.basename(path)} · {title}", note=note,
+                        log=True, angle=None, counts=float(len(ids)))
+    raise ValueError("no detector image in this file")
+
+
+def raw_figure(info, ax=None):
+    """The raw image of raw_image() drawn (a new figure when ax is None)."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+    from matplotlib.colors import LogNorm
+    fig = None
+    if ax is None:
+        fig, ax = plt.subplots(figsize=(5.6, 4.6))
+    img = info["image"]
+    cmap = plt.get_cmap("inferno").copy()
+    cmap.set_bad("#E8EAE4")                                       # no pixel there
+    if info["log"]:
+        im = ax.imshow(np.where(np.isnan(img), np.nan, np.maximum(img, 0.5)), origin="lower", extent=info["extent"],
+                       cmap=cmap, aspect="equal", norm=LogNorm(vmin=1, vmax=max(float(np.nanmax(img)), 2.0)))
+    else:
+        im = ax.imshow(img, origin="lower", extent=info["extent"], cmap=cmap, aspect="equal", vmin=0,
+                       vmax=max(float(np.nanpercentile(img, 99.7)), 1.0))
+    ax.set(xlabel=info["xlabel"], ylabel=info["ylabel"])
+    ax.set_title(info["what"][:60], fontsize=10)
+    plt.colorbar(im, ax=ax, label="counts per pixel", shrink=0.9)
+    if fig is not None:
+        fig.tight_layout()
+    return fig
+
+
+def _odin_path():
+    for p in (ROOT, os.path.join(ROOT, "odin")):
+        if p not in sys.path:
+            sys.path.insert(0, p)
+
+
+def data_files(folder):
+    """The measurement files of a proposal folder, oldest first: [(file name, title, kind)] (the panel writes
+    odin_/loki_NNNNNN.nxs, NICOS <instr>_job_NNNNNN.hdf)."""
+    import glob
+    out = []
+    for p in sorted(glob.glob(os.path.join(folder, "*.nxs")) + glob.glob(os.path.join(folder, "*.hdf")),
+                    key=os.path.getmtime):
+        title, kind = _file_info(p)
+        out.append((os.path.basename(p), title, kind))
+    return out
+
+
+def _choices(files):
+    """The entries of the list of files: one per file, a tomography (images titled "... rot=<angle>" in a row) as ONE
+    entry. [(label, value)], newest first; value: a file name, or ("tomo", (files...))."""
+    items, i = [], 0
+    while i < len(files):
+        name, title, kind = files[i]
+        m = _TOMO.match(title or "")
+        if m and kind == "camera":
+            j = i
+            while j + 1 < len(files) and files[j + 1][2] == "camera" and \
+                    (_TOMO.match(files[j + 1][1] or "") or [None, None])[1] == m.group(1):
+                j += 1
+            if j > i:
+                group = tuple(f[0] for f in files[i:j + 1])
+                items.append((f"{group[0]} to {group[-1]}: tomography “{m.group(1)}” ({len(group)} images)",
+                              ("tomo", group)))
+                i = j + 1
+                continue
+        items.append((f"{name}: {title or '(no title)'}", name))
+        i += 1
+    return list(reversed(items))
+
+
+class Tomography:
+    """The images of a tomography, ready to be looked at: the projections (raw), and one slice reconstructed by
+    filtered back-projection (odin_radiography.fbp), at the height chosen. The transmission needs an open beam (and a
+    dark): the camera images of the folder with the same pixels, the shutter open and no sample in the beam (sample
+    'none' or the stage moved out), and with the shutter closed; without an open beam, an estimate (the brightest
+    counts of the projections) and a warning."""
+
+    def __init__(self, folder, files):
+        import numpy as np
+        _odin_path()
+        import odin_radiography as rad
+        import h5py
+        self.files = [os.path.join(folder, f) for f in files]
+        first = rad.image(self.files[0])
+        keep = 180 if first["data"].shape[1] <= 128 else 90      # a quick look: enough projections, little memory
+        self.n_all = len(self.files)
+        if len(self.files) > keep:
+            idx = np.unique(np.linspace(0, len(self.files) - 1, keep).round().astype(int))
+            self.files = [self.files[i] for i in idx]
+        shape = first["data"].shape
+        self.n = shape[1]
+        open_beam = dark = None
+        for name, title, kind in data_files(folder):
+            p = os.path.join(folder, name)
+            if kind != "camera" or p in self.files:
+                continue
+            try:
+                with h5py.File(p, "r") as f:
+                    if f["entry/instrument/camera/data"].shape != shape:
+                        continue
+                    shutter = _text(f["entry/instrument/camera"].attrs.get("shutter", ""))
+                    sample = _text(f["entry/sample/name"]) if "entry/sample/name" in f else ""
+                    out = abs(float(f["entry/sample/x_translation"][()])) > 0.0075 if "entry/sample/x_translation" in f \
+                        else False
+            except (OSError, KeyError):
+                continue
+            if shutter == "closed":
+                dark = p                                         # the last ones of the folder win
+            elif sample.lower() in ("none", "") or sample.lower().startswith("no sample") or out:
+                open_beam = p
+        self.open_beam, self.dark = open_beam, dark
+        self.angles = np.array([rad.image(f)["angle"] for f in self.files])
+        if open_beam:
+            T = np.array([rad.transmission(f, open_beam, dark) for f in self.files])
+        else:                                                    # an estimate: the brightest counts = no sample
+            B = np.array([rad.beam_image(f, dark) for f in self.files])
+            T = np.clip(B / max(float(np.percentile(B, 99.5)), 1e-30), 1e-3, 2.0)
+        P = np.nan_to_num(-np.log(T))
+        o = np.argsort(self.angles)
+        self.angles, self.P = self.angles[o], P[o]
+        self.pixel = rad.pixel_mm(self.n)
+        self.raw = [rad.image(self.files[k])["data"] for k in o]
+
+    def slice(self, row):
+        _odin_path()
+        import odin_radiography as rad
+        return rad.fbp(self.angles, self.P[:, row, :], pixel_mm=self.pixel)
+
+    def figure(self, row=None):
+        import matplotlib.pyplot as plt
+        import numpy as np
+        row = self.n // 2 if row is None else int(row)
+        h = self.n * self.pixel / 2
+        y_mm = (row - (self.n - 1) / 2) * self.pixel
+        fig, ax = plt.subplots(1, 3, figsize=(13.5, 4.3), gridspec_kw=dict(width_ratios=[1, 1.15, 1]))
+        a0 = self.raw[0]
+        im = ax[0].imshow(a0, origin="lower", extent=(-h, h, -h, h), cmap="gray", vmin=0,
+                          vmax=max(float(np.percentile(a0, 99.7)), 1))
+        ax[0].axhline(y_mm, color="#F2C230", ls="--", lw=1.2)
+        ax[0].set(xlabel="x (mm)", ylabel="y (mm)", title=f"One projection (raw counts), at {self.angles[0]:g}°")
+        fig.colorbar(im, ax=ax[0], shrink=0.85, label="counts per pixel")
+        im = ax[1].imshow(self.P[:, row, :], origin="lower", aspect="auto", cmap="magma",
+                          extent=(-h, h, self.angles[0], self.angles[-1]))
+        ax[1].set(xlabel="x (mm)", ylabel="angle of the stage (°)",
+                  title=f"Sinogram of the dashed row: −ln T, {len(self.angles)} angles"
+                        + (f" (of {self.n_all})" if self.n_all > len(self.angles) else ""))
+        fig.colorbar(im, ax=ax[1], shrink=0.85, label="−ln T")
+        s = self.slice(row)
+        im = ax[2].imshow(s, origin="lower", extent=(-h, h, -h, h), cmap="magma", vmin=0,
+                          vmax=max(float(np.percentile(s, 99.5)), 1e-3))
+        ax[2].set(xlabel="x (mm)", ylabel="z, along the beam at 0° (mm)",
+                  title=f"Slice at y = {y_mm:+.2f} mm (reconstructed)")
+        fig.colorbar(im, ax=ax[2], shrink=0.85, label="Σ (cm⁻¹)")
+        fig.tight_layout()
+        return fig
+
+
+def file_browser(folder, instrument="odin", log_file=None, refresh_after_each=True):
+    """The files of a proposal folder, one to choose (newest first; a tomography is one entry), and two buttons:
+    *Look inside* (the metadata: the groups and datasets of the NeXus file, analysis_chain._tree) and *See the image*
+    (the raw image, raw_image; a tomography: its projections, sinogram and one reconstructed slice). The list follows
+    the measurements of the page (measure_control.after_each) and can be refreshed by hand (NICOS)."""
+    import html as _html
+    import live_view
+    import nb_tools
+    pick = w.Dropdown(description="Your file", layout=w.Layout(width="min(560px, 100%)"),
+                      style={"description_width": "80px"})
+    meta = w.Button(description="Look inside (metadata)", icon="search", layout=w.Layout(width="auto"))
+    see = w.Button(description="See the image (raw data)", icon="image", button_style="primary",
+                   layout=w.Layout(width="auto"))
+    refresh = w.Button(description="Refresh the list", icon="refresh", layout=w.Layout(width="auto"))
+    note = w.HTML()
+    view = w.HTML()
+    fig = live_view.FigureImage()
+    row = w.IntSlider(description="Height of the slice", min=0, max=127, value=64, continuous_update=False,
+                      style={"description_width": "130px"}, layout=w.Layout(width="min(520px, 100%)", display="none"))
+    state = {"tomo": None, "mode": None}
+
+    def update(_=None, newest=False):
+        files = data_files(folder) if os.path.isdir(folder) else []
+        opts = _choices(files)
+        keep = pick.value
+        pick.options = opts
+        values = [v for _, v in opts]
+        pick.value = (keep if keep in values and not newest else (values[0] if values else None))
+        if not values:
+            view.value = "<i>No file yet: take a measurement first.</i>"
+
+    def show_meta(_=None):
+        state["mode"] = "meta"
+        row.layout.display, fig.layout.display, note.value = "none", "none", ""
+        v = pick.value
+        if not v:
+            view.value = "<i>No file yet: take a measurement first.</i>"
+            return
+        name = v[1][0] if isinstance(v, tuple) else v
+        try:
+            import analysis_chain
+            t = analysis_chain._tree(os.path.join(folder, name), max_lines=200)
+            extra = (f"<div class='tw-note'>The first image of the tomography; the others hold the same, at another "
+                     f"angle (<code>entry/sample/rotation_angle</code>).</div>" if isinstance(v, tuple) else "")
+            view.value = (extra + "<pre style='max-height:420px; overflow:auto; background:#F4F5F1; border-radius:8px; "
+                          f"padding:8px 12px; font-size:12.5px; line-height:1.35'>{_html.escape(t)}</pre>")
+        except Exception as e:                                   # noqa: BLE001
+            view.value = f"<i>Cannot read it: {_html.escape(str(e))}</i>"
+
+    def draw_tomo():
+        with fig:
+            state["tomo"].figure(row.value)
+
+    def show_image(_=None):
+        state["mode"] = "image"
+        v = pick.value
+        if not v:
+            view.value = "<i>No file yet: take a measurement first.</i>"
+            return
+        view.value = nb_tools.loading("Drawing the raw data", "reading the file")
+        fig.layout.display = "none"
+        try:
+            if isinstance(v, tuple):
+                view.value = nb_tools.loading("Reconstructing a slice of the tomography",
+                                              f"{len(v[1])} images read, a sinogram, a filtered back-projection")
+                t = Tomography(folder, v[1])
+                state["tomo"] = t
+                row.max, row.value = t.n - 1, t.n // 2
+                row.layout.display = None
+                draw_tomo()
+                warn = ("" if t.open_beam else "<br><b>No open beam found in your files</b> (camera, same pixels, "
+                        "shutter open, no sample in the beam): the transmission is an estimate (the brightest counts "
+                        "taken as the beam). Measure an open beam for a true Σ.")
+                note.value = ("<div class='tw-note'><b>Left</b>: one image as recorded. <b>Middle</b>: the row at the "
+                              "dashed line, −ln T at every angle (a sinogram). <b>Right</b>: that slice of the sample "
+                              "rebuilt by filtered back-projection: Σ, how strongly each point stops neutrons. Move "
+                              "the slider to cut at another height. This is already an analysis (open beam "
+                              f"{'used: ' + os.path.basename(t.open_beam) if t.open_beam else 'missing'}"
+                              f"{', dark: ' + os.path.basename(t.dark) if t.dark else ''}).{warn}</div>")
+            else:
+                row.layout.display = "none"
+                info = raw_image(os.path.join(folder, v))
+                with fig:
+                    raw_figure(info)
+                note.value = (f"<div class='tw-note'>{_html.escape(info['note'])} This is the raw data: nothing "
+                              f"normalized or divided yet (that is the reduction, in the analysis).</div>")
+            view.value = ""
+        except Exception as e:                                   # noqa: BLE001
+            view.value = f"<i>Cannot draw it: {_html.escape(str(e))}</i>"
+
+    row.observe(lambda c: draw_tomo() if state["tomo"] is not None and row.layout.display != "none" else None,
+                "value")
+    meta.on_click(show_meta)
+    see.on_click(show_image)
+    refresh.on_click(lambda _: update())
+    pick.observe(lambda c: (show_meta() if state["mode"] == "meta" else show_image() if state["mode"] == "image"
+                            else None), "value")
+    update()
+    if refresh_after_each:
+        import measure_control
+        measure_control.after_each(lambda: update(newest=True))
+    return w.VBox([w.HBox([pick, refresh], layout=w.Layout(flex_flow="row wrap", gap="8px")),
+                   w.HBox([meta, see], layout=w.Layout(flex_flow="row wrap", gap="8px")),
+                   view, row, fig, note])
+
+
 def _pref_file(instrument, proposal):
     user = os.environ.get("TWIN_USER", "")
     return os.path.join(_run_root(), "progress", *([user] if user else []), f"measure_{instrument}_{proposal}.json")
 
 
 class Panel:
-    def __init__(self, instrument, proposal, samples=None):
+    def __init__(self, instrument, proposal, samples=None, folder=None, how=None, device=None, show=True):
         self.instrument, self.proposal = instrument, str(proposal)
         self.samples = list(samples or [])
-        self.folder = proposal_folder(instrument, proposal)
+        self.folder = (folder or proposal_folder(instrument, proposal)).replace(os.sep, "/")
+        if how not in (None, "panel", "nicos"):
+            raise ValueError("how: None (the student chooses), 'panel' or 'nicos'")
+        self.fixed = how
+        if device is not None:                    # the instrument of the page (it already writes in the folder)
+            setattr(self, instrument, device)
+        if how:                                   # one way only: no choice, no preference kept
+            self.box = w.VBox([_spin("Loading the panel of the instrument", "the twin of the instrument and its "
+                                     "devices: a few seconds") if how == "panel" else w.HTML("")])
+            if show:
+                display(self.box)
+                self.box.children = [self.widget()]
+            return
         self.style = w.HTML()
         self.how = w.ToggleButtons(options=[("In NICOS (as at ESS)", "nicos"), ("Here, with a panel", "panel")],
                                    value=self._pref(), style={"button_width": "260px", "font_weight": "600"})
@@ -127,6 +514,17 @@ class Panel:
                         w.HBox([self.how], layout=w.Layout(justify_content="center", margin="8px 0 4px 0")),
                         self.style, self.box]))
         self._show()
+
+    def widget(self):
+        """The panel of the instrument as a widget (how="nicos": the button that opens NICOS)."""
+        if self.fixed == "nicos":
+            out = w.Output()
+            with out:
+                import nb_tools
+                nb_tools.nicos(self.instrument)
+            return out
+        build = {"odin": self._odin_panel, "loki": self._loki_panel}.get(self.instrument)
+        return build() if build else w.HTML(f"No panel for {self.instrument}: measure in NICOS.")
 
     def _ipython_display_(self):
         # the panel shows itself when made: nothing more when it is the last line of a cell (no "<Panel at 0x...>")
@@ -160,7 +558,8 @@ class Panel:
         else:
             # the button of NICOS gone at once, a word while the panel is built (the instrument takes a few seconds)
             self.style.value = HIDE_NICOS
-            self.box.children = [w.HTML('<div class="tw-loading">Loading the panel of the instrument…</div>')]
+            self.box.children = [_spin("Loading the panel of the instrument", "the twin of the instrument and its "
+                                       "devices: a few seconds")]
             panel = {"odin": self._odin_panel, "loki": self._loki_panel}.get(self.instrument)
             self.box.children = [panel() if panel else w.HTML(f"No panel for {self.instrument}: measure in NICOS.")]
 
@@ -189,6 +588,11 @@ class Panel:
         choppers = w.Dropdown(options=[("WFM", "wfm"), ("natural (band-pass + T0)", "natural"), ("white (none)", "white")],
                               value=st["choppers"], description="Choppers")
         delta = w.Dropdown(options=[0.10, 0.30, 0.45], value=st["wfm_delta"], description="WFM δ (m)")
+        # δ (distance between the two WFM choppers) means something only in WFM mode: shown only then
+        def _delta_shown(*_):
+            delta.layout.display = "" if choppers.value == "wfm" else "none"
+        choppers.observe(_delta_shown, "value")
+        _delta_shown()
         pinhole = w.Dropdown(options=[0.01, 0.02, 0.03, 0.04], value=st["pinhole"], description="Pinhole (m)")
         import source_power                  # the power of the source: read-only (the teacher, or the app)
         power = source_power.control(odin, width="auto")
@@ -214,12 +618,18 @@ class Panel:
             """The detector image and the arrival times filling up during a count (as odin_viz.LiveCount)."""
             import matplotlib.pyplot as plt
             import numpy as np
+            import nb_tools
             if step == "preparing":
-                live_lab.value = "Counting... (the first count of a session prepares the instrument: a few seconds)"
+                live_lab.value = nb_tools.loading("Preparing the instrument", "the first count of a session: the "
+                                                  "neutrons that cross your sample are simulated (a few seconds)")
             elif step == "writing":
-                live_lab.value = f"Counted {t_total:.0f} s: writing the file..."
+                live_lab.value = nb_tools.loading(f"Counted {t_total:.0f} s: writing the file",
+                                                  "every neutron, with its pixel and its time, into a NeXus file")
             else:
-                live_lab.value = f"Counting... {t_done:.0f} s / {t_total:.0f} s"
+                import odin_virtual as _ov
+                fast = t_total / _ov.MAX_WALL_S if t_total > _ov.MAX_WALL_S else 0
+                live_lab.value = f"Counting... {t_done:.0f} s / {t_total:.0f} s" + (
+                    f" (played {fast:.0f}× faster than on the instrument)" if fast >= 1.5 else "")
             if step == "counting" and t_done < t_total and time.time() - last_draw[0] < 0.8:
                 return
             last_draw[0] = time.time()
@@ -240,8 +650,11 @@ class Panel:
         def count(_):
             try:
                 settings()
+                import nb_tools
+                live_lab.value = nb_tools.loading("Starting the count", "setting the devices")
                 f = odin.count(float(t.value), title=title.value or "", progress=live_update)
-                live_lab.value = f"File written: {os.path.basename(f)}"
+                live_lab.value = (f"File written: <b>{os.path.basename(f)}</b>. Above: the raw data of this count "
+                                  f"(each neutron in its pixel, and when it arrived after the pulse).")
                 print(f"written in the folder of proposal {self.proposal}: {os.path.basename(f)}")
             except Cancelled:
                 live_lab.value = ""
@@ -251,10 +664,24 @@ class Panel:
         cam = w.Button(description="Camera image", icon="camera", button_style="primary", layout=w.Layout(width="auto"))
         cam_px = w.Dropdown(options=[("standard (128 px, 110 µm)", 128), ("high resolution (512 px, 27.5 µm)", 512)],
                             value=128, description="Resolution")
-        step = w.Dropdown(options=[("12° (15 images)", 12.0), ("6° (30 images)", 6.0), ("3° (60 images)", 3.0)],
-                          value=6.0, description="Tomography", layout=w.Layout(width="250px"))
+        # the number of projections over 180° is the student's choice (a real tomography: hundreds to thousands)
+        step = w.BoundedIntText(value=180, min=10, max=2000, step=10, description="Projections",
+                                layout=w.Layout(width="250px"))
         tomo = w.Button(description="Run the tomography", icon="sync", layout=w.Layout(width="auto"))
         bar = w.IntProgress(value=0, min=0, max=1, layout=w.Layout(width="160px", display="none"))
+        tomo_time = w.HTML()
+
+        def _tomo_time(*_):
+            n, dt = int(step.value), float(t.value)
+            beam = n * dt
+            fmt = (f"{beam / 3600:.1f} h" if beam >= 3600 else f"{beam / 60:.0f} min" if beam >= 60 else f"{beam:.0f} s")
+            tomo_time.value = (f'<div class="tw-note">{n} projections over 180° (one every {180 / n:.3g}°) of '
+                               f'{dt:g} s each: <b>{fmt} of beam</b> on the instrument (plus the rotation steps). The '
+                               f'twin does not count in real time: it computes each image, a few seconds each '
+                               f'(about {max(1, round(n * 6 / 60))} min here; longer at high resolution).</div>')
+        step.observe(_tomo_time, "value")
+        t.observe(_tomo_time, "value")
+        _tomo_time()
 
         def settings():
             odin.move(sample=sample.value, shutter=shutter.value, stage_x=stage.value / 1000, choppers=choppers.value,
@@ -262,19 +689,38 @@ class Panel:
             if max_kN:
                 odin.move(load=float(load.value))
 
+        def show_raw(f, what):
+            """The raw image of the file just written, under the buttons."""
+            try:
+                info = raw_image(f)
+                with live_img:
+                    raw_figure(info)
+                live_lab.value = (f"{what} written: <b>{os.path.basename(f)}</b>. The raw image, as recorded: "
+                                  f"{info['note']}")
+            except Exception as e:                       # noqa: BLE001  (the file is written: only the picture failed)
+                live_lab.value = f"{what} written: {os.path.basename(f)} (no picture: {e})"
+
         def image(_):
             try:
                 settings()
+                import nb_tools
+                live_img.layout.display = "none"
+                live_lab.value = nb_tools.loading("Taking the camera image",
+                                                  f"{float(t.value):g} s of exposure, {cam_px.value} × {cam_px.value} "
+                                                  f"pixels")
                 f = odin.camera(float(t.value), title=title.value or "", pixels=cam_px.value)
                 print(f"camera image written in the folder of proposal {self.proposal}: {os.path.basename(f)} "
                       f"({odin.last_n_counts:,} counts)")
+                show_raw(f, "Camera image")
             except Cancelled:
-                pass
+                live_lab.value = ""
             except Exception as e:
                 print("Error:", e)
 
         def tomography(_):
-            angles = [k * step.value for k in range(int(round(180 / step.value)))]
+            n_proj = int(step.value)
+            angles = [round(k * 180.0 / n_proj, 4) for k in range(n_proj)]
+            last_shown = [0.0]
             done = []
             try:
                 settings()
@@ -282,12 +728,28 @@ class Panel:
                 bar.style.description_width = "initial"
                 t_start = time.time()
 
+                import nb_tools
+                live_img.layout.display = "none"
+                live_lab.value = nb_tools.loading(f"Tomography: image 1 of {len(angles)}",
+                                                  f"one camera image of {float(t.value):g} s at each angle, 0° to "
+                                                  f"{angles[-1]:g}°")
+
                 def advance(k, n, f):
                     done.append(f)
                     bar.value = k
                     el = time.time() - t_start
                     fmt = lambda s: f"{int(s // 60)} min {int(s % 60):02d} s" if s >= 60 else f"{int(s)} s"
                     bar.description = f"{k}/{n}" + (f" · {fmt(el / k * (n - k))} left" if 0 < k < n else "")
+                    if k < n:
+                        live_lab.value = nb_tools.loading(f"Tomography: image {k + 1} of {n}",
+                                                          f"below, the last image taken (at {angles[k - 1]:g}°)")
+                    if time.time() - last_shown[0] > 1.5 or k == n:     # the projection just taken, raw (not
+                        last_shown[0] = time.time()                       # every one of a long series)
+                        try:
+                            with live_img:
+                                raw_figure(raw_image(f))
+                        except Exception:                 # noqa: BLE001
+                            pass
                 try:
                     files = odin.tomography(angles, float(t.value), title=title.value or "tomography",
                                             progress=advance, pixels=cam_px.value)
@@ -295,8 +757,23 @@ class Panel:
                     odin.move(stage_rot=0.0)
                 print(f"{len(files)} images of {float(t.value):g} s written ({os.path.basename(files[0])} to "
                       f"{os.path.basename(files[-1])})")
+                live_lab.value = nb_tools.loading("Reconstructing one slice", "a first look: the middle row of the "
+                                                  "images, by filtered back-projection")
+                try:
+                    tomo_view = Tomography(self.folder, [os.path.basename(x) for x in files])
+                    with live_img:
+                        tomo_view.figure()
+                    live_lab.value = (
+                        f"Tomography written: <b>{len(files)} images</b>. Left: one projection as recorded; middle: "
+                        f"the dashed row at every angle (a sinogram); right: that slice of the sample, rebuilt (Σ: "
+                        f"how strongly each point stops neutrons). Other heights: <i>Look into your files</i>."
+                        + ("" if tomo_view.open_beam else " <b>No open beam yet</b> (camera, shutter open, no sample "
+                           "in the beam, same resolution): the slice uses an estimate of the beam."))
+                except Exception as e:                    # noqa: BLE001
+                    live_lab.value = f"Tomography written ({len(files)} images); no reconstruction: {e}"
             except Cancelled:
                 print(f"Tomography stopped after {len(done)} of {len(angles)} images (those stay in the folder).")
+                live_lab.value = ""
             except Exception as e:
                 print("Error:", e)
 
@@ -306,11 +783,17 @@ class Panel:
         def histogram(_):
             try:
                 settings()
+                import nb_tools
+                live_img.layout.display = "none"
+                live_lab.value = nb_tools.loading("Taking the histogram image",
+                                                  f"{float(t.value):g} s: the Timepix3 counts per pixel and "
+                                                  f"wavelength bin")
                 f = odin.tof_image(float(t.value), title=title.value or "")
                 print(f"histogram image written in the folder of proposal {self.proposal}: {os.path.basename(f)} "
                       f"({odin.last_n_counts:,} counts)")
+                show_raw(f, "Histogram image")
             except Cancelled:
-                pass
+                live_lab.value = ""
             except Exception as e:
                 print("Error:", e)
 
@@ -416,13 +899,14 @@ class Panel:
             _card("Beam", *_fit(shutter, choppers, delta, pinhole, power)),
             _card("Each measurement", *_fit(t, title), note="One file per measurement, with its title."))
         detector_cards = _grid(
-            _card("Timepix3 · time of flight", _row(go, hist), action=True,
-                  note="<i>Count</i>: every neutron with its time of flight (Bragg edges, wavelengths). "
-                       "<i>Histogram image</i>: long exposures, counts per wavelength bin."),
-            _card("Camera · white beam", *_fit(cam_px), _row(cam), _row(step, tomo, bar), action=True,
-                  note="Images of all the wavelengths together (radiography); the tomography takes one image at "
-                       "each angle over 180°."))
-        return _layout("The instrument, as in NICOS: set the devices, then measure. Your files go to the folder of "
+            _card("Detector A · Timepix3 (time of flight)", _row(go, hist), action=True,
+                  note="<b>Use it when you need the wavelength</b> (Bragg edges, strain, phases). "
+                       "<i>Count</i>: every neutron with its time of flight. <i>Histogram image</i>: long exposures."),
+            _card("Detector B · Camera (white beam)", *_fit(cam_px), _row(cam), _row(step, tomo, bar), tomo_time, action=True,
+                  note="<b>Use it for pictures</b>: all wavelengths together (radiography), or a tomography (one "
+                       "image per angle over 180°)."))
+        return _layout("The instrument, as in NICOS: set the devices, then measure with <b>one</b> of the two "
+                       "detectors (A or B), the one your question needs; one file per measurement, in the folder of "
                        f"proposal {self.proposal}.", settings_cards, detector_cards, *op_box, *pol_box, out)
 
     # ------------------------------------------------------------------ LoKI
@@ -463,18 +947,35 @@ class Panel:
         from virtual_loki import Cancelled
         # Stop and locked settings (measure_control): the count stops once its simulation is done, before writing
         ctl = mc.Control(loki, go, lock=[*widgets.values(), t, title, *source_power.lockable(power)])
-        out = w.VBox([ctl.stop, ctl.status]).add_class("tw-out")
+        import live_view
+        import nb_tools
+        live_lab = w.HTML()
+        live_img = live_view.FigureImage()
+        out = w.VBox([ctl.stop, ctl.status, live_lab, live_img]).add_class("tw-out")
 
         def count(_):
             try:
+                live_img.layout.display = "none"
+                live_lab.value = nb_tools.loading(
+                    f"Counting {float(t.value):g} s",
+                    "the first count of a new setting (sample, collimation, detector) is simulated first: up to a few "
+                    "minutes; the same setting again takes seconds")
                 loki.move(**{k: x.value for k, x in widgets.items()})
-                print("Counting (the first count of a new setting is simulated first: a few minutes)...")
                 f = loki.count(float(t.value), title=title.value or "")
                 print(f"written in the folder of proposal {self.proposal}: {os.path.basename(f)} "
                       f"({loki.last_n_counts:,} neutrons)")
+                try:                                       # the raw image of the file just written
+                    info = raw_image(f)
+                    with live_img:
+                        raw_figure(info)
+                    live_lab.value = (f"File written: <b>{os.path.basename(f)}</b>. The raw image, as recorded: "
+                                      f"{info['note']}")
+                except Exception as e:                     # noqa: BLE001
+                    live_lab.value = f"File written: {os.path.basename(f)} (no picture: {e})"
             except Cancelled:
-                pass
+                live_lab.value = ""
             except Exception as e:
+                live_lab.value = ""
                 print("Error:", e)
 
         ctl.on_click(count)

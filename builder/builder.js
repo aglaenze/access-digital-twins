@@ -6,6 +6,8 @@ import { OrbitControls } from "./vendor/OrbitControls.js";
 // ------------------------------------------------------------------ server
 const Q = new URLSearchParams(location.search);
 const TOKEN = Q.get("token") || "";
+// an online class (container/class_builder.py): the anonymous id of the student, as on every page of the class
+const SID = (Q.get("sid") || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 16);
 const API = "builder/api/";
 const INSTR = (Q.get("instrument") || "odin").toLowerCase();
 function cookie(n) { const m = document.cookie.match(new RegExp("(?:^|; )" + n + "=([^;]*)")); return m ? decodeURIComponent(m[1]) : ""; }
@@ -13,19 +15,21 @@ async function api(what, body = {}) {
   const h = { "Content-Type": "application/json" };
   if (TOKEN) h.Authorization = "token " + TOKEN; else h["X-XSRFToken"] = cookie("_xsrf");
   const r = await fetch(API + what, { method: "POST", headers: h, credentials: "same-origin",
-    body: JSON.stringify({ instrument: INSTR, proposal: S.proposal, ...body }) });
+    body: JSON.stringify({ instrument: INSTR, proposal: S.proposal, ...(SID ? { sid: SID } : {}), ...body }) });
   if (!r.ok) throw new Error(`${what}: HTTP ${r.status}`);
   const d = await r.json();
   if (d.error) throw new Error(d.error);
   return d;
 }
 const thumbUrl = (s) => `${API}thumb?instrument=${INSTR}&kind=${encodeURIComponent(s.kind)}&ref=${encodeURIComponent(s.ref)}`
-  + `&proposal=${encodeURIComponent(S.proposal)}` + (TOKEN ? `&token=${encodeURIComponent(TOKEN)}` : "");
+  + `&proposal=${encodeURIComponent(S.proposal)}` + (SID ? `&sid=${SID}` : "") + (TOKEN ? `&token=${encodeURIComponent(TOKEN)}` : "");
 
 // ------------------------------------------------------------------ state
 const S = {
   info: null, proposal: (Q.get("proposal") || "").trim(), recipe: null, holder: { type: "none" }, sel: [0],
   start: null, lam: 3.0, colors: {}, sig: {}, catSig: {}, step: 1, grains: true, previewKey: 0,
+  field: null,                      // the field of view of the camera [mm], one of S.info.fields (null: the zoom lens)
+  hidden: new Set(), ghost: false,   // the meshes hidden in the 3D view ("part|material"), kept while the page is open
 };
 const $ = (id) => document.getElementById(id);
 const el = (tag, attrs = {}, ...kids) => {
@@ -62,12 +66,15 @@ function renderTree() {
     }
     const what = b.use ? `copy of “${b.use}”` : shapeName((b.shape || {}).type);
     const nf = (b.fill || []).filter((f) => !f.sealed).length;
-    const li = el("li", { class: samePath(p, S.sel) ? "on" : "", style: `padding-left:${pad}px`,
-      onclick: () => { S.sel = p; selected(); } },
+    const key = p.join(".");
+    const li = el("li", { class: (samePath(p, S.sel) ? "on" : "") + (partHidden(key) ? " hid" : ""),
+      style: `padding-left:${pad}px`, onclick: () => { S.sel = p; selected(); } },
+      eyeButton(key, "this part"),
       el("span", { class: "sw", style: `background:${S.colors[b.material] || "#ddd"}` }),
       el("span", { class: "nm" }, b.name || "(unnamed)"),
       el("span", { class: "mt" }, `${what}${b.material ? " · " + b.material : ""}`),
-      nf ? el("span", { class: "tag" }, `${nf} kind${nf > 1 ? "s" : ""} of grains`) : null);
+      nf ? el("span", { class: "tag" }, `${nf} kind${nf > 1 ? "s" : ""} of grains`) : null,
+      partMeshes(key + "/g").length ? eyeButton(key + "/g", partMeshes(key + "/g")[0].grains ? "its grains" : "the parts inside it", true) : null);
     ul.append(li);
   }
   const b = S.recipe.bodies.length ? body(S.sel) : null;
@@ -158,7 +165,9 @@ function renderPart() {
     el("span", { class: "sw", style: `background:${S.colors[b.material] || "#ddd"}` }),
     el("div", { class: "grow" }, el("div", { class: "t" }, b.material || "(no material)"),
       el("div", { class: "s" }, matLine(b.material))),
-    el("button", { onclick: () => openPicker((name) => { b.material = name; changed(); }) }, "Change"));
+    el("button", { onclick: () => openPicker((name) => { b.material = name; changed(); }) }, "Change"),
+    b.material ? el("button", { id: "iso-open", title: "Choose the isotopes of its elements (D2O, ⁶Li, ¹⁰B, ⁵⁸Ni...)",
+      onclick: () => openIsotopes(b.material) }, "Isotopes…") : null);
   box.append(el("div", { class: "field" }, el("div", { class: "lbl" }, "Material"), mb));
   if (b.use) {   // a copy of a component
     box.append(el("p", { class: "lead" }, `A copy of the component “${b.use}” (Advanced shows the components).`));
@@ -264,6 +273,129 @@ function pick(it) {
     if (!mats[name]) mats[name] = clone(it.spec);
   }
   const cb = pickCb; closePicker(); if (cb) cb(name);
+}
+
+// ------------------------------------------------------------------ isotopes of a material
+// The material spec gets isotopes: {element: {isotope: fraction}} (samplecraft/materials.py: NCrystal atomdb, the atoms
+// per volume kept; water with H/D: a mixture of the H2O and D2O of NCrystal). Σ before and after comes from the server
+// (sigmas, on a recipe of the two materials alone), so the page shows what the views and the measurements will use.
+const ISO_NAT = "natural", ISO_NEW = "chosen";
+const IE = { name: null, iso: {}, elements: null, only: false, timer: null, my: 0, res: null };
+function specOf(name) { const s = (S.recipe.materials || {})[name]; return typeof s === "string" ? { ncrystal: s } : clone(s || {}); }
+function partsUsing(name) { return [...walk()].filter(([, b]) => b.material === name).length; }
+function openIsotopes(name) {
+  Object.assign(IE, { name, iso: clone(specOf(name).isotopes || {}), elements: S.sig[name]?.elements || null, only: false, res: null });
+  $("iso-title").textContent = `Isotopes of “${name}”`;
+  $("iso").classList.remove("hidden"); renderIso(); isoPreview(0);
+}
+function closeIso() { $("iso").classList.add("hidden"); IE.name = null; }
+const pct = (x) => (x == null ? "" : `${Number((100 * x).toPrecision(4))}`);
+const isoLabel = (el, n, rows) => (n === el ? `natural ${el}` : (rows.find((r) => r.name === n) || {}).label || n);
+function isoShort(iso) {             // "95 % ⁶Li", "60 % D": the name of a new material
+  return Object.entries(iso).map(([el, mix]) => {
+    const tot = Object.values(mix).reduce((a, b) => a + Number(b), 0) || 1;
+    const [n, f] = Object.entries(mix).sort((a, b) => b[1] - a[1])[0];
+    const rows = (IE.elements || []).find((e) => e.element === el)?.isotopes || [];
+    return `${Number((100 * f / tot).toPrecision(3))} % ${isoLabel(el, n, rows)}`;
+  }).join(", ");
+}
+function renderIso() {
+  const box = $("iso-body"); box.innerHTML = "";
+  const sp = specOf(IE.name);
+  if (sp.mix || sp.calibrate) {
+    const parts = Object.keys(sp.mix || {}).concat(sp.calibrate ? [sp.calibrate.base, sp.calibrate.add].filter((x) => typeof x === "string") : [])
+      .filter((n) => (S.recipe.materials || {})[n]);
+    box.append(el("p", { class: "lead" }, "This material is a mixture of other materials: their isotopes are chosen on each of them."),
+      el("div", { class: "iso-presets" }, parts.map((n) => el("button", { onclick: () => openIsotopes(n) }, `Isotopes of “${n}”`))));
+    return;
+  }
+  if (/^\s*(stdlib::)?void/.test(sp.ncrystal || "")) { box.append(el("p", { class: "lead" }, "A void holds no atoms: nothing to choose.")); return; }
+  box.append(el("p", { class: "lead" }, "The isotopes of an element have the same chemistry but very different neutron cross sections: "
+    + "heavy water (D) hardly scatters where water (H) scatters a lot, ⁶Li and ¹⁰B absorb a thousand times more than ⁷Li and ¹¹B. "
+    + "Each element is natural unless you choose its isotopes here (in % of its atoms; they are normalized to 100 %). "
+    + "The atoms per volume are kept: an enriched crystal has the same lattice."));
+  if (!IE.elements) { box.append(el("p", { class: "small" }, "Reading the elements of the material…")); return; }
+  const els = IE.elements.map((e) => e.element);
+  const presets = (S.info.isotope_presets || []).filter((p) => els.includes(p.element));
+  if (presets.length) box.append(el("div", { class: "field" }, el("div", { class: "lbl" }, "Common choices"),
+    el("div", { class: "iso-presets" }, presets.map((p) => el("button", { title: p.why, onclick: () => { IE.iso[p.element] = clone(p.isotopes); renderIso(); isoPreview(); } }, p.label)))));
+  for (const e of IE.elements) {
+    const mix = IE.iso[e.element];
+    const blk = el("div", { class: "iso-el" });
+    const state = mix ? Object.entries(mix).map(([n, f]) => `${pct(f / Object.values(mix).reduce((a, b) => a + Number(b), 0))} % ${isoLabel(e.element, n, e.isotopes)}`).join(" + ")
+      : (e.shown && e.shown !== e.element ? `as in the material (${e.shown})` : "natural");
+    blk.append(el("div", { class: "khead" }, el("b", {}, e.element), el("span", { class: "small" }, `${pct(e.fraction)} % of the atoms · ${state}`),
+      el("span", { class: "grow" }), mix ? el("button", { class: "small-btn", onclick: () => { delete IE.iso[e.element]; renderIso(); isoPreview(); } }, "Back to natural") : null));
+    if (e.element === "H") {          // deuteration: the share of the hydrogen that is deuterium
+      const tot = mix ? Object.values(mix).reduce((a, b) => a + Number(b), 0) : 1;
+      const d0 = mix ? (mix.D || 0) / tot : (e.shown === "D" ? 1 : 0);
+      blk.append(sliderRow("deuterium (D) among the H", Math.round(1000 * d0) / 10, 0, 100, 1, (v) => {
+        const x = Math.min(1, Math.max(0, v / 100));
+        IE.iso.H = { D: r4(x), H: r4(1 - x) };
+        if ((x === 0 && e.shown !== "D") || (x === 1 && e.shown === "D")) delete IE.iso.H;
+        isoPreview();
+      }, "%"));
+    }
+    const tbl = el("table", { class: "iso" }, el("tr", {}, ["isotope", "natural %", "your %", "σ absorption (b)", "σ coherent (b)", "σ incoherent (b)", "b (fm)"].map((h) => el("th", {}, h))));
+    for (const r of e.isotopes) {
+      const inp = el("input", { type: "number", min: 0, max: 100, step: "any", value: mix && mix[r.name] != null ? pct(mix[r.name] / Object.values(mix).reduce((a, b) => a + Number(b), 0)) : "" });
+      inp.addEventListener("change", () => {
+        const m = {};
+        tbl.querySelectorAll("input").forEach((x) => { const v = Number(x.value); if (x.value !== "" && v > 0) m[x.dataset.n] = v / 100; });
+        if (Object.keys(m).length) IE.iso[e.element] = m; else delete IE.iso[e.element];
+        renderIso(); isoPreview();
+      });
+      inp.dataset.n = r.name;
+      tbl.append(el("tr", { class: mix && mix[r.name] ? "on" : "" }, el("td", {}, r.label), el("td", {}, r.abundance != null ? String(r.abundance) : ""),
+        el("td", {}, inp), el("td", {}, String(r.sigma_abs)), el("td", {}, String(r.sigma_coh)), el("td", {}, String(r.sigma_inc)), el("td", {}, String(r.b_fm))));
+    }
+    blk.append(el("details", { class: "sub-box", ...(mix && e.element !== "H" ? { open: "" } : {}) },
+      el("summary", {}, `Isotopes of ${e.element} (cross sections at 1.8 Å)`), tbl));
+    box.append(blk);
+  }
+  box.append(el("div", { class: "iso-result", id: "iso-result" }, IE.res || "Computing Σ…"));
+  const n = partsUsing(IE.name);
+  const only = el("label", { class: "small" }, el("input", { type: "checkbox", ...(IE.only ? { checked: "" } : {}), onchange: (ev) => { IE.only = ev.target.checked; } }),
+    ` only for the selected part (a new material; “${IE.name}” is used by ${n} parts)`);
+  box.append(el("div", { class: "iso-apply" }, el("button", { class: "primary", id: "iso-apply", onclick: applyIsotopes }, "Apply"),
+    el("button", { onclick: closeIso }, "Cancel"), n > 1 ? only : null));
+}
+function isoPreview(delay = 300) {
+  clearTimeout(IE.timer);
+  IE.timer = setTimeout(async () => {
+    const my = ++IE.my, sp = specOf(IE.name), nat = clone(sp), neu = clone(sp);
+    delete nat.isotopes;
+    if (Object.keys(IE.iso).length) neu.isotopes = clone(IE.iso); else delete neu.isotopes;
+    let out;
+    try {
+      const d = await api("sigmas", { recipe: { materials: { [ISO_NAT]: nat, [ISO_NEW]: neu }, bodies: [] }, holder: { type: "none" }, lams: [1.8, 3.0] });
+      if (my !== IE.my || !IE.name) return;
+      const a = d.rows.find((r) => r.material === ISO_NAT), b = d.rows.find((r) => r.material === ISO_NEW);
+      if (!IE.elements) { IE.elements = a.elements; IE.res = null; renderIso(); }
+      const T = (s) => Math.exp(-s * 0.1).toFixed(s * 0.1 > 7 ? 5 : 3);
+      const row = (k, lam) => `Σ(${lam} Å): ${a.sigma[k].toFixed(3)} → ${b.sigma[k].toFixed(3)} cm⁻¹ (× ${(b.sigma[k] / a.sigma[k]).toPrecision(3)})`;
+      out = el("div", {}, el("div", { class: "big" }, Object.keys(IE.iso).length ? "With these isotopes" : "Natural (no isotope chosen)"),
+        el("div", {}, row(0, 1.8)), el("div", {}, row(1, 3.0)),
+        el("div", {}, `Through 1 mm at 1.8 Å, the share of neutrons that pass: T = ${T(a.sigma[0])} → ${T(b.sigma[0])}`),
+        el("div", { class: "small" }, b.how));
+      IE.ok = true;
+    } catch (e) { if (my !== IE.my) return; out = el("div", { class: "msg err" }, e.message); IE.ok = false; }
+    IE.res = out;
+    const box = $("iso-result"); if (box) { box.innerHTML = ""; box.append(out); }
+    if ($("iso-apply")) $("iso-apply").disabled = !IE.ok;
+  }, delay);
+}
+function applyIsotopes() {
+  const sp = specOf(IE.name);
+  if (Object.keys(IE.iso).length) sp.isotopes = clone(IE.iso); else delete sp.isotopes;
+  const mats = S.recipe.materials ||= {};
+  if (IE.only && partsUsing(IE.name) > 1) {
+    let name = `${IE.name.replace(/\s*\(.*\)\s*$/, "")} (${Object.keys(IE.iso).length ? isoShort(IE.iso) : "natural"})`;
+    for (let k = 2; mats[name]; k++) name = `${name.replace(/ \d+$/, "")} ${k}`;
+    mats[name] = sp; body(S.sel).material = name;
+  } else mats[IE.name] = sp;
+  closeIso(); changed(); renderPart();
+  if ($("advanced").open) renderAdvanced(true);
 }
 
 // ------------------------------------------------------------------ text sections (YAML), with Apply
@@ -378,7 +510,7 @@ async function startFrom(s) {
     if (d.name) $("f-name").value = d.name;
     $("start-now").textContent = `· now: ${s.title}`;
     $("gallery-box").open = false;
-    S.dirty = false; S.grains = true; $("grains").checked = true;
+    S.dirty = false; S.grains = true; $("grains").checked = true; S.hidden.clear();
     histReset();
     renderAll(); refreshViews(true); refreshSigmas();
   } catch (e) { status(e.message, true); }
@@ -426,7 +558,7 @@ function renderHolders() {
 async function renderChecks() {
   $("checks").innerHTML = '<li class="wait">Checking (building the whole sample)…</li>';
   try {
-    const d = await api("check", { recipe: S.recipe, holder: S.holder });
+    const d = await api("check", { recipe: S.recipe, holder: S.holder, field_mm: S.field });
     $("checks").innerHTML = "";
     for (const it of d.items) $("checks").append(el("li", { class: it.status }, el("span", { class: "dot" }),
       el("div", {}, el("div", { class: "t" }, it.title), el("div", { class: "x" }, it.text))));
@@ -444,7 +576,8 @@ async function save() {
   try {
     const d = await api("save", { recipe: S.recipe, holder: S.holder, name: $("f-name").value.trim(), title: $("f-title").value.trim(),
       description: $("f-desc").value.trim() });
-    m.className = "msg ok"; m.innerHTML = `Saved with proposal ${esc(S.proposal)}. In NICOS: <code>${esc(d.nicos)}</code>`;
+    m.className = "msg ok"; m.innerHTML = S.info.class_mode ? `Saved with your proposal ${esc(S.proposal)}: it is now on your sample changer (the measurement panel of the free beamtime page lists it under Sample; reload that page if it is open).`
+      : `Saved with proposal ${esc(S.proposal)}. In NICOS: <code>${esc(d.nicos)}</code>`;
     S.dirty = false; clearDraft();
   } catch (e) { m.className = "msg err"; m.textContent = "Not saved: " + e.message; }
 }
@@ -648,6 +781,50 @@ function init3d() {
   const d2 = new THREE.DirectionalLight(0xffffff, 0.5); d2.position.set(-30, -10, 40); V.scene.add(d2);
   const resize = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; V.renderer.setSize(w, h); V.camera.aspect = w / h; V.camera.updateProjectionMatrix(); };
   new ResizeObserver(resize).observe(host); resize();
+  // a click on a part in the 3D view selects it, as a click on its row of the tree (her request of 2026-11-27); a drag
+  // turns the view as before. Hidden parts cannot be clicked (even as ghosts): the click goes to the part behind.
+  const cv = V.renderer.domElement, ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const pick = (e) => {
+    const r = cv.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, V.camera);
+    const live = (V.meshes || []).filter((x) => x.mesh.visible && !S.hidden.has(x.id));
+    // the main material and the holder are drawn see-through: a part seen through them is the one meant, so the
+    // first opaque part on the ray wins; else the see-through one
+    const hits = ray.intersectObjects(live.map((x) => x.mesh), false);
+    const hit = hits.find((h) => !h.object.material.transparent) || hits[0];
+    return hit ? live.find((x) => x.mesh === hit.object) : null;
+  };
+  const nameOf = (x) => {
+    if (x.holder || x.part === "holder") return "the holder (step 2)";
+    const path = String(x.part).split("/")[0];
+    let b = null;
+    try { b = body(path.split(".").map(Number)); } catch { /* */ }
+    if (b && b.sealed) return b.name || "hidden part";
+    return (b && b.name ? b.name : x.label || x.material) + (String(x.part).endsWith("/g") ? " (its grains)" : "");
+  };
+  let down = null, hoverT = 0;
+  cv.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
+  cv.addEventListener("pointerup", (e) => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || e.button !== 0) { down = null; return; }
+    down = null;
+    const x = pick(e);
+    if (!x) return;
+    if (x.holder || x.part === "holder") { go(2); return; }
+    const path = String(x.part).split("/")[0].split(".").map(Number);       // (a part's grains: the part itself)
+    try { const b = body(path); if (!b || b.sealed) return; } catch { return; }      // (a sealed part stays secret)
+    if (S.step !== 1) go(1);
+    S.sel = path; selected();
+    const row = document.querySelector("#tree .on, #tree li.sel, #tree [aria-selected='true']");
+    if (row) row.scrollIntoView({ block: "nearest" });
+  });
+  cv.addEventListener("pointermove", (e) => {            // the part under the mouse: its name, a pointer cursor
+    if (e.buttons || performance.now() - hoverT < 60) return;
+    hoverT = performance.now();
+    const x = pick(e);
+    cv.style.cursor = x ? "pointer" : "";
+    cv.title = x ? `${nameOf(x)}: click to select it` : "";
+  });
   const loop = () => { V.controls.update(); V.renderer.render(V.scene, V.camera); requestAnimationFrame(loop); };
   loop();
 }
@@ -659,7 +836,7 @@ function textSprite(text, color, height) {
   s.center.set(0, 0.5); s.scale.set(8 * height, height, 1); return s;
 }
 function drawMeshes(d) {
-  V.group.clear(); V.helpers.clear();
+  V.group.clear(); V.helpers.clear(); V.meshes = []; V.last = d;
   const solid = d.meshes.filter((m) => !m.holder);
   const main = solid.length > 1 ? solid.reduce((a, b) => (b.share > a.share ? b : a)) : null;
   for (const m of d.meshes) {
@@ -671,29 +848,107 @@ function drawMeshes(d) {
     const mat = new THREE.MeshStandardMaterial({ color: m.color, roughness: 0.75, metalness: 0.05, side: THREE.DoubleSide,
       transparent: see, opacity: m.holder ? 0.35 : see ? 0.25 : 1, depthWrite: !see });
     const mesh = new THREE.Mesh(g, mat); mesh.renderOrder = see ? 2 : 1;
+    // a hidden part: not drawn, or drawn as a ghost (a faint wireframe) if "ghost" is ticked
+    const ghost = new THREE.MeshBasicMaterial({ color: m.color, wireframe: true, transparent: true, opacity: 0.12, depthWrite: false });
     V.group.add(mesh);
+    V.meshes.push({ id: meshId(m), part: m.part, material: m.material, holder: m.holder, grains: m.grains,
+      label: m.label, color: m.color, mesh, mat, ghost });
   }
-  // the field of view (14 mm square, across the beam) and the beam
-  const [lo, hi] = d.sample_bounds; const h = S.info.field_mm / 2;
+  // the field of view (the square chosen above the view, across the beam) and the beam
+  const [lo, hi] = d.sample_bounds; const h = S.field / 2;
   const zf = lo[2] - 2;
   const sq = new THREE.BufferGeometry().setFromPoints([[-h, -h], [h, -h], [h, h], [-h, h], [-h, -h]].map(([x, y]) => new THREE.Vector3(x, y, zf)));
-  const line = new THREE.Line(sq, new THREE.LineDashedMaterial({ color: 0x2A7D6F, dashSize: 0.8, gapSize: 0.5 }));
+  const line = new THREE.Line(sq, new THREE.LineDashedMaterial({ color: 0x2A7D6F, dashSize: 0.11 * h, gapSize: 0.07 * h }));
   line.computeLineDistances(); V.helpers.add(line);
-  const L = 12, z0 = zf - L;
-  V.helpers.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, z0), L - 0.5, 0xB4562B, 1.6, 0.9));
-  const nb = textSprite("neutrons", "#B4562B", 1.2); nb.position.set(0.3, 1.2, zf - 4); V.helpers.add(nb);
+  const k = Math.max(1, h / 7.05);           // the beam arrow and its label grow with a full-lens field
+  const L = 12 * k, z0 = zf - L;
+  V.helpers.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, z0), L - 0.5 * k, 0xB4562B, 1.6 * k, 0.9 * k));
+  const nb = textSprite("neutrons", "#B4562B", 1.2 * k); nb.position.set(0.3 * k, 1.2 * k, zf - 4 * k); V.helpers.add(nb);
   V.bounds = d.bounds;
   if (!V.fitted) fit(d);
   highlight();
-  // legend
-  const leg = $("legend"); leg.innerHTML = "";
-  for (const m of d.meshes) leg.append(el("span", {}, el("span", { class: "sw", style: `background:${m.color};${m.holder ? "opacity:.6" : ""}` }), (m.holder ? "holder: " : "") + (m.label || m.material).replace(/^holder: /, "")));
-  leg.append(el("span", {}, el("span", { class: "sw", style: "border:1.5px dashed #1E7B4E;background:none" }), "field of view of the camera (14 mm)"));
+  applyHidden();
 }
+// ------------------------------------------------------------------ hiding parts in the 3D view
+// Only the 3D view: the sample itself, its Beam's eye view, checks and measurements keep every part. A part's mesh is
+// its own region (a part inside it makes a hole in it), so hiding a part shows the parts inside it.
+const meshId = (m) => `${m.part}|${m.material}${m.holder ? "|holder" : ""}`;
+const partMeshes = (key) => (V.meshes || []).filter((x) => x.part === key);
+const matMeshes = (mat, holder) => (V.meshes || []).filter((x) => x.material === mat && !!x.holder === !!holder);
+const allHidden = (ms) => ms.length > 0 && ms.every((x) => S.hidden.has(x.id));
+const partHidden = (key) => allHidden(partMeshes(key));
+const HIDE_TIP = "in the 3D view only: the sample itself, the Beam's eye view and the measurements keep it";
+const EYE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" opacity=".45"/><path d="M3 3l18 18"/></svg>';
+function eyeOf(ms, what, small = false) {
+  const off = allHidden(ms), none = !ms.length;
+  return el("button", { class: `eye${off ? " off" : ""}${small ? " sm" : ""}`, type: "button", disabled: none ? "" : null,
+    "aria-pressed": off ? "true" : "false",
+    title: none ? "Not drawn in the 3D view (not built yet, or thinner than its grid)"
+      : `${off ? "Show" : "Hide"} ${what} ${HIDE_TIP}.${what === "this part" ? " The parts inside it stay visible." : ""}`,
+    html: (off ? EYE_OFF : EYE) + (small ? `<span>${what === "its grains" ? "grains" : "inside"}</span>` : ""),
+    onclick: (e) => { e.stopPropagation(); toggle(ms); } });
+}
+function eyeButton(key, what, small = false) { return eyeOf(partMeshes(key), what, small); }
+function toggle(ms) {
+  if (!ms.length) return;
+  const hide = !allHidden(ms);
+  for (const x of ms) { if (hide) S.hidden.add(x.id); else S.hidden.delete(x.id); }
+  applyHidden();
+}
+function applyHidden() {
+  for (const x of V.meshes || []) {
+    const off = S.hidden.has(x.id);
+    x.mesh.visible = !off || S.ghost;
+    x.mesh.material = off ? x.ghost : x.mat;
+  }
+  renderTree(); renderLegend();
+}
+function renderLegend() {
+  const leg = $("legend"); leg.innerHTML = "";
+  const seen = new Set();
+  for (const m of V.meshes || []) {
+    const k = `${m.holder ? 1 : 0}|${m.material}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const ms = matMeshes(m.material, m.holder), name = (m.holder ? "holder: " : "") + (m.label || m.material).replace(/^holder: /, "");
+    leg.append(el("span", { class: allHidden(ms) ? "hid" : "" },
+      eyeOf(ms, m.holder ? "the holder" : `every part of ${m.label || m.material}`),
+      el("span", { class: "sw", style: `background:${m.color};${m.holder ? "opacity:.6" : ""}` }), name));
+  }
+  leg.append(el("span", {}, el("span", { class: "sw", style: "border:1.5px dashed #1E7B4E;background:none" }), `field of view of the camera (${fieldOf().text})`));
+}
+// ------------------------------------------------------------------ the field of view of the camera
+// ODIN's three fields (builder_api.FIELDS: the zoom lens, 14.1 mm, or the full lens, 10 cm at position 1 and 20 cm at
+// position 2); the choice is kept in this browser (an instrument setting, not a property of the sample: not saved
+// with it; in NICOS the devices lens and position)
+const FIELD_KEY = `twin-builder:${INSTR}:field`;
+const fieldOf = () => (S.info.fields || []).find((f) => f.field_mm === S.field)
+  || { field_mm: S.info.field_mm, label: "Zoom lens, 14 mm (position 1)", text: `${S.info.field_mm} mm` };
+function initField() {
+  const fs = S.info.fields || [];
+  let saved = null;
+  try { saved = Number(localStorage.getItem(FIELD_KEY)); } catch { /* no storage */ }
+  S.field = fs.some((f) => f.field_mm === saved) ? saved : S.info.field_mm;
+  const sel = $("field"); sel.innerHTML = "";
+  for (const f of fs) sel.append(el("option", { value: f.field_mm, ...(f.field_mm === S.field ? { selected: "" } : {}) }, f.label));
+  $("field-box").classList.toggle("hidden", fs.length < 2);
+  sel.addEventListener("change", () => {
+    S.field = Number(sel.value);
+    try { localStorage.setItem(FIELD_KEY, String(S.field)); } catch { /* no storage */ }
+    showField();
+    if (V.last) { V.fitted = false; drawMeshes(V.last); }  // the square drawn again (the sample unchanged), in view
+    if (!$("beam").classList.contains("hidden")) refreshBeam();
+    if (S.step === 3) renderChecks();
+  });
+  showField();
+}
+function showField() { const f = fieldOf(); $("field-v").textContent = f.label.replace(/^./, (c) => c.toLowerCase()); }
 function fit(d) {
   const [lo, hi] = d.sample_bounds;
   const c = new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
-  const r = Math.max(8, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]));
+  // a full-lens field (10 or 20 cm): the view takes in its square too (a small sample in it looks small: it is)
+  const r = Math.max(8, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), S.field > 50 ? 0.75 * S.field : 0);
   V.controls.target.copy(c);
   V.camera.position.set(c.x + 1.6 * r, c.y + 0.9 * r, c.z - 1.9 * r);
   V.camera.near = r / 100; V.camera.far = r * 100; V.camera.updateProjectionMatrix();
@@ -769,7 +1024,7 @@ async function refreshBeam() {
   clearTimeout(beamTimer);
   beamTimer = setTimeout(async () => {
     $("radio").style.opacity = 0.4;
-    try { const d = await api("radiograph", { recipe: S.recipe, holder: S.holder, lam: S.lam }); $("radio").src = "data:image/png;base64," + d.png; }
+    try { const d = await api("radiograph", { recipe: S.recipe, holder: S.holder, lam: S.lam, field_mm: S.field }); $("radio").src = "data:image/png;base64," + d.png; }
     catch (e) { status(e.message, true); }
     $("radio").style.opacity = 1;
   }, 250);
@@ -803,6 +1058,8 @@ async function main() {
   $("mat-search").addEventListener("input", renderPicker);
   $("picker-close").addEventListener("click", closePicker);
   $("picker").addEventListener("click", (e) => { if (e.target.id === "picker") closePicker(); });
+  $("iso-close").addEventListener("click", closeIso);
+  $("iso").addEventListener("click", (e) => { if (e.target.id === "iso") closeIso(); });
   $("advanced").addEventListener("toggle", () => { if ($("advanced").open) renderAdvanced(); });
   $("save").addEventListener("click", save);
   $("fit-run").addEventListener("click", runFit);
@@ -822,6 +1079,7 @@ async function main() {
   $("download").addEventListener("click", download);
   $("grains").addEventListener("change", () => { S.grains = $("grains").checked; refreshViews(); });
   $("reset-view").addEventListener("click", () => { V.fitted = false; refreshViews(true); });
+  $("ghost").addEventListener("change", () => { S.ghost = $("ghost").checked; applyHidden(); });
   document.querySelectorAll(".vtabs [data-view]").forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll(".vtabs [data-view]").forEach((x) => x.classList.toggle("on", x === b));
     const beam = b.dataset.view === "beam";
@@ -835,6 +1093,7 @@ async function main() {
   status("Opening…");
   try { S.info = await api("info", { start: Q.get("start") || "" }); }
   catch (e) { status("The builder cannot reach the server: " + e.message, true); return; }
+  classMode(); initField();
   api("catalogue_sigmas", { lam: 3.0 }).then((d) => { S.catSig = d.sigma; }).catch(() => {});
   renderGallery();
   const given = Q.get("start");
@@ -847,5 +1106,16 @@ async function main() {
     await startFrom(S.info.starts.find((s) => s.kind === "scratch"));
     $("gallery-box").open = true; $("start-now").textContent = "";
   }
+}
+// in an online class (container/class_builder.py): the proposal is the student's own one (made on the free beamtime
+// page), found by the server from the anonymous id; no models saved for everybody
+function classMode() {
+  if (!S.info.class_mode) return;
+  S.proposal = S.info.proposal || "";
+  $("f-proposal").value = S.proposal; $("f-proposal").readOnly = true;
+  $("f-proposal").title = "Your proposal (the free beamtime page of the class)";
+  $("save-model").closest("details")?.classList.add("hidden");
+  document.querySelector('#steps [data-step="4"]')?.classList.add("hidden");   // the fit: not in a class
+  $("where").textContent = `${INSTR.toUpperCase()}${S.proposal ? ` · proposal ${S.proposal}` : " · no proposal yet"}`;
 }
 main();

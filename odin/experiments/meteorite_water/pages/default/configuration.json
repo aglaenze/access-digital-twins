@@ -1,0 +1,28 @@
+{
+ "experiment": "odin/experiments/meteorite_water",
+ "modules": [
+  "m1_radiograph",
+  "m2_resolution",
+  "m3_sigma",
+  "m4_tomography",
+  "m5_clasts",
+  "m6_water",
+  "m7_verdict"
+ ],
+ "options": {
+  "measure": "panel",
+  "further": false,
+  "code": 1,
+  "samples": null
+ },
+ "pages": [
+  "odin/experiments/meteorite_water/pages/default/m1_radiograph.ipynb",
+  "odin/experiments/meteorite_water/pages/default/m2_resolution.ipynb",
+  "odin/experiments/meteorite_water/pages/default/m3_sigma.ipynb",
+  "odin/experiments/meteorite_water/pages/default/m4_tomography.ipynb",
+  "odin/experiments/meteorite_water/pages/default/m5_clasts.ipynb",
+  "odin/experiments/meteorite_water/pages/default/m6_water.ipynb",
+  "odin/experiments/meteorite_water/pages/default/m7_verdict.ipynb"
+ ],
+ "minutes": 160
+}

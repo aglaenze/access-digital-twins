@@ -4,6 +4,7 @@ Voila (0.5) names the pool of pre-heated kernels of a page after its path on dis
 system ("odin\\exercises\\...\\page.ipynb" on Windows), but looks the pool up with the path of the address
 ("odin/exercises/.../page.ipynb"): on Windows a pre-heated kernel is never used, and every student waits for a new
 kernel. Here every page name is written with "/" before the pools are used. On Linux (the container) nothing changes.
+Also adds the handler of the start page of a class (class_ping.py: the name typed, "Call for help").
 
     python container/voila_launch.py <arguments of voila>          (web_class.py does it)
 """
@@ -64,8 +65,26 @@ def _patch():
     voila.app.voila_kernel_manager_factory = patched_factory
 
 
+def _add_handlers():
+    """The handler of the start page of a class (class_ping.py: the name typed, "Call for help"), before Voila's own
+    (the last of them takes every address)."""
+    import os
+    import voila.app
+    from jupyter_server.utils import url_path_join
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import class_ping
+    import class_builder                # the sample builder of the app, each student in their own proposal
+    init = voila.app.Voila.init_handlers
+
+    def init_handlers(self):
+        return ([(url_path_join(self.server_url, r"/twin-class/ping"), class_ping.Ping)]
+                + class_builder.handlers(self.server_url) + init(self))
+    voila.app.Voila.init_handlers = init_handlers
+
+
 if __name__ == "__main__":
     if sys.platform == "win32":
         _patch()
+    _add_handlers()
     from voila.app import main
     sys.exit(main())

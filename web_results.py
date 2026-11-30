@@ -121,10 +121,11 @@ def table(events, klass=None):
             row[f"{q['id']} first answer (min after opening)"] = q.get("first_min")
             row[f"{q['id']} time spent (s)"] = q.get("seconds")
             row[f"{q['id']} answers"] = " | ".join(map(str, q["answers"]))
-        rows[(e["student"], e.get("exercise"))] = row
+        # (a module of a modular experiment is submitted on its own: one row per module)
+        rows[(e["student"], e.get("exercise"), e.get("mode") if e.get("module") else "")] = row
     for (s, page), t in opened.items():
         if not any(r["student"] == s for r in rows.values()):
-            rows[(s, page)] = dict(student=s, name=names.get(s, ""), exercise=page, opened=t, submitted="(not submitted)")
+            rows[(s, page, "")] = dict(student=s, name=names.get(s, ""), exercise=page, opened=t, submitted="(not submitted)")
     return list(rows.values())
 
 

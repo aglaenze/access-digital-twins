@@ -166,6 +166,21 @@ ipcMain.handle("hand-in", async () => {
   return { file: r.filePath, size: buf.length };
 });
 
+// the results of a class (teacher view): an Excel file, saved where the teacher chooses
+ipcMain.handle("class-results", async (_e, code, title) => {
+  const { buf } = await backend.request("GET", "/twin/classes/results?code=" + encodeURIComponent(code), undefined, { raw: true, timeout: 120000 });
+  const safe = String(title || code).replace(/[^\w\- ]+/g, "").trim().slice(0, 60) || code;
+  const name = `${safe} - results ${new Date().toISOString().slice(0, 10)}.xlsx`;
+  const r = await dialog.showSaveDialog(win, {
+    title: "Download the results of the class", defaultPath: path.join(app.getPath("documents"), name),
+    filters: [{ name: "Excel file", extensions: ["xlsx"] }],
+  });
+  if (r.canceled || !r.filePath) return { canceled: true };
+  fs.writeFileSync(r.filePath, buf);
+  shell.showItemInFolder(r.filePath);
+  return { file: r.filePath, size: buf.length };
+});
+
 // Self-test without showing anything (TWIN_APP_SELFTEST=<folder for the screenshots>, TWIN_APP_DATA=<data folder>):
 // creates an account, shows the catalogue, opens the first BSc page, saves screenshots, quits.
 if (process.env.TWIN_APP_DATA) app.setPath("userData", process.env.TWIN_APP_DATA);
@@ -179,6 +194,107 @@ async function selftest(out) {
   const log = (m) => fs.appendFileSync(path.join(out, "selftest.log"), new Date().toISOString().slice(11, 19) + " " + m + "\n");
   let failed = false;
   const check = (what, ok, t) => { log(`${what}: ${ok} (${(Date.now() - t) / 1000} s)`); if (!ok) failed = true; };
+
+  // The measurement panel of an MSc notebook, typed into as a student does (real mouse and keys sent to the webview):
+  // "Here, with a panel", then a title in the "Title" field. Its value must be what was typed, with no "read-only"
+  // message (the clean view and the locked cells once took the keys, 2026-11-26). Then the page scrolled to its end:
+  // nothing of JupyterLab left over the outputs (screenshots).
+  async function panelTyping(tag) {
+    const inView = (code) => js(`document.querySelector(".pane.on webview").executeJavaScript(${JSON.stringify(code)})`);
+    const t = Date.now();
+    let pos = null;
+    for (let i = 0; i < 90 && !pos; i++) {
+      pos = await inView(`(() => {
+        const b = [...document.querySelectorAll(".widget-toggle-button")].find((x) => /with a panel/.test(x.textContent));
+        if (!b) {           // (the notebook draws only the cells near the screen: to the cell of the panel first)
+          const nb = window.jupyterapp.shell.currentWidget.content;
+          const c = nb.widgets.find((x) => x.model.sharedModel.source.includes("measure_panel.Panel"));
+          if (c) nb.scrollToCell(c, "center");
+          return null;
+        }
+        if (!b.classList.contains("mod-active")) { b.click(); return null; }
+        const inp = document.querySelector('input[placeholder="e.g. open beam"]');
+        if (!inp || !inp.offsetParent) return null;
+        if (inp.value) { inp.value = ""; inp.dispatchEvent(new Event("input", { bubbles: true })); }
+        inp.scrollIntoView({ block: "center" });
+        const r = inp.getBoundingClientRect();
+        return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+      })()`).catch(() => null);
+      if (!pos) await new Promise((r) => setTimeout(r, 1000));
+    }
+    check(`${tag}: the measurement panel shown, its Title field found`, !!pos, t);
+    if (!pos) return;
+    await new Promise((r) => setTimeout(r, 800));
+    pos = await inView(`(() => { const r = document.querySelector('input[placeholder="e.g. open beam"]').getBoundingClientRect();
+      const x = Math.round(r.left + r.width / 2), y = Math.round(r.top + r.height / 2), e = document.elementFromPoint(x, y);
+      const o = document.querySelector(".jp-WindowedPanel-outer");
+      return { x, y, under: e ? e.tagName + "." + String(e.className).split(" ").slice(0, 3).join(".") : "", scroll: o ? Math.round(o.scrollTop) : -1 }; })()`);
+    log(`${tag}: the Title field at ${pos.x},${pos.y}, under the pointer ${pos.under}, scroll ${pos.scroll}`);
+    const probe = `(() => { const o = document.querySelector(".jp-WindowedPanel-outer"), a = document.activeElement, nb = window.jupyterapp.shell.currentWidget.content;
+      return "scroll " + (o ? Math.round(o.scrollTop) : -1) + " active cell " + nb.activeCellIndex + " focus " + (a ? a.tagName + "." + String(a.className).split(" ").slice(0, 2).join(".") : ""); })()`;
+    log(`${tag}: before the click: ${await inView(probe).catch(() => "?")}`);
+    await js(`(() => { const v = document.querySelector(".pane.on webview"); v.focus();
+      v.sendInputEvent({ type: "mouseDown", x: ${pos.x}, y: ${pos.y}, button: "left", clickCount: 1 }); return true; })()`);
+    await new Promise((r) => setTimeout(r, 150));
+    log(`${tag}: after mouse down: ${await inView(probe).catch(() => "?")}`);
+    await js(`(() => { const v = document.querySelector(".pane.on webview");
+      v.sendInputEvent({ type: "mouseUp", x: ${pos.x}, y: ${pos.y}, button: "left", clickCount: 1 }); return true; })()`);
+    await new Promise((r) => setTimeout(r, 150));
+    log(`${tag}: after mouse up: ${await inView(probe).catch(() => "?")}`);
+    await new Promise((r) => setTimeout(r, 400));
+    await js(`(() => { const v = document.querySelector(".pane.on webview");
+      for (const ch of "Open beam 1") { const k = ch === " " ? "Space" : ch;
+        v.sendInputEvent({ type: "keyDown", keyCode: k }); v.sendInputEvent({ type: "char", keyCode: ch }); v.sendInputEvent({ type: "keyUp", keyCode: k }); }
+      return true; })()`);
+    await new Promise((r) => setTimeout(r, 1000));
+    const st = await inView(`(() => { const inp = document.querySelector('input[placeholder="e.g. open beam"]');
+      const msg = [...document.querySelectorAll(".jp-toast-container, .Toastify, .jp-Notification, [role=alert], .cm-tooltip, .cm-readonly-tooltip")]
+        .map((e) => e.innerText).join(" ").trim();
+      const ro = /read[- ]?only/i.test(document.body.innerText);
+      const nb = window.jupyterapp.shell.currentWidget.content;
+      const o = document.querySelector(".jp-WindowedPanel-outer"), a = document.activeElement;
+      return JSON.stringify({ value: inp.value, focus: a === inp, active: a ? a.tagName + "." + String(a.className).split(" ").slice(0, 3).join(".") : "",
+        scroll: o ? Math.round(o.scrollTop) : -1, msg, readonly: ro, mode: nb.mode,
+        cells: nb.widgets.filter((c) => c.model.type === "code").map((c) => c.model.sharedModel.source).join("").length }); })()`).catch((e) => "{}");
+    log(`${tag}: after typing ${st}`);
+    const r = JSON.parse(st || "{}");
+    await shot(`${tag}_title_typed`);
+    check(`${tag}: a title typed in the panel is taken, no read-only message (${r.value === undefined ? "?" : JSON.stringify(r.value)}${r.readonly ? ", read-only shown" : ""}${r.msg ? ", message: " + r.msg : ""})`,
+      r.value === "Open beam 1" && !r.readonly && !r.msg, t);
+    // the page scrolled down, in steps: nothing of JupyterLab (a box, a bar) over the outputs (looked at in the screenshots)
+    for (const k of [1, 2, 3]) {
+      await inView(`(() => { const o = document.querySelector(".jp-WindowedPanel-outer") || document.scrollingElement; o.scrollTop += o.clientHeight * 0.9; return true; })()`).catch(() => {});
+      await new Promise((r) => setTimeout(r, 900));
+      await shot(`${tag}_scroll${k}`);
+    }
+    const stray = await inView(`(() => { const out = [];
+      for (const e of document.querySelectorAll("body *")) {
+        const cs = getComputedStyle(e); if (cs.position !== "fixed" && cs.position !== "sticky") continue;
+        const r = e.getBoundingClientRect(); if (r.width < 20 || r.height < 20 || cs.display === "none" || cs.visibility === "hidden") continue;
+        out.push((e.id ? "#" + e.id : "") + "." + String(e.className).split(" ").slice(0, 2).join(".") + " " + Math.round(r.width) + "x" + Math.round(r.height)); }
+      const at = (x, y) => { let e = document.elementFromPoint(x, y), p = [];
+        for (let k = 0; e && k < 4; k++, e = e.parentElement) { const r = e.getBoundingClientRect();
+          p.push((e.id ? "#" + e.id : e.tagName) + "." + String(e.className).split(" ").slice(0, 2).join(".") + "@" + Math.round(r.top) + "-" + Math.round(r.bottom)); }
+        return p.join(" < "); };
+      out.push("bottom: " + at(innerWidth / 2, innerHeight - 20), "left: " + at(20, innerHeight / 2));
+      return out.join(" | "); })()`).catch(() => "?");
+    log(`${tag}: fixed or sticky boxes on the page: ${stray}`);
+    await inView(`(() => { const o = document.querySelector(".jp-WindowedPanel-outer") || document.scrollingElement; o.scrollTop = o.scrollHeight; return true; })()`).catch(() => {});
+    await new Promise((r) => setTimeout(r, 1500));
+    await shot(`${tag}_end`);
+    log(`${tag}: the boxes of the page: ` + await inView(`(() => [".jp-MainAreaWidget", ".jp-WindowedPanel-outer", ".jp-WindowedPanel-inner", ".jp-WindowedPanel-viewport", ".jp-Notebook", ".jp-Notebook-footer"].map((q) => {
+      const e = document.querySelector(q); if (!e) return q + " none"; const c = getComputedStyle(e), r = e.getBoundingClientRect();
+      return q + " " + Math.round(r.left) + "," + Math.round(r.top) + " " + Math.round(r.width) + "x" + Math.round(r.height) + " bg " + c.backgroundColor + " pad " + c.padding + " " + c.display; }).join(" | "))()`).catch(() => "?"));
+    await inView(`(() => { const o = document.querySelector(".jp-WindowedPanel-outer") || document.scrollingElement; o.scrollTop = 0; return true; })()`).catch(() => {});
+  }
+  // the meteorite MSc notebook opened from the catalogue in one view ("clean": without code, or "code")
+  async function openMsc(view) {
+    const t = Date.now();
+    await js(`act({ act: "open", dir: "odin/exercises/meteorite_imaging", mode: "msc", view: ${JSON.stringify(view)}, label: "ODIN · Meteorite · MSc" }); true`);
+    check(`MSc notebook (${view}) loaded and run`, await wait(`document.querySelectorAll(".pane.on .loading").length === 0 && !!document.querySelector(".pane.on webview")`, 300)
+      && await (async () => { for (let i = 0; i < 300; i++) { if (await js(`document.querySelector(".pane.on webview").executeJavaScript("!!window.__twinReady")`).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; })(), t);
+    await new Promise((r) => setTimeout(r, 9000));     // (the loop that keeps the notebook at its top)
+  }
   fs.mkdirSync(out, { recursive: true });
   try {
     await new Promise((r) => setTimeout(r, 1500));
@@ -209,7 +325,73 @@ async function selftest(out) {
     if (err) log("error shown: " + err);
     check("signed in", await js(`!document.querySelector("#app").classList.contains("hidden")`), t0);
     await new Promise((r) => setTimeout(r, 1500));
+    if (process.env.TWIN_APP_SELFTEST_ONLY === "msc") {      // the MSc notebook in both views only
+      await js(`TwinTour.stop(); pref("level", "msc"); instr = "odin"; renderMenu(); renderCatalogue(); true`);
+      await openMsc("clean");
+      await shot("5c_clean_opened");
+      await panelTyping("5c_clean");
+      await openMsc("code");
+      await panelTyping("5d_code");
+      throw { stack: "TWIN_APP_SELFTEST_ONLY=msc: the MSc notebook only", resume: true };
+    }
+    // the shared files of the catalogue (catalogue_view.js, catalogue.css, tour.js): the copies in shell/ are those of
+    // the online class page (container/app_data/voila/templates/twin/static/)
+    const staticDir = path.join(__dirname, "..", "container", "app_data", "voila", "templates", "twin", "static");
+    if (fs.existsSync(staticDir)) {
+      const differ = ["catalogue_view.js", "catalogue.css", "tour.js"].filter((f) =>
+        !fs.existsSync(path.join(staticDir, f)) || fs.readFileSync(path.join(staticDir, f), "utf-8") !== fs.readFileSync(path.join(__dirname, "shell", f), "utf-8"));
+      check(`shared files of the catalogue identical in shell/ and in the class page (${differ.join(", ") || "all three"}${differ.length ? " differ: copy them from container/app_data/voila/templates/twin/static" : ""})`, !differ.length, Date.now());
+    }
+    // the guided tour is offered once (Lena Dahl, beside the Tour button, which glows); it never blocks the app
+    check("the tour is offered (the Tour button glows)", await wait(`!!document.querySelector(".tt-offer") && document.querySelector("#tour-btn").classList.contains("tt-glow")`, 10), Date.now());
     await shot("2_catalogue");
+    await js(`document.querySelector('.tt-offer [data-tt="no"]').click(); true`);
+    check("the tour declined: remembered, the button no longer glows", await js(`!document.querySelector(".tt-offer") &&
+      !document.querySelector("#tour-btn").classList.contains("tt-glow") && pref("tour:app") === "declined"`), Date.now());
+    check("no instrument chosen at opening: the right column asks to choose one",
+      await js(`!document.querySelector("#hall .hut.on") && !!document.querySelector(".pick-inst")`), Date.now());
+    // the hall: every hut and label inside its box, none over another or over the target, at several sizes
+    const hallOk = `(() => { const h = document.querySelector("#hall").getBoundingClientRect();
+      const n = [...document.querySelectorAll("#hall .hut, #hall .later, #hall .target")].map((e) => e.getBoundingClientRect());
+      if (!n.length) return "nothing";
+      for (const r of n) if (r.left < h.left || r.right > h.right || r.top < h.top || r.bottom > h.bottom) return "out of the box";
+      for (let i = 0; i < n.length; i++) for (let j = i + 1; j < n.length; j++) { const a = n[i], b = n[j];
+        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) return "overlap"; }
+      return "ok " + Math.round(h.width) + "x" + Math.round(h.height); })()`;
+    const sizes = [];
+    for (const [w, h] of [[1400, 900], [960, 640], [1920, 1080], [1180, 700]]) {
+      win.setSize(w, h); await new Promise((r) => setTimeout(r, 700));
+      sizes.push(await js(hallOk));
+      if (w === 960) await shot("2_hall_960x640");
+    }
+    win.setSize(1400, 900); await new Promise((r) => setTimeout(r, 700));
+    check(`the hall: the huts inside the box, none over another (${sizes.join(" | ")})`, sizes.every((x) => x.startsWith("ok")), Date.now());
+    // the tour, to its end: Lena's welcome first, then the top bar; at "choose an instrument" it waits for a click on the hall
+    await js(`document.querySelector("#tour-btn").click(); true`);
+    await wait(`!!document.querySelector(".tt-root .tt-bub h4")`, 10);
+    await new Promise((r) => setTimeout(r, 600));
+    await shot("2t1_tour_topbar");
+    const tourTitles = [];
+    for (let k = 0; k < 14; k++) {
+      const t = await js(`(document.querySelector(".tt-root .tt-bub h4") || {}).textContent || ""`);
+      if (!t) break;
+      tourTitles.push(t);
+      if (t === "The experimental hall") await shot("2t3_tour_hall");
+      if (t === "Your employee card") { await new Promise((r) => setTimeout(r, 400)); await shot("2t10_tour_card"); }
+      if (await js(`!!document.querySelector(".tt-root .tt-wait")`)) {
+        await shot("2t5_tour_wait");
+        await js(`document.querySelector('#hall .hut[data-k="odin"]').click(); true`);
+        await wait(`(document.querySelector(".tt-root .tt-bub h4") || {}).textContent !== ${JSON.stringify(t)}`, 5);
+        continue;
+      }
+      await js(`document.querySelector('.tt-root [data-tt="next"]').click(); true`);
+      await wait(`!document.querySelector(".tt-root") || (document.querySelector(".tt-root .tt-bub h4") || {}).textContent !== ${JSON.stringify(t)}`, 5);
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    check(`the tour, to its end (${tourTitles.length} steps: ${tourTitles.join(" > ")})`, tourTitles.length === 11 && tourTitles[0] === "Welcome to ESS!" && tourTitles[1] === "The top bar"
+      && !(await js(`!!document.querySelector(".tt-root")`)) && (await js(`pref("tour:app")`)) === "done", Date.now());
+    await js(`document.querySelector("#menu").classList.add("hidden"); (document.querySelector('#hall .hut[data-k="odin"]') || document.querySelector("#hall .hut")).click(); true`);
+    await new Promise((r) => setTimeout(r, 500));
     check("the catalogue: the instruments on the hall, the introduction of the chosen one above its requests",
       await js(`document.querySelectorAll("#hall .hut").length > 0 && !!document.querySelector('#intro .ib-open[data-act="open"][data-mode="all"]')`), Date.now());
     // a new student chooses a grade first (the level): no request before
@@ -236,15 +418,124 @@ async function selftest(out) {
         user = r.user; pref("level", "all"); teacherMenu(); renderMenu(); renderCatalogue(); return true; })`);
       check("teacher view opened", tv === true, Date.now());
       await new Promise((r) => setTimeout(r, 1200));
+      // the students' table with the chips of the levels; a row opens one line per level; the filter above
+      check("teacher view: the table of the requests, each with the chips of its levels",
+        await js(`document.querySelectorAll("#requests.teacher .r-row").length > 0 && document.querySelectorAll("#requests .lv-chips .lv-chip").length > 2 && !!document.querySelector("#req-filter .tf")`), Date.now());
+      await js(`[...document.querySelectorAll("#requests .r-row")].find((r) => r.querySelector(".lv-chip.msc")).click(); true`);
+      await new Promise((r) => setTimeout(r, 600));
+      const lines = await js(`[...document.querySelectorAll(".r-detail .t-line")].map((l) => l.dataset.k).join(",")`);
+      check(`teacher view: a row opens one line per level (${lines})`, /bsc/.test(lines) && /msc/.test(lines), Date.now());
       await shot("2e_teacher_light");
+      await js(`document.querySelector('#req-filter [data-tf="msc"]').click(); true`);
+      await new Promise((r) => setTimeout(r, 600));
+      const only = await js(`[...new Set([...document.querySelectorAll("#requests .lv-chip, .r-detail .t-line")].map((c) => c.classList.contains("t-line") ? c.dataset.k : [...c.classList].find((k) => k !== "lv-chip" && k !== "started" && k !== "done")))].join(",")`);
+      check(`teacher view: the filter MSc shows only the MSc chips and lines (${only})`, only === "msc", Date.now());
+      await shot("2e2_teacher_msc");
+      await js(`document.querySelector('#req-filter [data-tf="all"]').click(); true`);
+      await new Promise((r) => setTimeout(r, 400));
       await js(`pref("theme", "dark"); applyTheme("dark"); renderMenu(); true`);
       await new Promise((r) => setTimeout(r, 800));
       await shot("2f_teacher_dark");
-      await js(`pref("theme", "light"); applyTheme("light"); T.teacher("", false).then((r) => { if (r.user) user = r.user;
+      await js(`pref("theme", "light"); applyTheme("light"); renderMenu(); true`);
+      // the modular experiments (modules.py): a chip "NEW · n MODULES", its modules as the ways in, opened by Voila
+      await js(`instr = "odin"; openReq["odin:all"] = null; renderCatalogue(); true`);
+      await new Promise((r) => setTimeout(r, 500));
+      const tm = Date.now();
+      await js(`(() => { const r = [...document.querySelectorAll("#requests .r-row")].find((x) => x.querySelector(".lv-chip.mod")); if (r) r.click(); return !!r; })()`);
+      await new Promise((r) => setTimeout(r, 600));
+      const nmod = await js(`document.querySelectorAll(".r-detail .mod-line").length + " lines, options " + !!document.querySelector(".r-detail .mod-opts")`);
+      check(`teacher view: the modules of the meteorite as its ways in (${nmod})`, /^7 lines, options true/.test(nmod), tm);
+      await js(`document.querySelector(".r-detail .mod-block").scrollIntoView({ block: "start" }); true`);
+      await new Promise((r) => setTimeout(r, 400));
+      await shot("2g_teacher_modules");
+      await js(`document.querySelector('.r-detail .mod-line [data-act="module"]').click(); true`);
+      const pageOk = await wait(`document.querySelectorAll(".pane .loading").length === 0 && !!document.querySelector(".pane.on webview")`, 300)
+        && await (async () => { for (let i = 0; i < 240; i++) { if (await js(`document.querySelector(".pane.on webview").executeJavaScript("document.body.innerText.includes('Module 1 of 7') && document.body.innerText.includes('Mount this sample')")`).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; })();
+      check("teacher view: module 1 opened as a Voila page (Module 1 of 7, the step Sample mounting)", pageOk, tm);
+      await new Promise((r) => setTimeout(r, 1500));
+      await shot("2h_module_page");
+      await js(`for (const k of [...tabs.keys()]) closeTab(k, { save: false }); activate("cat"); true`);
+      // the class wizard: the request in modules unfolds into its modules (a ready-made selection), step 3 its settings
+      const tw = Date.now();
+      await js(`activate("classes"); true`);
+      await new Promise((r) => setTimeout(r, 2500));
+      await js(`(() => { const b = [...document.querySelectorAll("button")].find((x) => /not now/i.test(x.textContent) && x.offsetParent); if (b) b.click(); return true; })()`);
+      await js(`document.querySelector("#cls-new").click(); true`);
+      await new Promise((r) => setTimeout(r, 500));
+      await js(`document.querySelector("#nc-title").value = "Self-test modules"; document.querySelector("#nc-next").click(); true`);
+      await new Promise((r) => setTimeout(r, 600));
+      const rowsM = await js(`document.querySelectorAll("#nc-pages tr.nc-mods").length`);
+      await js(`(() => { const b = [...document.querySelectorAll("#nc-pages .nc-preset")].find((x) => /90 min/.test(x.textContent)); if (b) b.click(); return !!b; })()`);
+      await new Promise((r) => setTimeout(r, 500));
+      const tickedM = await js(`document.querySelectorAll("#nc-pages tr.nc-mods input:checked").length + " ticked; " + document.querySelector("#nc-total").innerText.split("\\n")[0]`);
+      check(`class wizard: the requests in modules (${rowsM} rows), a ready-made selection ticks its modules (${tickedM})`, rowsM === 2 && /^4 ticked/.test(tickedM), tw);
+      await js(`document.querySelector("#nc-pages tr.nc-mods").scrollIntoView({ block: "center" }); true`);
+      await new Promise((r) => setTimeout(r, 300));
+      await shot("2i_wizard_modules");
+      await js(`document.querySelector("#nc-next").click(); true`);
+      await new Promise((r) => setTimeout(r, 500));
+      await js(`(() => { const f = document.querySelector(".nc-exp"); f.querySelector('[data-k="further"]').click(); f.querySelector('[data-k="code"][value="2"]').click(); return true; })()`);
+      const set3 = await js(`(() => { const f = document.querySelector(".nc-exp"); return JSON.stringify({ n: document.querySelectorAll(".nc-exp").length,
+        nicosOff: [...f.querySelectorAll("label")].some((l) => /NICOS/.test(l.textContent) && l.querySelector("input").disabled),
+        code3Off: [...f.querySelectorAll("label")].some((l) => /^\\s*3/.test(l.textContent) && l.querySelector("input").disabled) }); })()`);
+      check(`class wizard step 3: the settings of the experiment, NICOS and code 3 disabled (${set3})`, /"n":1,"nicosOff":true,"code3Off":true/.test(set3), tw);
+      await shot("2j_wizard_settings");
+      await js(`document.querySelector("#nc-next").click(); document.querySelector("#nc-next").click(); true`);
+      await new Promise((r) => setTimeout(r, 400));
+      await shot("2k_wizard_summary");
+      await js(`document.querySelector("#nc-submit").click(); true`);
+      const made = await (async () => { for (let i = 0; i < 60; i++) {
+        const r = await js(`T.api("GET", "/twin/classes").then((d) => { const c = d.classes.find((x) => x.title === "Self-test modules"); return c ? JSON.stringify(c.experiments) : ""; })`).catch(() => "");
+        if (r) return r; await new Promise((res) => setTimeout(res, 1000)); } return ""; })();
+      log("class with modules: " + made);
+      check("class wizard: the class is created with its modules, built for its options (further, code 2)",
+        /meteorite_water/.test(made) && /"code":2/.test(made) && /"further":true/.test(made) && /m4_tomography\.ipynb/.test(made), tw);
+      await new Promise((r) => setTimeout(r, 1000));
+      await shot("2l_class_detail");
+      await js(`activate("cat"); true`);
+      await js(`T.teacher("", false).then((r) => { if (r.user) user = r.user;
         pref("level", "bsc"); teacherMenu(); renderMenu(); renderCatalogue(); return true; })`);
       await new Promise((r) => setTimeout(r, 800));
     }
     await shot("2b_catalogue_bsc");
+    {   // a student (grade Trainee): the briefing of the meteorite offers the modules of the grade (bsc_90: 4 modules)
+      const ts = Date.now();
+      const before = await js(`JSON.stringify(openReq["odin:bsc"] || null)`);     // (the briefing open before: kept)
+      await js(`instr = "odin"; renderCatalogue(); true`);
+      let nst = 0;
+      for (let k = 0; k < 10 && !nst; k++) {
+        await new Promise((r) => setTimeout(r, 700));
+        const info = await js(`(() => { if (!document.querySelector('.r-detail[data-key="odin/exercises/meteorite_imaging"]')) {
+          const r = document.querySelector('#requests .r-row[data-key="odin/exercises/meteorite_imaging"]'); if (r) r.click(); }
+          return currentLevel() + " " + document.querySelectorAll("#requests .r-row").length + " rows, open " + JSON.stringify(openReq) + ", modular " + !!(catalogue.exercises.find((e) => e.dir === "odin/exercises/meteorite_imaging") || {}).modular; })()`);
+        nst = await js(`document.querySelectorAll(".r-detail .mod-line").length`);
+        if (k === 0 || nst) log("student modules: " + info + " -> " + nst);
+      }
+      check(`student (Trainee): the briefing of the meteorite offers its modules of the grade (${nst})`, nst === 4, ts);
+      await js(`(document.querySelector(".r-detail .mod-block") || document.body).scrollIntoView({ block: "center" }); true`);
+      await new Promise((r) => setTimeout(r, 400));
+      await shot("2bm_student_modules");
+      await js(`openReq["odin:bsc"] = ${before}; openReq["odin:all"] = null; renderCatalogue(); true`);
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    {   // one screen, no scrolling of the page: the table of the requests in view at laptop sizes (her remark, 2026-11-27)
+      const ts = Date.now(), res = [];
+      const keep = await js(`JSON.stringify(openReq["odin:bsc"] || null)`);        // (the briefing open: put back after)
+      await js(`openReq["odin:bsc"] = null; instr = "odin"; renderCatalogue(); true`);
+      for (const [w, h] of [[1280, 720], [1366, 768], [1536, 864]]) {
+        win.setSize(w, h); await new Promise((r) => setTimeout(r, 800));
+        res.push(`${w}x${h}: ` + await js(`(() => { const p = document.querySelector("#pane-cat"), r = document.querySelector("#requests");
+          const rr = r.getBoundingClientRect(), row = r.querySelector(".r-row");
+          const scroll = p.scrollHeight > p.clientHeight + 2 || document.scrollingElement.scrollHeight > innerHeight + 2;
+          return (scroll ? "PAGE SCROLLS" : "ok") + (row && row.getBoundingClientRect().bottom <= innerHeight ? "" : " FIRST ROW HIDDEN") +
+            " (table " + Math.round(rr.top) + "-" + Math.round(rr.bottom) + " of " + innerHeight + ")"; })()`));
+        await shot(`2s_catalogue_${w}x${h}`);
+      }
+      win.setSize(1400, 900); await new Promise((r) => setTimeout(r, 600));
+      await js(`openReq["odin:bsc"] = ${keep}; renderCatalogue(); true`); await new Promise((r) => setTimeout(r, 400));
+      check(`the catalogue fits the window, the requests in view (${res.join(" | ")})`, res.every((x) => /: ok \(/.test(x)), ts);
+    }
+    if (process.env.TWIN_APP_SELFTEST_ONLY === "catalogue") throw { stack: "TWIN_APP_SELFTEST_ONLY=catalogue: the catalogue only", resume: true };
     const t1 = Date.now();
     await js(`document.querySelector('[data-act="open"][data-mode="bsc"]').click(); true`);
     check("page loaded", await wait(`document.querySelectorAll(".pane .loading").length === 0 && document.querySelectorAll(".pane webview").length === 1`, 300), t1);
@@ -338,6 +629,10 @@ async function selftest(out) {
     await js(`document.querySelectorAll(".pane.on webview")[0].executeJavaScript("(() => { const w = window.jupyterapp.shell.currentWidget; const c = w.content.widgets; w.content.scrollToCell(c[c.length - 1], 'end'); return true; })()")`).catch(() => {});
     await new Promise((r) => setTimeout(r, 2000));
     await shot("5b_notebook_end");
+    await panelTyping("5d_code");
+    await openMsc("clean");
+    await panelTyping("5c_clean");
+
     await js(`document.querySelectorAll(".pane.on webview")[0].executeJavaScript("(() => { const w = window.jupyterapp.shell.currentWidget; w.content.scrollToCell(w.content.widgets[0], 'start'); return true; })()")`).catch(() => {});
     // the sample builder (/twin/builder), opened for ODIN and a proposal (as from a beamtime notebook): start from the
     // first example of the gallery, its 3D view, then step 3 (checks); then the LoKI page and its first sample

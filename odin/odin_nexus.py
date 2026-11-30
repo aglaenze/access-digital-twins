@@ -142,11 +142,12 @@ def counts_from_mcpl(path, t_exp, lam_abs=8.0, blur_m=0.1e-3, background=0.05, b
 
 
 # --------------------------------------------------------------------------- source
-Q_NOMINAL = 2e6 / (2e9 * PULSE_HZ) * 1e6     # µC per pulse: 2 MW, 2 GeV protons, 14 Hz (≈ 71.4 µC)
+Q_NOMINAL = 62.5 * 1000 * 0.04 / PULSE_HZ    # µC per pulse: 62.5 mA for 2.86 ms, the same at every power (178.6 µC;
+                                            # source_power.CHARGE_PER_PULSE_UC: the power sets the proton energy)
 
 
 def pulse_charges(t_exp, rng=None, nominal=Q_NOMINAL, fluctuation=0.01, outages=()):
-    """Proton charge of each pulse during t_exp [µC]: nominal value (power of the McStas model), Gaussian relative
+    """Proton charge of each pulse during t_exp [µC]: nominal value (the same at every power), Gaussian relative
     fluctuation from pulse to pulse, and beam outages [(start s, duration s), ...]."""
     rng = rng or np.random.default_rng()
     n = int(round(t_exp * PULSE_HZ))

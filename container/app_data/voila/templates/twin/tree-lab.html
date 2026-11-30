@@ -1,13 +1,17 @@
 <!DOCTYPE html>
 {# Start page of the online version of the twins (container/start.sh web, web_class.py: Voila alone serves the pages
-   behind the class password, and this template replaces its list of files). In the spirit of the app (catalogue of
-   2026-11-25, mockup "G" validated): the top bar of the app, the target and its beamlines with the instrument of the
-   day, the beam status, the client of the day, the message of the instrument scientist, the introduction bar, the
-   table of the requests of the class (the pages chosen by the teacher, in their order: static/class.json, written by
-   web_class.py from classes.student_view). No name is asked unless the class is "named": the browser draws an
-   anonymous id once and keeps it (localStorage), each page gets "?sid=..." (web_user.py), so a reload finds the same
-   measurements; the pages opened are remembered in the browser to mark them. Light or dark: the setting of the
-   computer, or the button of the top bar. In the app this page is never shown. #}
+   behind the class password, and this template replaces its list of files). The same page as the catalogue of the app:
+   the view itself is shared (static/catalogue_view.js and static/catalogue.css, also shipped in app/shell/): the hall
+   of the target with its beamlines in their real directions, the beam status, the clients, the message of the
+   instrument scientist, the introduction bar, the table of the requests of the class (the pages chosen by the teacher,
+   in their order: static/class.json, written by web_class.py from classes.student_view).
+   The top bar of the app with its tabs: the catalogue, and each page opened, in its own tab (an iframe of the same
+   origin; its own "Catalogue" bar hidden there). No name is asked unless the class is "named" (a dialog, then the
+   name in the top bar): the browser draws an anonymous id once and keeps it (localStorage), each page gets "?sid=..."
+   (web_user.py), so a reload finds the same measurements; the pages opened are remembered in the browser to mark
+   them. Start again: "&restart=<token>" (web_user.py puts the answers aside once). Light or dark: the setting of the
+   computer, or the button of the top bar. A guided tour (static/tour.js, Lena Dahl of the user office) is offered once
+   per browser; its button glows the first time a new class is opened. In the app this page is never shown. #}
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -23,413 +27,515 @@
       document.documentElement.dataset.theme = t;
     })();
   </script>
+  <link rel="stylesheet" href="{{ base_url }}voila/templates/twin/static/catalogue.css?v={{ range(1, 1000000000) | random }}">
   <style>
-    :root {
-      --bg: #ECEEE8; --panel: #F4F5F1; --card: #FFFFFF; --ink: #1B1F24; --muted: #566057; --strong: #1B1F24; --soft: #D5D9D1;
-      --line: #E3E6DF; --line2: #BFC5BC; --head: #1B1F24; --head-ink: #ECEEE8; --head-muted: #A4ADA4; --head-line: #3A423B;
-      --chip: #2A302B; --accent: #F2C230; --grey-line: #CBD0C8; --inst-line: #1B1F24; --monolith: #E3E6DF; --target: #1B1F24;
-      --status: #1B1F24; --go: #1B1F24; --go-ink: #FFFFFF; --beam: #4ADE80;
-      --energy: #D9480F; --planets: #7B2D8E; --instrument: #1C64F2;
-      --f-head: "IBM Plex Sans Condensed", "Segoe UI", system-ui, sans-serif; --f-mono: "IBM Plex Mono", Consolas, monospace;
-    }
-    :root[data-theme="dark"] {
-      --bg: #11161D; --panel: #161C25; --card: #1A212B; --ink: #E3E8EF; --muted: #97A2B3; --strong: #4A5668; --soft: #2A3442;
-      --line: #232C38; --line2: #3A4656; --head: #0B0F14; --head-ink: #E3E8EF; --head-muted: #7D8899; --head-line: #2C3644;
-      --chip: #1A212B; --accent: #FFC94A; --grey-line: #283240; --inst-line: #5A6678; --monolith: #141A22; --target: #0B0F14;
-      --status: #0B0F14; --go: #FFC94A; --go-ink: #11161D; --energy: #FF8A4C; --planets: #C792EA; --instrument: #6CB4F0;
-      color-scheme: dark;
-    }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); min-height: 100vh; }
+    html, body { margin: 0; height: 100%; }
+    body { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; color: var(--text); background: var(--bg); font-size: 15px; }
     button { font: inherit; cursor: pointer; }
-    .hidden { display: none !important; }
-    .kick { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
     :focus-visible { outline: 3px solid #1C64F2; outline-offset: 2px; }
+    #app { height: 100%; display: flex; flex-direction: column; }
 
-    /* the top bar of the app */
-    header { display: flex; align-items: center; gap: 14px; padding: 10px clamp(16px, 2.4vw, 40px); background: var(--head); color: var(--head-ink); flex-wrap: wrap; }
-    header .name { font-family: var(--f-head); font-weight: 700; font-size: 19px; letter-spacing: .03em; }
-    header .sub { font-family: var(--f-mono); font-size: 12px; color: var(--head-muted); }
-    header .grow { flex: 1; }
-    .chip-beam { display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 14px; border: 1px solid var(--head-line); border-radius: 4px; font-family: var(--f-mono); font-size: 12.5px; }
-    .chip-beam i { width: 9px; height: 9px; border-radius: 50%; background: var(--beam); }
-    .chip-grade { height: 34px; display: flex; align-items: center; padding: 0 12px; border-radius: 17px; background: var(--chip); font-weight: 600; font-size: 13.5px; }
-    .theme-btn { width: 34px; height: 34px; border-radius: 17px; border: 1px solid var(--head-line); background: transparent; color: var(--head-ink); display: flex; align-items: center; justify-content: center; }
-    .theme-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+    /* the top bar of the app: the brand, the tabs (the catalogue, the pages opened), the beam, the tour, the theme, who */
+    header { height: 60px; flex-shrink: 0; background: var(--ink); color: var(--on-ink); display: flex; align-items: center; gap: 14px; padding: 0 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex-shrink: 0; }
+    .brand svg { width: 32px; height: 32px; display: block; }
+    .brand div { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+    .brand b { font-family: var(--head); font-size: 17px; white-space: nowrap; color: #fff; }
+    .brand span { font-family: var(--mono); font-size: 11px; color: var(--on-ink-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+    #tabs { display: flex; gap: 6px; margin-left: 8px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; }
+    .tab { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--ink3); background: transparent; color: var(--on-ink2);
+      font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; white-space: nowrap; flex-shrink: 0; }
+    .tab svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+    .tab .dot { width: 8px; height: 8px; border-radius: 4px; background: var(--beam); }
+    .tab .dot.loading { background: var(--amber); animation: pulse 1s infinite; }
+    .tab .x { width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; margin-right: -4px; }
+    .tab .x:hover { background: var(--line-dark); }
+    .tab .x svg { width: 12px; height: 12px; stroke-width: 2.6; }
+    .tab.on { background: var(--ink3); color: #fff; border-color: var(--ink3); }
+    #tab-cat { border-color: transparent; }
+    @keyframes pulse { 50% { opacity: .35; } }
+    header .right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .chip-btn { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--line-dark);
+      background: transparent; color: var(--on-ink2); font-size: 13.5px; white-space: nowrap; }
+    .chip-btn:hover { background: var(--ink2); }
+    .chip-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+    .src-dot { width: 8px; height: 8px; border-radius: 4px; background: #4ADE80; }
+    .theme-btn { width: 34px; padding: 0; justify-content: center; }
+    .me { display: flex; align-items: center; gap: 8px; background: transparent; border: 0; color: var(--on-ink2); font-size: 14px; padding: 4px; border-radius: 8px; white-space: nowrap; }
+    .me:hover { background: var(--ink2); }
+    .avatar { width: 34px; height: 34px; border-radius: 17px; background: var(--amber); color: #1B1F24; font-weight: 700; font-size: 13px;
+      display: flex; align-items: center; justify-content: center; }
+    .avatar:empty { display: none; }
+    @media (max-width: 900px) { .brand div, .me #me-name, .chip-btn .lbl { display: none; } }
 
-    /* two columns; on a narrow screen they stack */
-    main { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(22px, 2.4vw, 40px);
-           padding: clamp(18px, 2.6vh, 32px) clamp(16px, 2.4vw, 40px) 40px; max-width: 1440px; margin: 0 auto; }
-    .col { min-width: 0; display: flex; flex-direction: column; gap: clamp(14px, 2.2vh, 22px); }
-    @media (max-width: 980px) { main { grid-template-columns: minmax(0, 1fr); } }
-    h1 { margin: 4px 0 6px; font-family: var(--f-head); font-weight: 700; font-size: clamp(30px, 3.2vw, 40px); line-height: 1.05; }
-    .lead { margin: 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
-
-    /* the hall: the target, the beamlines, the instrument(s) of the day */
-    .hall { position: relative; height: 290px; background: var(--panel); border: 1.5px solid var(--strong); border-radius: 6px; overflow: hidden; }
-    .hall svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .hall .gl { stroke: var(--grey-line); stroke-width: 6; stroke-linecap: round; }
-    .hall .il { stroke: var(--inst-line); stroke-width: 10; stroke-linecap: round; }
-    .hall .fl { stroke: var(--beam); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 12 10; animation: flow 1.1s linear infinite; }
-    @keyframes flow { to { stroke-dashoffset: -44; } }
-    .monolith { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); width: 120px; height: 120px; border-radius: 50%; background: var(--monolith); border: 1.5px dashed var(--grey-line); }
-    .target { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); width: 70px; height: 70px; border-radius: 50%; background: var(--target); color: #F7F8F4;
-              display: flex; flex-direction: column; align-items: center; justify-content: center; animation: breathe 2.6s ease-in-out infinite; }
-    .target b { font-family: var(--f-head); font-size: 12.5px; }
-    .target span { font-family: var(--f-mono); font-size: 9.5px; color: var(--beam); }
-    @keyframes breathe { 0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, .45); } 50% { box-shadow: 0 0 0 14px rgba(74, 222, 128, 0); } }
-    .hut { position: absolute; transform: translate(-50%, -50%); width: 132px; padding: 9px 12px; border-radius: 6px; display: flex; flex-direction: column; align-items: flex-start;
-           text-align: left; background: var(--card); color: var(--ink); border: 2px solid var(--strong); box-shadow: 4px 4px 0 var(--strong); }
-    .hut b { font-family: var(--f-head); font-size: 24px; line-height: 1; }
-    .hut span { font-family: var(--f-mono); font-size: 11px; }
-    .hut.on { background: #1B1F24; color: #F7F8F4; border-color: var(--beam); box-shadow: 5px 5px 0 var(--beam); }
-    :root[data-theme="dark"] .hut.on { background: #1F2A22; }
-
-    /* the beam status */
-    .beamrow { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; background: var(--status); color: #E3E8EF; border-radius: 6px; padding: 10px 14px; border: 1.5px solid var(--strong); }
-    .beamrow .on { display: flex; align-items: center; gap: 8px; font-family: var(--f-mono); font-weight: 600; font-size: 12.5px; letter-spacing: .1em; color: #4ADE80; }
-    .beamrow .on i { width: 10px; height: 10px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 8px #4ADE80; }
-    .beamrow .v { display: flex; flex-direction: column; }
-    .beamrow .v b { font-family: var(--f-head); font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
-    .beamrow .v span { font-family: var(--f-mono); font-size: 10px; color: #97A2B3; }
-
-    /* the clients of the day */
-    .clients { display: flex; flex-direction: column; gap: 8px; }
-    .client { display: flex; align-items: center; gap: 12px; text-align: left; background: var(--card); color: var(--ink); border: 1px solid var(--soft); border-radius: 8px; padding: 12px; }
-    .client:hover { border-color: var(--line2); }
-    .client b { flex: 1; font-family: var(--f-head); font-size: 17px; }
-    .client .go-t { font-family: var(--f-mono); font-size: 11.5px; font-weight: 600; }
-    .vig { flex: none; width: 34px; height: 34px; border-radius: 7px; color: #fff; display: flex; align-items: center; justify-content: center; }
-    .vig svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-    .vig.s { width: 24px; height: 24px; border-radius: 6px; } .vig.s svg { width: 14px; height: 14px; stroke-width: 2.2; }
-    .energy-bg { background: var(--energy); } .planets-bg { background: var(--planets); } .instrument-bg { background: var(--instrument); }
-    .energy-fg { color: var(--energy); } .planets-fg { color: var(--planets); } .instrument-fg { color: var(--instrument); }
-
-    /* the right column: the instrument, the message, the introduction, the requests */
-    h2.inst { margin: 0; font-family: var(--f-head); font-weight: 700; font-size: clamp(36px, 4vw, 46px); line-height: 1; }
-    .mentor { display: flex; gap: 12px; align-items: flex-start; }
-    .av { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #1B1F24; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
-    .av i { position: absolute; right: -2px; top: -2px; width: 11px; height: 11px; border-radius: 50%; background: #E5484D; border: 2px solid var(--bg); }
-    .mentor .who-m { font-size: 13px; } .mentor .who-m span { font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); }
-    .bub { margin-top: 3px; background: var(--card); border: 1px solid var(--soft); border-radius: 4px 14px 14px 14px; padding: 9px 14px; font-size: 14.5px; line-height: 1.45; }
-    .ib { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1.5px solid var(--strong); border-radius: 8px; padding: 10px 14px; }
-    .ib-txt { flex: none; display: flex; flex-direction: column; line-height: 1.2; }
-    .ib-txt b { font-size: 15px; } .ib-txt span { font-size: 12.5px; color: var(--muted); } .ib-txt em { font-style: normal; font-family: var(--f-mono); font-size: 11px; }
-    .ib-lw { flex: 1; min-width: 0; display: flex; justify-content: center; padding: 0 40px; container-type: inline-size; }
-    .ib-line { position: relative; width: min(240px, 100%); height: 30px; }
-    @container (max-width: 150px) { .ib-line { display: none; } }
-    .ib-line .rail { position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--line2); }
-    .ib-line .part { position: absolute; top: 4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 2px; background: var(--ink); }
-    .ib-line .lab { position: absolute; top: 15px; transform: translateX(-50%); font-family: var(--f-mono); font-size: 10px; color: var(--muted); white-space: nowrap; }
-    .ib-line .dot { position: absolute; top: 4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 8px #4ADE80; animation: travel 2.8s linear infinite; }
-    @keyframes travel { from { left: 0%; } to { left: 100%; } }
-    .acts { flex: none; display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn { font-family: var(--f-mono); font-weight: 600; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; padding: 7px 12px; border-radius: 4px;
-           border: 1px solid var(--strong); background: transparent; color: var(--ink); white-space: nowrap; }
-    .btn.go { background: var(--go); color: var(--go-ink); border-color: var(--go); }
-    .btn:hover { filter: brightness(1.1); }
-    .req-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-    .requests { background: var(--card); border: 1.5px solid var(--strong); border-radius: 6px; overflow: hidden; }
-    .r-head, .r-row { display: grid; grid-template-columns: 58px minmax(0, 1.1fr) minmax(0, 2.3fr) 104px; gap: 12px; align-items: center; padding: 0 14px; }
-    .r-head { padding-top: 9px; padding-bottom: 9px; font-family: var(--f-mono); font-size: 11px; letter-spacing: .12em; color: var(--muted); border-bottom: 1.5px solid var(--strong); background: var(--panel); }
-    .r-row { width: 100%; padding-top: 12px; padding-bottom: 12px; border: 0; border-bottom: 1px solid var(--line); background: var(--card); color: var(--ink); text-align: left; }
-    .r-row:hover, .r-row.open { background: var(--panel); }
-    .r-row.open { box-shadow: inset 4px 0 0 var(--accent); }
-    .r-ref { font-family: var(--f-mono); font-size: 12.5px; font-weight: 600; }
-    .r-from { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .r-from span:last-child { font-family: var(--f-mono); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .r-title { font-family: var(--f-head); font-weight: 700; font-size: 17px; line-height: 1.15; }
-    .r-title small { display: block; font-family: var(--f-mono); font-weight: 400; font-size: 11.5px; color: var(--muted); }
-    .r-st { justify-self: start; font-family: var(--f-mono); font-weight: 600; font-size: 11px; letter-spacing: .06em; padding: 4px 8px; border-radius: 3px; color: var(--muted); border: 1px solid var(--line2); }
-    .r-st.next { background: var(--accent); color: #1B1F24; border-color: var(--accent); }
-    .r-st.opened { color: var(--ink); border-color: var(--ink); }
-    .r-detail { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 14px 13px 16px 84px; background: var(--panel); border-bottom: 1px solid var(--line); }
-    .r-detail p { flex: 1 1 320px; margin: 0; font-size: 14.5px; line-height: 1.55; }
-    .r-detail .acts { margin-left: auto; }
-    @media (max-width: 640px) { .r-head, .r-row { grid-template-columns: 48px minmax(0, 1fr) 90px; } .r-from { display: none; } .r-head span:nth-child(2) { display: none; } .r-detail { padding-left: 14px; } }
-    .requests.locked { opacity: .4; pointer-events: none; }
-    details.how { font-size: 13.5px; color: var(--muted); }
-    details.how summary { cursor: pointer; font-family: var(--f-mono); font-size: 12px; letter-spacing: .06em; }
-    details.how p { margin: 8px 0 0; line-height: 1.5; }
-
-    /* a named class: the name first */
-    .who { background: var(--card); border: 1.5px solid var(--strong); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-    .who label { font-size: 14px; }
-    .who .row { display: flex; gap: 10px; flex-wrap: wrap; }
-    .who input { flex: 1; min-width: 200px; padding: 9px 12px; border-radius: 4px; border: 1px solid var(--line2); background: var(--card); color: var(--ink); font-size: 15px; }
-    .who .hello { color: var(--muted); font-size: 14px; }
-    .who .hello a { color: var(--ink); }
-
-    /* the story of a client */
-    dialog { border: 0; border-radius: 10px; padding: 0; max-width: 620px; width: 92vw; background: var(--card); color: var(--ink); overflow: hidden; }
-    dialog::backdrop { background: rgba(10, 12, 16, .55); }
-    .t-band { display: flex; align-items: center; gap: 14px; padding: 18px 20px; color: #fff; }
-    .t-band .vig { width: 52px; height: 52px; border-radius: 12px; background: rgba(255, 255, 255, .18); }
-    .t-band .vig svg { width: 32px; height: 32px; }
-    .t-band small { display: block; font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .12em; opacity: .85; }
-    .t-band b { font-family: var(--f-head); font-size: 28px; }
-    .t-body { padding: 18px 20px 6px; display: flex; flex-direction: column; gap: 12px; }
-    .t-body p { margin: 0; font-size: 15px; line-height: 1.6; }
-    .t-help { background: var(--panel); border-radius: 6px; padding: 12px 14px; }
-    dialog form { display: flex; justify-content: flex-end; padding: 10px 20px 18px; }
-
+    /* the catalogue and the pages, each in its pane */
+    #stage { flex: 1; position: relative; min-height: 0; }
+    .pane { position: absolute; inset: 0; display: none; }
+    .pane.on { display: block; }
+    #pane-cat { overflow: hidden; }
+    @media (max-width: 1100px), (max-height: 540px) { #pane-cat { overflow-y: auto; } }
+    .pane iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
     /* shown at once when a page is opened, until it arrives (the server starts its kernel first) */
-    #loading { position: fixed; inset: 0; z-index: 10; display: none; place-items: center; background: rgba(11, 15, 20, .92); }
-    #loading.on { display: grid; }
-    #loading .box { text-align: center; color: #E3E8EF; font-size: 18px; font-weight: 600; line-height: 1.6; }
-    #loading .box small { display: block; color: #97A2B3; font-weight: 500; font-size: 14px; }
-    #loading .spin { width: 54px; height: 54px; margin: 0 auto 18px; border-radius: 50%; border: 4px solid #2C3644; border-top-color: #F2C230; animation: spin .9s linear infinite; }
+    /* the loading screen of a page, in the spirit of the opening screen of the app: what is being prepared, step by
+       step, the instrument drawn with a neutron running along it, a fact about ESS (her request of 2026-11-27) */
+    .cover { position: absolute; inset: 0; display: grid; place-items: center; background: #0B0F14; color: #E3E8EF; overflow: auto; padding: 24px 16px; }
+    .cover .box { width: min(560px, 100%); display: flex; flex-direction: column; gap: 22px; }
+    .cv-k { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; color: #7D8899; text-transform: uppercase; }
+    .cv-title { margin: 0; font-family: var(--head); font-weight: 700; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.1; }
+    .cv-line { position: relative; height: 44px; margin: 0 10px; }
+    .cv-line .rail { position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: #2C3644; }
+    .cv-line .part { position: absolute; top: 6px; width: 10px; height: 10px; margin-left: -5px; border-radius: 2px; background: #3A4656; transition: background .4s; }
+    .cv-line .part.lit { background: #F2C230; }
+    .cv-line .lab { position: absolute; top: 22px; transform: translateX(-50%); font-family: var(--mono); font-size: 11px; color: #7D8899; white-space: nowrap; }
+    .cv-line .dot { position: absolute; top: 6px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 10px #4ADE80; animation: cvtravel 2.4s linear infinite; }
+    @keyframes cvtravel { from { left: 0%; } to { left: 100%; } }
+    .cv-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: #5B6678; }
+    .cv-steps li { display: flex; align-items: center; gap: 12px; }
+    .cv-steps li i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #2C3644; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; }
+    .cv-steps li.now { color: #E3E8EF; } .cv-steps li.now i { border-top-color: #F2C230; animation: spin .9s linear infinite; }
+    .cv-steps li.done { color: #E3E8EF; } .cv-steps li.done i { background: #4ADE80; border-color: #4ADE80; color: #0B0F14; } .cv-steps li.done i::before { content: "\2713"; }
+    .cv-row { display: flex; justify-content: space-between; gap: 12px; font-family: var(--mono); font-size: 12px; color: #7D8899; }
+    .cv-fact { border: 1px solid #252E3A; border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+    .cv-fact span { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; color: #F2C230; }
+    .cv-fact p { margin: 0; font-size: 14.5px; line-height: 1.5; color: #C9D1DC; min-height: 3em; }
     @keyframes spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .hall .fl, .target, .ib-line .dot { animation: none; } }
+
+    /* what the catalogue of the class adds: how the session works, a named class */
+    details.how { flex: none; font-size: 13.5px; color: var(--muted); }
+    details.how summary { cursor: pointer; font-family: var(--mono); font-size: 12px; letter-spacing: .06em; }
+    details.how p { margin: 8px 0 0; line-height: 1.5; }
+    .requests.locked .r-scroll { opacity: .45; }
+    dialog.who { border: 0; border-radius: 12px; padding: 0; max-width: 460px; width: 92vw; background: var(--card); color: var(--text);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, .35); }
+    dialog.who::backdrop { background: rgba(10, 12, 16, .55); }
+    dialog.who form { padding: 22px 24px 20px; display: flex; flex-direction: column; gap: 12px; }
+    dialog.who h2 { margin: 0; font-family: var(--head); font-size: 24px; }
+    dialog.who p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    dialog.who input { height: 44px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--line2); background: var(--card); color: var(--text); font: inherit; font-size: 15px; }
+    dialog.who .acts { display: flex; justify-content: flex-end; gap: 10px; }
+    dialog.who .btn { font-family: var(--mono); font-weight: 600; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; padding: 9px 14px;
+      border-radius: 4px; border: 1px solid var(--strong); background: transparent; color: var(--text); }
+    dialog.who .btn.go { background: var(--go); color: var(--go-ink); border-color: var(--go); }
+    /* "Call for help": a hand on the right side, above every page; pressed: it stays lit until cancelled */
+    .help-hand { position: fixed; right: 0; top: 46%; z-index: 40; display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 12px;
+      border: 1.5px solid var(--strong); border-right: 0; border-radius: 10px 0 0 10px; background: var(--card); color: var(--text);
+      font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .04em; box-shadow: -3px 3px 0 var(--strong); cursor: pointer;
+      max-width: 46px; overflow: hidden; white-space: nowrap; transition: max-width .25s ease; }
+    .help-hand svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .help-hand:hover, .help-hand:focus-visible, .help-hand.on, .help-hand.seen { max-width: 360px; }
+    .help-hand.seen { background: #E3F2E9; color: #165E3B; }
+    .help-hand .hh-txt { transition: opacity .2s; }
+    .help-hand:not(:hover):not(:focus-visible):not(.on):not(.seen) .hh-txt { opacity: 0; }
+    .help-hand.on { background: var(--amber); color: #1B1F24; border-color: #1B1F24; box-shadow: -3px 3px 0 #1B1F24; animation: hh 1.6s ease-in-out infinite; }
+    @keyframes hh { 50% { box-shadow: -3px 3px 0 #1B1F24, 0 0 0 8px rgba(242, 194, 48, .25); } }
+    @media (prefers-reduced-motion: reduce) { .help-hand.on { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .cv-line .dot, .cv-steps li.now i { animation: none; } }
   </style>
 </head>
 <body>
+<div id="app">
   <header>
-    <svg role="img" aria-label="ESS digital twins" width="30" height="30" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1B1F24" stroke="#3A423B" stroke-width="2"/><g stroke="#4ADE80" stroke-width="3.5" stroke-linecap="round"><path d="M38 34 L55 17"/><path d="M38 34 L58 36"/><path d="M38 34 L53 52"/><path d="M38 34 L34 57"/><path d="M38 34 L40 9"/><path d="M38 34 L19 53"/></g><path d="M7 34 H26" stroke="#F2C230" stroke-width="7" stroke-linecap="round"/><circle cx="36" cy="34" r="9" fill="#F7F8F4"/></svg>
-    <span class="name">ESS DIGITAL TWINS</span><span class="sub">class session</span>
-    <span class="grow"></span>
-    <span class="chip-beam" id="chip-beam" title="The power of the source, set by your teacher for the class"><i></i><span id="chip-power">BEAM 5 MW</span></span>
-    <span class="chip-grade" id="chip-grade">Trainee</span>
-    <button class="theme-btn" id="theme" type="button" aria-label="Light or dark" title="Light or dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <div class="brand"><span id="logo"></span><div><b>ESS digital twins</b><span id="class-title">Class session</span></div></div>
+    <nav id="tabs" aria-label="Open pages">
+      <button id="tab-cat" class="tab on" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Catalogue</button>
+    </nav>
+    <div class="right">
+      <button id="tour-btn" class="chip-btn" type="button" title="A short tour with Lena Dahl, of the user office"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg><span class="lbl">Tour</span></button>
+      <button id="src" class="chip-btn" type="button" title="Beam status of the ESS source (the power is set by your teacher for the class)"><i class="src-dot"></i><span id="src-txt">Beam 2 MW</span></button>
+      <button id="theme" class="chip-btn theme-btn" type="button" aria-label="Light or dark" title="Light or dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button id="me" class="me" type="button"><span id="avatar" class="avatar"></span><span id="me-name">Trainee</span></button>
+    </div>
   </header>
+  <!-- "Call for help": on the side of every page of the class, at any time (class_ping.py tells the teacher) -->
+  <button type="button" id="help-hand" class="help-hand" aria-pressed="false" title="Ask your teacher to come and see you">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-6.5V4a1.5 1.5 0 0 1 3 0v8m0-6a1.5 1.5 0 0 1 3 0v6m0-3.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1.2a7 7 0 0 1-5.4-2.6L3.6 15.6a1.6 1.6 0 0 1 2.4-2.1L8 15.5"/></svg>
+    <span class="hh-txt">Call for help</span></button>
+  <div id="stage">
+    <section id="pane-cat" class="pane on"></section>
+  </div>
+</div>
 
-  <main>
-    <section class="col">
-      <div>
-        <div class="kick">Your class</div>
-        <h1 id="session-title">Today's session</h1>
-        <p class="lead" id="lead">You join the Neutron Solutions Team of ESS for this session: its clients bring questions, you answer them on the digital twin of their instrument.</p>
-      </div>
-      <form id="who" class="who hidden">
-        <label for="who-name"><b>Your name</b> (asked by your teacher for this session)</label>
-        <div class="row"><input id="who-name" autocomplete="name" maxlength="80" required placeholder="First name and last name">
-          <button class="btn go" type="submit">OK</button></div>
-        <div class="hello hidden">Signed in as <b id="who-shown"></b> · <a href="#" id="who-change">not you?</a></div>
-      </form>
-      <div class="hall" id="hall" title="The neutrons start at the target and go down the beamlines to the instruments. Schematic, not to scale."></div>
-      <div class="beamrow"><span class="on"><i></i>BEAM ON TARGET</span>
-        <span class="v"><b id="b-power">5.0</b><span>MW · set by your teacher</span></span>
-        <span class="v"><b id="b-pulses">–</b><span>pulses today</span></span></div>
-      <div class="clients" id="clients-box"><div class="kick" id="clients-title">Today's client</div><div class="clients" id="clients"></div></div>
-    </section>
+<dialog id="who" class="who"><form id="who-form">
+  <h2>Your name</h2>
+  <p>Your teacher asked for your name in this session: it goes with your answers. This browser remembers it.</p>
+  <input id="who-name" autocomplete="name" maxlength="80" required placeholder="First name and last name">
+  <div class="acts"><button class="btn go" type="submit">OK</button></div>
+</form></dialog>
 
-    <section class="col">
-      <h2 class="inst" id="inst">ODIN</h2>
-      <div class="mentor" id="mentor"></div>
-      <div id="intro"></div>
-      <div>
-        <div class="req-top"><span class="kick">Today's requests</span><span class="kick" id="req-count"></span></div>
-        <div class="requests" id="requests"></div>
-      </div>
-      <details class="how"><summary>HOW THIS SESSION WORKS</summary><p id="how"></p></details>
-    </section>
-  </main>
+<script src="{{ base_url }}voila/templates/twin/static/catalogue_view.js?v={{ range(1, 1000000000) | random }}"></script>
+<script src="{{ base_url }}voila/templates/twin/static/tour.js?v={{ range(1, 1000000000) | random }}"></script>
+<script>
+  var CV = window.CatalogueView, BASE = "{{ base_url }}";
+  var INSTR = { odin: { name: "ODIN", kind: "imaging" }, loki: { name: "LoKI", kind: "small-angle scattering" },
+                dream: { name: "DREAM", kind: "powder diffraction" }, bifrost: { name: "BIFROST", kind: "spectroscopy" } };
+  // without a class (the online version alone): the introduction and the class page of ODIN
+  var CLASS = { code: "", title: "Today's session", identity: "anonymous", power_mw: 2, cards: [
+    { instrument: "odin", level: "all", introduction: true, title: "Introduction to ODIN", page: "odin/ODIN_intro.ipynb", what: "how the instrument works" },
+    { instrument: "odin", level: "class", level_name: "Class session", thread: "planets", client: "The Mars team",
+      title: "What is hidden inside a Martian meteorite?", page: "odin/exercises/meteorite_imaging/ODIN_meteorite_class.ipynb",
+      mission: "ODIN in five points for those who know X-ray imaging, then the piece of NWA 7034 of Naver et al. (2026): a radiograph, a tomography, the clasts that hold hydrogen and their water." }] };
+  // no instrument chosen when the page is opened (her choice, 2026-11-26); the one chosen stays while the tab lives
+  var instr = null, openKey = null, activeKey = "cat", tabs = {};
+  try { instr = sessionStorage.getItem("twin-instr") || null; } catch (e) { /* no storage */ }
+  function $(id) { return document.getElementById(id); }
+  var esc = CV.esc;
+  CV.mount($("pane-cat"));
+  $("logo").innerHTML = CV.LOGO;
+  $("pane-cat").querySelector(".c-right").insertAdjacentHTML("beforeend",
+    '<details class="how"><summary>HOW THIS SESSION WORKS</summary><p id="how"></p></details>');
 
-  <dialog id="team"><div class="t-band" id="t-band"></div><div class="t-body"><p id="t-life"></p>
-    <div class="t-help"><span class="kick">How ESS helps them</span><p id="t-help"></p></div></div>
-    <form method="dialog"><button class="btn go">Close</button></form></dialog>
-  <div id="loading" role="status" aria-live="polite"><div class="box"><div class="spin"></div>Loading the instrument…
-    <small>The page takes a few seconds to open (up to a minute when many open at once).</small></div></div>
+  function sid() {
+    var s = null;
+    try { s = localStorage.getItem("twin-sid"); } catch (err) { /* private window */ }
+    if (!s || !/^[a-z0-9]{6,16}$/.test(s)) {
+      var a = new Uint8Array(5); (window.crypto || window.msCrypto).getRandomValues(a);
+      s = Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+      try { localStorage.setItem("twin-sid", s); } catch (err) { /* */ }
+    }
+    return s;
+  }
+  function opened(page, set) {
+    try {
+      var o = JSON.parse(localStorage.getItem("twin-opened") || "{}");
+      if (set) { o[page] = 1; localStorage.setItem("twin-opened", JSON.stringify(o)); }
+      return !!o[page];
+    } catch (err) { return false; }
+  }
+  function storedName() { try { return localStorage.getItem("twin-name-" + CLASS.code) || ""; } catch (err) { return ""; } }
+  function named() { return CLASS.identity === "named"; }
+  function power() { return Number(CLASS.power_mw) || 2; }
+  function cardsOf(k) { return CLASS.cards.filter(function (c) { return (c.instrument || "odin") === k; }); }
+  function grade() { return CLASS.cards.some(function (c) { return c.level === "msc"; }) ? "Method scientist" : "Trainee"; }
 
-  <script>
-    // ------------------------------------------------------------------ the world of the story (as the catalogue of the app)
-    var INSTR = { odin: { name: "ODIN", kind: "imaging", at: [22, 20], mentor: ["Maja Holm", "MH", "instrument scientist, ODIN"],
-                          parts: [["source", 0], ["choppers", 24], ["pinhole", 56], ["sample", 82], ["camera", 100]] },
-                  loki: { name: "LoKI", kind: "small angles", at: [82, 34], mentor: ["Tomas Berg", "TB", "instrument scientist, LoKI"],
-                          parts: [["source", 0], ["choppers", 20], ["collimation", 50], ["sample", 76], ["detectors", 100]] } };
-    var TEAMS = {
-      energy: { name: "Fyrø Energy Island", kind: "ENERGY CONSORTIUM", prefix: "E", icon: "M12 12v9 M12 12 7 4.5 M12 12l8.5 1.5 M12 12 4.5 16 M10 21h4",
-        life: "Fyrø is an artificial island in the Kattegat. Around it turn the turbines of an offshore wind farm; on the island, part of the power becomes hydrogen, part is stored in batteries, and the old blades and towers are taken apart for recycling. Four departments run it, Structures, Hydrogen plant, Storage and Circularity, and each has a problem it cannot see into.",
-        help: "Neutrons cross centimeters of steel and see light elements such as lithium and hydrogen: ODIN maps the strain inside a loaded steel part and follows the lithium inside a working battery; LoKI measures the nanoparticles of the blade resin." },
-      planets: { name: "The Mars team", kind: "PLANETARY SCIENTISTS", prefix: "M", icon: "M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M3 14c3 2 15 0 18-4",
-        life: "A small group of planetary scientists and paleomagnetists who keep a collection of Martian meteorites. They want to know what early Mars was like: was there water, where did it go, and did the planet have a magnetic field? Their pieces are rare and precious: they cannot be cut, ground or dissolved to find out.",
-        help: "Neutrons see hydrogen, so water, through a rock without harming it, and a tomography shows where it is held inside. Polarized neutrons see the magnetic field inside a sample." },
-      instrument: { name: "Our own team", kind: "INSIDE ESS", prefix: "I", icon: "M14.5 6.5a3.5 3.5 0 0 0-4.6 4.4L4 16.8 7.2 20l5.9-5.9a3.5 3.5 0 0 0 4.4-4.6l-2.2 2.2-2.4-.6-.6-2.4z",
-        life: "Maja Holm runs ODIN and Tomas Berg runs LoKI: they are instrument scientists, and your mentors. With them works the workshop, which builds sample holders, load frames and coils. Before each user arrives the instruments must be ready, tested and understood.",
-        help: "Their requests are the everyday work of an instrument scientist: check a new coil before it goes on ODIN, find a fault in the data before the next user comes." } };
-    var GREY = [[50, 98], [20, 96], [80, 97], [97, 74], [3, 76], [62, 3]], TARGET = [50, 58];
-    // without a class (the online version alone): the introduction and the class page of ODIN
-    var CLASS = { code: "", title: "Today's session", identity: "anonymous", power_mw: 5, cards: [
-      { instrument: "odin", level: "all", introduction: true, title: "Introduction to ODIN", page: "odin/ODIN_intro.ipynb", what: "how the instrument works" },
-      { instrument: "odin", level: "class", level_name: "Class session", thread: "planets", client: "The Mars team",
-        title: "What is hidden inside a Martian meteorite?", page: "odin/exercises/meteorite_imaging/ODIN_meteorite_class.ipynb",
-        mission: "ODIN in five points for those who know X-ray imaging, then the piece of NWA 7034 of Naver et al. (2026): a radiograph, a tomography, the clasts that hold hydrogen and their water." }] };
-    // the instrument chosen last is remembered in the browser: back from a page, the same one is shown
-    var instr = "odin", openKey = null;
-    try { instr = localStorage.getItem("twin-instr") || "odin"; } catch (e) { /* no storage */ }
-
-    function $(id) { return document.getElementById(id); }
-    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-    function vig(t, small) { var T = TEAMS[t] || TEAMS.instrument; return '<span class="vig ' + (small ? "s " : "") + (TEAMS[t] ? t : "instrument") + '-bg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + T.icon + '"/></svg></span>'; }
-    function sid() {
-      var s = null;
-      try { s = localStorage.getItem("twin-sid"); } catch (err) { /* private window */ }
-      if (!s || !/^[a-z0-9]{6,16}$/.test(s)) {
-        var a = new Uint8Array(5); (window.crypto || window.msCrypto).getRandomValues(a);
-        s = Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
-        try { localStorage.setItem("twin-sid", s); } catch (err) { /* */ }
-      }
-      return s;
-    }
-    function opened(page, set) {
-      try {
-        var o = JSON.parse(localStorage.getItem("twin-opened") || "{}");
-        if (set) { o[page] = 1; localStorage.setItem("twin-opened", JSON.stringify(o)); }
-        return !!o[page];
-      } catch (err) { return false; }
-    }
-    function storedName() { try { return localStorage.getItem("twin-name-" + CLASS.code) || ""; } catch (err) { return ""; } }
-    function named() { return CLASS.identity === "named"; }
-    // a page opens in this same tab; the "Catalogue" button of a page comes back here (target twin-catalogue)
-    window.name = "twin-catalogue";
-    function openPage(page, restart) {
-      if (named() && !storedName()) { $("who-name").focus(); return; }
-      opened(page, true);
-      $("loading").classList.add("on");
-      var url = "{{ base_url }}voila/render/" + page + "?sid=" + sid();
-      if (named()) url += "&name=" + encodeURIComponent(storedName());
-      // start again: the answers of this page put aside on the server (web_user.py), once for this token
-      if (restart) url += "&restart=" + Math.random().toString(36).slice(2, 12);
-      window.location.href = url;
-    }
-    function again(page) {
-      if (confirm("Start this page again? Your answers to its questions are put aside (your measurements stay).")) openPage(page, true);
-    }
-
-    // ------------------------------------------------------------------ the page
-    function cardsOf(k) { return CLASS.cards.filter(function (c) { return (c.instrument || "odin") === k; }); }
-    function render() {
-      var instruments = Object.keys(INSTR).filter(function (k) { return cardsOf(k).length; });
-      if (instruments.indexOf(instr) < 0) instr = instruments[0] || "odin";
-      var I = INSTR[instr], mine = cardsOf(instr);
-      var intro = mine.filter(function (c) { return c.introduction || c.level === "all"; })[0];
-      var reqs = mine.filter(function (c) { return c !== intro; });
-      var next = reqs.filter(function (c) { return !opened(c.page); })[0];
-      $("session-title").textContent = CLASS.title;
-      $("lead").textContent = "You join the Neutron Solutions Team of ESS for this session: its clients bring questions, you answer them on the digital twin of " +
-        instruments.map(function (k) { return INSTR[k].name; }).join(" and ") + ".";
-      var lvls = CLASS.cards.map(function (c) { return c.level; });
-      $("chip-grade").textContent = lvls.indexOf("msc") >= 0 ? "Method scientist" : "Trainee";
-      var p = Number(CLASS.power_mw) || 5;
-      $("chip-power").textContent = "BEAM " + p + " MW";
-      $("b-power").textContent = p.toFixed(1);
-      // the hall
-      var line = function (a, cls) { return '<path class="' + cls + '" d="M' + TARGET[0] + " " + TARGET[1] + " L" + a[0] + " " + a[1] + '" vector-effect="non-scaling-stroke"/>'; };
-      var svg = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + GREY.map(function (g) { return line(g, "gl"); }).join("") +
-        Object.keys(INSTR).filter(function (k) { return instruments.indexOf(k) < 0; }).map(function (k) { return line(INSTR[k].at, "gl"); }).join("") +
-        instruments.map(function (k) { return line(INSTR[k].at, "il"); }).join("") + line(I.at, "fl") + "</svg>";
-      $("hall").innerHTML = svg + '<div class="monolith"></div><div class="target"><b>TARGET</b><span>' + p + ' MW</span></div>' +
-        instruments.map(function (k) {
-          return '<button type="button" class="hut' + (k === instr ? " on" : "") + '" data-k="' + k + '" style="left:' + INSTR[k].at[0] + "%;top:" + INSTR[k].at[1] + '%"' +
-            (instruments.length < 2 ? " disabled" : "") + "><b>" + INSTR[k].name + "</b><span>" + INSTR[k].kind + "</span><span>" +
-            (instruments.length < 2 ? "today's instrument" : cardsOf(k).length + " pages") + "</span></button>";
-        }).join("");
-      Array.prototype.forEach.call(document.querySelectorAll(".hut[data-k]"), function (b) { b.onclick = function () { instr = b.dataset.k; openKey = null; try { localStorage.setItem("twin-instr", instr); } catch (e) { } render(); }; });
-      // the clients of the day
-      var threads = [];
-      CLASS.cards.forEach(function (c) { if (c.thread && threads.indexOf(c.thread) < 0) threads.push(c.thread); });
-      $("clients-box").classList.toggle("hidden", !threads.length);
-      $("clients-title").textContent = threads.length > 1 ? "Today's clients" : "Today's client";
-      $("clients").innerHTML = threads.map(function (t) {
-        return '<button type="button" class="client" data-t="' + t + '">' + vig(t) + "<b>" + esc((TEAMS[t] || {}).name || t) + '</b><span class="go-t">Meet them ›</span></button>';
-      }).join("");
-      Array.prototype.forEach.call(document.querySelectorAll(".client"), function (b) { b.onclick = function () { meet(b.dataset.t); }; });
-      // the instrument and its scientist
-      $("inst").textContent = I.name;
-      var msg;
-      if (named() && !storedName()) msg = "Welcome to the team! First write your name (on the left): your teacher asked for it.";
-      else if (intro && !opened(intro.page)) msg = "Welcome to the team! Start with the introduction just below: it shows how " + I.name + " works. Then the requests are yours.";
-      else if (next) msg = (next.client || "A client") + " is waiting for you: “" + next.title + "”. Everything is set up on " + I.name + ".";
-      else if (reqs.length) msg = "You have opened every request of today: finish each one, then leave a comment and submit your work at its end.";
-      else msg = "Welcome to the team!";
-      $("mentor").innerHTML = '<div class="av">' + I.mentor[1] + '<i aria-label="new message"></i></div><div style="flex:1;min-width:0"><div class="who-m"><b>' +
-        I.mentor[0] + "</b> <span>" + I.mentor[2] + ' · message</span></div><div class="bub">' + esc(msg) + "</div></div>";
-      // the introduction bar
-      if (intro) {
-        var io = opened(intro.page);
-        $("intro").innerHTML = '<div class="ib"><span class="ib-txt"><b>Introduction</b><span>how the instrument works' + (io ? " <em>· opened</em>" : "") + "</span></span>" +
-          '<span class="ib-lw"><span class="ib-line" aria-hidden="true"><span class="rail"></span>' +
-          I.parts.map(function (x) { return '<span class="part" style="left:' + x[1] + '%"></span><span class="lab" style="left:' + x[1] + '%">' + x[0] + "</span>"; }).join("") +
-          '<span class="dot"></span></span></span><span class="acts"><button type="button" class="btn go" id="intro-go">' + (io ? "CONTINUE ›" : "START HERE ›") + "</button>" +
-          (io ? '<button type="button" class="btn" id="intro-again">START AGAIN</button>' : "") + "</span></div>";
-        $("intro-go").onclick = function () { openPage(intro.page); };
-        if (io) $("intro-again").onclick = function () { again(intro.page); };
-      } else $("intro").innerHTML = "";
-      // the requests: REF, FROM, REQUEST, STATUS; a click opens the briefing under the row
-      var num = {};
-      $("req-count").textContent = reqs.filter(function (c) { return opened(c.page); }).length + " / " + reqs.length + " OPENED";
-      $("requests").innerHTML = '<div class="r-head"><span>REF</span><span>FROM</span><span>REQUEST</span><span>STATUS</span></div>' +
-        (reqs.length ? reqs.map(function (c) {
-          var t = TEAMS[c.thread] ? c.thread : "instrument";
-          num[t] = (num[t] || 0) + 1;
-          var o = opened(c.page), st = o ? "opened" : (c === next ? "next" : "new");
-          var title = c.title.split(": "), main = title.length > 1 && /\(/.test(title[title.length - 1]) ? title.slice(0, -1).join(": ") : c.title;
-          var sub = main !== c.title ? title[title.length - 1] : "";
-          var isOpen = openKey === c.page;
-          return '<button type="button" class="r-row' + (isOpen ? " open" : "") + '" data-page="' + esc(c.page) + '" aria-expanded="' + isOpen + '">' +
-            '<span class="r-ref ' + t + '-fg">' + TEAMS[t].prefix + "-" + ("0" + num[t]).slice(-2) + "</span>" +
-            '<span class="r-from">' + vig(t, true) + "<span>" + esc(TEAMS[t].name) + "</span></span>" +
-            '<span class="r-title">' + esc(main) + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" +
-            '<span class="r-st ' + st + '">' + st.toUpperCase() + "</span></button>" +
-            (isOpen ? '<div class="r-detail"><p>' + esc(c.mission || c.what || "") + '</p><span class="acts"><button type="button" class="btn go" data-go="' + esc(c.page) + '">' +
-              (o ? "CONTINUE ›" : "START ›") + "</button>" + (o ? '<button type="button" class="btn" data-again="' + esc(c.page) + '">START AGAIN</button>' : "") + "</span></div>" : "");
-        }).join("") : '<div class="r-detail"><p>No request for this instrument in this class.</p></div>');
-      $("requests").classList.toggle("locked", named() && !storedName());
-      Array.prototype.forEach.call(document.querySelectorAll(".r-row"), function (b) {
-        b.onclick = function () { openKey = openKey === b.dataset.page ? "" : b.dataset.page; render(); };
-      });
-      Array.prototype.forEach.call(document.querySelectorAll("[data-go]"), function (b) { b.onclick = function () { openPage(b.dataset.go); }; });
-      Array.prototype.forEach.call(document.querySelectorAll("[data-again]"), function (b) { b.onclick = function () { again(b.dataset.again); }; });
-      $("how").textContent = named()
-        ? "Your teacher asked for your name: it goes with your answers. This browser remembers your measurements and answers: come back with the same browser to continue. At the end of a request, leave a comment and submit your work."
-        : "No name is asked. This browser remembers your measurements and answers while the session is open: come back with the same browser to continue. At the end of a request, leave a comment and submit your work. A page takes a few seconds to open (up to a minute when many open at once); a measurement may wait for its turn on the server: the page tells you.";
-    }
-    function meet(t) {
-      var T = TEAMS[t]; if (!T) return;
-      $("t-band").className = "t-band " + t + "-bg";
-      $("t-band").innerHTML = vig(t) + "<div><small>" + T.kind + "</small><b>" + esc(T.name) + "</b></div>";
-      $("t-life").textContent = T.life; $("t-help").textContent = T.help;
-      $("team").showModal();
-    }
-    // a named class: the name first (kept in this browser for the class)
-    function whoForm() {
-      var form = $("who"), input = $("who-name");
-      form.classList.toggle("hidden", !named());
-      if (!named()) return;
-      var n = storedName();
-      form.querySelector(".row").classList.toggle("hidden", !!n); form.querySelector("label").classList.toggle("hidden", !!n);
-      form.querySelector(".hello").classList.toggle("hidden", !n);
-      $("who-shown").textContent = n;
-    }
-    $("who").addEventListener("submit", function (ev) {
-      ev.preventDefault();
-      var n = $("who-name").value.replace(/\s+/g, " ").trim();
-      if (n.length < 2) return;
-      try { localStorage.setItem("twin-name-" + CLASS.code, n); } catch (err) { /* */ }
-      whoForm(); render();
-    });
-    $("who-change").addEventListener("click", function (ev) {
-      ev.preventDefault();
-      try { localStorage.removeItem("twin-name-" + CLASS.code); } catch (err) { /* */ }
-      $("who-name").value = ""; whoForm(); render(); $("who-name").focus();
-    });
-    $("theme").addEventListener("click", function () {
-      var t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = t;
-      try { localStorage.setItem("twin-theme", t); } catch (err) { /* */ }
-    });
+  // ------------------------------------------------------------------ the tabs: the catalogue and the pages opened
+  // each page in an iframe (the same server): the catalogue stays as it is, the pages stay open while the student
+  // goes from one to the other
+  function activate(key) {
+    activeKey = key;
+    $("tab-cat").classList.toggle("on", key === "cat");
+    $("pane-cat").classList.toggle("on", key === "cat");
+    Object.keys(tabs).forEach(function (k) { tabs[k].btn.classList.toggle("on", k === key); tabs[k].pane.classList.toggle("on", k === key); });
+    document.body.classList.toggle("tt-away", key !== "cat");     // (the invitation of the tour: only on the catalogue)
+    $("tour-btn").classList.toggle("hidden", key !== "cat");       // the Tour button too (her remark, 2026-11-27)
+    if (key === "cat") render();
+  }
+  $("tab-cat").onclick = function () { activate("cat"); };
+  function pageUrl(page, restart) {
+    var url = BASE + "voila/render/" + page + "?sid=" + sid();
+    if (named()) url += "&name=" + encodeURIComponent(storedName());
+    // start again: the answers of this page put aside on the server (web_user.py), once for this token
+    if (restart) url += "&restart=" + Math.random().toString(36).slice(2, 12);
+    return url;
+  }
+  function label(c) {
+    var I = INSTR[c.instrument || "odin"] || { name: "" };
+    if (c.introduction || c.level === "all") return I.name + " · Introduction";
+    var t = c.short || c.title.replace(/\?$/, "");
+    var mod = c.level === "module" && /Module (\d+)/.exec(c.sub || "");      // a module of an experiment: its number
+    t = t.length > 30 ? t.slice(0, 29) + "…" : t;
+    return I.name + " · " + t + (mod ? " · M" + mod[1] : "");
+  }
+  // the loading screen of a page: the steps of its preparation (shown in their usual order: the server cannot tell
+  // them apart, so they follow the time, and the last one waits for the page), the instrument with a neutron, a fact
+  var FACTS = [
+    "ESS sends 14 pulses of protons per second onto its tungsten target: each pulse makes the neutrons of all the instruments at once.",
+    "A neutron that reaches the camera of ODIN has flown about 60 m from the target; its time of flight tells its wavelength.",
+    "Neutrons go through centimeters of steel but are stopped by a few millimeters of water: they see what X-rays miss.",
+    "The target wheel of ESS turns one sector of 36 for each pulse, so that the heat of the protons is shared out.",
+    "LoKI sees objects from 1 to 100 nanometers: the size of proteins, micelles and nanoparticles.",
+    "Every instrument of the twin is simulated with McStas, from the official model of ESS: the same source, guides and choppers.",
+    "Your files have the format of the real instrument (NeXus) and are reduced with the software of ESS.",
+  ];
+  function fillCover(cover, c) {
+    var k = (c.instrument || instr || "odin"), I = INSTR[k] || { name: "the instrument" };
+    var steps = ["The server starts a session for you", "The twin of " + I.name + " is loaded (the official ESS model)",
+                 "The sample and the beam are prepared", "The page draws its first pictures"];
+    var parts = (CV.PARTS[k] || []);
+    cover.innerHTML = '<div class="box"><div><div class="cv-k">Preparing</div><h2 class="cv-title">' + esc(label(c)) + '</h2></div>' +
+      '<div class="cv-line" aria-hidden="true"><span class="rail"></span>' + parts.map(function (x, n) {
+        return '<span class="part" style="left:' + x[1] + '%"></span><span class="lab" style="left:' + x[1] + '%">' + esc(x[0]) + "</span>";
+      }).join("") + '<span class="dot"></span></div>' +
+      '<ol class="cv-steps">' + steps.map(function (t) { return "<li><i></i>" + esc(t) + "</li>"; }).join("") + "</ol>" +
+      '<div class="cv-row"><span>A few seconds; up to a minute when many open at once.</span><span class="cv-t">0 s</span></div>' +
+      '<div class="cv-fact"><span>DID YOU KNOW</span><p></p></div></div>';
+    var li = cover.querySelectorAll(".cv-steps li"), pt = cover.querySelectorAll(".cv-line .part");
+    var t0 = Date.now(), at = [0, 3, 8, 14], f = Math.floor(Math.random() * FACTS.length);
+    function fact() { cover.querySelector(".cv-fact p").textContent = FACTS[f++ % FACTS.length]; }
     function tick() {
-      var now = new Date(), midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
-      $("b-pulses").textContent = Math.floor((now - midnight) / 1000 * 14).toLocaleString("en-US");
+      var s = (Date.now() - t0) / 1000, now = 0;
+      for (var i = 0; i < at.length; i++) if (s >= at[i]) now = i;
+      Array.prototype.forEach.call(li, function (e, i) { e.classList.toggle("done", i < now); e.classList.toggle("now", i === now); });
+      Array.prototype.forEach.call(pt, function (e, i) { e.classList.toggle("lit", i <= Math.round(now * (pt.length - 1) / (li.length - 1))); });
+      cover.querySelector(".cv-t").textContent = Math.round(s) + " s";
     }
-    tick(); setInterval(tick, 1000);
-    // the class of this server, if any (web_class.py --class); otherwise the pages written in this page
-    fetch("{{ base_url }}voila/templates/twin/static/class.json", { cache: "no-store" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .catch(function () { return null; })
-      .then(function (c) { if (c && c.cards) CLASS = c; whoForm(); render(); });
-    // back to this page from a page (the browser may show it from its cache): no loading screen, the marks again
-    window.addEventListener("pageshow", function () { $("loading").classList.remove("on"); if (CLASS) render(); });
-  </script>
+    fact(); tick();
+    var h1 = setInterval(tick, 500), h2 = setInterval(fact, 7000);
+    return function () { clearInterval(h1); clearInterval(h2); };
+  }
+  function openPage(c, restart) {
+    if (named() && !storedName()) { askName(); return; }
+    var page = c.page;
+    opened(page, true);
+    if (tabs[page] && !restart) { activate(page); return; }
+    if (tabs[page]) closeTab(page);
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "tab";
+    btn.innerHTML = '<span class="dot loading"></span><span>' + esc(label(c)) + '</span><span class="x" role="button" aria-label="Close ' + esc(label(c)) +
+      '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></span>';
+    var pane = document.createElement("section");
+    pane.className = "pane";
+    var frame = document.createElement("iframe");
+    frame.title = label(c);
+    frame.src = pageUrl(page, restart);
+    var cover = document.createElement("div");
+    cover.className = "cover";
+    cover.setAttribute("role", "status");
+    var stopCover = fillCover(cover, c);
+    pane.appendChild(frame); pane.appendChild(cover);
+    $("stage").appendChild(pane); $("tabs").appendChild(btn);
+    frame.addEventListener("load", function () {
+      stopCover(); cover.remove(); btn.querySelector(".dot").classList.remove("loading");
+      try {             // its own top bar (for a page opened alone) is not needed here: the tabs are above
+        var d = frame.contentDocument, st = d.createElement("style");
+        st.textContent = ".twin-webbar { display: none !important; }";
+        d.head.appendChild(st);
+        d.addEventListener("click", function (e) {
+          var a = e.target.closest && e.target.closest('a[target="twin-catalogue"]');
+          if (a) { e.preventDefault(); activate("cat"); }
+        }, true);
+      } catch (err) { /* another origin: nothing to change */ }
+    });
+    tabs[page] = { btn: btn, pane: pane, frame: frame, stop: stopCover };
+    btn.onclick = function (e) { if (e.target.closest(".x")) closeTab(page); else activate(page); };
+    activate(page);
+  }
+  function closeTab(page) {
+    var t = tabs[page]; if (!t) return;
+    if (t.stop) t.stop();
+    t.pane.remove(); t.btn.remove(); delete tabs[page];
+    if (activeKey === page) activate("cat");
+  }
+  function again(c) {
+    if (confirm("Start this page again? Your answers to its questions are put aside (your measurements stay).")) openPage(c, true);
+  }
+
+  // ------------------------------------------------------------------ the catalogue of the class
+  function meet(t) {
+    var n = CLASS.cards.filter(function (c) { return c.thread === t; }).length;
+    CV.openTeam(t, { counts: n ? [n + " request" + (n > 1 ? "s" : "") + " today"] : [] });
+  }
+  function beam() {
+    var p = power();
+    CV.beamScreen.open({ power_mw: p, choices: [[p + " MW, set by your teacher", p]], fixed_by: "class",
+      note: "Set by your teacher for this class: every student of the class measures with the same power." });
+  }
+  $("src").onclick = beam;
+  function render() {
+    var instruments = Object.keys(INSTR).filter(function (k) { return cardsOf(k).length; });
+    if (instruments.indexOf(instr) < 0) instr = null;
+    var p = power();
+    $("class-title").textContent = CLASS.title;
+    $("src-txt").textContent = "Beam " + p + " MW";
+    $("pane-cat").classList.toggle("noinst", !instr);
+    // the top bar: who (a named class) and the grade
+    var nm = named() ? storedName() : "";
+    $("avatar").textContent = nm ? nm.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0].toUpperCase(); }).join("") : "";
+    $("me-name").textContent = (nm ? nm + " · " : named() ? "Your name? · " : "") + grade();
+    $("me").title = named() ? "Your name in this session (click to change it)" : "Your grade in the team for this session";
+    // the hall: the instruments of the class are buttons, the others gray
+    CV.hall($("hall"), {
+      items: Object.keys(INSTR).map(function (k) {
+        var n = cardsOf(k).filter(function (c) { return !(c.introduction || c.level === "all"); }).length, live = instruments.indexOf(k) >= 0;
+        return { key: k, name: INSTR[k].name, kind: INSTR[k].kind, live: live,
+                 sub: live ? (instruments.length < 2 ? "today's instrument" : n ? n + " request" + (n === 1 ? "" : "s") + " today" : "introduction")
+                           : (k === "odin" || k === "loki" ? "not today" : "later") };
+      }),
+      selected: instr, beamText: p + " MW · 14 Hz",
+      onPick: function (k) { instr = k; openKey = null; try { sessionStorage.setItem("twin-instr", instr); } catch (e) { } render(); },
+    });
+    CV.beamRow($("beamrow"), p, { onClick: beam });
+    // the clients of this class only (her remark of 2026-11-27): the thread of each request; an introduction or a free
+    // beamtime belongs to our own team (the instrument thread), so a class without requests shows only that one
+    var used = {};
+    CLASS.cards.forEach(function (c) {
+      var t = (c.introduction || c.level === "all" || !c.thread || ["energy", "planets", "instrument"].indexOf(c.thread) < 0) ? "instrument" : c.thread;
+      used[t] = true;
+    });
+    CV.clients($("teams"), ["energy", "planets", "instrument"].filter(function (k) { return used[k]; }).map(function (k) { return { key: k }; }), meet);
+    $("how").textContent = named()
+      ? "Your teacher asked for your name: it goes with your answers. This browser remembers your measurements and answers: come back with the same browser to continue. Each page opens in its own tab, under the top bar; the Catalogue tab brings you back here. At the end of a request, leave a comment and submit your work."
+      : "No name is asked. This browser remembers your measurements and answers while the session is open: come back with the same browser to continue. Each page opens in its own tab, under the top bar; the Catalogue tab brings you back here. A page takes a few seconds to open (up to a minute when many open at once); a measurement may wait for its turn on the server: the page tells you.";
+    if (!instr) {          // nothing chosen yet: the right column says how to choose
+      $("inst-head").innerHTML = ""; $("mentor").innerHTML = ""; $("intro").innerHTML = "";
+      $("req-title").textContent = ""; $("req-count").textContent = "";
+      $("requests").className = "requests";
+      $("requests").innerHTML = '<div class="req-empty pick-inst"><h3>Choose an instrument</h3><p>Click ' +
+        (instruments.length > 1 ? "an instrument" : "the instrument of today") + " at the end of its beamline, on the hall of the target (left), to see its scientist, its introduction and the requests of today.</p>" +
+        '<div class="grade-pick">' + instruments.map(function (k) {
+          return '<button type="button" data-k="' + k + '"><b>' + INSTR[k].name + "</b><span>" + esc(INSTR[k].kind.charAt(0).toUpperCase() + INSTR[k].kind.slice(1)) + "</span></button>";
+        }).join("") + "</div></div>";
+      Array.prototype.forEach.call($("requests").querySelectorAll("[data-k]"), function (b) {
+        b.onclick = function () { instr = b.dataset.k; try { sessionStorage.setItem("twin-instr", instr); } catch (e) { } render(); };
+      });
+      return;
+    }
+    var I = INSTR[instr], mine = cardsOf(instr);
+    var intro = mine.filter(function (c) { return c.introduction || c.level === "all"; })[0];
+    var reqs = mine.filter(function (c) { return c !== intro; });
+    var next = reqs.filter(function (c) { return !opened(c.page); })[0];
+    $("inst-head").innerHTML = "<h1>" + esc(I.name) + "</h1>";
+    var msg;
+    if (named() && !storedName()) msg = "Welcome to the team! First tell us your name (top right): your teacher asked for it.";
+    else if (intro && !opened(intro.page)) msg = "Welcome to the team! Start with the introduction just below: it shows how " + I.name + " works. Then the requests are yours.";
+    else if (next) msg = (next.client || "A client") + " is waiting for you: “" + next.title + "”. Everything is set up on " + I.name + ".";
+    else if (reqs.length) msg = "You have opened every request of today: finish each one, then leave a comment and submit your work at its end.";
+    else msg = "Welcome to the team!";
+    CV.mentor($("mentor"), CV.SCIENTIST[instr], msg);
+    if (intro) {
+      var io = opened(intro.page);
+      $("intro").innerHTML = CV.introBar({ instrument: instr, data: 'data-page="' + esc(intro.page) + '"', again: io,
+        state: io ? "opened" : "", badge: io ? ["cont", "CONTINUE ›"] : ["start", "START HERE ›"] });
+      Array.prototype.forEach.call($("intro").querySelectorAll("[data-act]"), function (b) {
+        b.onclick = function () { if (b.dataset.act === "reset") again(intro); else openPage(intro); };
+      });
+    } else $("intro").innerHTML = "";
+    // the requests: REF, FROM, REQUEST, STATUS; a click opens the briefing under the row
+    $("req-title").textContent = "Today's requests";
+    $("req-count").textContent = reqs.filter(function (c) { return opened(c.page); }).length + " / " + reqs.length + " opened";
+    var num = {};
+    $("requests").className = "requests" + (named() && !storedName() ? " locked" : "");
+    $("requests").innerHTML = CV.head(["REF", "FROM", "REQUEST", "STATUS"]) + '<div class="r-scroll" id="r-scroll">' +
+      (reqs.length ? reqs.map(function (c) {
+        var t = CV.TEAMS[c.thread] ? c.thread : "instrument";
+        num[t] = (num[t] || 0) + 1;
+        var o = opened(c.page), st = o ? "opened" : (c === next ? "next" : "new");
+        var parts = c.title.split(": "), main = parts.length > 1 && /\(/.test(parts[parts.length - 1]) ? parts.slice(0, -1).join(": ") : c.title;
+        var isOpen = openKey === c.page;
+        return CV.row({ key: c.page, thread: t, num: num[t], client: CV.TEAMS[t].name, title: main, sub: c.sub || (main !== c.title ? parts[parts.length - 1] : ""),
+          status: [st, st.toUpperCase()], open: isOpen, detail: isOpen ? '<div class="b-row"><div class="b-text"><p class="b-mission">' + esc(c.mission || c.what || "") +
+            '</p></div><div class="b-acts"><button type="button" class="btn go" data-go="' + esc(c.page) + '">' + (o ? "Continue ›" : "Start ›") + "</button>" +
+            (o ? '<button type="button" class="btn" data-again="' + esc(c.page) + '">Start again</button>' : "") + "</div></div>" : "" });
+      }).join("") : '<div class="req-empty"><p>No request for this instrument in this class.</p></div>') + "</div>";
+    var byPage = function (p) { return CLASS.cards.filter(function (c) { return c.page === p; })[0]; };
+    Array.prototype.forEach.call($("requests").querySelectorAll(".r-row"), function (b) {
+      b.onclick = function () { openKey = openKey === b.dataset.key ? "" : b.dataset.key; render(); };
+    });
+    Array.prototype.forEach.call($("requests").querySelectorAll("[data-go]"), function (b) { b.onclick = function () { openPage(byPage(b.dataset.go)); }; });
+    Array.prototype.forEach.call($("requests").querySelectorAll("[data-again]"), function (b) { b.onclick = function () { again(byPage(b.dataset.again)); }; });
+  }
+
+  // ------------------------------------------------------------------ a named class: the name first
+  function askName() {
+    $("who-name").value = storedName();
+    if (!$("who").open) $("who").showModal();
+    setTimeout(function () { $("who-name").focus(); }, 50);
+  }
+  $("who-form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var n = $("who-name").value.replace(/\s+/g, " ").trim();
+    if (n.length < 2) return;
+    try { localStorage.setItem("twin-name-" + CLASS.code, n); } catch (err) { /* */ }
+    ping();                                  // the teacher sees the name at once (her request, 2026-11-27)
+    $("who").close(); render(); offerTour();
+  });
+  $("who").addEventListener("cancel", function (ev) { if (!storedName()) ev.preventDefault(); });
+  $("me").onclick = function () { if (named()) askName(); };
+  $("theme").addEventListener("click", function () {
+    var t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem("twin-theme", t); } catch (err) { /* */ }
+  });
+
+  // ------------------------------------------------------------------ the guided tour (tour.js): offered once per
+  // browser; the Tour button also glows the first time a new class is opened, until it is clicked
+  function tourSteps() {
+    var onCat = function () { if (activeKey !== "cat") activate("cat"); };
+    var nameOf = function () { return instr ? INSTR[instr].name : "the instrument"; };
+    return [
+      { title: "Welcome to ESS!", placement: "center", before: onCat,
+        text: "I'm Lena Dahl and I run the user office: every user of ESS passes by my desk. Today you join the Neutron Solutions Team. Let me show you where things are." },
+      { sel: "header", before: onCat, title: "The top bar",
+        text: "The Catalogue tab brings you back here; every page you open gets its own tab beside it, and stays open while you move between them." },
+      { sel: "#hall", before: onCat, title: "The experimental hall",
+        text: "Seen from above: the protons come from the linac on the right and hit the target. The neutrons fly down the beamlines, in their real directions, to the instruments." },
+      { sel: "#beamrow", title: "Beam status",
+        text: "Is the beam on? With what power? Your teacher set it for the class. Click this row for the full beam status screen." },
+      { sel: "#hall", title: "Choose an instrument",
+        text: function () { return instr ? "You are in the control room of " + nameOf() + "." : "Click an instrument of today on the hall to step into its control room."; },
+        waitFor: function () { return !!instr; } },
+      { sel: "#c-teams", title: "Our clients",
+        text: "Companies and scientists bring us their questions. Click a card to meet them: their story, and how neutrons help them." },
+      { sel: "#mentor", title: "Your instrument scientist",
+        text: "Maja Holm runs ODIN and Tomas Berg runs LoKI. They guide each request, and their message tells you what to do next." },
+      { sel: "#intro", title: "The introduction",
+        text: function () { return "How " + nameOf() + " works, from the source to the detector, with pictures and questions. Start here."; } },
+      { sel: "#reqbox", title: "Today's requests",
+        text: "The requests of our clients for this session. Click a row for its briefing, then Start: the page opens in a new tab." },
+      { sel: "#tour-btn", before: onCat, title: "That's it!",
+        text: "Enjoy your stay at ESS. The tour is here in the top bar if you need it again." },
+    ];
+  }
+  function classSeen() { try { localStorage.setItem("twin-tour-class:" + CLASS.code, "1"); } catch (e) { /* */ } }
+  $("tour-btn").onclick = function (e) { e.stopPropagation(); classSeen(); TwinTour.start(tourSteps(), { button: "#tour-btn", key: "web" }); };
+  function offerTour() {
+    if (!window.TwinTour || (named() && !storedName())) return;
+    var st = TwinTour.offer("web", tourSteps(), { button: "#tour-btn" });
+    var seen = true;
+    try { seen = !!localStorage.getItem("twin-tour-class:" + CLASS.code); } catch (e) { /* */ }
+    if (st === "offered") classSeen();
+    else if (!seen) TwinTour.glow("#tour-btn", true);     // a new class: the button glows until clicked
+  }
+
+  // ------------------------------------------------------------------ what the teacher sees at once (class_ping.py):
+  // the name typed (the student is in the Live view before opening a page) and "Call for help" (cancelled by a click)
+  function ping(extra) {
+    var q = "sid=" + encodeURIComponent(sid()) + (storedName() ? "&name=" + encodeURIComponent(storedName()) : "") + (extra || "");
+    return fetch(BASE + "twin-class/ping?" + q, { cache: "no-store", credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
+  function helpKey() { return "twin-help-" + (CLASS.code || ""); }
+  function helpOn() { try { return localStorage.getItem(helpKey()) === "1"; } catch (e) { return false; } }
+  function showHelp(on) {
+    var b = $("help-hand");
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.querySelector(".hh-txt").textContent = on ? "Help is coming \u00b7 cancel" : "Call for help";
+    b.title = on ? "Your teacher sees that you need help. Click when you no longer need it." : "Ask your teacher to come and see you";
+  }
+  $("help-hand").onclick = function () {
+    var on = !helpOn();
+    try { localStorage.setItem(helpKey(), on ? "1" : "0"); } catch (e) { /* */ }
+    showHelp(on);
+    var page = activeKey !== "cat" ? activeKey : "";
+    ping("&help=" + (on ? 1 : 0) + "&page=" + encodeURIComponent(page)).then(function (r) {
+      if (!r) { showHelp(false); try { localStorage.setItem(helpKey(), "0"); } catch (e) { /* */ } alert("The server did not answer: raise your hand!"); }
+    });
+  };
+  // every minute (and at opening): "still here", and the state of the call as the server has it: the teacher may have
+  // seen it (cleared in the Live view), then the hand goes off here too
+  function sync(r) {
+    if (!r) return;
+    if (helpOn() && !r.help) {
+      try { localStorage.setItem(helpKey(), "0"); } catch (e) { /* */ }
+      showHelp(false);
+      var b = $("help-hand"); b.querySelector(".hh-txt").textContent = "Your teacher saw it"; b.classList.add("seen");
+      setTimeout(function () { b.classList.remove("seen"); showHelp(helpOn()); }, 8000);
+    } else if (!helpOn() && r.help) { try { localStorage.setItem(helpKey(), "1"); } catch (e) { /* */ } showHelp(true); }
+  }
+  setInterval(function () { ping("").then(sync); }, 30000);
+
+  // the class of this server, if any (web_class.py --class); otherwise the pages written in this page
+  fetch(BASE + "voila/templates/twin/static/class.json", { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .catch(function () { return null; })
+    .then(function (c) {
+      if (c && c.cards) CLASS = c;
+      render();
+      showHelp(helpOn());
+      ping("").then(sync);                  // here: the student is in the Live view of the teacher
+      if (named() && !storedName()) askName(); else setTimeout(offerTour, 700);
+    });
+</script>
 </body>
 </html>

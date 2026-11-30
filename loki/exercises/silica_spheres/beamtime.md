@@ -1,6 +1,6 @@
 # Beamtime on LoKI: how big are these nanoparticles?
 
-**Your role**: lead scientist of the Neutron Solutions Team of ESS, and author of this proposal. Fyrø Energy Island
+**Your role**: lead scientist of the Neutron Solutions Team of ESS, and author of this proposal. Fyr Energy Island
 toughens the epoxy of its turbine blades with silica nanoparticles; each batch must have the right size.
 
 ## Your proposal (accepted)

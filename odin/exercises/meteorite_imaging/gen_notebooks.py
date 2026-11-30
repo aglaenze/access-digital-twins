@@ -284,7 +284,7 @@ if ROI:
     print(f"your spot: Σ = {ROI['spot']:.2f} cm⁻¹, ratio to the matrix {ROI['spot'] / ROI['matrix']:.1f}; "
           f"f = {f:.2f} -> water by mass = {100 * f / 3.0:.0f} %")
 else:
-    print("Measure Σ at a bright spot first (part 6), then run this cell again (Analyze my files).")
+    print("Measure Σ at a bright spot first (part 6), then click 'Update the analysis with my new files'.")
 '''), md("## Your results\n\nYour score on the questions of the notebook, and a report to download."), code(r'''
 q.choice("Part 5: what does the ramp filter do, and what does the window add?",
          ["The ramp removes the blur of plain back-projection (Σ in cm⁻¹, sharp edges) but amplifies the noise; the "

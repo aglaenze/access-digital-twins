@@ -11,6 +11,8 @@ odin_detector_6mm.png  odin_detector.png with the camera 6 mm behind the sample 
 odin_tof.png        Time of flight: distance against time for neutrons of several wavelengths leaving in one ESS
                     pulse; the arrival time at the detector gives the wavelength; the next pulse and frame overlap.
 odin_pinhole.png    The pinhole camera: collimation ratio L/D and the blur l·D/L of a point of the sample.
+odin_pinhole_shape.png  The opening seen along the beam: two blade sets, one turned by 45° (octagon, real ODIN),
+                    and the square of the twin.
 loki_beamline.png   LoKI from the source to the detectors: choppers, collimation, sample, the three groups of banks.
 loki_q.png          The scattering angle 2θ, the scattering vector Q = 4π sin θ / λ and the sizes it corresponds to.
 loki_tof.png        Time of flight on LoKI: the band 3-11.5 Å fits between two pulses with the rear bank at 5 m,
@@ -257,6 +259,66 @@ def odin_pinhole():
     ax.set_xlim(-1.6, 13.2); ax.set_ylim(-3.6, 2.6); ax.axis("off")
     fig.tight_layout()
     _save(fig, "odin_pinhole.png")
+    plt.close(fig)
+
+
+def odin_pinhole_shape():
+    """The opening of the pinhole seen along the beam. Real ODIN: two sets of four blades at the same place (devices
+    pinhole_1 and pinhole_2 of the ODIN NeXus file, 'bladed', both 10.5 m before the sample), the second one turned
+    by 45° (ESS-00100656, preliminary system design of ODIN, 2017); each leaves a square of side D, their overlap is a
+    regular octagon of width D. The twin (official McStas model): one Slit, a square of side D."""
+    from matplotlib.patches import Polygon
+    from matplotlib.transforms import Affine2D
+    fig, axs = plt.subplots(1, 4, figsize=(13, 4.1))
+    h, R = 0.5, 1.25                                  # half-width of the opening (D = 1), outer half-size of the blades
+    blades = [((-R, -R), R - h, 2 * R), ((h, -R), R - h, 2 * R), ((-h, h), 2 * h, R - h), ((-h, -R), 2 * h, R - h)]
+    octagon = np.array([(h, h * (np.sqrt(2) - 1)), (h * (np.sqrt(2) - 1), h), (-h * (np.sqrt(2) - 1), h),
+                        (-h, h * (np.sqrt(2) - 1)), (-h, -h * (np.sqrt(2) - 1)), (-h * (np.sqrt(2) - 1), -h),
+                        (h * (np.sqrt(2) - 1), -h), (h, -h * (np.sqrt(2) - 1))])
+    square = np.array([(h, h), (-h, h), (-h, -h), (h, -h)])
+
+    def blade_set(ax, angle, color, alpha):
+        from matplotlib.patches import Circle
+        clip = Circle((0, 0), 1.15, transform=ax.transData)          # the drawing shows the blades within a disc
+        for xy, w_, h_ in blades:
+            p = ax.add_patch(Rectangle(xy, w_, h_, fc=color, alpha=alpha, ec=color, lw=0.6,
+                                       transform=Affine2D().rotate_deg(angle) + ax.transData))
+            p.set_clip_path(clip)
+
+    def width_arrow(ax, y=-0.75):
+        ax.annotate("", (h, y), (-h, y), arrowprops=dict(arrowstyle="<->", color=RED, lw=1.4))
+        ax.plot([-h, -h], [y - 0.06, -h], color=RED, lw=0.8, ls=":"); ax.plot([h, h], [y - 0.06, -h], color=RED, lw=0.8, ls=":")
+        ax.text(0, y - 0.1, "D", color=RED, fontsize=13, ha="center", va="top", fontweight="bold")
+
+    a = axs[0]
+    blade_set(a, 0, GREY, 1.0)
+    width_arrow(a)
+    a.set_title("set 1: four blades\n(a square opening of side D)", fontsize=10.5)
+    a = axs[1]
+    blade_set(a, 45, "#8FA8D6", 1.0)
+    a.set_title("set 2, turned by 45°\n(the same square, on its corner)", fontsize=10.5)
+    a = axs[2]
+    blade_set(a, 45, "#8FA8D6", 1.0); blade_set(a, 0, GREY, 1.0)
+    a.add_patch(Polygon(octagon, closed=True, fc="#F3E2C6", ec=ORANGE, lw=1.6))
+    width_arrow(a)
+    a.set_title("real ODIN: both sets together\n→ a regular octagon of width D", fontsize=10.5)
+    a.text(0, -1.62, "area 0.83 D²  ·  blur (rms) 0.26 × l·D/L\nalmost a circle of diameter D", ha="center", va="top",
+           fontsize=10, color=INK)
+    a = axs[3]
+    blade_set(a, 0, GREY, 1.0)
+    a.add_patch(Polygon(square, closed=True, fc="#F3E2C6", ec=ORANGE, lw=1.6))
+    width_arrow(a)
+    a.plot([-h, h], [-h, h], color=INK, lw=0.9, ls="--")
+    a.text(0.08, 0.02, "1.41 D", rotation=45, ha="center", va="bottom", fontsize=9.5, color=INK)
+    a.set_title("the twin: one square of side D\n(Slit of the official McStas model)", fontsize=10.5)
+    a.text(0, -1.62, "area 1.00 D²  ·  blur (rms) 0.29 × l·D/L\n1.41 D wide along its diagonals", ha="center",
+           va="top", fontsize=10, color=INK)
+    for a in axs:
+        a.set_xlim(-1.3, 1.3); a.set_ylim(-2.2, 1.3); a.set_aspect("equal"); a.axis("off")
+    fig.text(0.5, 0.015, "seen along the beam, D = 1 to 4 cm (the blades are the colored parts; neutrons pass through the "
+             "light opening)", ha="center", va="bottom", fontsize=9.5, color=GREY)
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
+    _save(fig, "odin_pinhole_shape.png")
     plt.close(fig)
 
 
@@ -744,6 +806,6 @@ if __name__ == "__main__":
     print(f"ODIN: band between two pulses {H_OVER_M * PERIOD / ODIN_DET:.2f} Å; with one pulse in two "
           f"{2 * H_OVER_M * PERIOD / ODIN_DET:.2f} Å; natural resolution {H_OVER_M * TAU / ODIN_DET:.3f} Å")
     odin_beamline(); odin_beamline_line(); contrast_xray_neutron(); odin_detector("6 mm (not to scale)", "odin_detector_6mm.png")
-    odin_tof(); odin_choppers(); odin_pinhole(); odin_detector(); odin_scintillator(); odin_lens(); odin_fields(); odin_cameras()
+    odin_tof(); odin_choppers(); odin_pinhole(); odin_pinhole_shape(); odin_detector(); odin_scintillator(); odin_lens(); odin_fields(); odin_cameras()
     loki_beamline(); loki_q(); loki_tof()
     print("written", OUT)

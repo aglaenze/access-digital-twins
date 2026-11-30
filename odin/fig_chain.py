@@ -41,7 +41,7 @@ box(5.0, 0.55, 4.6, 2.0, "Downstream part",
     '"hybrid" mode (default)\nopen beam = all upstream neutrons\n× acceptance a(λ) × profile f(x, y)\n'
     '+ Beer-Lambert (NCrystal) for the sample\n"mcstas" mode: full McStas (short counts)', C["phys"])
 box(10.1, 0.55, 4.7, 2.0, "Virtual detector",
-    "Timepix3 of the template (14 mm)\nefficiency ε(λ), blur, Poisson,\nbackground 0.05 count/s/mm²\nproton charge of each pulse\n(71.4 µC at 2 MW)", C["phys"])
+    "Timepix3 of the template (14 mm)\nefficiency ε(λ), blur, Poisson,\nbackground 0.05 count/s/mm²\nproton charge of each pulse\n(178.6 µC at every power)", C["phys"])
 
 # Arrows
 arrow(2.0, 6.55, 2.0, 5.5, "orders", dx=0.1, ha="left", dy=0.0)

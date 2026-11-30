@@ -1,0 +1,24 @@
+{
+ "experiment": "loki/experiments/nanoparticle_size",
+ "modules": [
+  "m1_measure",
+  "m2_reduction",
+  "m3_guinier",
+  "m4_sphere",
+  "m5_verdict"
+ ],
+ "options": {
+  "measure": "panel",
+  "further": false,
+  "code": 1,
+  "samples": null
+ },
+ "pages": [
+  "loki/experiments/nanoparticle_size/pages/default/m1_measure.ipynb",
+  "loki/experiments/nanoparticle_size/pages/default/m2_reduction.ipynb",
+  "loki/experiments/nanoparticle_size/pages/default/m3_guinier.ipynb",
+  "loki/experiments/nanoparticle_size/pages/default/m4_sphere.ipynb",
+  "loki/experiments/nanoparticle_size/pages/default/m5_verdict.ipynb"
+ ],
+ "minutes": 110
+}

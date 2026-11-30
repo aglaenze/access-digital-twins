@@ -319,7 +319,9 @@ def _exact_volume(shape):
 
 # --------------------------------------------------------------------------------------------- export
 def _cname(s, used):
-    c = re.sub(r"\W+", "_", s).strip("_") or "v"
+    # C names: ASCII only (a material "LiF, ⁶Li-enriched" or "α-iron": superscripts as digits, the rest dropped)
+    s = str(s).translate(str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉", "01234567890123456789"))
+    c = re.sub(r"\W+", "_", s, flags=re.ASCII).strip("_") or "v"
     c = ("v_" + c) if c[0].isdigit() else c
     base, k = c, 1
     while c in used:

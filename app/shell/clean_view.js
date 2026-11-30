@@ -4,7 +4,8 @@
 //   - code cells show their outputs only; no prompts, no cell selection (a click outside the outputs does not
 //     reach the notebook), no collapsers, no cell toolbar;
 //   - the keys that act on cells (a, b, d d, x, Enter, ...) do nothing outside the fields of the widgets;
-//   - a button "Analyze my files" runs the whole notebook again (the newest files, the model, the answers).
+//   - a button "Update the analysis with my new files" runs the whole notebook again (the newest files, the model,
+//     the answers).
 window.__twinCleanView = function (on) {
   const a = window.jupyterapp;
   if (!a) return "no app";
@@ -55,12 +56,20 @@ window.__twinCleanView = function (on) {
   } else if (!on && st) {
     st.remove();
   }
+  const isField = (t) => !!(t && t.matches && t.matches("input:not([type=radio]):not([type=checkbox]):not([type=button]), textarea, select, [contenteditable='true']"));
   if (!window.__twinCleanKeys) {
     window.__twinCleanKeys = true;
     window.addEventListener("keydown", (e) => {
       if (!window.__twinClean) return;
       const typing = e.target && e.target.closest &&
         e.target.closest("input, textarea, select, [contenteditable='true'], .widget-text, .widget-textarea");
+      if (typing && isField(e.target)) {          // (the same mark as at focusin, if the focus came another way)
+        const nbNode = e.target.closest(".jp-Notebook");
+        if (nbNode && !nbNode.classList.contains("jp-mod-readWrite")) {
+          nbNode.classList.add("jp-mod-readWrite");
+          e.target.addEventListener("focusout", () => nbNode.classList.remove("jp-mod-readWrite"), { once: true });
+        }
+      }
       if (typing || e.ctrlKey || e.metaKey || e.altKey) return;     // the widgets' fields; Ctrl+S, copy...
       e.stopPropagation();                                          // not to the commands of the notebook
     }, true);
@@ -73,6 +82,23 @@ window.__twinCleanView = function (on) {
         if (!window.__twinClean || !e.target.closest || !e.target.closest(".jp-Notebook")) return;
         const out = e.target.closest(".jp-OutputArea");
         if (!out) { e.stopPropagation(); return; }
+        // the cell of this output becomes the active cell (as the notebook would do itself): otherwise the notebook
+        // gives the focus back to its active cell (the first text cell, locked) right after the click, and a field of
+        // a widget (the title of a measurement) never gets the keys (2026-11-27)
+        try {
+          const w = a.shell.currentWidget, nb = w && w.content;
+          const k = nb ? nb.widgets.findIndex((c) => c.node.contains(out)) : -1;
+          if (k >= 0 && nb.activeCellIndex !== k) nb.activeCellIndex = k;
+        } catch (err) { /* older API */ }
+        // a field of a widget (a title, a value): the notebook must know that keys are typed into it. It marks itself
+        // "jp-mod-readWrite" when it sees this focus (its shortcuts are ".jp-mod-commandMode:not(.jp-mod-readWrite)"),
+        // but it does not see it here: done by hand, otherwise each letter is a command of the notebook (o hides the
+        // outputs, b adds a cell, m and 1 change the cell: "the cell is read-only", 2026-11-27)
+        if (ev === "focusin" && isField(e.target)) {
+          const nbNode = e.target.closest(".jp-Notebook");
+          nbNode.classList.add("jp-mod-readWrite");
+          e.target.addEventListener("focusout", () => nbNode.classList.remove("jp-mod-readWrite"), { once: true });
+        }
         out.addEventListener(ev, (e2) => e2.stopPropagation(), { once: true });
       }, true);
     }
@@ -82,14 +108,14 @@ window.__twinCleanView = function (on) {
   if (!b) {
     b = document.createElement("button");
     b.id = "twin-analyze";
-    b.textContent = "▶  Analyze my files";
-    b.title = "Runs the notebook again: your newest files, your model, your answers";
+    b.textContent = "↻  Update the analysis with my new files";
+    b.title = "After a new measurement: every plot and result of this page is made again from your newest files";
     b.style.cssText = "position:fixed;right:24px;bottom:24px;z-index:1000;background:#1B1F24;color:#fff;border:0;" +
       "border-radius:6px;padding:11px 18px;font:600 14px 'IBM Plex Sans','Segoe UI',system-ui,sans-serif;box-shadow:0 4px 14px rgba(27,31,36,.25);cursor:pointer";
     b.onclick = async () => {
-      b.disabled = true; b.textContent = "Analyzing…";
+      b.disabled = true; b.textContent = "Updating…";
       try { await window.jupyterapp.commands.execute("notebook:run-all-cells"); }
-      finally { b.disabled = false; b.textContent = "▶  Analyze my files"; }
+      finally { b.disabled = false; b.textContent = "↻  Update the analysis with my new files"; }
     };
     document.body.append(b);
   }

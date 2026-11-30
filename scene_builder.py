@@ -103,3 +103,81 @@ def surfaces(scene, n=72):
             v, f, _, _ = marching_cubes(mask, 0.5)
             out.append((name, v * step + lo, f, is_holder, int((m == name).sum()) / total))
     return out
+
+
+def part_surfaces(scene, n=72, keys=None):
+    """The surfaces of a built scene, one per PART (and per material in it), so that the 3D view can hide a part:
+    the grid is painted as in Scene.material_at (each body over its parent, voxel bodies under their siblings), but
+    with the part that owns each point. A part's surface bounds its OWN region: where its children are, it has a hole
+    (CSG: a child replaces its parent's material), so hiding a part leaves the parts inside it visible.
+    keys: {id(body): part key} for the bodies that are parts of their own; a body without a key (a grain placed by a
+    fill, a body of a component) goes with the others of its nearest keyed ancestor, as the part "<key>/g" (one surface
+    per material for all the grains of a part: thousands of grains stay a few surfaces). Holders: the part "holder".
+    Returns [(part key, material, vertices (k, 3) [mm], faces (m, 3), is a holder, volume share of the material,
+    any body of the part placed by a fill)]."""
+    from scipy.ndimage import find_objects, gaussian_filter
+    from skimage.measure import marching_cubes
+    from samplecraft.scene import VoxelBody, _PointIndex
+    keys = keys or {}
+    holders = [b for b in scene.bodies if getattr(b, "holder", False)]
+    bodies = [b for b in scene.bodies if not getattr(b, "holder", False)]
+    allb = bodies + holders
+    lo = np.min([b.shape.bounds()[0] for b in allb], axis=0)
+    hi = np.max([b.shape.bounds()[1] for b in allb], axis=0)
+    step = float(np.max(hi - lo)) / n
+    lo, hi = lo - 1.5 * step, hi + 1.5 * step
+    axes = [np.arange(lo[k], hi[k] + step / 2, step) for k in range(3)]
+    P = np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
+    shape = tuple(len(a) for a in axes)
+    index = _PointIndex(P)
+    own = np.zeros(len(P), np.int32)          # 0: outside; else 1 + the index of a region (part, material)
+    regions, rid, grainy, keyed = [], {}, set(), set(keys.values())
+
+    def region(key, mat, holder):
+        k = (key, mat, holder)
+        if k not in rid:
+            rid[k] = len(regions) + 1
+            regions.append(k)
+        return rid[k]
+
+    def go(bs, base, holder):
+        for b in sorted(bs, key=lambda x: not isinstance(x, VoxelBody)):
+            key = "holder" if holder else keys.get(id(b)) or f"{base}/g"
+            if getattr(b, "placed", None) is not None or key.endswith("/g"):
+                grainy.add(key)
+            blo, bhi = b.bounds() if isinstance(b, VoxelBody) else b.shape.bounds()
+            near = index.within(blo, bhi)
+            if not len(near):
+                continue
+            if isinstance(b, VoxelBody):
+                lab = b.label_at(P[near])
+                for k, m in b.materials.items():
+                    own[near[lab == k]] = region(key, m, holder)
+                continue
+            own[near[b.shape.inside(P[near])]] = region(key, b.material, holder)
+            go(b.children, key if key in keyed else base, holder)
+
+    go(bodies, "", False)
+    go(holders, "holder", True)
+    own = own.reshape(shape)
+    counts = np.bincount(own.ravel(), minlength=len(regions) + 1)
+    share = {}
+    for i, (key, m, h) in enumerate(regions, 1):
+        share[(m, h)] = share.get((m, h), 0) + int(counts[i])
+    tot = {h: max(1, sum(c for (m, hh), c in share.items() if hh == h)) for h in (False, True)}
+    out = []
+    for i, sl_ in enumerate(find_objects(own), 1):
+        if sl_ is None:
+            continue
+        key, m, h = regions[i - 1]
+        # the region's box, 3 steps around it (the smoothing and the closing of the surface need empty points)
+        a = [max(0, s.start - 3) for s in sl_]
+        b = [min(shape[k], s.stop + 3) for k, s in enumerate(sl_)]
+        sub = own[a[0]:b[0], a[1]:b[1], a[2]:b[2]] == i
+        mask = gaussian_filter(np.pad(sub, 1).astype(float), 0.6)
+        if mask.max() < 0.5:
+            continue                                  # thinner than the grid: not drawn
+        v, f, _, _ = marching_cubes(mask, 0.5)
+        v = (v - 1 + np.array(a)) * step + lo
+        out.append((key, m, v, f, h, share[(m, h)] / tot[h], key in grainy))
+    return out

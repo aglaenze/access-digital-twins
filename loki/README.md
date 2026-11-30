@@ -148,7 +148,7 @@ configuration already simulated, ~1 min for a new one; peak memory 4.4–5.6 GB 
 | Reduction | `loki_reduction` (esssans) | I(Q) in absolute units per bank, solvent subtracted; lookup table, masks, direct-beam calibration provided by the twin |
 | Analysis | `loki_analysis` | Guinier fit, sphere model of sasmodels (scale = volume fraction) |
 | Instrument | `virtual_loki.VirtualLoki` | devices (`heavy_shutter`, `shutter`, `collimation`, `pulse_skipping`, `detector_distance`, `sample`), `move`, `count(t)` → NeXus file, live image of the rear panel, logbook `log.jsonl`; same interface as `VirtualOdin`, so the twin server and NICOS drive it |
-| Source power | `VirtualLoki.power_mw`, `source_power.py` | 5 MW by default (the McStas weights are for 2 MW: rates × power/2), or 2 MW: read-only for the student, as at ESS (set by the teacher for a class, else on the beam status screen of the app; read at each measurement): detector and monitor rates scale together (`power_factor()`), so I(Q) is unchanged; written in `entry/twin/source_power_mw`. Like a longer count: the file still holds at most MAX_EVENTS events (a smaller `event_sampling`). In NICOS: `source_power`, read-only |
+| Source power | `VirtualLoki.power_mw`, `source_power.py` | 2 MW by default (the McStas weights are for 2 MW: rates × power/2), or 5 MW: read-only for the student, as at ESS (set by the teacher for a class, else on the beam status screen of the app; read at each measurement): detector and monitor rates scale together (`power_factor()`), so I(Q) is unchanged; written in `entry/twin/source_power_mw`. Like a longer count: the file still holds at most MAX_EVENTS events (a smaller `event_sampling`). In NICOS: `source_power`, read-only |
 
 ## Files
 
@@ -195,3 +195,26 @@ processes: the easy case takes 2 min (compilation + downstream part), Rg = 39.3 
 4. Done on 2026-11-04: twin server, console and NICOS (`../nicos/nicos_twin/loki/`, ESS GUI of LoKI), analysis
    notebook, container image, live data with Kafka and just-bin-it (rear panel, sample of the neutrons;
    `../nicos/README.md`, "Live data"), web page `LoKI_virtual.ipynb`.
+
+## Proposal coach (beam time estimator and strategy advisor)
+*2026-11-27.* `../proposal_coach.py` (`LokiPlanner`, `LokiEstimator`, `LokiStrategy`), in the free beamtime starter
+notebook (section "Plan your beamtime", `../gen_free_beamtime.py`). **How long would this take at ESS?**: sample and
+background (library or the student's), setting (the five allowed by the twin), Q range, Q bins per decade, the
+uncertainty wanted in the median or in every Q bin, samples, backgrounds and their time, power. The rates are those of
+the McStas simulation of the sample in the twin (`VirtualLoki.simulate`, then `loki_mcstas.reduce`: neutrons per
+second in each Q bin and bank, masks included, normalized as the twin's reduction does), cached in
+`<TWIN_RUN_ROOT>/loki/proposal_coach/`; Poisson statistics, background subtracted, banks merged by inverse variance.
+Overheads (`LOKI_OVERHEADS`, including a shortest practical measurement of 60 s and, since 2026-11-27, a beam
+availability of 90 %: a row "beam interruptions" = sum / 0.9 − sum, the ESS accelerator requirement being > 95 %)
+are assumptions, editable in the page. Same plan, shifts, proposal sentence and saved `proposal_plan.md` as for ODIN. **What should I measure
+first?**: 3 m / 5 m survey against 8 m / 10 m for the same time (and then for its own time), from the same rates,
+the noise drawn from Poisson statistics. **Validation** (`python ../test_proposal_coach.py validate_loki 60`,
+silica spheres and D₂O, 3 m / 5 m, 2 MW, 60 s, files reduced with esssans, banks merged): the rear-bank count rate of
+the coach (1.13·10⁶ n/s, visible pixels) and of the NeXus file (1.18·10⁶ n/s, all pixels, event sampling divided out)
+agree; I(Q) esssans / coach model 1.04 (rear), 1.30 (middle), 2.3 (front, one bin). The **error bars of esssans** are
+larger than the counting statistics of the scattered neutrons (the coach), event sampling of the file accounted for:
+median ratio 4.7 (rear), 2.6 (middle); the same at 1 s (no sampling of the detector: 5.7, 2.9). They carry the noise of
+the normalization (monitors with 10⁻³ efficiency, direct beam), broadcast with `UncertaintyBroadcastMode.upper_bound`
+(a safe upper bound). The coach gives the usual proposal estimate (counting statistics) and says so in the page;
+a student who needs the esssans error bars must count ~10–20 times longer. To look into: which normalization term
+dominates (a longer empty beam? the monitor efficiency of the twin?).

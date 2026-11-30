@@ -142,13 +142,13 @@ md(r"""
 ODIN is set for **white-beam imaging**: the choppers are stopped (all the wavelengths, the highest flux), and the images
 are taken with a camera that integrates the light of a scintillator screen. Two setups:
 
-| Setup | Camera | Pinhole D | Blur | Neutrons per pixel and second (at 5 MW) |
+| Setup | Camera | Pinhole D | Blur | Neutrons per pixel and second (at 2 MW) |
 |---|---|---|---|---|
-| **standard** | 128 × 128 pixels of 110 µm, thick bright scintillator | 3 cm | about 0.17 mm | about 2200 |
-| **high resolution** | 512 × 512 pixels of 27.5 µm, thin scintillator | 1 cm | about 0.05 mm | about 24 |
+| **standard** | 128 × 128 pixels of 110 µm, thick bright scintillator | 3 cm | about 0.17 mm | about 900 |
+| **high resolution** | 512 × 512 pixels of 27.5 µm, thin scintillator | 1 cm | about 0.05 mm | about 9.5 |
 
-At the design power of ESS, 5 MW (the line *Source power* above the controls says which power you have); at 2 MW,
-2.5 times fewer.
+At 2 MW, the power of ESS at the start of its user programme (the line *Source power* above the controls says which
+power you have); at 5 MW, 2.5 times more.
 """ + BEAM_WHITE + r"""
 The blur comes mostly from the pinhole (the scintillator adds its own, 0.1 mm or 0.02 mm): seen from the camera, 5 cm behind the sample, the pinhole 10.5 m away makes
 each point of the sample a spot of size $l \cdot D / L$ (part 3 of the introduction to ODIN). The clasts you are
@@ -446,6 +446,11 @@ Table S1, at 25 meV) and measured the matrix at ICON (0.45 cm⁻¹):
 | chlorapatite | 0.34 | 0.8 |
 | ilmenite | 0.70 | 1.6 |
 | magnetite, maghemite | 0.80 – 0.82 | 1.8 |
+| *for comparison:* the H-rich regions of the clasts (measured at ICON by Naver *et al.*) | 1.7 – 2.0 | 3.8 – 4.4 |
+| *for comparison:* liquid water (H₂O, NCrystal) | 3.6 | 8 |
+
+No mineral of the rock without hydrogen attenuates more than **1.8 times** the matrix: a spot with a higher ratio
+holds hydrogen, here water bound in the clasts.
 """)
 
 code(r"""
@@ -540,34 +545,36 @@ from page_output import collapsed
 from IPython.display import Markdown
 with collapsed("Going further: harder questions (click to open)"):
     display(Markdown("**Going further (harder, optional).** Three questions that go beyond the page: the noise of an image, the reduction of ESS, the number of angles of a tomography. They count in your score like the others."))
-    q.number("**Noise.** In one image of the tomography, a pixel of the open beam collects about 24 neutrons per second (5 MW); "
+    q.number("**Noise.** In one image of the tomography, a pixel of the open beam collects about 9.5 neutrons per second (2 MW); "
              "the rock lets 90 % of them through. Each image lasts 300 s and the open beam 1500 s. Counting noise: "
              "N counted neutrons fluctuate by √N. What is the relative noise of T = S / O in one pixel (%)? (Neglect the dark.)",
-             value=1.35, tol=0.03, unit="%",
-             mistakes=[(1.24, "that is the noise of the sample image alone; the open beam is counted too, and its noise adds"),
-                       (1.18, "the rock lets only 90 % through: the sample image has 0.9 × 24 × 300 neutrons"),
-                       (0.53, "that is the open beam alone; the sample image is noisier")],
+             value=2.15, tol=0.03, unit="%",
+             mistakes=[(1.97, "that is the noise of the sample image alone; the open beam is counted too, and its noise adds"),
+                       (1.87, "the rock lets only 90 % through: the sample image has 0.9 × 9.5 × 300 neutrons"),
+                       (0.84, "that is the open beam alone; the sample image is noisier")],
              hints=["The relative noise of N counts is 1/√N. For a ratio, the relative noises add in quadrature.",
-                    "√(1/N_S + 1/N_O), with N_S = 0.9 × 24 × 300 and N_O = 24 × 1500. Give two decimals."],
-             explanation="N_S = 6480, N_O = 36000: √(1/6480 + 1/36000) = 1.35 %. A clast of 0.3 mm lowers T by "
-                         "about 6 % in ODIN's white beam: 4.4 times the noise of one pixel, visible but grainy. It covers about 100 pixels: the "
+                    "√(1/N_S + 1/N_O), with N_S = 0.9 × 9.5 × 300 and N_O = 9.5 × 1500. Give two decimals."],
+             explanation="N_S = 2565, N_O = 14250: √(1/2565 + 1/14250) = 2.15 %. A clast of 0.3 mm lowers T by "
+                         "about 6 % in ODIN's white beam: only 2.8 times the noise of one pixel, hardly visible. But it covers about 100 pixels: the "
                          "tomography, which combines all the pixels and all the angles, lowers the noise about 10 times. "
                          "This is why a long open beam matters: its noise is in every image.",
              title="X7. The noise of one pixel")
     q.number("**Reduction.** By mistake, the open beam was taken at 2 MW and the radiograph of the rock at 5 MW, with the "
-             "same exposure. The rock lets 90 % through. If you divide each image by its exposure time only, which "
-             "transmission do you find?",
+             "same exposure. The rock lets 90 % through. If you divide each image by its proton charge, as the reduction "
+             "does, which transmission do you find?",
              value=2.25, tol=0.05, unit="",
              mistakes=[(0.36, "the other way round: the sample image got 2.5 times more neutrons, not fewer"),
-                       (0.9, "that is the true value, the one the ESS reduction finds: it divides by the proton charge, not "
-                             "by the time. Here you divide by the time only")],
-             hints=["At 5 MW each pulse carries 2.5 times more protons than at 2 MW, so 2.5 times more neutrons.",
-                    "0.9 × 5 / 2."],
-             explanation="0.9 × 2.5 = 2.25: a transmission above 1, impossible. The number of neutrons follows the protons on "
-                         "the target, not the clock: the power changes, and even at constant power the pulses vary by about "
-                         "1 % and the beam sometimes stops. So the ESS reduction (and the twin) divides each image by the "
-                         "proton charge it received, written in the file: then T = 0.90 whatever the power.",
-             title="X8. Per second or per proton?")
+                       (0.9, "that is the true value, but the proton charge does not see the power: at 2 and at 5 MW each "
+                             "pulse carries the same protons (179 µC)")],
+             hints=["At 2 and at 5 MW each pulse carries the same protons (62.5 mA for 2.86 ms): the two files have the "
+                    "same proton charge. What changes is the energy of the protons: 0.8 GeV at 2 MW, 2.0 GeV at 5 MW.",
+                    "A proton of 2.0 GeV makes about 2.5 times more neutrons than one of 0.8 GeV: 0.9 × 5 / 2."],
+             explanation="0.9 × 2.5 = 2.25: a transmission above 1, impossible. Dividing by the proton charge corrects what "
+                         "happens at a given power (the pulses vary by about 1 %, the beam sometimes stops), but not a "
+                         "change of power: the charge per pulse is the same, the energy of the protons is not. So the open "
+                         "beam and the sample must be measured at the same power; otherwise the ratio of the powers must "
+                         "be applied by hand (the file records the proton energy too).",
+             title="X8. Per proton, at which power?")
     q.number("**Tomography.** A rule of thumb: a tomography needs about (π/2) × N projections over 180°, N the number of "
              "pixels across the object, to sample the edge of the slices as finely as their middle. The piece is 8 mm wide "
              "and the pixels 27.5 µm. How many projections?",

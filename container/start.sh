@@ -25,7 +25,7 @@ case "${1:-jupyter}" in
            export PYTHONPATH="$HOME/twin/container${PYTHONPATH:+:$PYTHONPATH}"                # web_login (class password)
            python container/web_warmup.py || echo "WARNING: warm-up failed (the first count will be slow)"
            [ $# -gt 0 ] && shift
-           exec voila --no-browser --Voila.ip=0.0.0.0 --port="${PORT:-7860}" --template=twin                 --Voila.root_dir="$HOME/twin" --Voila.tornado_settings="{'websocket_ping_interval': 30000}"                 --MappingKernelManager.cull_idle_timeout=7200 --MappingKernelManager.cull_interval=300 ${TWIN_WEB_PASSWORD:+--token="$TWIN_WEB_PASSWORD" --Voila.identity_provider_class=web_login.ClassPassword} "$@" ;;
+           exec python "$HOME/twin/container/voila_launch.py" --no-browser --Voila.ip=0.0.0.0 --port="${PORT:-7860}" --template=twin                 --Voila.root_dir="$HOME/twin" --Voila.tornado_settings="{'websocket_ping_interval': 30000}"                 --MappingKernelManager.cull_idle_timeout=7200 --MappingKernelManager.cull_interval=300 ${TWIN_WEB_PASSWORD:+--token="$TWIN_WEB_PASSWORD" --Voila.identity_provider_class=web_login.ClassPassword} "$@" ;;
   jupyter) fetch
            mkdir -p "$TWIN_RUN_ROOT/work" && ln -sfn "$TWIN_RUN_ROOT/work" "$HOME/twin/work"   # students' notebooks, kept
            export JUPYTER_CONFIG_PATH="$HOME/twin/container/app_config"                        # no file browser

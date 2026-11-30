@@ -95,25 +95,47 @@ def sign_in():
 
 def _start_again(folder, page):
     """Puts aside the answers to the questions of the page (folder _old/ of the student: nothing is deleted, as the
-    "Start again" of the app); the measurements stay."""
+    "Start again" of the app); the measurements stay. A page of a modular experiment (modules.py): also the state of
+    the experiment in the student's proposal (<proposal>/.twin/experiment_<id>.json: the sample mounted, the catch-up
+    done), so that the student mounts a sample again."""
     import shutil
     try:
         import classes
         quiz_name = classes._quiz_name(page)
     except Exception:
         quiz_name = None
-    if not quiz_name:
-        return
-    old = os.path.join(folder, "_old", f"{quiz_name}_{datetime.datetime.now():%Y%m%d_%H%M%S}")
-    for ext in (".jsonl", ".meta.json"):
-        f = os.path.join(folder, quiz_name + ext)
+    old = os.path.join(folder, "_old", f"{quiz_name or 'page'}_{datetime.datetime.now():%Y%m%d_%H%M%S}")
+
+    def put_aside(f):
         if os.path.isfile(f):
             os.makedirs(old, exist_ok=True)
             shutil.move(f, os.path.join(old, os.path.basename(f)))
+    if quiz_name:
+        for ext in (".jsonl", ".meta.json"):
+            put_aside(os.path.join(folder, quiz_name + ext))
+    for f in experiment_states(page, os.path.basename(folder)):
+        put_aside(f)
 
 
-def opened(page_part):
-    """When the student first opened the page whose path contains page_part (ISO time), or None."""
+def experiment_states(page, uid):
+    """The state files of the modular experiment of a page (path below twin/: <instr>/experiments/<name>/pages/...) in
+    the proposal folders of the online student uid: [<proposal>/.twin/experiment_<id>.json], [] for another page."""
+    import glob
+    parts = page.replace(os.sep, "/").split("/")
+    if len(parts) < 4 or parts[1] != "experiments":
+        return []
+    instr, name = parts[0], parts[2]
+    try:
+        import module_page
+        name = module_page.load_experiment("/".join(parts[:3]))["id"]
+    except Exception:
+        pass
+    return glob.glob(os.path.join(_run_root(), instr, uid, "*", ".twin", f"experiment_{name}.json"))
+
+
+def opened(page_part, within=""):
+    """When the student first opened the page whose path contains page_part (and starts with `within`, if given: e.g.
+    the folder of a modular experiment), as an ISO time, or None."""
     p = os.path.join(_run_root(), "progress", os.environ.get("TWIN_USER", ""), "web.json")
     try:
         with open(p, encoding="utf-8") as f:
@@ -121,7 +143,7 @@ def opened(page_part):
     except (OSError, ValueError):
         return None
     for page, t in info.get("opened", {}).items():
-        if page_part in page:
+        if page_part in page and page.startswith(within):
             return t
     return None
 

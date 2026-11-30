@@ -24,6 +24,6 @@
 - title: Small structures in a membrane
   short: Electrolyser membranes
   instrument: loki
-  story: {thread: energy, client: "Fyrø · Hydrogen plant"}
+  story: {thread: energy, client: "Fyr · Hydrogen plant"}
   technique: SANS, contrast variation
   question: Change the H2O/D2O ratio of the solvent to make parts of a sample invisible.

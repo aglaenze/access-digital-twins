@@ -7,6 +7,9 @@
     nb_tools.proposal_sample("odin/exercises/meteorite_imaging")   # the sample of the proposal, drawn; change it
     nb_tools.imported_samples("odin", "2025123")    # an imported proposal: a button per sample still to build
     nb_tools.need_measurements(FOLDER, "odin")     # stops the notebook, clearly, while there is nothing to analyze
+    nb_tools.help_tip("What happens here, and how")  # a small "?" that opens a short explanation (HTML string)
+    nb_tools.loading("Building the list of samples")  # a spinner with what is happening (HTML string)
+    nb_tools.axes("odin")                            # the axes of the twin (x, y, z), a small drawing
 
 The buttons are links: in the app they open a tab (NICOS: on the desktop of this computer, or the control room of the
 container; the sample builder: its page); in a browser, a new tab.
@@ -154,7 +157,8 @@ def proposal_sample(exercise, watch=True):
         lib = sl.load(instr, folder if prop else None)
         own = [n for n, s in lib.items() if s.get("source") == "student"]
         own.sort(key=lambda n: os.path.getmtime(lib[n]["file"]) if lib[n].get("file") and os.path.exists(lib[n]["file"]) else 0)
-        current = [own[-1]] if own else [n for n in given if n in lib]
+        # one sample shown, the one measured first (her remark of 2026-11-26): the others of the proposal on one line
+        current = [own[-1]] if own else [n for n in given if n in lib][:1]
         others = [n for n in given + own if n in lib and n not in current]
         out = []
         for n in current:
@@ -281,3 +285,117 @@ def need_measurements(folder, instr):
             f"Experiment tab; then run this notebook again: "
             f"menu Run > Run All Cells.")
     return files
+
+
+# ---------------------------------------------------------------------------------------------- shared look of the steps
+# One "?" and one loading visual for the pages and notebooks (the free beamtime first): plain HTML with inline styles,
+# so that the same string works in a Markdown cell (JupyterLab, Voila) and in a widget.
+
+def help_tip(body, label="how it works"):
+    """A small round "?" followed by a word; a click opens the explanation under it (a second click folds it); the
+    mouse over it says what it does. body: HTML, short: what is done at this step and how, without code."""
+    return ('<details style="margin:4px 0 10px">'
+            '<summary title="Click: what is done at this step, and how" style="display:inline-flex; '
+            'align-items:center; gap:6px; cursor:pointer; color:#566057; font-size:13px; user-select:none">'
+            '<span style="display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; '
+            'border-radius:50%; background:#1B1F24; color:#fff; font-weight:700; font-size:13px; line-height:1">?</span>'
+            f'{html.escape(label)}</summary>'
+            '<div style="margin:6px 0 0; padding:8px 12px; background:#F4F5F1; border-left:4px solid #F2C230; '
+            f'border-radius:8px; color:#3A423B; font-size:14px; line-height:1.5">{body}</div></details>')
+
+
+_SPIN_CSS = ("<style>@keyframes tw-spin {to {transform: rotate(360deg)}}"
+             "@keyframes tw-slide {0% {left: -35%} 100% {left: 100%}}</style>")
+
+
+def loading(what, detail=""):
+    """A loading visual (HTML string): a turning circle, what is happening in bold, a line of detail, and a bar that
+    runs (no percentage: the time is not known in advance)."""
+    return (_SPIN_CSS +
+            '<div class="tw-loading-box" style="display:flex; align-items:center; gap:14px; padding:14px 16px; '
+            'margin:6px 0; background:#FFF8E6; border:1px solid #F2C230; border-radius:12px">'
+            '<div style="flex:0 0 auto; width:28px; height:28px; box-sizing:border-box; border-radius:50%; '
+            'border:4px solid #F2E3B0; border-top-color:#1B1F24; animation:tw-spin .9s linear infinite"></div>'
+            '<div style="flex:1 1 auto; min-width:0">'
+            f'<div style="font-weight:700; color:#1B1F24">{html.escape(what)}…</div>'
+            + (f'<div style="color:#566057; font-size:13px; margin-top:2px">{html.escape(detail)}</div>' if detail else "")
+            + '<div style="position:relative; height:4px; margin-top:8px; background:#F2E3B0; border-radius:2px; '
+              'overflow:hidden"><div style="position:absolute; top:0; width:35%; height:100%; background:#F2C230; '
+              'border-radius:2px; animation:tw-slide 1.4s ease-in-out infinite"></div></div></div></div>')
+
+
+AXES_TEXT = {
+    "odin": ("<b>The axes of the twin</b> (the same in NICOS and in the sample builder): <b>z</b> along the beam, "
+             "from the source to the camera; <b>y</b> vertical, up; <b>x</b> horizontal, across the beam. The "
+             "rotation stage of a tomography turns the sample about <b>y</b>; <i>Stage x</i> slides it along <b>x</b> "
+             "(out of the beam at 500 mm, for the open beam). The images are seen from the camera, looking back at "
+             "the source: x to the right, y up."),
+    "loki": ("<b>The axes of the twin</b> (the same in NICOS and in the sample builder): <b>z</b> along the beam, "
+             "from the source to the detectors; <b>y</b> vertical, up; <b>x</b> horizontal, across the beam. The "
+             "detector distance is measured along <b>z</b>; a neutron scattered by an angle 2θ away from <b>z</b> "
+             "lands away from the center of the detector. The detector images are seen from behind the detector, "
+             "looking back at the sample: x to the right, y up."),
+}
+
+
+def axes_png(instr):
+    """The drawing of the axes (PNG bytes): the beam along z from the source to the detector, the sample on its stage,
+    the arrows x, y, z at the sample. Cheap (matplotlib, a fraction of a second)."""
+    import io
+    import matplotlib
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Ellipse, FancyArrowPatch, Polygon, Rectangle
+    ink, mute, beam, accent = "#1B1F24", "#566057", "#2F7FC1", "#C8102E"
+    with matplotlib.rc_context({"font.family": "sans-serif", "font.size": 11}):
+        fig, ax = plt.subplots(figsize=(7.4, 2.8))
+        ax.set_xlim(-0.2, 10.6)
+        ax.set_ylim(-0.35, 3.75)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        dx, dy = 0.55, 0.42                    # the direction "into the page" in this oblique drawing (x)
+        ax.add_patch(Rectangle((0.0, 0.7), 0.6, 1.2, fc="#E8EAE4", ec=mute))
+        ax.text(0.3, 0.55, "source", ha="center", va="top", color=mute, fontsize=10)
+        ax.add_patch(FancyArrowPatch((0.7, 1.3), (8.3, 1.3), arrowstyle="-|>", mutation_scale=16, color=beam, lw=2.2))
+        ax.text(1.0, 1.45, "neutron beam", color=beam, fontsize=10)
+        ax.add_patch(Rectangle((4.7, 0.95), 0.6, 0.75, fc="#D9C7A3", ec=ink, zorder=3))      # the sample
+        ax.add_patch(Ellipse((5.0, 1.7), 0.6, 0.18, fc="#E5D6B6", ec=ink, zorder=3))
+        ax.add_patch(Rectangle((4.8, 0.3), 0.4, 0.65, fc="#E8EAE4", ec=mute, zorder=2))      # the stage
+        ax.text(5.0, 0.18, "sample on its stage", ha="center", va="top", color=mute, fontsize=10)
+        x0 = 8.5
+        ax.add_patch(Polygon([(x0, 0.4), (x0 + dx, 0.4 + dy), (x0 + dx, 2.6 + dy), (x0, 2.6)], closed=True,
+                             fc="#E8EAE4", ec=ink, zorder=1))
+        ax.text(x0 + 0.3, 0.3, "camera" if instr == "odin" else "detector", ha="center", va="top", color=mute,
+                fontsize=10)
+        o = (5.0, 2.45)                        # the arrows of the axes, above the sample
+
+        def arrow(v, name, off):
+            end = (o[0] + v[0], o[1] + v[1])
+            ax.add_patch(FancyArrowPatch(o, end, arrowstyle="-|>", mutation_scale=14, color=accent, lw=1.9, zorder=5))
+            ax.text(end[0] + off[0], end[1] + off[1], name, color=accent, fontsize=13, fontweight="bold",
+                    ha="center", va="center")
+        arrow((1.5, 0), "z", (0.22, 0))
+        arrow((0, 0.85), "y", (0, 0.22))
+        arrow((dx * 1.3, dy * 1.3), "x", (0.17, 0.17))
+        ax.text(o[0] + 0.75, o[1] - 0.12, "along the beam", color=ink, fontsize=9.5, va="top", ha="center")
+        ax.text(o[0] - 0.15, o[1] + 0.6, "vertical, up", color=ink, fontsize=9.5, ha="right")
+        ax.text(o[0] + 1.05, o[1] + 0.78, "horizontal, across the beam", color=ink, fontsize=9.5, ha="left")
+        if instr == "odin":
+            ax.add_patch(FancyArrowPatch((4.55, 0.55), (5.45, 0.55), connectionstyle="arc3,rad=0.5",
+                                         arrowstyle="-|>", mutation_scale=10, color=mute, lw=1.2, zorder=4))
+            ax.text(5.6, 0.5, "rotation about y", color=mute, fontsize=9.5, va="center")
+        buf = io.BytesIO()
+        fig.savefig(buf, format="png", dpi=150, bbox_inches="tight", facecolor="white")
+        plt.close(fig)
+    return buf.getvalue()
+
+
+def axes(instr, show=True):
+    """The axes of the twin: the drawing and its sentence (displayed with show=True); returns the HTML."""
+    import base64
+    img = base64.b64encode(axes_png(instr)).decode()
+    out = ('<div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin:6px 0 10px">'
+           f'<img src="data:image/png;base64,{img}" style="width:520px; max-width:100%" alt="the axes x, y, z">'
+           f'<div style="flex:1 1 260px; color:#3A423B; line-height:1.5">{AXES_TEXT[instr]}</div></div>')
+    if show:
+        display(HTML(out))
+    return out

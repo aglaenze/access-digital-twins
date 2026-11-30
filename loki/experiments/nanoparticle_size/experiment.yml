@@ -1,0 +1,138 @@
+# An experiment of the modular format (experiments/README.md): "How big are these nanoparticles?" (LoKI, SANS) cut
+# into modules. Built from the exercise loki/exercises/silica_spheres (BSc page loki/gen_student_page.py, MSc notebook
+# gen_notebooks.py). The batches B and C (samples/) let a teacher give different batches to different students.
+id: nanoparticle_size
+instrument: loki
+instrument_title: LoKI
+exercise: loki/exercises/silica_spheres
+title: How big are these nanoparticles?
+short: Nanoparticles for the blades
+story: {thread: energy, client: "Fyr · Structures (blades)"}
+role: >-
+  You are a trainee in the Neutron Solutions Team of ESS, at the LoKI small-angle scattering instrument; Tomas Berg,
+  the instrument scientist, has prepared the settings. The epoxy of Fyr's wind-turbine blades is toughened with silica
+  nanoparticles: a batch can be released only if its particles have a radius between 4.5 and 5.5 nm.
+mission: >-
+  Fyr toughens the epoxy of its turbine blades with silica nanoparticles. Measure the average size of the billions of
+  particles of a batch, in the liquid, and decide whether it can be released (radius between 4.5 and 5.5 nm).
+proposal: {id: "3001", title: "Size of silica nanoparticles for toughened turbine-blade epoxy"}
+samples:
+  default: silica_spheres
+  library:
+    silica_spheres:
+      label: "Batch A (silica_spheres)"
+      story: Fyr's batch A of silica nanoparticles, dispersed in heavy water (D₂O) at 1 % by volume, in a quartz cell
+        of 1 mm. Their size is what you measure.
+    silica_batch_b:
+      label: "Batch B (silica_batch_b)"
+      story: Fyr's batch B, made on a new line, in the same heavy water and cell. Their size is what you measure.
+    silica_batch_c:
+      label: "Batch C (silica_batch_c)"
+      story: Fyr's batch C, from another supplier, in the same heavy water and cell. Their size is what you measure.
+  hidden:
+    silica_spheres: [radius, volume_fraction]
+    silica_batch_b: [radius, volume_fraction]
+    silica_batch_c: [radius, volume_fraction]
+mounting:
+  fixed: >-
+    Fyr has sent one batch. <b>Mount it</b> in the sample changer of LoKI. The solvent alone (D₂O, in the same kind of
+    cell) is already in the changer, and the empty position for the empty beam. The size of the particles is not
+    shown: that is what you will measure.
+  choice: >-
+    Fyr has sent several batches. <b>Choose the one you will measure</b> and mount it in the sample changer (the
+    solvent alone and the empty position are already there): all your measurements will be of this batch.
+catch_up:
+  who: Tomas
+presets:
+  full: {label: "Whole experiment (about 1 h 45)", modules: [m1_measure, m2_reduction, m3_guinier, m4_sphere, m5_verdict]}
+  analysis_60: {label: "Analysis only, 60 min (data measured by Tomas)", modules: [m3_guinier, m4_sphere, m5_verdict]}
+grades:                     # what a student of each grade gets in the catalogue of the app (outside a class)
+  bsc: {preset: full}
+  msc: {preset: full, further: true}
+  beamtime: {preset: full, further: true, measure: nicos}
+modules:
+  - id: m1_measure
+    title: The three measurements of a SANS experiment
+    level: HS
+    minutes: 25
+    generator: m1_measure.py
+    measures: true
+    goal: >-
+      Mount the batch, and measure the empty beam, the solvent and the sample with the settings of Tomas: what each one
+      is for, and what the detector sees.
+    learn:
+      - what small-angle neutron scattering (SANS) measures, and why it gives the average size of billions of particles;
+      - why a SANS experiment needs three measurements (empty beam, solvent, sample);
+      - "what the detector image shows: the beam stop, and the neutrons scattered at small angles."
+    questions: [why the solvent, the beam stop, counting time]
+    further: []
+    needs: []
+    makes: [sans_3m]
+  - id: m2_reduction
+    title: "From neutrons to a curve: the scattering curve I(Q)"
+    level: BSc
+    minutes: 25
+    generator: m2_reduction.py
+    so_far: >-
+      In module 1 the batch was mounted and three measurements were taken with the 3 m collimation and the detector
+      at 5 m: the empty beam (60 s), the solvent D₂O (300 s) and the sample (300 s). Each is an event file in the
+      format of the real LoKI.
+    goal: >-
+      Reduce the three files with the ESS software into the scattering curve I(Q) of the particles, and learn to read
+      it.
+    learn:
+      - "the scattering vector Q = 4π sin θ / λ, and why a size D shows around Q ≈ 2π/D;"
+      - what the reduction does (wavelength, Q, monitors, transmission, solvent subtracted, absolute units);
+      - how to read a log-log scattering curve.
+    questions: [the size seen at a Q, what the subtraction removes, absolute units]
+    further: [frame overlap]
+    needs: [sans_3m]
+  - id: m3_guinier
+    title: "Guinier: a size without assuming a shape"
+    level: BSc
+    minutes: 20
+    generator: m3_guinier.py
+    so_far: >-
+      Modules 1-2 measured the batch (empty beam, D₂O, sample; 3 m collimation, detector at 5 m) and reduced the files
+      with the ESS software into the scattering curve I(Q) of the particles, in absolute units (figure).
+    goal: Find the radius of gyration of the particles from the lowest Q, then the radius of a sphere.
+    learn:
+      - "the Guinier law: ln I = ln I(0) − (Rg²/3) Q², valid at small Q for any shape;"
+      - what the radius of gyration is, and R = √(5/3) Rg for a full sphere;
+      - why the fit is limited to Q·Rg < 1.3.
+    questions: [Rg, the radius, which analysis assumes a shape]
+    further: []
+    needs: [sans_3m]
+  - id: m4_sphere
+    title: The whole curve, with a sphere model
+    level: BSc
+    minutes: 25
+    generator: m4_sphere.py
+    so_far: >-
+      The scattering curve I(Q) of the batch was measured and reduced (modules 1-2); its lowest Q gave the radius of
+      gyration, and a radius for spheres (module 3). The figure is the curve.
+    goal: >-
+      Fit the whole curve with the scattering of spheres (sasmodels, the engine of SasView), read its minima, and
+      compare with Guinier.
+    learn:
+      - "the form factor of a sphere, and its minima at Q·R = 4.49, 7.73...;"
+      - what a fit gives (radius, volume fraction, χ²) and what it assumes;
+      - why the minima are smeared (the resolution of the instrument).
+    questions: [the radius from the fit, the first minimum, the volume fraction]
+    further: [polydispersity]
+    needs: [sans_3m]
+  - id: m5_verdict
+    title: The verdict for Fyr
+    level: HS
+    minutes: 15
+    generator: m5_verdict.py
+    so_far: >-
+      The batch was measured (module 1), reduced to I(Q) (module 2) and analyzed twice: Guinier (module 3) and a sphere
+      model fitted to the whole curve (module 4). The figure is the curve with the sphere model.
+    goal: Compare the radius with Fyr's specification and decide whether the batch can be released.
+    learn:
+      - how to compare a measured value, with its uncertainty, with a specification;
+      - why SANS answers this question better than an electron microscope.
+    questions: [the radius in nm, the verdict, the microscope]
+    further: [the collimation, pulse skipping]
+    needs: [sans_3m]

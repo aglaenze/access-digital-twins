@@ -103,10 +103,10 @@ i1, i6 = section(src, "## 1."), section(src, "## 6.")
 msc = [md(r"""
 # How far apart are the atoms in iron? (MSc)
 
-**Your mission.** You are a method scientist in the Neutron Solutions Team of ESS. Fyrø Energy Island receives steel
+**Your mission.** You are a method scientist in the Neutron Solutions Team of ESS. Fyr Energy Island receives steel
 plates for the foundations of its wind turbines, sold as *ferritic* steel (α-iron, body-centered cubic); a mix-up with
 *austenitic* steel (γ-iron, face-centered cubic: not magnetic, expands more when heated) would matter, and the plates
-may not be cut. Fyrø will check every delivery: it needs a method it can trust and repeat. The Bragg edges of the
+may not be cut. Fyr will check every delivery: it needs a method it can trust and repeat. The Bragg edges of the
 neutron transmission reveal the crystal structure through centimeters of steel. You measure a first plate with ODIN,
 develop the analysis, and give your verdict with its uncertainty (end of part 6).
 
@@ -177,7 +177,7 @@ q.number("With your edge, what is the lattice parameter $a$ of the plate, in Å?
          explanation="a = λ_edge/√2 ≈ 4.06/1.414 = 2.87 Å; its uncertainty is that of λ_edge divided by √2.",
          title="Lattice parameter")
 """), md(r"""
-**Your verdict for Fyrø.**
+**Your verdict for Fyr.**
 """), code(r"""
 q.choice("γ-iron (face-centered cubic, a = 3.59 Å) would have its (111) edge at 4.15 Å and a (200) edge at 3.59 Å. "
          "Your plate has its last edge at about 4.06 Å and a lattice parameter of about 2.87 Å. What do you write?",
@@ -351,9 +351,9 @@ move(stage_x, 500)
 moves the sample stage 500 mm to the side: the plate is out of the beam, the camera sees the beam alone.
 
 ```
-with nexusfile_open('open beam'): count(t=30)
+with nexusfile_open('open beam'): count(t=60)
 ```
-counts for 30 s: a file titled *open beam*. The *Detector image* fills up evenly.
+counts for 60 s: a file titled *open beam*. The *Detector image* fills up evenly.
 """), md(r"""
 ### Step 5. The iron plate
 
@@ -363,9 +363,9 @@ move(stage_x, 0)
 brings the plate back in the beam, at the center of the camera.
 
 ```
-with nexusfile_open('iron plate'): count(t=30)
+with nexusfile_open('iron plate'): count(t=60)
 ```
-counts for 30 s, as long as the open beam, so that both have the same statistics. The *Detector image* now shows the
+counts for 60 s, as long as the open beam, so that both have the same statistics. The *Detector image* now shows the
 plate: a darker square, because the iron stops some of the neutrons.
 
 ```

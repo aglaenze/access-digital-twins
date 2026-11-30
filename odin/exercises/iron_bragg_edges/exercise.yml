@@ -7,7 +7,7 @@ instrument: odin
 # not offered in the catalogue any more (2026-11-16); to be removed with its pages and notebooks
 hidden: true
 # its place in the story (STORY.md): the thread (column of the catalogue) and the client
-story: {thread: energy, client: "Fyrø · Structures"}
+story: {thread: energy, client: "Fyr · Structures"}
 technique: Wavelength-resolved imaging (Bragg edges)
 sample: Iron plate, 5 mm (alpha-iron, body-centered cubic)
 question: >-
@@ -15,7 +15,7 @@ question: >-
   the spacing of the atomic planes.
 learn: Time of flight, transmission (dark, open beam, sample), Bragg's law, counting statistics, fitting.
 mission: >-
-  Fyrø Energy Island has received steel plates for the foundations of its wind turbines, sold as ferritic steel
+  Fyr Energy Island has received steel plates for the foundations of its wind turbines, sold as ferritic steel
   (alpha-iron). A mix-up with austenitic steel would matter, and the plates may not be cut. Neutrons see the crystal
   structure through the steel: give your verdict.
 status: ready
@@ -28,7 +28,7 @@ modes:
     what: Settings given, one button to measure, plots and questions.
     # the mission of the card at this level (STORY.md): the same client, the student's grade in the team
     mission: >-
-      Fyrø has received steel plates for its turbine foundations, sold as ferritic steel (alpha-iron); they may not be
+      Fyr has received steel plates for its turbine foundations, sold as ferritic steel (alpha-iron); they may not be
       cut. Maja has set up ODIN for you: alpha-iron or not, and with which lattice parameter?
     duration: 2 hours
     open: voila
@@ -37,7 +37,7 @@ modes:
     label: Notebook with a model builder
     what: Measure in NICOS, then build the model of a Bragg edge with a model builder.
     mission: >-
-      Fyrø will check every steel delivery for its turbine foundations, without cutting a plate. Build the analysis of
+      Fyr will check every steel delivery for its turbine foundations, without cutting a plate. Build the analysis of
       a Bragg edge and give the verdict on a first plate, with its uncertainty.
     duration: 3 hours
     open: lab
@@ -46,7 +46,7 @@ modes:
     label: Beamtime with NICOS
     what: Drive ODIN in NICOS, choose your own measurements, analyze your files.
     mission: >-
-      Your proposal was accepted: before Fyrø's steel components are measured, show that ODIN measures the plane
+      Your proposal was accepted: before Fyr's steel components are measured, show that ODIN measures the plane
       spacing of a reference iron plate reliably. You plan and run the beamtime.
     duration: 1 day
     open: lab

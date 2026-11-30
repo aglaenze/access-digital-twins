@@ -57,14 +57,31 @@ def main():
     ap.add_argument("--port", type=int, default=7860)
     ap.add_argument("--no-tunnel", action="store_true", help="no public address")
     ap.add_argument("--no-warmup", action="store_true", help="do not prepare the beams")
+    ap.add_argument("--preview", action="store_true",
+                    help="the teacher tries a class as a student (classes.preview): a copy of the start page of its own, "
+                         "so that a class open at the same time keeps its own; no tunnel, no warm-up")
     ap.add_argument("--preheat", nargs="*", default=[], metavar="PAGE",
                     help="pages (paths below twin/) for which Voila keeps kernels ready, their modules loaded, so "
                          "that they open faster (the page waits for the student in web_user.sign_in)")
     ap.add_argument("--pool", type=int, default=2, help="kernels kept ready for each page of --preheat (default 2; "
                                                         "about 0.5 GB of memory each)")
     a = ap.parse_args()
+    app_data = os.path.join(HERE, "container", "app_data")
+    # who can reach the server: through the tunnel (or a preview), only this computer (the tunnel connects locally), so
+    # that nobody on the same network reaches it directly; --no-tunnel (the local network) needs every interface
+    ip = "0.0.0.0" if a.no_tunnel and not a.preview else "127.0.0.1"
+    if a.preview:                                   # its own copy of the templates (the start page reads class.json)
+        a.no_tunnel = a.no_warmup = True
+        copy = os.path.join(run_root(), "class_preview", "app_data")
+        for _ in range(10):                         # (Windows may hold a file of the previous copy a moment)
+            shutil.rmtree(copy, ignore_errors=True)
+            if not os.path.exists(copy):
+                break
+            time.sleep(1)
+        shutil.copytree(app_data, copy, dirs_exist_ok=True)
+        app_data = copy
     # the class: its pages for the start page (static/class.json, read by tree-lab.html), its code as the password
-    class_json = os.path.join(HERE, "container", "app_data", "voila", "templates", "twin", "static", "class.json")
+    class_json = os.path.join(app_data, "voila", "templates", "twin", "static", "class.json")
     if os.path.isfile(class_json):
         os.remove(class_json)                       # no class: the start page of the template
     cls = None
@@ -82,7 +99,7 @@ def main():
         sys.exit("--password or --class is needed")
 
     env = dict(os.environ, TWIN_WEB="1", TWIN_CLASS=cls["code"] if cls else "", PYTHONIOENCODING="utf-8", TWIN_HEAVY_SLOTS=os.environ.get("TWIN_HEAVY_SLOTS", "2"),
-               JUPYTER_PATH=os.path.join(HERE, "container", "app_data"),
+               JUPYTER_PATH=app_data,
                PYTHONPATH=os.pathsep.join([os.path.join(HERE, "container")] +
                                           ([os.environ["PYTHONPATH"]] if os.environ.get("PYTHONPATH") else [])))
     # the beams of the pages are prepared while the server starts, not before (they are kept on disk after the first
@@ -111,7 +128,7 @@ def main():
         extra = [f"--Voila.config_file_paths=['{cfg_dir.replace(os.sep, '/')}']"]
         print(f"Pre-heated kernels: {a.pool} for each of {len(a.preheat)} page(s)")
     voila = subprocess.Popen(
-        [sys.executable, os.path.join(HERE, "container", "voila_launch.py"), "--no-browser", "--Voila.ip=0.0.0.0", f"--port={a.port}", "--template=twin",
+        [sys.executable, os.path.join(HERE, "container", "voila_launch.py"), "--no-browser", f"--Voila.ip={ip}", f"--port={a.port}", "--template=twin",
          f"--Voila.root_dir={HERE}", "--Voila.tornado_settings={'websocket_ping_interval': 30000}",
          "--MappingKernelManager.cull_idle_timeout=7200", "--MappingKernelManager.cull_interval=300",
          f"--token={a.password}", "--Voila.identity_provider_class=web_login.ClassPassword"] + extra,
@@ -141,7 +158,7 @@ def main():
         if not exe:
             print("cloudflared not found: no public address (see the help of this script).")
         else:
-            tunnel = subprocess.Popen([exe, "tunnel", "--no-autoupdate", "--url", f"http://localhost:{a.port}"],
+            tunnel = subprocess.Popen([exe, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{a.port}"],
                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                                       errors="replace")
             threading.Thread(target=pump, args=(tunnel, "[tunnel]", r"https://[a-z0-9-]+\.trycloudflare\.com", url),

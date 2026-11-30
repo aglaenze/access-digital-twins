@@ -1,0 +1,9 @@
+# A sample of the experiment loki/experiments/nanoparticle_size (put with the proposal when the student mounts it).
+name: Silica nanoparticles in D2O, batch B
+description: Monodisperse silica spheres of a second batch, dispersed in heavy water, dilute (no interaction), in a quartz cell, 1 mm of liquid between its windows.
+model: sphere
+parameters: {radius: 42}
+particle: silica
+volume_fraction: 0.01
+solvent: {d2o_fraction: 1.0}
+thickness_mm: 1
