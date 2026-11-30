@@ -2,10 +2,10 @@
 # Test of the control room of the app (GitHub Actions): starts the TigerVNC desktop with container/control_room.sh, as
 # the button "Open NICOS" does through jupyter-remote-desktop-proxy, chooses ODIN (test mode), and checks that the
 # NICOS window opens, full screen, with the data chain of ESS (--ess: Kafka, EPICS + forwarder, EFU, file-writer,
-# just-bin-it), as for a student. Measures the memory and the time until NICOS is ready, then counts the iron plate in
+# esslivedata for ODIN / just-bin-it for LoKI), as for a student. Measures the memory and the time until NICOS is ready, then counts the iron plate in
 # a nexusfile_open block (the live detector image fills up) and takes the screenshots into $1 (default /data/shots):
 # control_room.png (the choice of the instrument), nicos_desktop.png (NICOS at start), nicos_detector.png (the tab
-# Instrument interaction, Detector Image, after the count).
+# Instrument interaction, Live Data Panel for ODIN, after the count).
 set -u
 OUT="${1:-/data/shots}"
 mkdir -p "$OUT"
@@ -15,7 +15,9 @@ cd "$HOME/twin"
 mem() { awk '/MemTotal/ {t=$2} /MemAvailable/ {a=$2} END {printf "%.0f", (t-a)/1024}' /proc/meminfo; }
 MEM0=$(mem); T0=$(date +%s)
 echo "${2:-odin}" > "$HOME/.control_room_test"
-echo "Instrument interaction,Detector Image" > "$HOME/.nicos_gui_test"      # the tabs to show (nicos_twin/gui.py)
+# the tabs to show (nicos_twin/gui.py): ODIN reads esslivedata, as at ESS (--ess: setup livedata, tab Live Data Panel)
+if [ "${2:-odin}" = "odin" ]; then TABS="Instrument interaction,Live Data Panel"; else TABS="Instrument Interaction,Detector Image"; fi
+echo "$TABS" > "$HOME/.nicos_gui_test"
 vncserver :1 -geometry 1920x1080 -depth 24 -SecurityTypes None -localhost yes -xstartup "$HOME/twin/container/control_room.sh" \
   > "$OUT/vnc.log" 2>&1 || { echo "vncserver failed"; cat "$OUT/vnc.log"; exit 1; }
 export DISPLAY=:1

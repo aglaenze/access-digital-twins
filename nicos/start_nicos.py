@@ -9,7 +9,9 @@ instrument computers): choosing the instrument here is like walking into its con
     python start_nicos.py --instrument odin --mode mcstas
     python start_nicos.py --instrument odin --no-gui --background   # no console needed (stop the process to end)
     python start_nicos.py --instrument odin --ess    # the data chain of ESS, as on the instrument (the app's default):
-                                                     # --live --filewriter --epics --efu, each where it exists
+                                                     # --live --filewriter --epics --efu, each where it exists, and
+                                                     # for ODIN --livedata (NICOS reads esslivedata instead of
+                                                     # just-bin-it, as at ESS)
     python start_nicos.py --instrument odin --live   # live data as at ESS: Kafka broker + just-bin-it + setup "live"
     python start_nicos.py --instrument odin --filewriter   # files written by the ESS file-writer (kafka-to-nexus), as
                                                            # at ESS (Linux x86-64: the app container; TWIN_FILEWRITER=1)
@@ -158,8 +160,9 @@ def main():
     a.add_argument("--background", action="store_true", help="do not wait for Enter (run until stopped)")
     a.add_argument("--ess", action="store_true", default=os.environ.get("TWIN_ESS") == "1",
                    help="the data chain of ESS, as on the instrument: --live --filewriter --epics --efu, each where it "
-                        "exists (the control room of the app; default: TWIN_ESS=1). Without the file-writer (Apple "
-                        "Silicon, Windows) the twin writes the data files itself")
+                        "exists, and --livedata for the instruments whose NICOS reads esslivedata at ESS (ODIN: it "
+                        "replaces just-bin-it) (the control room of the app; default: TWIN_ESS=1). Without the "
+                        "file-writer (Apple Silicon, Windows) the twin writes the data files itself")
     a.add_argument("--live", action="store_true", default=os.environ.get("TWIN_LIVE") == "1",
                    help="live data: Kafka broker, just-bin-it and setup 'live' (default: TWIN_LIVE=1)")
     a.add_argument("--filewriter", action="store_true", default=os.environ.get("TWIN_FILEWRITER") == "1",
@@ -188,6 +191,8 @@ def main():
     instr = o.instrument or choose_instrument()
     if o.ess:
         o.live = o.filewriter = o.epics = o.efu = True
+        if instr in LIVEDATA_WORKFLOWS:        # ODIN at ESS: NICOS reads esslivedata (setup livedata)
+            o.livedata = True
     if o.live and instr not in LIVE:
         print(f"Live data not available yet for {instr.upper()}: starting without it.")
         o.live = False
@@ -204,6 +209,10 @@ def main():
         if not ld_usable:
             print(f"The live data reduction of ESS is not available here ({ld_what}).")
             o.livedata = False
+    if o.livedata and instr in LIVEDATA_WORKFLOWS and o.live:
+        # as at ESS, the setup livedata of this instrument replaces just-bin-it (excludes): no just-bin-it started
+        print(f"{instr.upper()}: NICOS reads the live reduction of ESS (esslivedata) instead of just-bin-it, as at ESS.")
+        o.live = False
     if o.epics:
         ep_service = _livedata_service("epics")
         ep_usable, ep_what = ep_service.available()

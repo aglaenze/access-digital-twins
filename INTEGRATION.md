@@ -81,8 +81,9 @@ flowchart LR
 ```
 
 * `python nicos/start_nicos.py --instrument odin --ess` starts the whole ESS chain (Kafka, EPICS and the forwarder,
-  the EFU, the file-writer, just-bin-it); `--livedata` adds esslivedata. Each layer can also be started alone
-  (`--live`, `--filewriter`, `--epics`, `--efu`). The control room of the app runs with `--ess`.
+  the EFU, the file-writer, and the live display of the instrument: esslivedata read by NICOS for ODIN, just-bin-it
+  for LoKI, as at ESS). Each layer can also be started alone (`--live`, `--livedata`, `--filewriter`, `--epics`,
+  `--efu`). The control room of the app runs with `--ess`.
 * The file-writer and the EFU are Linux x86-64 programs: they run in the container image, never on a student's Windows
   or Apple computer. Where they are missing, the twin writes the NeXus file itself, in the same format, and publishes
   its neutrons to Kafka without the EFU.

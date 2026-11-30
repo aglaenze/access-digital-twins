@@ -18,7 +18,8 @@ while true; do
     instr=$($NICOS_PY container/control_room.py 2>/tmp/control_room.log)
   fi
   [ -z "$instr" ] && { sleep 1; continue; }
-  # --ess: the data chain of ESS (Kafka, EPICS + forwarder, EFU, file-writer, just-bin-it), as on the instrument
+  # --ess: the data chain of ESS (Kafka, EPICS + forwarder, EFU, file-writer, esslivedata for ODIN / just-bin-it for
+  # LoKI), as on the instrument
   $TWIN_PY nicos/start_nicos.py --instrument "$instr" --ess --until-gui-closes --session nicos \
     > "/tmp/nicos_$instr.log" 2>&1 &
   pid=$!

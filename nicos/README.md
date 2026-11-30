@@ -35,8 +35,9 @@ built on its `nicos_ess` counterpart:
 What is not reproduced: ESS accounts (local accounts, § 2) and the data catalogue (SciCat). Kafka (`--live`), the ESS
 file-writer (`--filewriter`, `../filewriter/README.md`), EPICS and the forwarder (`--epics`, `../epics/README.md`),
 the live reduction (`--livedata`, `../livedata/README.md`) and the Event Formation Unit (`--efu`, `../efu/README.md`)
-are there; `--ess` starts them all but the live reduction, each where it exists: the control room of the app does so
-(decision of 2026-11-11), as on the instrument.
+are there; `--ess` starts them all, each where it exists: the control room of the app does so (decision of
+2026-11-11), as on the instrument. For ODIN it starts the live reduction and NICOS reads it (setup `livedata`) instead of
+just-bin-it, as at ESS (2026-11-30); LoKI keeps just-bin-it.
 At ESS, everything recorded inside one `nexusfile_open` block goes into **one** file; the twin writes one file per
 count. The device setups of the real instruments are still thin (ODIN and LoKI are in commissioning): most twin devices
 have no ESS name yet, and keep the twin names.
