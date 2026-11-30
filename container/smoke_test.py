@@ -711,7 +711,7 @@ imported = user_office.create("odin", "Residual strain in a turbine blade", "ci_
 print(f"  free beamtime {free['id']}, imported proposal {imported['id']} {imported['samples']}")
 ready, out = nicos_session("odin", "ci_proposals",
                            "for _ in range(30):\n"
-                           "    if Exp._canQueryProposals() and Exp._client.all_proposals(): break\n"
+                           "    if Exp._canQueryProposals() and Exp._yuos_client.all_proposals(): break\n"
                            "    sleep(1)\n"
                            "for p in Exp._queryProposals(kwds={'fed_id': 'student', 'admin': False}): "
                            "printinfo('proposal %s | %s | %s | %s' % (p['proposal'], p['title'], "

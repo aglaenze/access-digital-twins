@@ -6,6 +6,9 @@
 window.Classes = (() => {
   let data = { classes: [], offer: [], open: null }, selected = null, timer = null, liveRows = [];
   let rules = { stuck_tries: 3, stuck_min: 8, idle_min: 10 };     // classes.py STUCK_TRIES, STUCK_MIN, IDLE_MIN
+  // the explanations of the "?" of the Live card (what the columns mean, when a student is stuck or gave up): shown by
+  // default; the "?" folds them (kept folded while the app runs)
+  let liveHelpOpen = true;
   const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const ago = (iso) => {
     if (!iso) return "";
@@ -73,8 +76,8 @@ window.Classes = (() => {
         return p ? `<li>${esc(p.title)} <span>· ${esc(p.level_name)} · ${esc(p.instrument.toUpperCase())}</span></li>`
                  : `<li>${esc(id)} <span>(no longer offered)</span></li>`;
       }).join("")}</ol>${Object.entries(c.experiments || {}).map(([id, e]) => `<p class="hint">Modules of <b>${esc((experimentOf(id) || {}).title || id)}</b>: ${esc(optionsText(e.options || {}, experimentOf(id)))}</p>`).join("")}</div>
-      <div class="cls-card"><h3>Live <button type="button" class="cls-help-btn" id="cls-live-help" title="What the columns mean" aria-expanded="false">?</button></h3>
-        <div id="cls-live-helpbox" class="cls-help hidden">${liveHelp()}</div><div id="cls-live"><p class="hint">Reading…</p></div></div>
+      <div class="cls-card"><h3>Live <button type="button" class="cls-help-btn" id="cls-live-help" title="What the columns mean" aria-expanded="${liveHelpOpen}">?</button></h3>
+        <div id="cls-live-helpbox" class="cls-help${liveHelpOpen ? "" : " hidden"}">${liveHelp()}</div><div id="cls-live"><p class="hint">Reading…</p></div></div>
       <div class="cls-acts"><button class="btn" id="cls-edit">${c.n_students ? "Add pages" : "Edit this class"}</button>
         <span class="hint">${c.n_students ? `${c.n_students} student(s) already worked in it: you can add pages, not change the rest.`
                                           : "No student has opened it yet: everything can be changed."}</span></div>
@@ -97,7 +100,8 @@ window.Classes = (() => {
     on("cls-edit", () => form(c));
     on("cls-live-help", (ev) => {
       const h = $("#cls-live-helpbox"); h.innerHTML = liveHelp(); h.classList.toggle("hidden");
-      ev.currentTarget.setAttribute("aria-expanded", String(!h.classList.contains("hidden")));
+      liveHelpOpen = !h.classList.contains("hidden");
+      ev.currentTarget.setAttribute("aria-expanded", String(liveHelpOpen));
     });
     const xlsx = async () => {
       try { const r = await T.classResults(c.code, c.title); if (r && r.file) { toast(`Saved: ${r.file}`, 9000); return true; } return false; }
@@ -130,7 +134,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
     ["gave", "Gave up", (r) => (r.gave_up || []).join(", ")],
     ["meas", "Measurements", (r) => r.measurements],
     ["last", "Last activity", (r) => r.idle_min == null ? 1e9 : r.idle_min],
-    ["state", "State", (r) => r.state || (r.submitted ? "submitted" : r.stuck.length ? "stuck" : r.idle_min != null && r.idle_min > rules.idle_min ? "idle" : "working")],
+    ["state", "State", (r) => r.state || (r.submitted ? "submitted" : r.idle_min != null && r.idle_min > rules.idle_min ? "idle" : r.stuck.length ? "stuck" : "working")],
   ];
   const liveFilter = {}; let liveSort = null;
   // the "?" of the Live card: what each column says, and when a student counts as stuck, gave up, idle
@@ -141,7 +145,9 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
         <dt>At</dt><dd>the last question the student touched.</dd>
         <dt>Right · 1st try</dt><dd>questions answered right (in the end), and right at the first try.</dd>
         <dt>Stuck on</dt><dd>questions not right yet, answer not shown, with <b>${rules.stuck_tries} wrong tries or more</b>,
-          or the last question touched for <b>more than ${rules.stuck_min} min</b> (since its first try). Go and see them.</dd>
+          or the last question touched for <b>more than ${rules.stuck_min} min</b> (since its first try) while the student
+          is still active. Go and see them. A student who stopped in the middle of a question is <b>idle</b>: the question
+          is in the column <i>At</i> (and here too after ${rules.stuck_tries} wrong tries).</dd>
         <dt>Gave up</dt><dd>questions whose answer the student showed (<i>Show the answer</i>) without having found it.
           Not stuck any more, but worth a word later.</dd>
         <dt>Measurements</dt><dd>counts, images, scans… taken on the instruments.</dd>
@@ -150,8 +156,9 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
           note on the tab Classes; <i>Seen</i> clears it (or the student cancels it).</dd>
         <dt>(start page)</dt><dd>the student is on the start page of the class, no page opened yet (a named class: as soon
           as the name is typed).</dd>
-        <dt>State</dt><dd><b>needs help</b> (the hand), else <b>submitted</b> (the page is handed in), else <b>stuck</b> (above), else <b>idle</b> (nothing
-          for more than ${rules.idle_min} min), else <b>gave up</b> (on some question), else <b>working</b>.</dd>
+        <dt>State</dt><dd><b>needs help</b> (the hand), else <b>submitted</b> (the page is handed in), else <b>idle</b> (nothing
+          for more than ${rules.idle_min} min: no answer, measurement or page opened), else <b>stuck</b> (above), else
+          <b>gave up</b> (on some question), else <b>working</b>.</dd>
       </dl>`;
   }
   function renderLive() {
@@ -201,7 +208,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
     // the choices of the page and state filters: the values present now
     for (const k of ["page", "state"]) {
       const sel = box.querySelector(`select[data-f="${k}"]`), f = LIVE_COLS.find((c) => c[0] === k)[2];
-      const vals = k === "state" ? ["needs help", "start page", "working", "stuck", "gave up", "idle", "submitted"] : [...new Set(rows.map(f))].sort();
+      const vals = k === "state" ? ["needs help", "start page", "working", "idle", "stuck", "gave up", "submitted"] : [...new Set(rows.map(f))].sort();
       const want = ["", ...vals].join("|");
       if (sel.dataset.vals !== want) {
         sel.dataset.vals = want;
@@ -591,11 +598,11 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
       { sel: () => document.getElementById("cls-live") && document.getElementById("cls-live").closest(".cls-card"), title: "Follow it live",
         text: "One row per student and page, read every 5 s: answers, measurements, last activity. Filter any column, click a title to sort." },
       { sel: "#cls-live-help", title: "Stuck, or gave up?",
-        text: `Stuck: ${rules.stuck_tries} wrong tries on a question, or more than ${rules.stuck_min} minutes on it, without the answer. Gave up: the answer shown without having found it. Idle: nothing for ${rules.idle_min} minutes. This "?" explains every column.` },
-      { sel: "#cls-xlsx", title: "The results",
-        text: "One Excel file: what each student submitted (answers, tries, time, comment) and where each one is. Download it before you delete a class." },
+        text: `Idle: nothing done for ${rules.idle_min} minutes (shown first). Stuck: ${rules.stuck_tries} wrong tries on a question, or more than ${rules.stuck_min} minutes on it while still working, without the answer. Gave up: the answer shown without having found it. This "?" explains every column.` },
       { sel: "#cls-edit", title: "Add pages",
-        text: "Before any student came, everything can be changed. Afterwards you can still add pages: the rest stays, as the results refer to it." });
+        text: "Before any student came, everything can be changed. Afterwards you can still add pages: the rest stays, as the results refer to it." },
+      { sel: "#cls-xlsx", title: "The results",
+        text: "One Excel file: what each student submitted (answers, tries, time, comment) and where each one is. Download it before you delete a class." });
     return steps.map((s) => typeof s.sel === "function" ? Object.assign({}, s, { sel: s.sel() || undefined }) : s)
       .filter((s) => !s.sel || typeof s.sel !== "string" || document.querySelector(s.sel));
   }

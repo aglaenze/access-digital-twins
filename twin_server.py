@@ -415,9 +415,12 @@ class Handler(BaseHTTPRequestHandler):
                     _use_folder(args["folder"])
                 f = INSTR.count(float(args["t"]), title=args.get("title", ""), write=args.get("write", True))
                 out = dict(file=f, number=INSTR.number, n_counts=getattr(INSTR, "last_n_counts", None))
+                if args.get("hold") and f:     # computed in NICOS "prepare": nothing is sent before its "start"
+                    if not _hold():
+                        return self._reply(200, dict(out, stopped=True))
                 fw = _fw_publish(f) if f and (FW.get("job") or _livedata()) else None
                 if args.get("stream") and f:
-                    out["streamed"] = _stream(f, hold=args.get("hold", False))
+                    out["streamed"] = _stream(f)
                 if fw is not None:
                     fw.join()
                     if FW.get("job"):
@@ -456,6 +459,17 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             RUNNING["action"] = None
             LOCK.release()
+
+
+def _hold():
+    """Waits for the start of the count (POST /go) once the measurement is computed (GET /status: ready), so that the
+    neutrons are sent during the counting time of NICOS (just-bin-it, esslivedata, the file-writer see them then).
+    False if the count was stopped meanwhile (POST /stop)."""
+    STOP.clear(); GO.clear()
+    READY.set()
+    GO.wait(timeout=600)
+    READY.clear()
+    return not STOP.is_set()
 
 
 def _stream(f, hold=False):

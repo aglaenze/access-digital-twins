@@ -217,11 +217,17 @@ class TwinDetector(TwinDevice, Measurable):
         return (self.stream and _EssJustBinItDetector is not None
                 and any(isinstance(d, _EssJustBinItDetector) for d in session.experiment.detectors))
 
+    @staticmethod
+    def _livedata():
+        """The live reduction of ESS counts with the twin (setup livedata: the LiveDataCollector of the ESS fork)."""
+        return any(type(d).__name__ == "LiveDataCollector" for d in session.experiment.detectors)
+
     def doPrepare(self):
-        self._streaming = self._live()
-        if self._streaming:             # compute now; the stream starts with the count (doStart)
-            self._preparing = True
-            self._launch({"stream": True, "hold": True})
+        jbi = self._live()
+        self._streaming = jbi or self._livedata()
+        if self._streaming:             # compute now; the neutrons are sent from the start of the count (doStart), so
+            self._preparing = True      # that the live displays and their timers see the whole measurement
+            self._launch({"stream": jbi, "hold": True})
 
     def doStart(self):
         if not self._streaming:

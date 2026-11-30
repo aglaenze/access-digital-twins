@@ -1,7 +1,9 @@
 """Interactive questions of the digital twins, for work without a teacher in the room (Voila pages and notebooks).
 
 Every question can be answered several times. A wrong answer gets an explanation of why it is wrong; after three
-wrong tries (REVEAL_AFTER) the student can reveal the right answer and its explanation; each wrong try gives a more precise hint. Answers are kept in a small logbook
+wrong tries (REVEAL_AFTER) the student can reveal the right answer and its explanation; each wrong try gives a new hint
+that helps to think (the hints written for the question, then questions on the method), never a range or ruled-out
+options. Answers are kept in a small logbook
 (TWIN_RUN_ROOT/progress/<user>/<quiz>.jsonl, <user> = the account of the app, TWIN_USER; without the app
 TWIN_RUN_ROOT/progress/<quiz>.jsonl) and the student can download a report of the session. When the page or notebook is
 opened again, the questions already answered right (or whose answer was shown) are shown as they were left.
@@ -101,9 +103,27 @@ def _wrong(item):
     return sum(1 for a in item["answers"] if a != "revealed") - (1 if item["state"] == "right" else 0)
 
 
+# Hints after the written ones: questions on the method, to help the student think (her request, 2026-11-30: a hint
+# must help to reason, never give a range of values or rule options out). One more at each wrong try.
+THINK_NUMBER = [
+    "read the question again: which quantity is asked, and in which unit? Which numbers of the page (or of your "
+    "measurement) does it need?",
+    "write the relation between what you know and what is asked (the formula of the page) before computing anything.",
+    "check your result: is its order of magnitude plausible for this instrument or sample, and are all the units "
+    "converted (m, mm, Å, ms, s)?",
+]
+THINK_CHOICE = [
+    "read the question again, word by word: what exactly is asked?",
+    "for each option, ask what would have to be true for it to be right. Which one agrees with what the page (its "
+    "figure, your measurement) shows?",
+    "go back to the part of the page just above the question: the answer can be found there.",
+]
+
+
 def _hint(item, hints, auto=()):
-    """The hint for the current wrong try: the hints written for the question first, one more precise at each try,
-    then the automatic ones (auto: a range that narrows, wrong options ruled out), so that every new try helps more."""
+    """The hint for the current wrong try: the hints written for the question first, one more at each try, then the
+    questions on the method (auto: THINK_NUMBER or THINK_CHOICE), so that every new try gives something to think
+    with, without narrowing the answer down."""
     every = list(hints) + list(auto)
     if not every:
         return ""
@@ -113,28 +133,6 @@ def _hint(item, hints, auto=()):
 
 def _can_reveal(item):
     return _wrong(item) >= REVEAL_AFTER
-
-
-def _nice(x):
-    """A round bound for a range hint (2 significant figures)."""
-    if x == 0:
-        return "0"
-    return f"{float(f'{x:.2g}'):g}"
-
-
-def _range_hints(value, tol, rel):
-    """Automatic hints for a value: its order of magnitude, then a range around it that is not centered on it."""
-    v = abs(value)
-    t = tol * v if rel else tol
-    if v == 0:
-        return [f"the answer is within ±{_nice(10 * t)}."]
-    k = math.floor(math.log10(v))
-    lo1, hi1 = sorted((value * 0.6, value * 1.3))
-    lo2, hi2 = sorted((value - 3 * t, value + 2 * t))
-    a, b = (f"-{_nice(10 ** (k + 1))}", f"-{_nice(10 ** k)}") if value < 0 else (_nice(10 ** k), _nice(10 ** (k + 1)))
-    return [f"the answer is a {'negative' if value < 0 else 'positive'} number between {a} and {b}.",
-            f"the answer is between {_nice(lo1)} and {_nice(hi1)}.",
-            f"the answer is between {_nice(lo2)} and {_nice(hi2)}."]
 
 
 def _run_root():
@@ -286,10 +284,8 @@ class Quiz:
                 parts.append("Some right answers are missing.")
             elif multi and not parts:
                 parts.append("At least one of the ticked answers is wrong.")
-            wrongs = [k for k in range(len(options)) if k not in right]
-            ruled = [f"it is not “{options[k].rstrip('.')}”." for k in wrongs[:max(len(wrongs) - 1, 0)]]
             fb.value = _box("no", "**Not quite.** " + " ".join(parts or ["Think again, and try another answer."])
-                            + _hint(item, hints, ruled if not multi else ()))
+                            + _hint(item, hints, THINK_CHOICE))
             reveal.layout.display = "" if _can_reveal(item) else "none"
 
         def show_answer():
@@ -355,7 +351,7 @@ class Quiz:
             known = next((txt for v, txt in mistakes if close(x, v)), None)
             msg = known or ("too large." if x > value else "too small.")
             msg = msg if msg.rstrip()[-1:] in ".!?" else msg + "."
-            fb.value = _box("no", f"**Not quite**: {x:g} {unit} is {msg}" + _hint(item, hints, _range_hints(value, tol, rel)))
+            fb.value = _box("no", f"**Not quite**: {x:g} {unit} is {msg}" + _hint(item, hints, THINK_NUMBER))
             reveal.layout.display = "" if _can_reveal(item) else "none"
 
         def show_answer():

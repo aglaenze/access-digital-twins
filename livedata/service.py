@@ -25,7 +25,8 @@ DASHBOARD_PORT = 5009
 # topics of esslivedata (scripts/setup-kafka-topics.sh of esslivedata): created before the services start
 LIVEDATA_TOPICS = ("livedata_commands", "livedata_responses", "livedata_heartbeat", "livedata_data",
                    "livedata_roi", "livedata_context", "livedata_nicos_data")
-DATA_TOPICS = ("detector", "beam_monitor", "motion")
+DATA_TOPICS = ("detector", "beam_monitor", "motion", "sample_env")   # (sample_env: read by the timeseries service,
+                                                                      # which stops if it is missing)
 
 
 def python():

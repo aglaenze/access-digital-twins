@@ -56,8 +56,12 @@ NOT_YET = "not in a class yet"
 # the live follow-up of a class (live()): when is a student "stuck" on a question, "idle"
 STUCK_TRIES = 3          # stuck: at least this many wrong tries on the same question, still not right, answer not shown
 STUCK_MIN = 8            # ... or more than this many minutes on the same question (since its first try, while it is
-                         # the last question the student touched), still not right, answer not shown
+                         # the last question the student touched), still not right, answer not shown, while the student
+                         # is still active (not idle): a student who left is idle, not stuck
 IDLE_MIN = 10            # idle: nothing done (answer, measurement, page opened) for more than this many minutes
+# The state of a row, in this order (2026-11-30): needs help, submitted, idle, stuck, gave up, working. Idle before
+# stuck: a student who stopped in the middle of a question is shown idle (the question is in "At"; in "Stuck on" too
+# after STUCK_TRIES wrong tries).
 
 
 def run_root():
@@ -544,9 +548,9 @@ def live(code, now=None):
     """Where each student of the class is: [{student, name, page, opened, questions, answered, right, first_try,
     revealed, wrong_tries, stuck, gave_up, last_question, min_on_last, measurements, last_activity, idle_min, submitted,
     state}], one row per student and page of the class, the most recent activity first. stuck: the questions with at
-    least STUCK_TRIES wrong tries, or the last question touched for more than STUCK_MIN minutes, never right and the
-    answer not shown; gave_up: the questions whose answer was shown before it was found; state: submitted, stuck,
-    idle (nothing for IDLE_MIN minutes), gave up, or working. Read from the files the pages write as the students
+    least STUCK_TRIES wrong tries, or the last question touched for more than STUCK_MIN minutes (student active), never right and the
+    answer not shown; gave_up: the questions whose answer was shown before it was found; state: needs help, submitted,
+    idle (nothing for IDLE_MIN minutes), stuck, gave up, or working. Read from the files the pages write as the students
     work (progress/, web_results/, the measurement logbooks): no server needed."""
     c = load(code)
     now = now or datetime.datetime.now()
@@ -624,13 +628,16 @@ def live(code, now=None):
             last_q = recs[-1]["question"] if recs else None
             t0 = _t(by_q[last_q][0]["time"]) if last_q else None
             on_last = round((now - t0).total_seconds() / 60, 1) if t0 else None
-            # stuck: STUCK_TRIES wrong tries, or STUCK_MIN minutes on the last question, without a right answer and
-            # without the answer shown
-            stuck = sorted((k for k in by_q if k not in right and k not in revealed and
-                            (wrong[k] >= STUCK_TRIES or (k == last_q and on_last is not None and on_last > STUCK_MIN))),
-                           key=lambda k: -wrong[k])
             times = [_t(r["time"]) for r in recs] + [_t(e.get("time")) for e in meas] + [_t(opened)]
             last = max((t for t in times if t), default=None)
+            active = last is not None and (now - last).total_seconds() / 60 <= IDLE_MIN
+            # stuck: STUCK_TRIES wrong tries, or STUCK_MIN minutes on the last question while still active (the time
+            # of a student who left is not time spent on the question), without a right answer and without the
+            # answer shown
+            stuck = sorted((k for k in by_q if k not in right and k not in revealed and
+                            (wrong[k] >= STUCK_TRIES or
+                             (k == last_q and active and on_last is not None and on_last > STUCK_MIN))),
+                           key=lambda k: -wrong[k])
             if p["level"] == MODULE:
                 sub = by_module.get((p["experiment"], p["module"]))
             else:
@@ -654,9 +661,9 @@ def live(code, now=None):
             if p["level"] == "free":
                 r["proposal"] = free.get(p["instrument"], {}).get("proposal")      # its files: data/<instr>/<it>
             r["help"] = hlp
-            r["state"] = ("needs help" if hlp else "submitted" if sub else "stuck" if stuck else
+            r["state"] = ("needs help" if hlp else "submitted" if sub else
                           "idle" if r["idle_min"] is not None and r["idle_min"] > IDLE_MIN else
-                          "gave up" if gave_up else "working")
+                          "stuck" if stuck else "gave up" if gave_up else "working")
         if len(rows) == n_rows and (info.get("name") or hlp or info.get("seen")):
             # on the start page, no page opened yet: shown as soon as the name is typed (her request, 2026-11-27)
             seen = _t(info.get("seen"))
