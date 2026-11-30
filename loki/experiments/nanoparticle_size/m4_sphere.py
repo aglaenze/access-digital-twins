@@ -76,7 +76,7 @@ q.number("Your sphere fit gives the radius **R** of the particles. Which value (
 q.number("Where is the **first minimum** of the scattering of spheres of this radius (Å⁻¹)? Use your R and QR = 4.49.",
          value=t["q_min1"], tol=0.05, rel=True, unit="Å⁻¹",
          mistakes=[(7.725 / t["radius"], "that is the second minimum (QR = 7.73)")],
-         hints=["Q = 4.49 / R."],
+         hints=["Solve the condition of the question for Q, with your R in Å."],
          explanation=f"4.49 / {t['radius']:.0f} Å = {t['q_min1']:.3f} Å⁻¹: the first dip of the curve (dotted line). "
                      "Larger particles would have it at smaller Q.", title="Q2. The first minimum")
 q.number("The fit also gives the **volume fraction** φ of the particles (%):", value=100 * t["phi"], tol=0.15,

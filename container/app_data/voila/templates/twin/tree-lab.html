@@ -76,30 +76,6 @@
     #pane-cat { overflow: hidden; }
     @media (max-width: 1100px), (max-height: 540px) { #pane-cat { overflow-y: auto; } }
     .pane iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
-    /* shown at once when a page is opened, until it arrives (the server starts its kernel first) */
-    /* the loading screen of a page, in the spirit of the opening screen of the app: what is being prepared, step by
-       step, the instrument drawn with a neutron running along it, a fact about ESS (her request of 2026-11-27) */
-    .cover { position: absolute; inset: 0; display: grid; place-items: center; background: #0B0F14; color: #E3E8EF; overflow: auto; padding: 24px 16px; }
-    .cover .box { width: min(560px, 100%); display: flex; flex-direction: column; gap: 22px; }
-    .cv-k { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; color: #7D8899; text-transform: uppercase; }
-    .cv-title { margin: 0; font-family: var(--head); font-weight: 700; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.1; }
-    .cv-line { position: relative; height: 44px; margin: 0 10px; }
-    .cv-line .rail { position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: #2C3644; }
-    .cv-line .part { position: absolute; top: 6px; width: 10px; height: 10px; margin-left: -5px; border-radius: 2px; background: #3A4656; transition: background .4s; }
-    .cv-line .part.lit { background: #F2C230; }
-    .cv-line .lab { position: absolute; top: 22px; transform: translateX(-50%); font-family: var(--mono); font-size: 11px; color: #7D8899; white-space: nowrap; }
-    .cv-line .dot { position: absolute; top: 6px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 10px #4ADE80; animation: cvtravel 2.4s linear infinite; }
-    @keyframes cvtravel { from { left: 0%; } to { left: 100%; } }
-    .cv-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: #5B6678; }
-    .cv-steps li { display: flex; align-items: center; gap: 12px; }
-    .cv-steps li i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #2C3644; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; }
-    .cv-steps li.now { color: #E3E8EF; } .cv-steps li.now i { border-top-color: #F2C230; animation: spin .9s linear infinite; }
-    .cv-steps li.done { color: #E3E8EF; } .cv-steps li.done i { background: #4ADE80; border-color: #4ADE80; color: #0B0F14; } .cv-steps li.done i::before { content: "\2713"; }
-    .cv-row { display: flex; justify-content: space-between; gap: 12px; font-family: var(--mono); font-size: 12px; color: #7D8899; }
-    .cv-fact { border: 1px solid #252E3A; border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
-    .cv-fact span { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; color: #F2C230; }
-    .cv-fact p { margin: 0; font-size: 14.5px; line-height: 1.5; color: #C9D1DC; min-height: 3em; }
-    @keyframes spin { to { transform: rotate(360deg); } }
 
     /* what the catalogue of the class adds: how the session works, a named class */
     details.how { flex: none; font-size: 13.5px; color: var(--muted); }
@@ -117,19 +93,27 @@
     dialog.who .btn { font-family: var(--mono); font-weight: 600; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; padding: 9px 14px;
       border-radius: 4px; border: 1px solid var(--strong); background: transparent; color: var(--text); }
     dialog.who .btn.go { background: var(--go); color: var(--go-ink); border-color: var(--go); }
-    /* "Call for help": a hand on the right side, above every page; pressed: it stays lit until cancelled */
-    .help-hand { position: fixed; right: 0; top: 46%; z-index: 40; display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 12px;
-      border: 1.5px solid var(--strong); border-right: 0; border-radius: 10px 0 0 10px; background: var(--card); color: var(--text);
-      font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .04em; box-shadow: -3px 3px 0 var(--strong); cursor: pointer;
-      max-width: 46px; overflow: hidden; white-space: nowrap; transition: max-width .25s ease; }
-    .help-hand svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .help-hand:hover, .help-hand:focus-visible, .help-hand.on, .help-hand.seen { max-width: 360px; }
-    .help-hand.seen { background: #E3F2E9; color: #165E3B; }
-    .help-hand .hh-txt { transition: opacity .2s; }
-    .help-hand:not(:hover):not(:focus-visible):not(.on):not(.seen) .hh-txt { opacity: 0; }
-    .help-hand.on { background: var(--amber); color: #1B1F24; border-color: #1B1F24; box-shadow: -3px 3px 0 #1B1F24; animation: hh 1.6s ease-in-out infinite; }
-    @keyframes hh { 50% { box-shadow: -3px 3px 0 #1B1F24, 0 0 0 8px rgba(242, 194, 48, .25); } }
-    @media (prefers-reduced-motion: reduce) { .help-hand.on { animation: none; } }
+    /* "Call for help": a round button at the bottom right of every page of the class (not on the catalogue: her remarks
+       of 2026-11-30); pressed, it stays lit (amber, a slow ring) until cancelled; green for a moment when the teacher
+       has seen it */
+    .help-hand { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: flex; align-items: center; gap: 10px;
+      padding: 10px 18px 10px 12px; border-radius: 999px; border: 1px solid var(--line2); background: var(--card); color: var(--text);
+      font-family: var(--head); font-size: 15px; font-weight: 600; cursor: pointer;
+      box-shadow: 0 6px 20px rgba(16, 20, 26, .18), 0 1px 3px rgba(16, 20, 26, .12); transition: transform .15s ease, box-shadow .15s ease; }
+    .help-hand.hidden { display: none; }
+    .help-hand:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(16, 20, 26, .22), 0 1px 3px rgba(16, 20, 26, .12); }
+    .help-hand:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+    .help-hand .hh-ico { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--amber); color: #1B1F24; }
+    .help-hand svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .help-hand.on { background: var(--amber); color: #1B1F24; border-color: var(--amber); animation: hh 2s ease-in-out infinite; }
+    .help-hand.on .hh-ico { background: #1B1F24; color: var(--amber); }
+    .help-hand.seen { background: #E3F2E9; color: #165E3B; border-color: #9FD3B4; }
+    .help-hand.seen .hh-ico { background: #1E7B4E; color: #fff; }
+    @keyframes hh { 0%, 100% { box-shadow: 0 6px 20px rgba(16, 20, 26, .18), 0 0 0 0 rgba(242, 194, 48, .45); }
+                    50% { box-shadow: 0 6px 20px rgba(16, 20, 26, .18), 0 0 0 10px rgba(242, 194, 48, 0); } }
+    @media (prefers-reduced-motion: reduce) { .help-hand.on { animation: none; } .help-hand:hover { transform: none; } }
+    @media (max-width: 640px) { .help-hand { right: 12px; bottom: 12px; padding: 8px; } .help-hand .hh-txt { display: none; } }
     @media (prefers-reduced-motion: reduce) { .cv-line .dot, .cv-steps li.now i { animation: none; } }
   </style>
 </head>
@@ -148,9 +132,11 @@
       <button id="me" class="me" type="button"><span id="avatar" class="avatar"></span><span id="me-name">Trainee</span></button>
     </div>
   </header>
-  <!-- "Call for help": on the side of every page of the class, at any time (class_ping.py tells the teacher) -->
-  <button type="button" id="help-hand" class="help-hand" aria-pressed="false" title="Ask your teacher to come and see you">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-6.5V4a1.5 1.5 0 0 1 3 0v8m0-6a1.5 1.5 0 0 1 3 0v6m0-3.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1.2a7 7 0 0 1-5.4-2.6L3.6 15.6a1.6 1.6 0 0 1 2.4-2.1L8 15.5"/></svg>
+  <!-- "Call for help": at the bottom right of every page of the class (not on the catalogue), at any time
+       (class_ping.py tells the teacher) -->
+  <button type="button" id="help-hand" class="help-hand hidden" aria-pressed="false" title="Ask your teacher to come and see you">
+    <span class="hh-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-6.5V4a1.5 1.5 0 0 1 3 0v8m0-6a1.5 1.5 0 0 1 3 0v6m0-3.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1.2a7 7 0 0 1-5.4-2.6L3.6 15.6a1.6 1.6 0 0 1 2.4-2.1L8 15.5"/></svg>
+</span>
     <span class="hh-txt">Call for help</span></button>
   <div id="stage">
     <section id="pane-cat" class="pane on"></section>
@@ -219,6 +205,9 @@
     Object.keys(tabs).forEach(function (k) { tabs[k].btn.classList.toggle("on", k === key); tabs[k].pane.classList.toggle("on", k === key); });
     document.body.classList.toggle("tt-away", key !== "cat");     // (the invitation of the tour: only on the catalogue)
     $("tour-btn").classList.toggle("hidden", key !== "cat");       // the Tour button too (her remark, 2026-11-27)
+    // Call for help: on the pages only, and only in a named class (in an anonymous one the teacher could not tell who
+    // calls: 2026-11-30)
+    $("help-hand").classList.toggle("hidden", key === "cat" || !named());
     if (key === "cat") render();
   }
   $("tab-cat").onclick = function () { activate("cat"); };
@@ -230,6 +219,7 @@
     return url;
   }
   function label(c) {
+    if (c.tabLabel) return c.tabLabel;                    // a tool opened from a page (the sample builder)
     var I = INSTR[c.instrument || "odin"] || { name: "" };
     if (c.introduction || c.level === "all") return I.name + " · Introduction";
     var t = c.short || c.title.replace(/\?$/, "");
@@ -237,47 +227,10 @@
     t = t.length > 30 ? t.slice(0, 29) + "…" : t;
     return I.name + " · " + t + (mod ? " · M" + mod[1] : "");
   }
-  // the loading screen of a page: the steps of its preparation (shown in their usual order: the server cannot tell
-  // them apart, so they follow the time, and the last one waits for the page), the instrument with a neutron, a fact
-  var FACTS = [
-    "ESS sends 14 pulses of protons per second onto its tungsten target: each pulse makes the neutrons of all the instruments at once.",
-    "A neutron that reaches the camera of ODIN has flown about 60 m from the target; its time of flight tells its wavelength.",
-    "Neutrons go through centimeters of steel but are stopped by a few millimeters of water: they see what X-rays miss.",
-    "The target wheel of ESS turns one sector of 36 for each pulse, so that the heat of the protons is shared out.",
-    "LoKI sees objects from 1 to 100 nanometers: the size of proteins, micelles and nanoparticles.",
-    "Every instrument of the twin is simulated with McStas, from the official model of ESS: the same source, guides and choppers.",
-    "Your files have the format of the real instrument (NeXus) and are reduced with the software of ESS.",
-  ];
-  function fillCover(cover, c) {
-    var k = (c.instrument || instr || "odin"), I = INSTR[k] || { name: "the instrument" };
-    var steps = ["The server starts a session for you", "The twin of " + I.name + " is loaded (the official ESS model)",
-                 "The sample and the beam are prepared", "The page draws its first pictures"];
-    var parts = (CV.PARTS[k] || []);
-    cover.innerHTML = '<div class="box"><div><div class="cv-k">Preparing</div><h2 class="cv-title">' + esc(label(c)) + '</h2></div>' +
-      '<div class="cv-line" aria-hidden="true"><span class="rail"></span>' + parts.map(function (x, n) {
-        return '<span class="part" style="left:' + x[1] + '%"></span><span class="lab" style="left:' + x[1] + '%">' + esc(x[0]) + "</span>";
-      }).join("") + '<span class="dot"></span></div>' +
-      '<ol class="cv-steps">' + steps.map(function (t) { return "<li><i></i>" + esc(t) + "</li>"; }).join("") + "</ol>" +
-      '<div class="cv-row"><span>A few seconds; up to a minute when many open at once.</span><span class="cv-t">0 s</span></div>' +
-      '<div class="cv-fact"><span>DID YOU KNOW</span><p></p></div></div>';
-    var li = cover.querySelectorAll(".cv-steps li"), pt = cover.querySelectorAll(".cv-line .part");
-    var t0 = Date.now(), at = [0, 3, 8, 14], f = Math.floor(Math.random() * FACTS.length);
-    function fact() { cover.querySelector(".cv-fact p").textContent = FACTS[f++ % FACTS.length]; }
-    function tick() {
-      var s = (Date.now() - t0) / 1000, now = 0;
-      for (var i = 0; i < at.length; i++) if (s >= at[i]) now = i;
-      Array.prototype.forEach.call(li, function (e, i) { e.classList.toggle("done", i < now); e.classList.toggle("now", i === now); });
-      Array.prototype.forEach.call(pt, function (e, i) { e.classList.toggle("lit", i <= Math.round(now * (pt.length - 1) / (li.length - 1))); });
-      cover.querySelector(".cv-t").textContent = Math.round(s) + " s";
-    }
-    fact(); tick();
-    var h1 = setInterval(tick, 500), h2 = setInterval(fact, 7000);
-    return function () { clearInterval(h1); clearInterval(h2); };
-  }
   function openPage(c, restart) {
     if (named() && !storedName()) { askName(); return; }
     var page = c.page;
-    opened(page, true);
+    if (!c.url) opened(page, true);                       // (a tool opened from a page is not a page of the class)
     if (tabs[page] && !restart) { activate(page); return; }
     if (tabs[page]) closeTab(page);
     var btn = document.createElement("button");
@@ -288,11 +241,9 @@
     pane.className = "pane";
     var frame = document.createElement("iframe");
     frame.title = label(c);
-    frame.src = pageUrl(page, restart);
-    var cover = document.createElement("div");
-    cover.className = "cover";
-    cover.setAttribute("role", "status");
-    var stopCover = fillCover(cover, c);
+    frame.src = c.url || pageUrl(page, restart);
+    var cover = document.createElement("div");          // the loading screen, as in the app (catalogue_view.js)
+    var stopCover = CV.loadingCover(cover, { title: label(c), instrument: c.instrument || instr || "odin" });
     pane.appendChild(frame); pane.appendChild(cover);
     $("stage").appendChild(pane); $("tabs").appendChild(btn);
     frame.addEventListener("load", function () {
@@ -303,7 +254,15 @@
         d.head.appendChild(st);
         d.addEventListener("click", function (e) {
           var a = e.target.closest && e.target.closest('a[target="twin-catalogue"]');
-          if (a) { e.preventDefault(); activate("cat"); }
+          if (a) { e.preventDefault(); activate("cat"); return; }
+          // a tool linked from a page (the sample builder): a tab next to the catalogue, as in the app, not a new
+          // tab of the browser (her remark, 2026-11-30)
+          var t = e.target.closest && e.target.closest("a[data-twin-tab]");
+          if (t) {
+            e.preventDefault();
+            openPage({ page: "tool:" + t.getAttribute("href"), url: t.href, tabLabel: t.getAttribute("data-twin-tab"),
+                       instrument: t.getAttribute("data-instrument") || c.instrument });
+          }
         }, true);
       } catch (err) { /* another origin: nothing to change */ }
     });
@@ -509,7 +468,7 @@
       if (!r) { showHelp(false); try { localStorage.setItem(helpKey(), "0"); } catch (e) { /* */ } alert("The server did not answer: raise your hand!"); }
     });
   };
-  // every minute (and at opening): "still here", and the state of the call as the server has it: the teacher may have
+  // every 5 s (and at opening): "still here", and the state of the call as the server has it: the teacher may have
   // seen it (cleared in the Live view), then the hand goes off here too
   function sync(r) {
     if (!r) return;
@@ -520,7 +479,7 @@
       setTimeout(function () { b.classList.remove("seen"); showHelp(helpOn()); }, 8000);
     } else if (!helpOn() && r.help) { try { localStorage.setItem(helpKey(), "1"); } catch (e) { /* */ } showHelp(true); }
   }
-  setInterval(function () { ping("").then(sync); }, 30000);
+  setInterval(function () { ping("").then(sync); }, 5000);      // every 5 s: the teacher's "Seen" shows at once (2026-11-30)
 
   // the class of this server, if any (web_class.py --class); otherwise the pages written in this page
   fetch(BASE + "voila/templates/twin/static/class.json", { cache: "no-store" })

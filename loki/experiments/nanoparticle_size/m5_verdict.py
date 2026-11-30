@@ -28,7 +28,7 @@ verdicts = ["Released: the radius is within the specification.",
             "We cannot say without an electron microscope."]
 q.number("The radius of the particles of your batch, **in nm** (one decimal):", value=R_nm, tol=0.15, unit="nm",
          mistakes=[(R_nm * 10, "in Å; 1 nm = 10 Å"), (R_nm * np.sqrt(0.6), "that is Rg, not the radius")],
-         hints=["Divide the radius of the sphere fit (Å) by 10."],
+         hints=["Convert the radius of the sphere fit from Å to nm: how many Å are there in one nm?"],
          explanation=f"{t['radius']:.0f} Å = {R_nm:.1f} nm (the true radius of this batch).", title="Q1. In nm")
 q.choice("**Your verdict.** The batch must have a radius between 4.5 and 5.5 nm. What do you write?",
          verdicts, answer=0 if ok else 1,

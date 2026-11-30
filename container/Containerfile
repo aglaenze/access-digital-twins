@@ -94,6 +94,7 @@ RUN git init --quiet "$HOME/nicos_src" \
  && git fetch --quiet --depth 1 "$NICOS_REPO" "$NICOS_COMMIT" \
  && git checkout --quiet FETCH_HEAD \
  && echo "$NICOS_VERSION" > nicos/RELEASE-VERSION \
+ && git -c user.name=twin -c user.email=twin@localhost tag -a "${NICOS_VERSION%%+*}" -m "release of the ESS fork at this commit" \
  && grep -v "^--index-url" requirements.txt > /tmp/req-nicos.txt \
  && micromamba run -n nicos pip install --no-cache-dir -r /tmp/req-nicos.txt \
         "confluent-kafka>=2.13.0" "kafka-logging-handler>=0.2.4" \

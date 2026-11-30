@@ -112,7 +112,7 @@ q.number("ESS sends 14 pulses per second. How many milliseconds are there betwee
          value=71.4, tol=0.6, unit="ms",
          mistakes=[(2.86, "the length of one pulse, not the time between two pulses"), (14, "the number of pulses per "
                    "second; the time between two is 1 s / 14")],
-         hints=["One second holds 14 equal intervals.", "1000 ms / 14."],
+         hints=["One second holds as many equal intervals as there are pulses.", "Then convert seconds into milliseconds."],
          explanation="1000 ms / 14 = 71.4 ms. Keep this number: it comes back in part 5.", title="Q2. Between two pulses")
 """)
 
@@ -164,7 +164,7 @@ iw.odin_pinhole()
 code(r"""
 q.number("With the 3 cm pinhole (L = 10.5 m), what is the collimation ratio L/D?", value=350, tol=5, unit="",
          mistakes=[(3.5, "mind the units: 10.5 m = 1050 cm"), (0.00286, "D/L, the inverse")],
-         hints=["Use the same unit for both: L = 1050 cm.", "1050 / 3."],
+         hints=["Use the same unit for L and D.", "Then divide L by D."],
          explanation="1050 cm / 3 cm = 350. With the camera 5 cm behind the sample the blur is 5 cm / 350 = 0.14 mm.",
          title="Q3. Collimation ratio")
 q.choice("You change the pinhole from 3 cm to 1 cm, and count for the same time. What happens to the picture?",
@@ -211,7 +211,7 @@ q.number("A neutron of 4 Å travels at 3956 / 4 = 989 m/s. How long does it take
          value=61.2, tol=1.0, unit="ms",
          mistakes=[(0.0612, "right, but in seconds: give it in milliseconds"), (16.3, "you divided the speed by the "
                    "distance; time = distance / speed")],
-         hints=["time = distance / speed.", "60.55 m / 989 m/s = 0.0612 s."],
+         hints=["time = distance / speed.", "Divide the distance by the speed, then convert seconds into milliseconds."],
          explanation="60.55 / 989 = 0.0612 s = 61.2 ms. Twice the wavelength is half the speed, hence twice the time: "
                      "the arrival time is proportional to λ.", title="Q5. Arrival time")
 q.choice("The camera records a neutron 30.6 ms after the pulse. Which wavelength does it have?",
@@ -221,7 +221,7 @@ q.choice("The camera records a neutron 30.6 ms after the pulse. Which wavelength
               3: "An 8 Å neutron is the slowest of the four: 122 ms."},
          explanation="The arrival time is proportional to λ: half the time of a 4 Å neutron means half the wavelength, "
                      "2 Å. This is exactly what the ESS software does for every neutron of your files.",
-         hints=["Compare with the 61.2 ms of a 4 Å neutron."], title="Q6. From the time to the wavelength")
+         hints=["Compare with your answer to Q5: the arrival time is proportional to λ."], title="Q6. From the time to the wavelength")
 """)
 
 md(r"""
@@ -299,7 +299,7 @@ q.choice("Why do the band choppers of ODIN let through only one pulse in two?",
 q.number("Without the WFM choppers, the wavelength is known to 0.19 Å. What is this uncertainty, in percent, for a "
          "neutron of 4 Å?", value=4.7, tol=0.4, unit="%",
          mistakes=[(0.047, "right, but as a fraction: multiply by 100"), (21, "you divided 4 by 0.19; the other way round")],
-         hints=["Relative uncertainty = 0.19 / 4.", "0.19 / 4 = 0.047."],
+         hints=["Relative uncertainty = uncertainty / value.", "Then multiply by 100 for %."],
          explanation="0.19 / 4 = 4.7 %. For 2 Å it is 9 %, for 9 Å 2 %: the long wavelengths are known best.",
          title="Q8. How well is the wavelength known?")
 q.choice("You must measure how much a steel part is stretched: its Bragg edge moves by 0.1 % of its wavelength. "
@@ -313,7 +313,7 @@ q.choice("You must measure how much a steel part is stretched: its Bragg edge mo
                         3: "It does: the edge is smeared by the uncertainty of the wavelength."},
          explanation="Only WFM reaches a fraction of a percent. The price is 3 % of the neutrons, so a longer count: "
                      "the trade-off between resolution and counting time comes back in every exercise.",
-         hints=["Compare 0.1 % with the last-but-one column of the table."], title="Q9. Which mode?")
+         hints=["Compare the shift given in the question with the last-but-one column of the table."], title="Q9. Which mode?")
 """)
 
 md(r"""
@@ -395,7 +395,7 @@ q.number("With the full-field lens at position 1, the pictures of the twin have 
          "How large is one pixel on the sample?", value=0.78, tol=0.03, unit="mm",
          mistakes=[(0.11, "that is the zoom lens: 14.1 mm / 128"), (78, "in mm: 100 mm / 128"),
                    (7.8, "the field is 100 mm, not 1000 mm")],
-         hints=["The 128 pixels share the 100 mm of the field equally.", "100 mm / 128."],
+         hints=["The pixels share the field of view equally.", "Pixel size = field of view / number of pixels, in mm."],
          explanation="100 mm / 128 = 0.78 mm: larger than the grains of 0.2–0.7 mm of the rock, which is why they "
                      "melt into the gray in the full field. With the zoom lens, 14.1 mm / 128 = 0.11 mm.",
          title="Q10. A pixel of the full field")
@@ -500,7 +500,7 @@ q.choice("You want to see details of 0.1 mm in a sample. Which setting do you ch
          explanation="Every blur must be smaller than the details: 1 cm pinhole (0.05 mm), thin scintillator "
                      "(0.02 mm), pixels of 27.5 µm: about 0.06 mm in all. The price: 16 times fewer neutrons per "
                      "pixel, and 6 times fewer through the 1 cm pinhole than the 3 cm one: a much longer exposure.",
-         hints=["Compare each blur with 0.05 mm.", "Part 3: blur = 5 cm / (L/D) = 5 cm × D / 10.5 m."], title="Q11. Sharp enough?")
+         hints=["Compare each blur (pinhole, scintillator, pixels) with the size of the details: all must be well below it.", "Part 3: blur = l / (L/D) = l × D / L, with l the distance from the sample to the camera."], title="Q11. Sharp enough?")
 """)
 
 md(r"""

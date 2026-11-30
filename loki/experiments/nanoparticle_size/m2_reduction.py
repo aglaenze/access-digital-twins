@@ -83,7 +83,7 @@ D = 100.0
 q.number("A structure of size D = 10 nm (100 Å) scatters mostly around Q ≈ 2π/D. Which Q (Å⁻¹)?",
          value=2 * np.pi / D, tol=0.003, unit="Å⁻¹",
          mistakes=[(2 * np.pi / 10, "D must be in Å here: 10 nm = 100 Å"), (1 / D, "Q ≈ 2π/D, not 1/D")],
-         hints=["Convert 10 nm to Å first (1 nm = 10 Å)."],
+         hints=["Q is in Å⁻¹, so D must be in Å."],
          explanation=f"2π / 100 Å = {2 * np.pi / D:.3f} Å⁻¹: in the middle of the range of your curve. Particles twice "
                      "as large would scatter at half that Q.", title="Q1. Size and Q")
 q.choice("What does the **subtraction of the solvent** remove?",
@@ -112,7 +112,7 @@ q.number("The twin refuses the 3 m collimation (band 3-11.5 Å) with the detecto
          "L in m, λ in Å)", value=dt, tol=1.5, unit="ms",
          mistakes=[(33.5 * 11.5 / 3956 * 1e3, "the flight time of the 11.5 Å neutron alone; subtract that of the 3 Å one"),
                    (dt / 1e3, "in seconds; the answer is asked in ms")],
-         hints=["t(11.5 Å) − t(3 Å) = 33.5 × (11.5 − 3) / 3956 s; then × 1000 for ms."],
+         hints=["Compute t = L·λ/3956 for each of the two wavelengths and subtract; t comes in seconds, the answer in ms."],
          explanation=f"33.5 × 8.5 / 3956 = {dt:.1f} ms, more than the 71.4 ms between two ESS pulses: the slowest neutrons "
                      "of one pulse would arrive with the fastest of the next one, and get a wrong wavelength (frame "
                      f"overlap). At 5 m (28.5 m from the source) the spread is {28.5 * 8.5 / 3956 * 1e3:.0f} ms: no overlap.",

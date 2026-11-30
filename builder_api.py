@@ -642,6 +642,33 @@ def _surfaces(scene, n, key=None, keys=None):
     return _SURF[(key, n)]
 
 
+VIEW_CELLS = 4          # the 3D view: at least this many cells of its grid across the thinnest part of the recipe
+VIEW_N_MAX = 150        # ... but no more cells than this along the longest side (time and memory)
+
+
+def _grid_for(scene, n, keys):
+    """The number of cells of the grid of the 3D view along the longest side of the scene: n, or more when a part of the
+    recipe is thinner than VIEW_CELLS cells (a wire of 1 mm in a coil of 20 mm: with 56 cells it fell apart into blobs,
+    her remark of 2026-11-30), at most VIEW_N_MAX. Grains placed by a fill do not count (thousands, often tiny: they
+    stay smoothed)."""
+    allb = list(scene.bodies)
+    lo = np.min([b.shape.bounds()[0] for b in allb], axis=0)
+    hi = np.max([b.shape.bounds()[1] for b in allb], axis=0)
+    longest = float(np.max(hi - lo))
+    thin = []
+    for b, _, _ in scene.walk():
+        if id(b) not in (keys or {}) or getattr(b, "placed", None) is not None or not hasattr(b, "shape"):
+            continue
+        blo, bhi = b.shape.bounds()
+        ext = np.asarray(bhi) - np.asarray(blo)
+        d = getattr(b.shape, "diameter", None)
+        thin.append(float(d) if d else float(np.min(ext)))
+    if not thin or min(thin) <= 0:
+        return n
+    need = int(np.ceil(VIEW_CELLS * longest / min(thin)))
+    return int(min(max(n, need), VIEW_N_MAX))
+
+
 def preview(recipe, holder, n=56, grains=True):
     """The 3D view of the sample and its holder: one mesh per part of the recipe and per material in it (vertices as
     float32, faces as uint32, base64; part = the path of the part in the recipe, "0.1"; the grains placed in a part,
@@ -670,6 +697,7 @@ def preview(recipe, holder, n=56, grains=True):
             go(b.get("children", []), getattr(x, "children", []), path + (i,))
 
     go([b for b in full["bodies"] if not b.get("holder")], [b for b in scene.bodies if not getattr(b, "holder", False)], ())
+    n = _grid_for(scene, n, keys)
     surf = _surfaces(scene, n, k, keys)
     names = list(dict.fromkeys(s[1] for s in surf if not s[4]))
     colors = _colors(scene, names)
@@ -877,7 +905,7 @@ def thumb_key(instrument, kind, ref, proposal="", size=150):
                 stamp = hashlib.sha1(fh.read()).hexdigest()
     except (OSError, ValueError):
         pass
-    return _key(instrument, kind, ref, prop, stamp, size)
+    return _key(instrument, kind, ref, prop, stamp, size, THUMB_VIEW)
 
 
 def make_shipped_thumbs(instrument="odin"):
@@ -898,9 +926,15 @@ def make_shipped_thumbs(instrument="odin"):
     return sorted(keep)
 
 
+THUMB_PLANES = 40        # planes across the sample along the beam, for its thumbnail
+THUMB_SHADE = 0.45       # how much darker the thickest part is (0: flat colors)
+THUMB_VIEW = "beam-projection-shaded-2"   # in the names of the thumbnails: those of the former cut are not used again
+
+
 def thumb(instrument, kind, ref, proposal="", size=150):
-    """A small picture of a starting point (PNG bytes): the cut through its middle, seen by the beam, colored by
-    material (hidden parts left out). Cached on disk."""
+    """A small picture of a starting point (PNG bytes): the sample seen by the beam, through its whole thickness (each
+    pixel colored by the material the beam crosses most there; the holder in gray), hidden parts left out. Before
+    2026-11-30 it was the cut through the middle: a coil across the beam came out almost white. Cached on disk."""
     folder = os.path.join(run_root(), "builder", "thumbs")
     os.makedirs(folder, exist_ok=True)
     f = os.path.join(folder, thumb_key(instrument, kind, ref, proposal, size) + ".png")
@@ -919,20 +953,40 @@ def thumb(instrument, kind, ref, proposal="", size=150):
     c, half = 0.5 * (lo + hi), 0.55 * float(max(hi[0] - lo[0], hi[1] - lo[1]))
     g = np.linspace(-half, half, size)
     X, Y = np.meshgrid(c[0] + g, c[1] - g)
-    zc = 0.5 * (lo[2] + hi[2])
     hold = [b for b in scene.bodies if getattr(b, "holder", False)]
     sample = [b for b in scene.bodies if not getattr(b, "holder", False)]
-    P = np.c_[X.ravel(), Y.ravel(), np.full(X.size, zc)]
     img = np.full((X.size, 3), 251, np.uint8)
+    zs = np.linspace(lo[2], hi[2], THUMB_PLANES + 2)[1:-1]       # planes across the thickness, along the beam
     for part, is_h in ((hold, True), (sample, False)):
         if not part:
             continue
-        m = type(scene)(part, scene.materials).material_at(P)
-        names = [x for x in dict.fromkeys(m) if x is not None]
+        sub_scene = type(scene)(part, scene.materials)
+        counts = {}                                              # material -> planes where the beam crosses it
+        for z in zs:
+            m = sub_scene.material_at(np.c_[X.ravel(), Y.ravel(), np.full(X.size, z)])
+            for nm in dict.fromkeys(m):
+                if nm is not None:
+                    counts[nm] = counts.get(nm, 0) + (m == nm)
+        if not counts:
+            continue
+        names = list(counts)
         cols = _colors(scene, names)
-        for nm in names:
-            rgb = np.array(to_rgb("#C9CFD8" if is_h else cols.get(nm, "#8C7B6B"))) * 255
-            img[m == nm] = rgb.astype(np.uint8)
+        stack = np.stack([counts[nm] for nm in names])
+        best, seen = np.argmax(stack, axis=0), stack.max(axis=0) > 0
+        # shaded by the thickness the beam crosses (more material: darker), as a radiograph would show it; a thin
+        # wire of a pale metal stays visible
+        # only where the thickness varies in the picture (a coil, a cylinder): a plate of even thickness keeps its color
+        tot = stack.sum(axis=0).astype(float)
+        thick = tot / max(1.0, tot.max())
+        varies = seen.any() and (thick[seen].max() - thick[seen].min()) > 0.3 * thick[seen].max()
+        shade = (1.0 - THUMB_SHADE * np.sqrt(thick)) if (varies and not is_h) else np.ones_like(thick)
+        for i, nm in enumerate(names):
+            rgb = np.array(to_rgb("#C9CFD8" if is_h else cols.get(nm, "#8C7B6B")))
+            lum = float(rgb @ [0.299, 0.587, 0.114])
+            if not is_h and lum > 0.72:                # a pale material (aluminium): darker, to stand out on white
+                rgb = rgb * 0.72 / lum
+            sel = seen & (best == i)
+            img[sel] = (255 * rgb * shade[sel][:, None]).clip(0, 255).astype(np.uint8)
     im = Image.fromarray(img.reshape(size, size, 3))
     buf = io.BytesIO()
     im.save(buf, format="PNG")

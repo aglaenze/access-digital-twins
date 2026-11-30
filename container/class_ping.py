@@ -6,7 +6,7 @@ Voila serves the class; container/voila_launch.py adds this handler to it).
   * sid: the anonymous id of the browser (tree-lab.html, as each page gets ?sid=); the student is "anon_<sid>";
   * name (a named class): the name typed on the start page, kept at once, so that the student appears in the Live
     view of the teacher as soon as the name is typed, before any page is opened (her request of 2026-11-27);
-  * help=1: "Call for help" (the hand on the side of the page): the Live view of the teacher shows it and notifies;
+  * help=1: "Call for help" (the button at the bottom right of the pages): the Live view of the teacher shows it and notifies;
     help=0: the student cancels it (or the teacher's visit is done). page: the page the student is on (or "").
 
 Everything goes to progress/anon_<sid>/web.json (the file web_user.py writes when a page is opened, and classes.live

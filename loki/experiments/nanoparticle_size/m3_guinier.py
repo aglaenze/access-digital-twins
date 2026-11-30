@@ -83,7 +83,7 @@ q.number("Your Guinier analysis gives the **radius of gyration** $R_g$ of the pa
          value=rg_meas, tol=0.04, rel=True, unit="Å",
          mistakes=[(t["radius"], "the radius R of the sphere, not its radius of gyration"),
                    (rg_meas / 10, "in nm; the answer is asked in Å (1 nm = 10 Å)")],
-         hints=["Read the result of the Guinier fit (the straight line of ln I against Q²).", "It is a few tens of Å."],
+         hints=["Read the result of the Guinier fit (the straight line of ln I against Q²).", "Take Rg, not the radius R of the sphere, and give it in Å."],
          explanation=f"About {rg_meas:.0f} Å: the exact value for these particles is {t['rg']:.1f} Å. A fit lands within "
                      "a few % of it: the counting noise of the lowest Q, and the resolution of the instrument (spread of "
                      "wavelengths, size of the beam), which smears the curve.",
@@ -93,7 +93,7 @@ q.number("For a full sphere $R_g = \\sqrt{3/5}\\,R$. Which radius $R$ (in Å) do
          mistakes=[(rg_meas * np.sqrt(0.6), "you multiplied by √(3/5); R = √(5/3)·Rg"),
                    (rg_meas / np.sqrt(0.6) / 10, "in nm; the answer is asked in Å"),
                    (rg_meas, "this is Rg; R = √(5/3)·Rg = 1.29·Rg")],
-         hints=["Solve Rg = √(3/5)·R for R.", "R = Rg / √(3/5) = 1.29 × Rg."],
+         hints=["Solve Rg = √(3/5)·R for R.", "Divide your Rg by √(3/5)."],
          explanation=f"R = 1.29 × Rg ≈ {rg_meas / np.sqrt(0.6):.0f} Å, close to the true radius ({t['radius']:.0f} Å).",
          title="Q2. From Rg to the radius")
 q.choice("Which analysis needs an assumption on the **shape** of the particles: the Guinier fit, or turning Rg into a "

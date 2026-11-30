@@ -106,6 +106,17 @@ def _run_root():
     return os.environ.get("TWIN_RUN_ROOT", os.path.join(os.path.expanduser("~"), "McStas_runs", "twin"))
 
 
+def sample_label(lib, n):
+    """The readable name of a sample for the menus (its title, e.g. "Iron plate, 5 mm"), not its short id; a sample
+    without a title: its id made readable (my_wedge_v2: My wedge v2)."""
+    spec = lib.get(n) or {}
+    name = str(spec.get("name") or "").strip()
+    if name and name != n:
+        return name
+    t = str(n).replace("_", " ").strip()
+    return t[:1].upper() + t[1:]
+
+
 def proposal_folder(instrument, proposal):
     import user_office
     return user_office.raw_folder(instrument, proposal)
@@ -582,7 +593,9 @@ class Panel:
         if st["sample"] not in samples and st["sample"] != "none":
             odin.move(sample="none")
             st = odin.status()
-        sample = w.Dropdown(options=[("— none (nothing mounted) —", "none")] + [(n, n) for n in samples],
+        import sample_library as sl
+        lib_all = sl.load("odin", self.folder)                # (the library and the student's own samples: their titles)
+        sample = w.Dropdown(options=[("— none (nothing mounted) —", "none")] + [(sample_label(lib_all, n), n) for n in samples],
                             value=st["sample"], description="Sample")
         shutter = w.ToggleButtons(options=["closed", "open"], value=st["shutter"], description="Shutter")
         stage = w.BoundedFloatText(value=st["stage_x"] * 1000, min=-500, max=500, step=1, description="Stage x (mm)")
@@ -921,6 +934,11 @@ class Panel:
             self.loki.use_folder(self.folder)
         loki = self.loki
         st, ch = loki.state, loki.choices
+        import sample_library as sl
+        try:
+            lib_all = sl.load("loki", self.folder)
+        except Exception:                                # noqa: BLE001 (the ids, then)
+            lib_all = {}
         samples = self.samples or list(ch["sample"])
         if "empty_beam" not in samples:            # nothing in the beam: the start, and the empty-beam measurement
             samples = ["empty_beam"] + samples
@@ -928,7 +946,8 @@ class Panel:
             loki.move(sample="empty_beam")
             st = loki.state
         widgets = {
-            "sample": w.Dropdown(options=samples, value=st["sample"], description="Sample"),
+            "sample": w.Dropdown(options=[(sample_label(lib_all, n), n) for n in samples], value=st["sample"],
+                                 description="Sample"),
             "heavy_shutter": w.ToggleButtons(options=list(ch["heavy_shutter"]), value=st["heavy_shutter"],
                                              description="Heavy shutter"),
             "shutter": w.ToggleButtons(options=list(ch["shutter"]), value=st["shutter"], description="Fast shutter"),

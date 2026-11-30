@@ -107,7 +107,7 @@ code(r"""
 q.number("Around which Q do objects of 10 nm (100 Å) scatter? Use Q ≈ 2π / d.", value=0.063, tol=0.004, unit="Å⁻¹",
          mistakes=[(0.628, "you used d = 10 (nm): Q is in Å⁻¹, so d must be in Å (100 Å)"),
                    (0.01, "1/d; do not forget the factor 2π")],
-         hints=["d = 100 Å.", "2 × 3.14 / 100."],
+         hints=["Q is in Å⁻¹: d must be in Å.", "Then divide 2π by d."],
          explanation="2π / 100 Å = 0.063 Å⁻¹. LoKI covers about 0.01 to 0.5 Å⁻¹ in one setting: sizes from about "
                      "60 nm down to 1 nm.", title="Q2. From a size to Q")
 q.choice("With the picture above: the neutron lands 10 cm from the axis on the detector at 5 m. You then move the "
@@ -181,7 +181,7 @@ q.number("From the picture above: how many times fewer neutrons per second reach
          "than with the 3 m one?", value=12, tol=1.5, unit="times",
          mistakes=[(3.7, "that is how much more parallel the beam is; look at the left panel"),
                    (2.7, "the ratio of the lengths (8 / 3); look at the measured values")],
-         hints=["Click 8 m and read the sentence under the picture.", "9.4 / 0.78."],
+         hints=["Click 8 m and read the sentence under the picture.", "Divide the flux with the 3 m collimation by the flux with the 8 m one, in the same unit."],
          explanation="9.4·10⁸ / 7.8·10⁷ ≈ 12 times fewer neutrons, for a beam 3.7 times more parallel. For the same "
                      "noise you would count 12 times longer.", title="Q5. The price of a parallel beam")
 """)
@@ -208,7 +208,7 @@ q.number("A 3 Å neutron reaches the rear bank after 22 ms, an 11.5 Å neutron a
          "does the last neutron of a pulse arrive?", value=61, tol=1.5, unit="ms",
          mistakes=[(105, "you added the two times; the question is the difference"),
                    (71.4, "the time between two pulses; here: 83 − 22")],
-         hints=["83 − 22."],
+         hints=["How long after the first: the time of the last neutron minus the time of the first one."],
          explanation="61 ms, less than the 71.4 ms between two pulses: the neutrons of two pulses never mix. With the "
                      "rear bank at 10 m the flight is longer and the same band would take 72 ms: too much. This is why "
                      "the twin, like the instrument, then asks for the 8 m collimation, whose band is narrower "

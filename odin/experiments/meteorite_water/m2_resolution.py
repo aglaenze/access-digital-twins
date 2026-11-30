@@ -112,7 +112,7 @@ q.number("The blur of the high-resolution setup: $l \\cdot D / L$ with $l$ = 5 c
          "L = 10.5 m. How many micrometers?", value=0.05 * 0.01 / 10.5 * 1e6, tol=3, unit="µm",
          mistakes=[(0.05 * 0.03 / 10.5 * 1e6, "this is the blur with the 3 cm pinhole"),
                    (0.05 * 0.01 / 10.5 * 1e3, "right, but in mm; the answer is asked in µm")],
-         hints=["Put everything in meters: 0.05 × 0.01 / 10.5, then × 10⁶ for µm."],
+         hints=["Put everything in meters, then convert the blur into µm."],
          explanation=f"0.05 m × 0.01 m / 10.5 m = {0.05 * 0.01 / 10.5 * 1e6:.0f} µm: three times sharper than with the "
                      "3 cm pinhole (143 µm), and below the size of the clasts.", title="Q1. The blur")
 ratio = t["rate_std_per_mw"] / t["rate_hr_per_mw"]
@@ -152,7 +152,8 @@ q.number(f"**Noise.** In the high-resolution open beam, a pixel collects about {
                                         "its noise adds"),
                    (100 / np.sqrt(NO), "that is the open beam alone")],
          hints=["The relative noise of N counts is 1/√N; for a ratio, the relative noises add in quadrature.",
-                f"√(1/N_S + 1/N_O), with N_S = {t['t_matrix']:.2f} × {r:.1f} × 300 and N_O = {r:.1f} × 1500."],
+                "√(1/N_S + 1/N_O): each N is the counts per second of a pixel times the counting time; the radiograph also "
+                "gets only the fraction the rock lets through."],
          explanation=f"N_S = {NS:.0f}, N_O = {NO:.0f}: √(1/N_S + 1/N_O) = {noise:.2f} %. A clast of 0.3 mm lowers T by a "
                      "few %: about as much as the noise of one pixel. Combining many pixels and many angles (the "
                      "tomography) lowers the noise.", title="X1. The noise of one pixel")

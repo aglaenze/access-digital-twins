@@ -86,7 +86,7 @@ q.choice("Where is the hydrogen?",
 q.number("**The ratio** Σ(spot) / Σ(matrix) of the brightest spot you found (one decimal):",
          value=(lo + hi) / 2, tol=(hi - lo) / 2,
          hints=["Put the cross on the brightest pixels of the largest clast (the sliders start at its height), then "
-                "*Measure Σ*.", "A bright spot of this piece is several times the matrix."],
+                "*Measure Σ*.", "Then divide the Σ of the spot by the Σ of the matrix (Q1)."],
          explanation=f"Between about {lo:.1f} and {t['ratio_true']:.1f}: the true ratio of the largest H-rich region is "
                      f"{t['sigma_h1']:.2f} / {t['sigma_matrix']:.2f} = {t['ratio_true']:.1f} in ODIN's beam "
                      f"({t['icon_h1']:.1f} / {t['icon_matrix']:.2f} = {t['ratio_icon']:.1f} at ICON), but the region is "

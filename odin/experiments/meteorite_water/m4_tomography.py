@@ -206,7 +206,7 @@ q.choice("Where do the **rings** centered on the rotation axis come from?",
                         3: "The dark is small and also the same in all images, but it is subtracted from both S and O."},
          explanation="A pixel that is always a little too bright (the noise of the open beam that divides every image) "
                      "is at the same distance from the axis at every angle: back-projected, it draws a circle. Hence "
-                     "the long open beam of module 2.", hints=["What is the same in all 60 projections?"],
+                     "the long open beam of module 2.", hints=["What is the same in all the projections?"],
          title="Q3. The rings")
 """)
     P.further("The number of angles of a tomography.", r"""
@@ -217,7 +217,7 @@ q.number("A rule of thumb: a tomography needs about (π/2) × N projections over
          value=np.pi / 2 * N, tol=15,
          mistakes=[(N, "that is N, the pixels across the piece; multiply by π/2"),
                    (np.pi * N, "π × N: the rule is (π/2) × N over 180°"), (60, "that is what you took")],
-         hints=["N = 8 mm / 27.5 µm.", f"N = {N:.0f}; then × π/2."],
+         hints=["N is the width of the piece divided by the size of a pixel, both in the same unit.", "Then apply the rule of the question: N × π/2."],
          explanation=f"N = 8 / 0.0275 = {N:.0f}, × π/2 = {np.pi / 2 * N:.0f} projections. You took 60, to keep 5 hours "
                      f"of beam; {np.pi / 2 * N:.0f} would take {np.pi / 2 * N * 300 / 3600:.0f} hours. With too few "
                      "angles, the edges of the slices are smeared and streaked while the middle stays good: the usual "

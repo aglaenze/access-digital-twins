@@ -330,7 +330,7 @@ q.number("Water by mass in the brightest spot (part 7, %):", value=8, tol=6, uni
          explanation="The model holds about 14 % (the paper: up to 15 wt% OH); the blur lowers Σ in the middle of a "
                      "small region, so the estimate is lower.", title="Q8. How much water")
 q.number("These clasts hold 635 ppm of the 6000 ppm of water of the meteorite (Naver et al.). What share (%)?",
-         value=10.6, tol=1.0, unit="%", hints=["635 / 6000."], explanation="11 %, as in the paper.",
+         value=10.6, tol=1.0, unit="%", hints=["Share = part / whole, × 100 for %."], explanation="11 %, as in the paper.",
          title="Q9. Their share")
 q.report()
 '''), md(r"""

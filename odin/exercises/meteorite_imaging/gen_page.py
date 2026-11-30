@@ -553,7 +553,8 @@ with collapsed("Going further: harder questions (click to open)"):
                        (1.87, "the rock lets only 90 % through: the sample image has 0.9 × 9.5 × 300 neutrons"),
                        (0.84, "that is the open beam alone; the sample image is noisier")],
              hints=["The relative noise of N counts is 1/√N. For a ratio, the relative noises add in quadrature.",
-                    "√(1/N_S + 1/N_O), with N_S = 0.9 × 9.5 × 300 and N_O = 9.5 × 1500. Give two decimals."],
+                    "√(1/N_S + 1/N_O): each N is the counts per second of a pixel times the counting time; the sample image "
+                    "also gets only the fraction the rock lets through."],
              explanation="N_S = 2565, N_O = 14250: √(1/2565 + 1/14250) = 2.15 %. A clast of 0.3 mm lowers T by "
                          "about 6 % in ODIN's white beam: only 2.8 times the noise of one pixel, hardly visible. But it covers about 100 pixels: the "
                          "tomography, which combines all the pixels and all the angles, lowers the noise about 10 times. "
@@ -566,9 +567,10 @@ with collapsed("Going further: harder questions (click to open)"):
              mistakes=[(0.36, "the other way round: the sample image got 2.5 times more neutrons, not fewer"),
                        (0.9, "that is the true value, but the proton charge does not see the power: at 2 and at 5 MW each "
                              "pulse carries the same protons (179 µC)")],
-             hints=["At 2 and at 5 MW each pulse carries the same protons (62.5 mA for 2.86 ms): the two files have the "
-                    "same proton charge. What changes is the energy of the protons: 0.8 GeV at 2 MW, 2.0 GeV at 5 MW.",
-                    "A proton of 2.0 GeV makes about 2.5 times more neutrons than one of 0.8 GeV: 0.9 × 5 / 2."],
+             hints=["At 2 and at 5 MW each pulse carries the same number of protons: the two files have the same proton "
+                    "charge. What changes is the energy of the protons.",
+                    "More energetic protons make more neutrons, in proportion to the power: how much brighter is "
+                    "the sample image than the open beam?"],
              explanation="0.9 × 2.5 = 2.25: a transmission above 1, impossible. Dividing by the proton charge corrects what "
                          "happens at a given power (the pulses vary by about 1 %, the beam sometimes stops), but not a "
                          "change of power: the charge per pulse is the same, the energy of the protons is not. So the open "
@@ -582,7 +584,7 @@ with collapsed("Going further: harder questions (click to open)"):
              mistakes=[(291, "that is N, the pixels across the piece; multiply by π/2"),
                        (914, "π × N: the rule is (π/2) × N over 180°"),
                        (60, "that is what you took; the question asks for the rule")],
-             hints=["N = 8 mm / 27.5 µm.", "N = 291; then × π/2."],
+             hints=["N is the width of the piece divided by the size of a pixel, both in the same unit.", "Then apply the rule of the question: N × π/2."],
              explanation="N = 8 / 0.0275 = 291, × π/2 = 457 projections. You took 60, to keep 5 hours of beam; 457 would take "
                          "38 hours. With too few angles the gaps between them show far from the rotation axis: streaks, "
                          "and fine details smeared at the edges of the slices, while the middle stays good. It is the usual "
@@ -614,7 +616,7 @@ q.choice("With the **standard** setup, can the radiograph show the clasts of 0.1
 q.number("The blur of the high-resolution setup: $l \\cdot D / L$ with $l$ = 5 cm (sample to camera), D = 1 cm, "
          "L = 10.5 m. How many micrometers?", value=48, tol=3, unit="µm",
          mistakes=[(143, "this is the blur with the 3 cm pinhole"), (0.048, "right, but in mm; the answer is asked in µm")],
-         hints=["5 cm × 1 cm / 1050 cm, in cm; then × 10 000 for µm."],
+         hints=["Put the three lengths in the same unit, then convert the blur into µm."],
          explanation="0.05 m × 0.01 m / 10.5 m = 4.8·10⁻⁵ m = 48 µm. Three times sharper than with 3 cm, but 6 times "
                      "fewer neutrons (9 by the area of the pinhole; but the guide focuses the beam onto it, brightest at the center, so the edge of the 3 cm hole is weakly lit): longer exposures.", title="Q2. The blur")
 q.choice("Why must the **open beam** be measured much longer than each image of the tomography?",
@@ -669,7 +671,7 @@ q.number("The water by mass in the brightest spot (part 6, %):", value=8, tol=6,
                      "small region, so the estimate is lower: a few % to about 12 %.", title="Q8. How much water?")
 q.number("Naver et al. estimate that these clasts hold 635 ppm of water, of the 6000 ppm of the whole meteorite. What "
          "share is that (%)?", value=10.6, tol=1.0, unit="%",
-         hints=["635 / 6000."], explanation="635 / 6000 = 10.6 %, the 11 % of the paper: a macroscopic reservoir, while "
+         hints=["Share = part / whole, × 100 for %."], explanation="635 / 6000 = 10.6 %, the 11 % of the paper: a macroscopic reservoir, while "
                                             "most of the water is spread in the fine matrix.", title="Q9. Their share")
 q.choice("**Your report to the Mars team.**",
          ["The water is concentrated in small clasts (0.1–0.4 mm) grouped in clusters; their attenuation can only be "
@@ -692,7 +694,7 @@ q.number("1 mm of water in the beam. With neutrons of 3 Å (the middle of ODIN's
          value=39.0, tol=1.5, unit="%",
          mistakes=[(2.0, "that is the X-ray value (μ = 0.21 cm⁻¹); the question is about neutrons"),
                    (49, "4.9 cm⁻¹ × 0.1 cm = 0.49 is −ln T, not 1 − T: T = e^(−0.49)")],
-         hints=["T = exp(−Σ d), with d = 0.1 cm.", "1 − exp(−0.49)."],
+         hints=["T = exp(−Σ d), with d in cm.", "The fraction stopped is 1 − T; give it in %."],
          explanation="1 − e^(−0.49) = 39 % with neutrons, 1 − e^(−0.021) = 2 % with X-rays. And 1 mm of iron: neutrons "
                      "10 % (Σ = 1.1 cm⁻¹ at 3 Å), X-rays of 60 keV 61 % (μ = 9.5 cm⁻¹). The contrasts are very "
                      "different: X-rays see the heavy elements, neutrons see the hydrogen.", title="X1. Water, for neutrons and X-rays")
@@ -700,7 +702,7 @@ q.number("An H-rich clast of 0.3 mm in the matrix of the meteorite (ICON, 1.8 Å
          "much does it lower the transmission of a line that crosses it, compared with the matrix around (%)?",
          value=4.3, tol=0.4, unit="%",
          mistakes=[(14.5, "(1.9 − 0.45) × 0.1: the clast is 0.3 mm = 0.03 cm thick, not 1 mm")],
-         hints=["Only the difference of Σ matters, over the thickness of the clast.", "1 − exp(−(1.9 − 0.45) × 0.03)."],
+         hints=["Only the difference of Σ matters, over the thickness of the clast.", "1 − exp(−ΔΣ × d), with ΔΣ = Σ(clast) − Σ(matrix) and d the thickness of the clast in cm."],
          explanation="1 − e^(−1.45 × 0.03) = 4.3 %: a small contrast in one radiograph, where the clasts also overlap "
                      "the matrix in front and behind. The tomography separates them, and each voxel then holds the full "
                      "ratio of Σ (4 times the matrix). With X-rays the same clasts stand out by their iron, not by their "
@@ -744,8 +746,8 @@ q.number("**Message from the Mars team:** \"Your clasts are faint. Can you make 
          mistakes=[(4.3, "that is 1.8 Å (X2); take the values at 5 Å"),
                    (22.4, "the clast is 0.3 mm = 0.03 cm thick, not 1 mm"),
                    (2.9, "that is 1 Å: shorter wavelengths give less contrast, not more")],
-         hints=["As in X2: 1 − exp(−ΔΣ × d), with ΔΣ = Σ(clast) − Σ(matrix) at 5 Å and d = 0.03 cm.",
-                "ΔΣ = 3.16 − 0.62 = 2.54 cm⁻¹."],
+         hints=["As in X2: 1 − exp(−ΔΣ × d), with ΔΣ = Σ(clast) − Σ(matrix) at the wavelength asked and d in cm.",
+                "Take both values of Σ at that wavelength and subtract them first."],
          explanation="1 − e^(−2.54 × 0.03) = 7.3 %: almost twice the 4.3 % at 1.8 Å, and 2.5 times the 2.9 % at 1 Å. The "
                      "scattering by hydrogen grows fast toward long wavelengths, the matrix changes little (0.40 → 0.62). "
                      "For you it is like turning down the kV of an X-ray tube to gain contrast, but here it is the light "
@@ -760,7 +762,7 @@ q.choice("A colleague is thrilled: \"Then let's image at **8 Å** only: the clas
          answer=0, why={1: "Σ(matrix, 8 Å) = 0.73 cm⁻¹: 86 % of them cross the 2 mm piece.",
                         2: "It detects them even better: ε = 1 − e^(−8/8) = 63 %, against 20 % at 1.8 Å (introduction, part 6).",
                         3: "Reflection only happens at grazing angles on very flat surfaces (a neutron mirror), not here."},
-         hints=["How many neutrons of 8 Å does the cold moderator of ESS give, compared with neutrons of 2 to 5 Å?",
+         hints=["How many very slow neutrons does the cold moderator of ESS give, compared with those in the middle of ODIN's beam?",
                 "Contrast is not everything: a radiograph also needs neutrons."],
          explanation="What counts is the contrast compared with the noise, and the noise falls as 1/√N. From 5 to 8 Å the "
                      "contrast gains 25 %, but the neutrons become rare: the gain is eaten by the noise. The best choice "

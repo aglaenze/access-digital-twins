@@ -228,7 +228,7 @@ q.number("Part 5: ∫B dl at the center of the coil, from the trace (µT·m):", 
          hints=["Put the point at (0, 0), method 'the trace'."], explanation="Biot–Savart: 5.58 µT·m.",
          title="Q3. ∫B dl")
 q.number("The largest ∫B dl the arccos method can measure with λ up to 6 Å, before φ passes π (µT·m)?", value=11.3,
-         tol=0.6, unit="µT·m", hints=["π = c λ ∫B dl with λ = 6 Å, c = 46 320 rad/(Å T m)."],
+         tol=0.6, unit="µT·m", hints=["φ = c λ ∫B dl, with the Larmor constant c = 46 320 rad/(Å T m): set φ = π at the longest wavelength and solve for ∫B dl."],
          explanation="π / (46 320 × 6) = 11.3 µT·m. Beyond, arccos folds back: use shorter wavelengths, or follow φ "
                      "continuously from short to long λ (unwrapping).", title="Q4. The limit")
 q.choice("Part 3: adding 4 × 4 pixels instead of 2 × 2:",
@@ -240,7 +240,7 @@ q.choice("Part 3: adding 4 × 4 pixels instead of 2 × 2:",
          explanation="Noise ∝ 1/√N: 4 times more neutrons, half the noise.",
          hints=["Compare the noise in the title of part 3."], title="Q5. Resolution and noise")
 q.number("Part 7: the mean field inside the coil along the beam (mT):", value=0.51, tol=0.06, unit="mT",
-         hints=["∫B dl / 11 mm: part 7 prints it."], explanation="5.58 × 10⁻⁶ / 0.011 = 0.51 mT; Biot–Savart at the "
+         hints=["B = ∫B dl / L, with L the length of the path inside the coil: part 7 prints it."], explanation="5.58 × 10⁻⁶ / 0.011 = 0.51 mT; Biot–Savart at the "
                                                                 "very center 0.54 mT, the long-solenoid formula 0.66 mT.",
          title="Q6. The field")
 q.report()
@@ -269,7 +269,7 @@ q.number("Part 5: the largest ∫B dl you find, from the trace (µT·m):", value
          hints=["Move the point onto the strongest region (part 6 shows it)."],
          explanation="About 8 to 9 µT·m (9.4 on a single line of sight of the authors' field).", title="Q3. ∫B dl")
 q.number("The largest ∫B dl the arccos method can measure with λ up to 6 Å, before φ passes π (µT·m)?", value=11.3,
-         tol=0.6, unit="µT·m", hints=["π = c λ ∫B dl with λ = 6 Å, c = 46 320 rad/(Å T m)."],
+         tol=0.6, unit="µT·m", hints=["φ = c λ ∫B dl, with the Larmor constant c = 46 320 rad/(Å T m): set φ = π at the longest wavelength and solve for ∫B dl."],
          explanation="π / (46 320 × 6) = 11.3 µT·m: the fragment is close to it. Beyond, arccos folds back: use "
                      "shorter wavelengths, or follow φ continuously from short to long λ.", title="Q4. The limit")
 q.choice("Part 6: the measured map is a little above the calculated one outside the fragment and where the field is "
@@ -359,7 +359,7 @@ sl.draw("odin", spec, fig=plt.figure(figsize=(10, 3.5))); sl.show()
 Choppers *natural* (the band of one pulse, 1.5 to 6 Å, sorted by time of flight), pinhole 2 cm.
 """), code(r'''
 q.number("How many minutes of beam does one full polarization matrix take, with 150 s per image?", value=45, tol=0.5,
-         unit="min", hints=["9 components, each from two images (spin in +i and −i)."],
+         unit="min", hints=["A polarization matrix has one component for each pair of directions (in and out); each component needs one image per spin state (+i and −i)."],
          explanation="18 × 150 s = 45 min, as at RADEN for each angle.", title="Q0. The cost of a matrix")
 '''), md(f"""
 ## 0. Your measurements

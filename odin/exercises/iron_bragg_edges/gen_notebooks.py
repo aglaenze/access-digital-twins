@@ -189,7 +189,7 @@ q.choice("γ-iron (face-centered cubic, a = 3.59 Å) would have its (111) edge a
                         3: "A mixture would show the edges of both lattices (4.15 and 3.59 Å as well): your spectrum "
                            "has only those of a body-centered cubic lattice."},
          explanation="The edges are those of a body-centered cubic lattice with a = 2.87 Å: ferritic steel. The "
-                     "difference to γ-iron is far larger than your uncertainty.", hints=['Compare your last edge (about 4.06 Å) with that of γ-iron (4.15 Å): how many uncertainties apart?', 'Your lattice parameter is about 2.87 Å; γ-iron has 3.59 Å.'],
+                     "difference to γ-iron is far larger than your uncertainty.", hints=['Compare your last edge with that of γ-iron given in the question: how many of your uncertainties apart?', 'Compare also your lattice parameter with that of γ-iron.'],
          title="Verdict")
 """), md(r"""
 ## 7. Developing the method: a systematic error

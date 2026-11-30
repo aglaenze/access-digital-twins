@@ -168,6 +168,19 @@ def _quiet_thread():
     return done
 
 
+def _readable(k):
+    """A readable name made from a short id (iron_plate: Iron plate), for a sample without a name of its own."""
+    t = str(k).replace("_", " ").replace("-", " ").strip()
+    return t[:1].upper() + t[1:]
+
+
+# the picture of a sample whose thumbnail cannot be made: a neutral frame, the beam passing through
+_PLACEHOLDER = ("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>"
+                "<rect width='100' height='100' fill='%23F3F4F1'/><rect x='30' y='22' width='40' height='56' rx='6' "
+                "fill='%23DADDD6' stroke='%23A9AFA5' stroke-width='2'/><path d='M6 50h80' stroke='%23E8B9A4' "
+                "stroke-width='3'/><path d='M84 44l8 6-8 6z' fill='%23E8B9A4'/></svg>")
+
+
 class FreeBeamtime:
     def __init__(self, instrument):
         if instrument not in NAMES:
@@ -284,27 +297,66 @@ class FreeBeamtime:
 
     # ------------------------------------------------------------------ 2. samples
     def samples(self):
-        """The samples of the library, each described from its model: about 20 s for a dozen samples (NCrystal),
-        so the list is built after the page appears, a loading visual in its place."""
+        """The sample picker: a list that opens on demand ("Choose samples"), one card per sample of the library and
+        of the student (a picture, a readable name, details that unfold, a button to select it). The cards are
+        described from the models (about 20 s for a dozen samples, NCrystal): built after the page appears, a loading
+        visual in their place. The selection goes on the sample changer with "Put them on the sample changer"."""
+        self._picked = list(self.state.get("samples") or [])      # the selection, saved or not yet
+        self._names = {}                                          # {id: readable name}
         box = w.VBox()
+        head = w.Button(icon="chevron-right", layout=w.Layout(width="100%", height="auto"))
+        head.add_class("fb-pick-head")
+        summary = w.HTML()
+        body = w.VBox(layout=w.Layout(display="none"))
+        body.add_class("fb-pick-body")
         try:
             import class_builder                         # (container/: on the PYTHONPATH of the class server)
-            link = class_builder.link_html(self.instrument, "Design my own sample (sample builder)")
+            link = class_builder.link_html(self.instrument, "Add and design a new sample")
+            self._builder = class_builder.link(self.instrument)
         except Exception:                                # noqa: BLE001
-            link = ""
+            link, self._builder = "", ""
         refresh = w.Button(description="Refresh the list", icon="refresh", layout=w.Layout(width="auto"),
                            tooltip="After saving a sample in the sample builder: it appears in the list")
+        save = w.Button(description="Put them on the sample changer", icon="check", button_style="primary",
+                        layout=w.Layout(width="auto"))
+        msg = w.HTML()
+        note = ("Select the samples you want (more than one if you compare). "
+                + ("The empty beam is always on the sample changer." if self.instrument == "loki" else
+                   "No sample is needed for the open beam: move the stage out (500 mm) or mount none."))
+
+        def label(k):
+            return self._names.get(k) or _readable(k)
+
+        def show_head():
+            opened = body.layout.display != "none"
+            head.description = f"Choose samples ({len(self._picked)} selected)"
+            head.icon = "chevron-down" if opened else "chevron-right"
+            saved = self.state.get("samples") or []
+            if saved:
+                chips = "".join(f'<span class="fb-chip">{html.escape(label(k))}</span>' for k in saved)
+                text = f'<div class="fb-onchanger">On the sample changer: {chips}</div>'
+            else:
+                text = '<div class="fb-onchanger fb-none">Nothing on the sample changer yet: open the list.</div>'
+            if sorted(saved) != sorted(self._picked):
+                text += ('<div class="fb-pending">Your selection changed: click <b>Put them on the sample changer</b>'
+                         ' (in the list).</div>')
+            summary.value = text
+
+        def toggle(_=None):
+            body.layout.display = None if body.layout.display == "none" else "none"
+            show_head()
 
         def build():
             done = _quiet_thread()
             try:
                 self.library = self._load_library()
-                box.children = self._sample_list()
+                box.children = [self._sample_cards(show_head)]
             except Exception as e:                       # noqa: BLE001
                 box.children = [w.HTML(f'<div class="fb-warn">The list of samples could not be built: '
                                        f'{html.escape(str(e))}</div>')]
             finally:
                 done()
+                show_head()
 
         def start(_=None):
             box.children = [_spin("Building the list of samples",
@@ -312,51 +364,120 @@ class FreeBeamtime:
                                   f"sizes): about 20 seconds")]
             threading.Thread(target=build, daemon=True).start()
 
-        refresh.on_click(start)
-        display(w.VBox([w.HBox([w.HTML(link), refresh], layout=w.Layout(flex_flow="row wrap", gap="10px",
-                                                                         align_items="center")), box]))
-        start()
-
-    def _sample_list(self):
-        import sample_library as sl
-        chosen = set(self.state.get("samples") or [])
-        boxes = {}
-        rows = []
-        for k, spec in self.library.items():
-            if self.instrument == "loki" and k == "empty_beam":
-                continue                           # always there (nothing in the beam): not a choice
-            cb = w.Checkbox(value=k in chosen, indent=False, description=k, layout=w.Layout(width="auto"))
-            boxes[k] = cb
-            try:          # (the secrets of an exercise sample stay "?")
-                lines = sl.describe(self.instrument, spec, hidden=spec.get("hidden") or ()).splitlines()
-            except Exception:
-                lines = [str(spec.get("name", k)), str(spec.get("description", ""))]
-            body = "<br>".join(html.escape(x.strip()) for x in lines[1:7]) + ("<br>…" if len(lines) > 7 else "")
-            mine = " <span class='fb-mine'>your sample</span>" if spec.get("source") == "student" else ""
-            rows.append(_box(cb, w.HTML(f'<div class="fb-name">{html.escape(lines[0])}{mine}</div>'
-                                        f'<div class="fb-desc">{body}</div>'), cls="fb-sample"))
-        save = w.Button(description="Put them on the sample changer", icon="check", button_style="primary",
-                        layout=w.Layout(width="auto"))
-        msg = w.HTML()
-
-        def on(_):
-            self.state["samples"] = [k for k, cb in boxes.items() if cb.value]
+        def on_save(_):
+            known = set(self.library)
+            self.state["samples"] = [k for k in self._picked if k in known]
             if not self.state["samples"]:
-                msg.value = '<div class="fb-warn">Tick at least one sample.</div>'
+                msg.value = '<div class="fb-warn">Select at least one sample.</div>'
                 return
             self._save()
-            msg.value = (f'<div class="fb-ok">On the sample changer: <b>{", ".join(self.state["samples"])}</b>. '
-                         f'Mount one in the panel below (Sample).</div>')
+            names = ", ".join(f"{html.escape(label(k))} (<code>{html.escape(k)}</code>)"
+                              for k in self.state["samples"])
+            msg.value = (f'<div class="fb-ok">On the sample changer: {names}. Mount one in the panel below '
+                         f'(Sample: the name in <code>code</code>).</div>')
+            show_head()
             self._changed()
 
-        save.on_click(on)
-        note = ("Tick the samples of the library you want on the sample changer (more than one if you compare). "
-                + ("The empty beam (nothing in the beam) is always there. " if self.instrument == "loki" else
-                   "For the open beam, move the sample out (stage at 500 mm) or mount none. ")
-                + "Your own samples: design one with the sample builder (it is saved with your proposal), then "
-                  "<b>Refresh the list</b>: it appears here, marked <i>your sample</i>.")
-        return [w.HTML(f'<div class="fb-note">{note}</div>'), w.VBox(rows).add_class("fb-samples"), w.HBox([save]),
-                msg]
+        head.on_click(toggle)
+        refresh.on_click(start)
+        save.on_click(on_save)
+        own = w.HBox([w.HTML('<span class="fb-own">Your own sample: design it, save it with your proposal, then '
+                             'refresh the list.</span>'), w.HTML(link), refresh])
+        own.add_class("fb-own-row")
+        body.children = [w.HTML(f'<div class="fb-note">{note}</div>'), box, w.HBox([save]), msg, own]
+        show_head()
+        picker = w.VBox([head, summary, body])
+        picker.add_class("fb-picker")
+        self._picker = dict(head=head, body=body, box=box, toggle=toggle, build=build)     # (for the tests)
+        display(picker)
+        start()
+
+    def _thumb(self, k, spec):
+        """The picture of a sample: the thumbnail of the sample builder (builder_api.thumb for ODIN: shipped with the
+        code for the library, made once and cached for a sample of the student; builder_loki.thumb for LoKI), as a
+        data: URI; a neutral drawing if it cannot be made."""
+        prop = str(self.proposal or "") if spec.get("source") == "student" else ""
+        try:
+            if self.instrument == "odin":
+                import builder_api as B
+                png = B.thumb("odin", "sample", k, prop)
+            else:
+                import builder_loki as BL
+                png = BL.thumb("sample", k, prop)
+            import base64
+            return "data:image/png;base64," + base64.b64encode(png).decode()
+        except Exception:                                # noqa: BLE001
+            return _PLACEHOLDER
+
+    def _edit_link(self, k, name, spec):
+        """The sample builder on this sample, in a tab of the class page: the student's own sample is changed and saved
+        again under its name; a sample of the library is the start of a new one (a copy, saved under a new name)."""
+        base = getattr(self, "_builder", "")
+        if not base:
+            return ""
+        from urllib.parse import quote
+        mine = spec.get("source") == "student"
+        url = f"{base}&start={quote(k)}&title={quote(name)}" + (f"&name={quote(k)}" if mine else "")
+        text, tip = (("Edit in the sample builder", "Change your sample, then save it again under the same name") if mine
+                     else ("Make a version of it", "Start a new sample of your own from this one, in the sample builder"))
+        tab = {"odin": "ODIN", "loki": "LoKI"}.get(self.instrument, self.instrument)
+        return (f'<a class="fb-edit" href="{html.escape(url)}" target="_blank" rel="noopener" title="{tip}" '
+                f'data-twin-tab="{tab} · Sample builder" data-instrument="{self.instrument}">{text}</a>')
+
+    def _sample_cards(self, changed):
+        """The cards of the samples: the library first, then those of the student (marked as theirs)."""
+        import sample_library as sl
+        cards = []
+        items = sorted(self.library.items(), key=lambda kv: kv[1].get("source") == "student")
+        for k, spec in items:
+            if self.instrument == "loki" and k == "empty_beam":
+                continue                           # always there (nothing in the beam): not a choice
+            name = str(spec.get("name") or "").strip()
+            name = name if name and name != k else _readable(k)
+            self._names[k] = name
+            try:          # (the secrets of an exercise sample stay "?")
+                lines = sl.describe(self.instrument, spec, hidden=spec.get("hidden") or ()).splitlines()
+            except Exception:                            # noqa: BLE001
+                lines = [name, str(spec.get("description", ""))]
+            desc = str(spec.get("description") or "").strip()
+            parts = [x.strip() for x in lines[1 + bool(desc):] if x.strip()]
+            parts = parts[:12] + (["…"] if len(parts) > 12 else [])
+            what = "".join(f"<li>{html.escape(x)}</li>" for x in parts)
+            tag = ('<span class="fb-tag fb-tag-mine">your sample</span>' if spec.get("source") == "student" else
+                   '<span class="fb-tag">library</span>')
+            info = w.HTML(
+                f'<div class="fb-card-top"><img class="fb-thumb" src="{self._thumb(k, spec)}" alt="">'
+                f'<div class="fb-card-text"><div class="fb-name">{html.escape(name)}</div>{tag}'
+                f'<div class="fb-line">{html.escape(desc)}</div></div></div>'
+                f'<details class="fb-details"><summary>Details</summary>'
+                + (f'<p>{html.escape(desc)}</p>' if desc else "")
+                + (f'<ul>{what}</ul>' if what else "")
+                + f'<p class="fb-id">Its short name (in NICOS and in the files): <code>{html.escape(k)}</code></p></details>')
+            tick = w.ToggleButton(value=k in self._picked, layout=w.Layout(width="auto"))
+            tick.add_class("fb-tick")
+            edit = w.HTML(self._edit_link(k, name, spec))
+            card = w.VBox([info, w.HBox([edit, tick], layout=w.Layout(justify_content="space-between",
+                                                                      align_items="center"))])
+            card.add_class("fb-card")
+
+            def look(on, tick=tick, card=card):
+                tick.description, tick.icon = ("Selected", "check") if on else ("Select", "plus")
+                (card.add_class if on else card.remove_class)("fb-card-on")
+
+            def flip(c, k=k, look=look):
+                if c["new"] and k not in self._picked:
+                    self._picked.append(k)
+                elif not c["new"] and k in self._picked:
+                    self._picked.remove(k)
+                look(c["new"])
+                changed()
+
+            look(tick.value)
+            tick.observe(flip, "value")
+            cards.append(card)
+        grid = w.VBox(cards)
+        grid.add_class("fb-cards")
+        return grid
 
     # ------------------------------------------------------------------ optional: the proposal coach
     def coach(self):
@@ -503,12 +624,50 @@ _CSS = """<style>
 .fb-ok {background: #E9F6EE; border-left: 4px solid #2FB862; border-radius: 8px; padding: 8px 12px; line-height: 1.45}
 .fb-warn {background: #FFF4D6; border-left: 4px solid #F2C230; border-radius: 8px; padding: 8px 12px; line-height: 1.45}
 .fb-note {color: #3A423B; line-height: 1.5}
-.fb-samples {display: grid !important; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px}
-.fb-sample {border: 1px solid #D5D9D1; border-radius: 10px; padding: 8px 12px; gap: 2px}
-.fb-sample .widget-checkbox {font-weight: 700}
-.fb-name {font-size: 14px; color: #1B1F24}
-.fb-desc {font-size: 13px; color: #566057; line-height: 1.4}
-.fb-mine {background: #FFF4D6; border-radius: 6px; padding: 0 6px; font-size: 12px; color: #7A5A00}
+.fb-picker {gap: 6px}
+.fb-pick-head.jupyter-button {justify-content: flex-start; text-align: left; height: auto; min-height: 50px;
+  padding: 10px 16px; background: #fff; color: var(--tw-text, #1B1F24); border: 1px solid var(--tw-line, #D5D9D1);
+  border-radius: 12px; font-size: 16px; font-weight: 600; box-shadow: 0 1px 3px rgba(11, 22, 38, .05)}
+.fb-pick-head.jupyter-button:hover {border-color: var(--tw-line2, #BFC5BC); background: var(--tw-soft, #ECEEE8)}
+.fb-pick-head.jupyter-button i {margin-right: 10px; width: 14px}
+.fb-onchanger {font-size: 14px; color: var(--tw-muted, #566057); line-height: 2; padding: 0 2px}
+.fb-onchanger.fb-none {font-style: italic}
+.fb-chip {display: inline-block; background: var(--tw-amber-bg, #FFF4D6); color: var(--tw-text, #1B1F24);
+  border-radius: 999px; padding: 1px 10px; margin: 0 4px 2px 0; font-size: 13px; line-height: 1.6}
+.fb-pending {font-size: 13px; color: #7A5A00}
+.fb-pick-body {border: 1px solid var(--tw-line, #D5D9D1); border-radius: 12px; padding: 12px 14px 14px; gap: 10px;
+  background: #fff}
+.fb-cards {display: grid !important; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px}
+.fb-card {border: 1px solid var(--tw-line, #D5D9D1); border-radius: 10px; padding: 10px 12px 8px; gap: 4px;
+  background: #fff; justify-content: space-between}
+.fb-card.fb-card-on {border: 2px solid var(--tw-accent, #F2C230); background: #FFFCF2; padding: 9px 11px 7px}
+.fb-card .widget-html, .fb-card .widget-html-content {width: 100%; line-height: normal; margin: 0}
+.fb-card-top {display: flex; gap: 12px; align-items: flex-start}
+.fb-thumb {width: 76px; height: 76px; flex: none; border-radius: 8px; border: 1px solid var(--tw-line, #D5D9D1);
+  object-fit: cover; background: #FBFCFD}
+.fb-card-text {min-width: 0; display: flex; flex-direction: column; gap: 3px}
+.fb-name {font-size: 15px; font-weight: 600; color: var(--tw-text, #1B1F24); line-height: 1.3}
+.fb-tag {align-self: flex-start; font-size: 11px; letter-spacing: .02em; text-transform: uppercase; line-height: 1.6;
+  color: var(--tw-muted, #566057); background: var(--tw-soft, #ECEEE8); border-radius: 6px; padding: 0 6px}
+.fb-tag-mine {background: #FFF4D6; color: #7A5A00}
+.fb-line {font-size: 13px; color: var(--tw-muted, #566057); line-height: 1.4; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden}
+.fb-details {margin-top: 6px; font-size: 13px; color: var(--tw-ink2, #3A423B); line-height: 1.45}
+.fb-details summary {cursor: pointer; font-weight: 600; color: var(--tw-text, #1B1F24); width: max-content}
+.fb-details p {margin: 6px 0}
+.fb-details ul {margin: 4px 0; padding-left: 18px}
+.fb-details code, .fb-ok code {font-size: 12px}
+.fb-id {color: var(--tw-muted, #566057)}
+.fb-edit {font-size: 13px; font-weight: 600; color: var(--tw-ink, #1B1F24) !important; text-decoration: underline;
+  text-underline-offset: 3px;}
+.fb-edit:hover {color: #9A6B00 !important;}
+.fb-tick.jupyter-button {border-radius: 999px; padding: 0 14px; background: #fff; font-weight: 600;
+  border: 1px solid var(--tw-line2, #BFC5BC); color: var(--tw-text, #1B1F24)}
+.fb-tick.jupyter-button.mod-active {background: var(--tw-ink, #1B1F24); border-color: var(--tw-ink, #1B1F24);
+  color: #fff; box-shadow: none}
+.fb-own-row {flex-flow: row wrap !important; gap: 10px; align-items: center; padding-top: 10px;
+  border-top: 1px solid var(--tw-line, #D5D9D1)}
+.fb-own {font-size: 14px; color: var(--tw-muted, #566057)}
 .fb-builder {display: inline-block; padding: 9px 16px; border-radius: 10px; background: #1B1F24; color: #fff !important;
   font-weight: 600; text-decoration: none}
 .tw-note {font-size: 14px; color: #566057; line-height: 1.45; margin: 4px 0}

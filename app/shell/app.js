@@ -952,9 +952,10 @@ function openTab(url, kind, label, { clean = false } = {}) {
   view.setAttribute("partition", "persist:twins");
   view.setAttribute("allowpopups", "");
   view.src = server.base + url + (url.includes("?") ? "&" : "?") + "token=" + server.token;
+  // the loading screen, the same as on the class page (CatalogueView.loadingCover, catalogue_view.js)
   const cover = document.createElement("div");
-  cover.className = "loading";
-  cover.innerHTML = `<div class="spinner"></div><span>Opening ${esc(label)}…</span><span class="small" data-t></span>`;
+  const instrument = (/\bloki\b|LoKI/i.exec(url + " " + label) ? "loki" : /odin/i.test(url + " " + label) ? "odin" : "");
+  const stopCover = window.CatalogueView.loadingCover(cover, { title: label, instrument });
   pane.append(view, cover);
   // "Submit my work" (submit.py): its download link is clicked at once, so the window to save the file opens by itself
   view.addEventListener("dom-ready", () => {
@@ -972,10 +973,8 @@ function openTab(url, kind, label, { clean = false } = {}) {
   });
   $("#stage").append(pane);
   $("#tabs").append(btn);
-  const t0 = Date.now();
-  const tick = setInterval(() => { cover.querySelector("[data-t]").textContent = Math.round((Date.now() - t0) / 1000) + " s"; }, 1000);
   let ready = null;          // (a notebook: the check of its first run)
-  const done = () => { clearInterval(tick); clearInterval(ready); cover.remove(); btn.querySelector(".dot").classList.remove("loading"); };
+  const done = () => { stopCover(); clearInterval(ready); cover.remove(); btn.querySelector(".dot").classList.remove("loading"); };
   // a page (Voila) comes whole from the server: shown when loaded. A notebook is built in the browser and its first
   // cells run after: it stays covered until they have run and it is back at its top (no cells appearing one by one)
   if (kind !== "notebook") view.addEventListener("did-stop-loading", done, { once: true });

@@ -228,7 +228,7 @@ NiO(200), pinhole 3 cm; the Timepix3 in **histogram mode** (counts per pixel and
 4.5 Å); a dark (1 min), then **1 hour** of open beam and of each holder (Makowska *et al.*: 4 to 5 h at NOBORU).
 """), code(r'''
 q.number("The edges NiO(200) and Ni(111) are 0.11 Å apart. What relative wavelength resolution Δλ/λ separates them, "
-         "at the least (%)?", value=2.7, tol=0.4, unit="%", hints=["0.11 / 4.1."],
+         "at the least (%)?", value=2.7, tol=0.4, unit="%", hints=["Δλ/λ: the gap between the two edges divided by their wavelength, then × 100 for %."],
          explanation="0.11 / 4.1 = 2.7 %: the natural pulse of ESS (about 5 % at 4 Å on ODIN) blurs them together; WFM "
                      "(about 0.5 %) separates them.", title="Q0. Resolution")
 '''), md(f"""

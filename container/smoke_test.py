@@ -715,7 +715,7 @@ ready, out = nicos_session("odin", "ci_proposals",
                            "    sleep(1)\n"
                            "for p in Exp._queryProposals(kwds={'fed_id': 'student', 'admin': False}): "
                            "printinfo('proposal %s | %s | %s | %s' % (p['proposal'], p['title'], "
-                           "[s['name'] for s in p['samples']], [u['facility_user_id'] for u in p['users']]))\n"
+                           "[s.get('samplename', s.get('name')) for s in p['samples']], [u['facility_user_id'] for u in p['users']]))\n"
                            "move(sample_holder, 'steel_steps')\n"
                            # Apply of the Experiment tab: Exp.new, then the samples of the proposal
                            "Exp.new(proposal='1234', title='Lattice spacing of a ferritic steel component by Bragg-edge imaging')\n"

@@ -36,7 +36,7 @@ and how you will measure. The user office of the twin gives your proposal its nu
 folder, on the computer of your teacher.
 
 1. **Your proposal**: your question and your plan (nothing is measured without it).
-2. **Your samples**: those of the library you put on the sample changer.
+2. **Your samples**: those you put on the sample changer (from the library, or your own).
 3. **Measure**: the panel of the instrument, as in NICOS (set the devices, then count).
 4. **Look into your files**: what each file contains (its metadata), and its raw image.
 5. **Your answer**, then submit it to your teacher.
@@ -104,8 +104,9 @@ STEPS = [
      "them a measurement cannot be normalized), the settings, the counting times and the total beam time. Each field "
      "starts with short instructions: write after each \":\". Click **Submit my proposal**: the user office gives it "
      "a number at once.", "proposal", "page.question()"),
-    ("## 2. Your samples\n\nThe samples of the library of {NAME}: each one is described (what is to be found in an "
-     "exercise sample stays \"?\").", "samples", "page.samples()"),
+    ("## 2. Your samples\n\nOpen **Choose samples**: the samples of the library of {NAME}, and yours, each with its "
+     "picture and its **Details** (what is to be found in an exercise sample stays \"?\"). **Select** the ones you "
+     "want, then **Put them on the sample changer**.", "samples", "page.samples()"),
     ("### Optional: plan your beamtime with the proposal coach\n\nAs a future ESS user does in a real proposal: "
      "**how much beam time** would your plan need, and **what should you measure first**? The coach takes the real "
      "neutron flux of each setting from the twin of {NAME}, with your sample, and counting statistics give the time "

@@ -339,14 +339,14 @@ q.number("Your Guinier analysis gives the **radius of gyration** $R_g$ of the pa
          mistakes=[(50.0, "the radius R of the sphere (from the sphere model), not its radius of gyration"),
                    (3.95, "in nm; the answer is asked in Å (1 nm = 10 Å)")],
          hints=["Read the result of the Guinier fit in part 3 (the straight line of ln I against Q²).",
-                "It is a few tens of Å."],
+                "Take Rg, not the radius R of the sphere, and give it in Å."],
          explanation="About 39-40 Å. The exact value for these particles is 38.7 Å: the resolution of the instrument "
                      "(spread of wavelengths, size of the beam) makes it look 1-2 % larger.", title="Q1. Guinier")
 q.number("For a full sphere $R_g = \\sqrt{3/5}\\,R$. Which radius $R$ (in Å) do you deduce from your $R_g$?",
          value=50.5, tol=0.05, rel=True, unit="Å",
          mistakes=[(30.6, "you multiplied by √(3/5); R = √(5/3)·Rg"), (5.05, "in nm; the answer is asked in Å"),
                    (39.5, "this is Rg; R is larger: R = √(5/3)·Rg = 1.29·Rg")],
-         hints=['Solve Rg = √(3/5)·R for R.', 'R = Rg / √(3/5) = 1.29 × Rg.'],
+         hints=['Solve Rg = √(3/5)·R for R.', 'Divide your Rg by √(3/5).'],
          explanation="R = √(5/3)·Rg ≈ 1.29 × 39.4 ≈ 51 Å, close to what the sphere model gives (50 Å).",
          title="Q2. From Rg to the radius")
 q.choice("The Guinier analysis and the sphere model agree. Which one needs an assumption on the **shape** of the "
@@ -368,7 +368,7 @@ q.choice("**Your verdict.** The batch must have a radius between 4.5 and 5.5 nm.
                         2: "50 Å, not 50 nm: 1 nm = 10 Å, so 50 Å = 5.0 nm.",
                         3: "SANS gives the average size over the whole batch, in the liquid: exactly what the "
                            "specification is about."},
-         explanation="R ≈ 50 Å = 5.0 nm, in the 4.5-5.5 nm window: the batch can be released.", hints=['Convert your radius to nm (1 nm = 10 Å) and compare with 4.5-5.5 nm.', 'Use the radius R of the sphere (about 50 Å), not Rg.'],
+         explanation="R ≈ 50 Å = 5.0 nm, in the 4.5-5.5 nm window: the batch can be released.", hints=['Convert your radius to nm (1 nm = 10 Å) and compare with the specification.', 'Use the radius R of the sphere, not Rg.'],
          title="Q4. The verdict")
 q.choice("You measure the sample for 30 s, then for 300 s, in the same configuration. What happens?",
          ["The error bars are about 3 times smaller, and the radius more precise.",
@@ -379,7 +379,7 @@ q.choice("You measure the sample for 30 s, then for 300 s, in the same configura
                         2: "A smoother curve is precisely smaller error bars.",
                         3: "The particles are the same; only the precision of the measured radius improves."},
          explanation="Counting statistics: relative errors go as 1/√N, so 10 times longer gives errors √10 ≈ 3.2 times "
-                     "smaller, and a more precise radius.", hints=['N counts have an uncertainty √N: what happens to √N/N when N is 10 times larger?', '√10 ≈ 3.2.'],
+                     "smaller, and a more precise radius.", hints=['N counts have an uncertainty √N: what happens to √N/N when N grows?', '√N/N = 1/√N: when N is multiplied by a factor, the relative error is divided by the square root of that factor.'],
          title="Q5. Counting time")
 q.choice("With the 3 m collimation (detector at 5 m) the rear bank reaches Q = 0.0115 Å⁻¹; with the 8 m collimation "
          "(detector at 10 m), 0.0082 Å⁻¹. Which is true?",
@@ -402,7 +402,7 @@ q.number("The twin refuses the 3 m collimation (band 3-11.5 Å) with the detecto
          "L in m, λ in Å)", value=72.0, tol=1.5, unit="ms",
          mistakes=[(97.4, "the flight time of the 11.5 Å neutron alone; subtract that of the 3 Å neutron"),
                    (0.072, "in seconds; the answer is asked in ms")],
-         hints=['Compute the flight time of each neutron: t = L·λ/3956 s, with L = 33.5 m.', 't(11.5 Å) − t(3 Å) = 33.5 × (11.5 − 3) / 3956 s; then × 1000 for ms.'],
+         hints=['Compute the flight time of each neutron: t = L·λ/3956 s, with L the distance from the source to the far detector, in m.', 'Do it for the shortest and the longest wavelength of the band, subtract, then convert seconds into milliseconds.'],
          explanation="33.5 × 8.5 / 3956 = 72.0 ms, more than the 71.4 ms between two ESS pulses (and the pulse itself "
                      "lasts 2.86 ms): the slowest neutrons of one pulse arrive with the fastest of the next one, and "
                      "would get a wrong wavelength. At 5 m (28.5 m) the spread is 61 ms: no overlap.",

@@ -171,7 +171,7 @@ q.choice("Part 4: the two conversions give different x. Which one is right, and 
 q.number("Part 4: x after the whole cycle (spectrum transmitted by the cell):", value=0.27, tol=0.1, hints=["Part 4 prints it."],
          explanation="About 0.27: the irreversible loss of the first cycle.", title="Q4. Lost lithium")
 q.number("The irreversible capacity of the first cycle, in mAh/g (372 mAh/g for x = 1):", value=100, tol=35,
-         unit="mAh/g", hints=["x × 372."], explanation="About 100 mAh/g, as in the paper (of which about 40 mAh/g "
+         unit="mAh/g", hints=["The capacity is proportional to x: scale the capacity of x = 1 by your x."], explanation="About 100 mAh/g, as in the paper (of which about 40 mAh/g "
                                                        "can be ascribed to the SEI).", title="Q5. In mAh/g")
 q.report()
 '''
@@ -206,7 +206,7 @@ High-resolution camera (512 px of 27.5 µm), white beam, pinhole 1 cm, images of
 cell every 2.5 h of the cycle from 0 to 55 h (the device `cycle_time`).
 """), code(r'''
 q.number("Through 16 mm of electrode with Δμ = 1 cm⁻¹ of lithium, by what factor does the transmission drop?",
-         value=0.20, tol=0.02, hints=["e^(−1 × 1.6)."], explanation="e^(−1.6) = 0.20: a strong contrast, which is why "
+         value=0.20, tol=0.02, hints=["T = exp(−Δμ d), with d in cm."], explanation="e^(−1.6) = 0.20: a strong contrast, which is why "
          "the cell is seen edge-on, along the layers.", title="Q0. Contrast")
 '''), md(f"""
 ## 0. Your measurements

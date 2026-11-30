@@ -86,7 +86,7 @@ q.choice("Your estimate is **lower** than the water the region really holds. Why
                      "(or longer counts) would get closer.", hints=["Module 5: why a small spot looks fainter."],
          title="Q2. A lower bound")
 q.number("Naver et al. estimate that these clasts hold 635 ppm of water, of the 6000 ppm of the whole meteorite. What "
-         "share is that (%)?", value=100 * 635 / 6000, tol=1.0, unit="%", hints=["635 / 6000."],
+         "share is that (%)?", value=100 * 635 / 6000, tol=1.0, unit="%", hints=["Share = part / whole, × 100 for %."],
          explanation=f"635 / 6000 = {100 * 635 / 6000:.1f} %: a macroscopic reservoir, while most of the water is spread "
                      "in the fine matrix.", title="Q3. Their share")
 """)
@@ -99,7 +99,7 @@ q.number("**Message from the Mars team:** \"Your clasts are faint. Can you make 
          f"transmission compared with the matrix around (%)? (At 1.8 Å: {c[1.8]:.1f} %.)",
          value=c[5.0], tol=0.4, unit="%",
          mistakes=[(c[1.8], "that is 1.8 Å; take the values at 5 Å"), (c[1.0], "that is 1 Å")],
-         hints=["1 − exp(−ΔΣ × d), with ΔΣ = Σ(clast) − Σ(matrix) at 5 Å and d = 0.03 cm."],
+         hints=["1 − exp(−ΔΣ × d), with ΔΣ = Σ(clast) − Σ(matrix) at the wavelength asked and d in cm."],
          explanation=f"1 − e^(−{sc[5.0] - sm[5.0]:.2f} × 0.03) = {c[5.0]:.1f} %: almost twice the {c[1.8]:.1f} % at 1.8 Å. "
                      "The scattering by hydrogen grows fast toward long wavelengths, the matrix changes little.",
          title="X1. Tune the color of your neutrons")

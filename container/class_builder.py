@@ -331,6 +331,9 @@ def link(instrument="odin"):
 
 
 def link_html(instrument="odin", text="Open the sample builder"):
-    """A button-like link to the sample builder (a new tab), "" outside a class."""
+    """A button-like link to the sample builder, "" outside a class. On the class page it opens in a tab next to the
+    catalogue (data-twin-tab: tree-lab.html), as in the app; elsewhere (the page alone) in a new tab of the browser."""
     url = link(instrument)
-    return (f'<a class="fb-builder" href="{url}" target="_blank" rel="noopener">{text}</a>' if url else "")
+    name = {"odin": "ODIN", "loki": "LoKI"}.get(instrument, instrument.upper())
+    return (f'<a class="fb-builder" href="{url}" target="_blank" rel="noopener" data-twin-tab="{name} · Sample builder" '
+            f'data-instrument="{instrument}">{text}</a>' if url else "")

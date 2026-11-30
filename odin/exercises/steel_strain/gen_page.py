@@ -547,7 +547,7 @@ q.number("At which wavelength is the (111) edge of the specimen **without load**
          mistakes=[(4.054, "the (110) edge of ferritic steel (α-iron); this steel is austenitic (fcc)"),
                    (2.082, "the distance d between the planes; the edge is at λ = 2d"),
                    (3.606, "the lattice parameter a; the (111) edge is at 2a/√3")],
-         hints=["Part 3 prints it after the fit: 'edge without load'.", "It is between 4.15 and 4.18 Å."],
+         hints=["Part 3 prints it after the fit: 'edge without load'.", "It is the edge at the largest λ, in Å."],
          explanation="The (111) planes of this steel are d = a/√3 = 3.606/1.732 = 2.082 Å apart, so the edge is at "
                      "2d = 4.164 Å (the value measured on the real specimen at V20).", title="Q1. The edge without load")
 q.choice("The transmission measurement gives the strain of the lattice in one direction only. Which one?",
@@ -562,26 +562,26 @@ q.choice("The transmission measurement gives the strain of the lattice in one di
          explanation="λ_edge = 2d is Bragg's law for θ = 90°: back-scattering by the planes perpendicular to the beam. "
                      "The edge gives their distance, so the strain along the beam, across the thickness.",
          hints=["Bragg's law λ = 2d sin θ: which θ gives the largest λ, the edge?",
-                "θ = 90°: the neutron comes straight back. How are the planes oriented with respect to the beam?"],
+                "At the edge the neutron comes straight back. How are the planes oriented with respect to the beam?"],
          title="Q2. Which strain?")
 q.number("What is the stress in the narrowest section (6.4 mm × 2.8 mm) at 10.75 kN?", value=600, tol=10, unit="MPa",
          mistakes=[(392, "the stress in the wide ends (27.4 mm²); the middle has 17.9 mm²"),
                    (0.6, "in GPa (or kN/mm²); the answer is asked in MPa = N/mm²")],
          hints=["Stress = force / cross-section, with the force in N and the section in mm² to get MPa.",
-                "10 750 N / (6.4 × 2.8) mm²."],
+                "The narrowest section is a rectangle: its area is width × thickness."],
          explanation="σ = F/A = 10 750 N / 17.9 mm² = 600 MPa, the stress applied at V20.", title="Q3. The stress")
 q.number("With E = 195 GPa, which strain **along the force** does Hooke's law give in the narrowest section at 600 MPa? "
          "(in units of 10⁻³)", value=3.08, tol=0.08, unit="× 10⁻³",
          mistakes=[(0.00308, "right, but the answer is asked in units of 10⁻³: 3.08"),
                    (-0.89, "the strain along the beam; along the force it is σ/E, positive")],
-         hints=["ε = σ / E, with σ and E in the same unit.", "σ = 600 MPa and E = 195 000 MPa."],
+         hints=["ε = σ / E, with σ and E in the same unit.", "Take σ from the previous question and convert E from GPa into MPa."],
          explanation="ε = σ/E = 600 / 195 000 = 3.08 × 10⁻³: the middle of the specimen gets 0.3 % longer.",
          title="Q4. Hooke's law")
 q.number("Which strain **along the beam** did you measure in the middle at 10.75 kN (part 3 or 4)? (in units of 10⁻⁴, "
          "with its sign)", value=-8.8, tol=4.5, unit="× 10⁻⁴",
          mistakes=[(8.8, "the sign: the edge moved to a shorter wavelength, so the strain is negative"),
                    (30.8, "the strain along the force (Q4); the measurement gives the strain along the beam")],
-         hints=["Part 3 prints it for the middle.", "It is negative, about −9 × 10⁻⁴."],
+         hints=["Part 3 prints it for the middle.", "Mind the sign: did the edge move to a shorter or to a longer wavelength?"],
          explanation="Expected −ν σ/E = −0.29 × 594 / 195 000 = −8.8 × 10⁻⁴ in the middle region (594 MPa on average). "
                      "With 4 × 60 s per measurement your value has an uncertainty of about ± 3 × 10⁻⁴: yours is right "
                      "if it agrees within about twice this uncertainty. V20 measured −7.6 ± 3.0 × 10⁻⁴.",
@@ -616,7 +616,7 @@ q.choice("The edge is about 0.02 Å wide and moves by 0.004 Å. How can such a s
          title="Q7. Smaller than the resolution")
 q.number("V20 needed 25 + 48 hours of measurement for an uncertainty of ± 3 × 10⁻⁴; you needed 8 minutes (4 × 60 s at "
          "each load, at 2 MW). How many times faster is ODIN here?", value=550, tol=60,
-         hints=["73 hours in minutes, divided by 8."],
+         hints=["Add the hours of V20 and convert them into minutes, then divide by your time."],
          explanation="73 h = 4380 min, / 8 min ≈ 550. V20 imitated the ESS pulse on a research reactor, keeping only "
                      "about 4 % of its neutrons (2.86 ms every 71 ms); ODIN gets the full pulses of the spallation "
                      "source of ESS (here at 2 MW, its power at the start; 2.5 times more at its design power of 5 MW): hundreds of times more neutrons, with the same "
@@ -627,11 +627,11 @@ q.choice("You want error bars on the strain **twice** smaller. How long should e
                         2: "1.5 times the neutrons give errors 1.2 times smaller.",
                         3: "Fewer neutrons per bin: the same information."},
          explanation="Counting statistics: the uncertainty goes as 1/√N. Twice smaller needs 4 times the neutrons.",
-         hints=["N counts have an uncertainty √N.", "1/√N twice smaller: N how many times larger?"],
+         hints=["N counts have an uncertainty √N.", "If 1/√N must be divided by a factor k, by how much must N be multiplied?"],
          title="Q9. Counting time")
 q.number("Which Poisson's ratio ν do your measurements give (part 5)?", value=0.29, tol=0.2,
          mistakes=[(-0.29, "the sign: ν = −slope × E is positive")],
-         hints=["Part 5 prints it: ν = −slope × E.", "For steel it is close to 0.3; your uncertainty is large."],
+         hints=["Part 5 prints it: ν = −slope × E.", "Mind the sign: the slope is negative, ν is positive. Your uncertainty is large."],
          explanation="ν ≈ 0.29 for this steel. With one load and three regions your value is uncertain by about ± 0.1: "
                      "more loads and longer counts would tighten it.", title="Q10. Poisson's ratio")
 q.choice("**Your verdict for Fyr.** What do your measurements show?",
@@ -658,7 +658,7 @@ q.number("The (111) edge of the specimen is at 4.163 Å (part 3), so d₁₁₁ 
          value=43.44, tol=0.05, unit="°",
          mistakes=[(21.72, "that is θ; the diffractometer reads 2θ"),
                    (68.6, "λ = 2d sin θ with d = 2.0815 Å, not d = 4.163 Å (the edge is at λ = 2d)")],
-         hints=["Bragg's law: λ = 2 d sin θ.", "θ = arcsin(1.5406 / (2 × 2.0815))."],
+         hints=["Bragg's law: λ = 2 d sin θ.", "Solve for θ: sin θ = λ / (2d), with the λ of the X-rays and d₁₁₁; the diffractometer reads 2θ."],
          explanation="sin θ = 1.5406 / 4.163 = 0.370, θ = 21.72°, 2θ = 43.44°. The Bragg edge is the same Bragg law "
                      "at its limit, 2θ = 180°: λ_edge = 2d. Above it, no angle satisfies the law for these planes and "
                      "they stop scattering: the transmission jumps.", title="X1. The edge and the diffractometer")
@@ -699,7 +699,7 @@ q.number("**Stopwatch challenge.** An X-ray diffractometer measures d with an an
          mistakes=[(0.056, "that is in ms; the answer is asked in µs"),
                    (63700, "that is the whole time of flight; the question asks for its change")],
          hints=["The time of flight is t = L λ / 3956: it is proportional to λ, so Δt / t = Δλ / λ = ε.",
-                "63.7 ms × 8.8 × 10⁻⁴."],
+                "Δt = t × ε: the time of flight of the edge times your strain; then convert into µs."],
          explanation="63.7 ms × 8.8 × 10⁻⁴ = 56 µs. The ESS pulse lasts 2.86 ms, 50 times longer: without WFM the edge "
                      "would be smeared over 0.19 Å (introduction, part 5). The WFM choppers cut the time spread to about "
                      "0.2 % of the flight time, about 130 µs, and the fit of the whole edge (Q7) finds a 56 µs shift in it. "

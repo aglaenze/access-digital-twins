@@ -291,7 +291,7 @@ async function selftest(out) {
   async function openMsc(view) {
     const t = Date.now();
     await js(`act({ act: "open", dir: "odin/exercises/meteorite_imaging", mode: "msc", view: ${JSON.stringify(view)}, label: "ODIN · Meteorite · MSc" }); true`);
-    check(`MSc notebook (${view}) loaded and run`, await wait(`document.querySelectorAll(".pane.on .loading").length === 0 && !!document.querySelector(".pane.on webview")`, 300)
+    check(`MSc notebook (${view}) loaded and run`, await wait(`document.querySelectorAll(".pane.on .cover").length === 0 && !!document.querySelector(".pane.on webview")`, 300)
       && await (async () => { for (let i = 0; i < 300; i++) { if (await js(`document.querySelector(".pane.on webview").executeJavaScript("!!window.__twinReady")`).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; })(), t);
     await new Promise((r) => setTimeout(r, 9000));     // (the loop that keeps the notebook at its top)
   }
@@ -449,7 +449,7 @@ async function selftest(out) {
       await new Promise((r) => setTimeout(r, 400));
       await shot("2g_teacher_modules");
       await js(`document.querySelector('.r-detail .mod-line [data-act="module"]').click(); true`);
-      const pageOk = await wait(`document.querySelectorAll(".pane .loading").length === 0 && !!document.querySelector(".pane.on webview")`, 300)
+      const pageOk = await wait(`document.querySelectorAll(".pane .cover").length === 0 && !!document.querySelector(".pane.on webview")`, 300)
         && await (async () => { for (let i = 0; i < 240; i++) { if (await js(`document.querySelector(".pane.on webview").executeJavaScript("document.body.innerText.includes('Module 1 of 7') && document.body.innerText.includes('Mount this sample')")`).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; })();
       check("teacher view: module 1 opened as a Voila page (Module 1 of 7, the step Sample mounting)", pageOk, tm);
       await new Promise((r) => setTimeout(r, 1500));
@@ -538,7 +538,7 @@ async function selftest(out) {
     if (process.env.TWIN_APP_SELFTEST_ONLY === "catalogue") throw { stack: "TWIN_APP_SELFTEST_ONLY=catalogue: the catalogue only", resume: true };
     const t1 = Date.now();
     await js(`document.querySelector('[data-act="open"][data-mode="bsc"]').click(); true`);
-    check("page loaded", await wait(`document.querySelectorAll(".pane .loading").length === 0 && document.querySelectorAll(".pane webview").length === 1`, 300), t1);
+    check("page loaded", await wait(`document.querySelectorAll(".pane .cover").length === 0 && document.querySelectorAll(".pane webview").length === 1`, 300), t1);
     await new Promise((r) => setTimeout(r, 4000));
     await shot("3_exercise");
     await js(`document.querySelector(".pane.on webview").executeJavaScript(
@@ -576,7 +576,7 @@ async function selftest(out) {
     await wait(`!!document.querySelector('[data-act="open"][data-mode="msc"]')`, 20);
     const t2 = Date.now();
     await js(`document.querySelector('[data-act="open"][data-mode="msc"]').click(); true`);
-    check("notebook loaded", await wait(`document.querySelectorAll(".pane .loading").length === 0 && document.querySelectorAll(".pane webview").length === 2`, 300), t2);
+    check("notebook loaded", await wait(`document.querySelectorAll(".pane .cover").length === 0 && document.querySelectorAll(".pane webview").length === 2`, 300), t2);
     const t3 = Date.now();
     // at opening: the cells before the measurements run (up to the cell marked run_at_open: stop), none after;
     // every code cell read-only (MSc: nothing to write); the notebook shown from its top
@@ -638,7 +638,7 @@ async function selftest(out) {
     // first example of the gallery, its 3D view, then step 3 (checks); then the LoKI page and its first sample
     const t4 = Date.now();
     await js(`openTab("/twin/builder?instrument=odin&proposal=1234", "page", "Sample builder"); true`);
-    check("sample builder loaded", await wait(`document.querySelectorAll(".pane .loading").length === 0`, 180), t4);
+    check("sample builder loaded", await wait(`document.querySelectorAll(".pane .cover").length === 0`, 180), t4);
     const sb = (code) => js(`document.querySelector(".pane.on webview").executeJavaScript(${JSON.stringify(code)})`);
     const until = async (code, s) => { for (let i = 0; i < s; i++) { if (await sb(code).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; };
     check("builder: gallery filled", await until(`document.querySelectorAll('#gallery .card').length > 1`, 60), t4);
@@ -695,7 +695,7 @@ async function selftest(out) {
     await wait(`[...document.querySelectorAll(".tab span:nth-child(2)")].some(s => /ODIN · 9/.test(s.textContent))`, 20);   // (the tab comes just after the dialog closes)
     const tabsAfter = await js(`[...document.querySelectorAll(".tab span:nth-child(2)")].map(s => s.textContent).join(" | ")`);
     check("free beamtime: a new proposal, its notebook opened (" + tabsAfter + ")", /ODIN · 9\d{5}/.test(tabsAfter), t5);
-    await wait(`document.querySelectorAll(".pane .loading").length === 0`, 300);
+    await wait(`document.querySelectorAll(".pane .cover").length === 0`, 300);
     await new Promise((r) => setTimeout(r, 4000));
     for (let i = 0; i < 60; i++) {           // the cells above the stop mark run, then the notebook goes back to its top
       if (/^\d+$/.test(await js(`document.querySelector(".pane.on webview").executeJavaScript("(() => { const w = window.jupyterapp.shell.currentWidget; return w && w.content.widgets.some(c => c.model.executionCount) ? '1' : 'no'; })()")`).catch(() => "no"))) break;

@@ -512,7 +512,7 @@ q.number("At the center of the coil (x = 0, y = 0), the ∫B dl that matches you
          explanation="About 5.6 µT·m: the angle grows by about 0.26 rad per Å.", title="Q4. The field along the beam")
 q.number("The beam crosses the coil over its diameter, 11 mm. The mean field inside along that path, in mT:",
          value=0.51, tol=0.1, unit="mT",
-         hints=["B = ∫B dl / L: 5.6 µT·m / 0.011 m."],
+         hints=["B = ∫B dl / L, with ∫B dl from Q4 and L in m: µT·m divided by m gives µT."],
          explanation="5.6 × 10⁻⁶ / 0.011 = 0.51 mT. Biot–Savart gives 0.54 mT at the very center, a little less off "
                      "center: the mean along the path is 0.51 mT.", title="Q5. The field inside")
 q.choice("The formula of a long solenoid, B = μ0 N I / ℓ = 4π × 10⁻⁷ × 13.5 × 0.6 / 0.0155 = 0.66 mT, gives more than "
@@ -580,7 +580,7 @@ q.number("The largest ∫B dl you find (part 4 or the map of part 5), in µT·m:
                      "sight, less when averaged over a few pixels).", title="Q4. The strongest field")
 q.number("The fragment is 2 mm thick along the beam (front view). The mean field along that line, in mT:",
          value=4.3, tol=1.5, unit="mT",
-         hints=["B = ∫B dl / L, with L = 0.002 m."],
+         hints=["B = ∫B dl / L, with L the thickness of the fragment in m."],
          explanation="8.5 × 10⁻⁶ / 0.002 ≈ 4 mT: about 80 times the field of the Earth (0.05 mT), the field left by a "
                      "whiteboard magnet in the iron oxides of the rock.", title="Q5. How strong")
 q.choice("Qvistgaard et al. measured the fragment at 33 angles and computed the field in 3D (a tomography). Why is "
@@ -597,7 +597,7 @@ q.choice("Qvistgaard et al. measured the fragment at 33 angles and computed the 
          hints=["Compare the views at 0° and 90°."], title="Q6. Why a tomography")
 q.number("At RADEN each of the 9 components took 2 × 150 s, at each of the 33 angles. The whole tomography took how "
          "many hours?", value=24.75, tol=0.3, unit="h",
-         hints=["33 × 9 × 300 s."], explanation="33 × 9 × 300 s = 89 100 s = 24 h 45 min, as in the paper.",
+         hints=["Count the images: angles × components × images per component, times the length of one image; then convert seconds into hours."], explanation="33 × 9 × 300 s = 89 100 s = 24 h 45 min, as in the paper.",
          title="Q7. Beam time")
 q.choice("**Your report to the Mars team.**",
          ["Polarized neutrons show where the field is inside the rock and its strength (a few mT here), without "

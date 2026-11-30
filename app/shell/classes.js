@@ -152,7 +152,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
           Not stuck any more, but worth a word later.</dd>
         <dt>Measurements</dt><dd>counts, images, scans… taken on the instruments.</dd>
         <dt>Last activity</dt><dd>the last answer, measurement or page opened.</dd>
-        <dt>Call for help</dt><dd>the student clicked the hand on the side of their page: shown on top, with a sound and a
+        <dt>Call for help</dt><dd>(named classes only) the student clicked "Call for help" at the bottom right of their page: shown on top, with a sound and a
           note on the tab Classes; <i>Seen</i> clears it (or the student cancels it).</dd>
         <dt>(start page)</dt><dd>the student is on the start page of the class, no page opened yet (a named class: as soon
           as the name is typed).</dd>
@@ -274,7 +274,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
       const r = await api("GET", "/twin/classes/live?code=" + code);
       notifyHelp(r.rows || []);
     } catch (err) { /* next time */ }
-  }, 10000);
+  }, 5000);          // the open class is watched every 5 s on every tab, as the Live view (her request, 2026-11-30)
   async function poll() {
     if (!selected) return;
     try {

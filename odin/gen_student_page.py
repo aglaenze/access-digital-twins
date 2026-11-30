@@ -306,14 +306,14 @@ q.number("On your transmission $T(\\lambda)$ of the iron plate, at which wavelen
          mistakes=[(2.867, "an edge too, the (200) one; look for the last jump, at the largest λ"),
                    (2.340, "an edge too, the (211) one; look for the last jump, at the largest λ")],
          hints=["Look at the reduced spectrum of part 3: beyond the last edge the transmission is high and smooth.",
-                "The last edge of iron is between 3.5 and 4.5 Å."],
+                "The last edge is the last jump up, at the largest λ, before the smooth part."],
          explanation="Beyond 4.05 Å no family of planes can diffract any more, so the neutrons go straight through: "
                      "the transmission jumps up.", title="Q1. The last edge")
 q.number("Bragg's law: $\\lambda = 2d\\sin\\theta$. Which distance $d$ between the planes of atoms gives this last "
          "edge?", value=2.027, tol=0.03, unit="Å",
          mistakes=[(4.054, "λ itself. At the edge the neutrons are scattered straight back, sin θ = 1, so λ = 2d"),
                    (2.867, "the lattice parameter a, not the distance d of the planes (next question)")],
-         hints=["The largest λ that can still be diffracted is reached for θ = 90°.", "d = λ_edge / 2."],
+         hints=["The largest λ that can still be diffracted is reached when the neutron is sent straight back: sin θ = 1.", "Put sin θ = 1 in Bragg's law and solve for d."],
          explanation="At the edge sin θ = 1, so $d = \\lambda_\\mathrm{edge}/2$ = 2.027 Å: the (110) planes, the most widely "
                      "spaced planes of a body-centered cubic lattice.", title="Q2. The distance between the planes")
 q.number("In a cubic lattice the (110) planes are $d_{110} = a/\\sqrt{2}$ apart. Which lattice parameter $a$ "
@@ -321,7 +321,7 @@ q.number("In a cubic lattice the (110) planes are $d_{110} = a/\\sqrt{2}$ apart.
          mistakes=[(2.027, "d itself; multiply by √2"), (1.433, "you divided by √2; d_110 = a/√2, so a = d_110·√2"),
                    (4.054, "λ_edge; a = (λ_edge/2)·√2")],
          explanation="$a = d_{110}\\sqrt{2}$ = 2.867 Å: the lattice parameter of α-iron (2.8665 Å).",
-         hints=['Start from d_110 = a/√2 and solve for a.', 'a = d_110 × √2, with the d of question 2 (about 2.03 Å).'],
+         hints=['Start from d_110 = a/√2 and solve for a.', 'a = d_110 × √2, with the d of question 2.'],
          title="Q3. The lattice parameter")
 q.choice("**Your verdict for Fyr.** α-iron (body-centered cubic, a = 2.87 Å) has its edges at 4.05, 2.87 and "
          "2.34 Å; γ-iron (face-centered cubic, a = 3.59 Å) would have its last edges at 4.15 and 3.59 Å. What do you "
@@ -335,7 +335,7 @@ q.choice("**Your verdict for Fyr.** α-iron (body-centered cubic, a = 2.87 Å) h
                         3: "No need: the neutrons went through 5 mm of steel, the measurement is non-destructive."},
          explanation="The edges of your plate are those of a body-centered cubic lattice with a = 2.87 Å: Fyr's supplier "
                      "delivered ferritic steel, as ordered. Neutrons saw it without cutting the plate.",
-         hints=['Compare the edges you measured with the two lists given in the question.', 'Your last edge is at 4.05 Å, not 4.15 Å; do you see an edge at 3.59 Å?'],
+         hints=['Compare the edges you measured with the two lists given in the question.', 'Which list does your last edge match? And do you see the extra edge that only γ-iron would have?'],
          title="Q4. The verdict")
 q.choice("You measure the sample again but forget to open the shutter. How can you notice it **without** reducing the "
          "data?", ["The logbook (part 2) shows only a few hundred counts, like the dark run, instead of tens of millions.",
@@ -347,7 +347,7 @@ q.choice("You measure the sample again but forget to open the shutter. How can y
                            "10⁵.",
                         3: "The edges are set by the iron, not by the shutter; here there is simply no beam."},
          explanation="With the shutter closed the detector only sees the background, like the dark run. Always look at "
-                     "the number of counts of a file before analyzing it.", hints=['What does the detector receive when no neutron beam comes in? Which of your runs looks like that?', 'Look at the column of counts of the logbook (part 2): the dark run has a few hundred, the others millions.'],
+                     "the number of counts of a file before analyzing it.", hints=['What does the detector receive when no neutron beam comes in? Which of your runs looks like that?', 'Look at the column of counts of the logbook (part 2): which run has far fewer counts than the others?'],
          title="Q5. A forgotten shutter")
 q.choice("You measure the plate for 10 s, then for 90 s. How do the error bars of the transmission change?",
          ["About 3 times smaller", "About 9 times smaller", "The same", "About 3 times larger"],
@@ -356,7 +356,7 @@ q.choice("You measure the plate for 10 s, then for 90 s. How do the error bars o
                         2: "More neutrons, so a better relative precision: the error bars shrink.",
                         3: "Counting longer collects more neutrons and always improves the precision."},
          explanation="Counting statistics: N counts have an uncertainty √N, so the relative error goes as 1/√N. Nine "
-                     "times longer gives errors 3 times smaller.", hints=['N counts have an uncertainty √N: what happens to √N/N when N is 9 times larger?', '√9 = 3.'],
+                     "times longer gives errors 3 times smaller.", hints=['N counts have an uncertainty √N: what happens to √N/N when N grows?', '√N/N = 1/√N: when N is multiplied by a factor, the relative error is divided by the square root of that factor.'],
          title="Q6. Counting time")
 q.choice("Measure the edge with WFM δ = 0.10 m, δ = 0.45 m and in natural mode (same pinhole, same time). Which is "
          "true?", ["δ = 0.10 m gives the sharpest edge; natural mode gives the most counts.",
@@ -370,12 +370,12 @@ q.choice("Measure the edge with WFM δ = 0.10 m, δ = 0.45 m and in natural mode
                         3: "The chopper setting changes the wavelength resolution, so the width of the edge."},
          explanation="Resolution and flux are a trade-off: δ = 0.10 m cuts the shortest sub-pulses (sharpest edge, "
                      "about 3 times fewer neutrons than δ = 0.30 m), natural mode lets the whole pulse through (about "
-                     "15 times more neutrons than δ = 0.30 m, broad edge).", hints=['A sharper edge needs a better wavelength resolution, i.e. shorter neutron pulses. Shorter pulses: more or fewer neutrons?', 'In WFM mode the closer the two discs (small δ), the shorter the sub-pulses; natural mode keeps the whole 2.86 ms pulse.'],
+                     "15 times more neutrons than δ = 0.30 m, broad edge).", hints=['A sharper edge needs a better wavelength resolution, i.e. shorter neutron pulses. Shorter pulses: more or fewer neutrons?', 'In WFM mode the closer the two discs (small δ), the shorter the sub-pulses; natural mode keeps the whole ESS pulse.'],
          title="Q7. Resolution or flux?")
 q.number("White mode (no chopper): how long does a 5 Å neutron take to fly the 60.5 m from the source to the "
          "detector? (speed $v$ = 3956/λ m/s, λ in Å)", value=76.5, tol=1.5, unit="ms",
          mistakes=[(0.0765, "in seconds; the answer is asked in ms"), (13.1, "the inverse; t = L / v")],
-         hints=['First the speed: v = 3956/λ with λ = 5 Å.', 't = L / v = 60.5 m / 791 m/s, then convert seconds into milliseconds (× 1000).'],
+         hints=['First the speed: v = 3956/λ, with v in m/s and λ in Å.', 'Then t = L / v, with L in m; convert seconds into milliseconds.'],
          explanation="v = 791 m/s, t = 60.5/791 = 76.5 ms. Two ESS pulses are 1/14 s = 71.4 ms apart: this neutron "
                      "arrives after the next pulse has started, mixed with fast neutrons of that pulse.",
          title="Q8. Time of flight")
@@ -390,7 +390,7 @@ q.choice("So why does the wavelength spectrum make no sense in white mode?",
                         3: "The edges are still there; the problem is the conversion from time to λ."},
          explanation="Frame overlap: λ is computed from the arrival time, which only works if the neutrons of "
                      "successive pulses do not overlap. Beyond 4.7 Å (60.5 m in 71.4 ms) they do; the band-pass "
-                     "choppers cut the band so that they never meet.", hints=['Compare your answer to Q8 (76.5 ms) with the time between two ESS pulses (1/14 s).', 'λ is computed from the arrival time, counted from the last pulse. What if the neutron arrives after the next pulse?'],
+                     "choppers cut the band so that they never meet.", hints=['Compare your answer to Q8 with the time between two ESS pulses.', 'λ is computed from the arrival time, counted from the last pulse. What if the neutron arrives after the next pulse?'],
          title="Q9. Frame overlap")
 q.report()
 """)

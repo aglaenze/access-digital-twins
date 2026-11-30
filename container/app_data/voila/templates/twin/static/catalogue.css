@@ -287,4 +287,30 @@ dialog.beam::backdrop { background: rgba(5, 8, 12, .6); }
 .beam-foot { margin: 0; font-size: 12px; color: #7D8899; line-height: 1.5; }
 @media (max-width: 640px) { .beam-big, .beam-grid { grid-template-columns: 1fr 1fr; } .beam-big b { font-size: 26px; } }
 
-@media (prefers-reduced-motion: reduce) { .hall .fl, .hall .pl, .hall .target, .ib-line .dot, .r-detail { animation: none; } }
+/* the loading screen of a page (CatalogueView.loadingCover): the same in the app and on the class page */
+/* shown at once when a page is opened, until it arrives (the server starts its kernel first) */
+/* the loading screen of a page, in the spirit of the opening screen of the app: what is being prepared, step by
+   step, the instrument drawn with a neutron running along it, a fact about ESS (her request of 2026-11-27) */
+.cover { position: absolute; inset: 0; display: grid; place-items: center; background: #0B0F14; color: #E3E8EF; overflow: auto; padding: 24px 16px; }
+.cover .box { width: min(560px, 100%); display: flex; flex-direction: column; gap: 22px; }
+.cv-k { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; color: #7D8899; text-transform: uppercase; }
+.cv-title { margin: 0; font-family: var(--head); font-weight: 700; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.1; }
+.cv-line { position: relative; height: 44px; margin: 0 10px; }
+.cv-line .rail { position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: #2C3644; }
+.cv-line .part { position: absolute; top: 6px; width: 10px; height: 10px; margin-left: -5px; border-radius: 2px; background: #3A4656; transition: background .4s; }
+.cv-line .part.lit { background: #F2C230; }
+.cv-line .lab { position: absolute; top: 22px; transform: translateX(-50%); font-family: var(--mono); font-size: 11px; color: #7D8899; white-space: nowrap; }
+.cv-line .dot { position: absolute; top: 6px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 10px #4ADE80; animation: cvtravel 2.4s linear infinite; }
+@keyframes cvtravel { from { left: 0%; } to { left: 100%; } }
+.cv-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: #5B6678; }
+.cv-steps li { display: flex; align-items: center; gap: 12px; }
+.cv-steps li i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #2C3644; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; }
+.cv-steps li.now { color: #E3E8EF; } .cv-steps li.now i { border-top-color: #F2C230; animation: cvspin .9s linear infinite; }
+.cv-steps li.done { color: #E3E8EF; } .cv-steps li.done i { background: #4ADE80; border-color: #4ADE80; color: #0B0F14; } .cv-steps li.done i::before { content: "\2713"; }
+.cv-row { display: flex; justify-content: space-between; gap: 12px; font-family: var(--mono); font-size: 12px; color: #7D8899; }
+.cv-fact { border: 1px solid #252E3A; border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.cv-fact span { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; color: #F2C230; }
+.cv-fact p { margin: 0; font-size: 14.5px; line-height: 1.5; color: #C9D1DC; min-height: 3em; }
+@keyframes cvspin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) { .hall .fl, .hall .pl, .hall .target, .ib-line .dot, .r-detail, .cover .cv-line .dot, .cover .cv-steps li.now i { animation: none; } }

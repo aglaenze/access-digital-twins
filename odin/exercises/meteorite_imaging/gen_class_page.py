@@ -287,7 +287,7 @@ q.number("The histogram of the arrival times: a neutron reaches the camera, abou
          "the pulse. Which wavelength does it have (Å)? (λ [Å] = 3956 / v [m/s])", value=4.0, tol=0.1, unit="Å",
          mistakes=[(989, "that is its speed in m/s; then λ = 3956 / v"),
                    (64.6, "3956 divided by the time: first compute the speed, v = distance / time (in m/s)")],
-         hints=["v = 60.5 m / 0.0612 s.", "v ≈ 989 m/s, λ = 3956 / 989."],
+         hints=["First the speed: v = distance / time, in m/s.", "Then λ = 3956 / v, with v in m/s."],
          explanation="v = 60.5 / 0.0612 = 989 m/s, λ = 3956 / 989 = 4.0 Å. The arrival time is proportional to λ: this "
                      "is how ODIN knows the wavelength of every neutron (here we sum them all: a white-beam radiograph).",
          title="Q3. From the time of flight to the wavelength")
@@ -368,7 +368,7 @@ code(r"""
 q.number("The rock lets through T ≈ 0.90 of the neutrons over its 2 mm thickness. What is its attenuation coefficient "
          "Σ (cm⁻¹)?", value=0.53, tol=0.05, unit="cm⁻¹",
          mistakes=[(0.053, "right, but per mm: the answer is asked in cm⁻¹"), (0.10, "this is 1 − T, not −ln T / x")],
-         hints=["T = exp(−Σ x): Σ = −ln T / x.", "x = 0.2 cm; −ln 0.90 = 0.105."],
+         hints=["T = exp(−Σ x): Σ = −ln T / x.", "Take x in cm, so that Σ comes in cm⁻¹."],
          explanation="Σ = −ln 0.90 / 0.2 cm = 0.53 cm⁻¹: the matrix of the meteorite in ODIN's white beam (Naver et al.: "
                      "0.45 cm⁻¹, taken by the twin at 1.8 Å; the neutrons counted on ODIN have a mean wavelength of "
                      "3.2 Å, and these minerals attenuate slower neutrons more).",
@@ -649,7 +649,8 @@ with collapsed("Going further: harder questions (click to open)"):
                        (2.44, "the rock lets only 90 % through: the sample image has 0.9 × 56 × 30 neutrons"),
                        (1.09, "that is the open beam alone; the sample image is noisier")],
              hints=["The relative noise of N counts is 1/√N. For a ratio, the relative noises add in quadrature.",
-                    "√(1/N_S + 1/N_O), with N_S = 0.9 × 56 × 30 and N_O = 56 × 150. Give two decimals."],
+                    "√(1/N_S + 1/N_O): each N is the counts per second of a pixel times the counting time; the sample image "
+                    "also gets only the fraction the rock lets through."],
              explanation="N_S = 1512, N_O = 8400: √(1/1512 + 1/8400) = 2.79 %. A clast of 0.3 mm lowers T by "
                          "about 6 % in ODIN's white beam: only 2.1 times the noise of one pixel, hardly visible. But it covers about 100 pixels: the "
                          "tomography, which combines all the pixels and all the angles, lowers the noise about 10 times. "
@@ -662,9 +663,10 @@ with collapsed("Going further: harder questions (click to open)"):
              mistakes=[(0.36, "the other way round: the sample image got 2.5 times more neutrons, not fewer"),
                        (0.9, "that is the true value, but the proton charge does not see the power: at 2 and at 5 MW each "
                              "pulse carries the same protons (179 µC)")],
-             hints=["At 2 and at 5 MW each pulse carries the same protons (62.5 mA for 2.86 ms): the two files have the "
-                    "same proton charge. What changes is the energy of the protons: 0.8 GeV at 2 MW, 2.0 GeV at 5 MW.",
-                    "A proton of 2.0 GeV makes about 2.5 times more neutrons than one of 0.8 GeV: 0.9 × 5 / 2."],
+             hints=["At 2 and at 5 MW each pulse carries the same number of protons: the two files have the same proton "
+                    "charge. What changes is the energy of the protons.",
+                    "More energetic protons make more neutrons, in proportion to the power: how much brighter is "
+                    "the sample image than the open beam?"],
              explanation="0.9 × 2.5 = 2.25: a transmission above 1, impossible. Dividing by the proton charge corrects what "
                          "happens at a given power (the pulses vary by about 1 %, the beam sometimes stops), but not a "
                          "change of power: the charge per pulse is the same, the energy of the protons is not. So the open "
@@ -678,7 +680,7 @@ with collapsed("Going further: harder questions (click to open)"):
              mistakes=[(291, "that is N, the pixels across the piece; multiply by π/2"),
                        (914, "π × N: the rule is (π/2) × N over 180°"),
                        (60, "that is what you took; the question asks for the rule")],
-             hints=["N = 8 mm / 27.5 µm.", "N = 291; then × π/2."],
+             hints=["N is the width of the piece divided by the size of a pixel, both in the same unit.", "Then apply the rule of the question: N × π/2."],
              explanation="N = 8 / 0.0275 = 291, × π/2 = 457 projections. You took 60, to keep half an hour of beam; 457 would take "
                          "almost 4 hours. With too few angles the gaps between them show far from the rotation axis: streaks, "
                          "and fine details smeared at the edges of the slices, while the middle stays good. It is the usual "
@@ -716,7 +718,7 @@ q.number("1 mm of water in the beam, with neutrons of 3 Å (the middle of ODIN's
          mistakes=[(0.39, "a fraction: the answer is asked in % (multiply by 100)"),
                    (2.0, "that is the X-ray value (μ = 0.21 cm⁻¹); the question is about neutrons"),
                    (49, "4.9 cm⁻¹ × 0.1 cm = 0.49 is −ln T, not 1 − T: T = e^(−0.49)")],
-         hints=["T = exp(−Σ d), with d = 0.1 cm.", "1 − exp(−0.49)."],
+         hints=["T = exp(−Σ d), with d in cm.", "The fraction stopped is 1 − T; give it in %."],
          explanation="1 − e^(−0.49) = 39 % with neutrons, 1 − e^(−0.021) = 2 % with X-rays. And 1 mm of iron: neutrons "
                      "10 % (Σ = 1.1 cm⁻¹ at 3 Å), X-rays of 60 keV 61 % (μ = 9.5 cm⁻¹). The contrasts are very "
                      "different: water stands out for neutrons, iron for X-rays.",

@@ -123,7 +123,7 @@ q.number("**The transmission of the rock.** Read the mean transmission T of the 
          value=t["t_matrix"], tol=0.02,
          mistakes=[(1 - t["t_matrix"], "that is the fraction stopped, 1 − T; T is the fraction that comes out")],
          hints=["Click *Show the transmission* above: the value is printed under the button.",
-                "It is a little below 1: most neutrons cross 2 mm of rock."],
+                "T is a fraction, not a percentage: copy it as printed."],
          explanation=f"T ≈ {t['t_matrix']:.2f}: the twin computes {t['t_matrix']:.3f} for 2 mm of the matrix of NWA "
                      f"7034 (Σ = {t['sigma_matrix']:.2f} cm⁻¹ in ODIN's white beam: e^(−{t['sigma_matrix']:.2f} × 0.2)). "
                      "Your value differs a little: the noise, and the clasts on the lines of sight.",
@@ -152,7 +152,7 @@ q.choice("With the **standard** setup, can the radiograph show the clasts of 0.1
                         3: "At 90° the beam crosses 8 mm of rock: even less contrast for a small clast."},
          explanation="To see a 0.2 mm clast, the blur and the pixels must be well below 0.2 mm, and enough neutrons "
                      "must be counted to see a contrast of a few %: the high-resolution setup (module 2).",
-         hints=["Compare the size of the clasts with the size of a pixel (0.11 mm)."], title="Q3. The standard setup")
+         hints=["Compare the size of the clasts with the size of a pixel of the standard setup."], title="Q3. The standard setup")
 """)
     P.further("Two questions for those who know X-ray imaging.", r"""
 t = M.truth
@@ -162,7 +162,7 @@ q.number(f"1 mm of water in ODIN's white beam: its attenuation coefficient is Σ
          value=100 * (1 - np.exp(-t["sigma_water"] * 0.1)), tol=1.5, unit="%",
          mistakes=[(100 * (1 - np.exp(-0.021)), "that is the X-ray value (μ = 0.21 cm⁻¹); the question is about neutrons"),
                    (100 * t["sigma_water"] * 0.1, "Σ d is −ln T, not 1 − T: T = e^(−Σ d)")],
-         hints=["T = exp(−Σ d), with d = 0.1 cm."],
+         hints=["T = exp(−Σ d), with d in cm; the fraction stopped is 1 − T."],
          explanation=f"1 − e^(−{t['sigma_water'] * 0.1:.3f}) = {100 * (1 - np.exp(-t['sigma_water'] * 0.1)):.0f} % "
                      f"with neutrons, 1 − e^(−0.021) = {100 * (1 - np.exp(-0.021)):.1f} % with X-rays: X-rays see the "
                      "heavy elements, neutrons the hydrogen.", title="X1. Water, for neutrons and X-rays")
@@ -173,8 +173,8 @@ q.number("By mistake, the open beam was taken at 2 MW and the radiograph of the 
          mistakes=[(t["t_matrix"] * 2 / 5, "the other way round: the sample image got 2.5 times more neutrons"),
                    (t["t_matrix"], "that is the true value, but the proton charge does not see the power: at 2 and at "
                                    "5 MW each pulse carries the same protons (179 µC)")],
-         hints=["At 2 and at 5 MW each pulse carries the same protons (62.5 mA for 2.86 ms); the protons have 0.8 GeV "
-                "at 2 MW, 2.0 GeV at 5 MW, and make 2.5 times more neutrons."],
+         hints=["At 2 and at 5 MW each pulse carries the same number of protons, so the proton charge is the same; what "
+                "changes is the energy of the protons, and the number of neutrons grows with the power."],
          explanation=f"{t['t_matrix']:.2f} × 2.5 = {t['t_matrix'] * 2.5:.2f}: a transmission above 1, impossible. Dividing "
                      "by the proton charge corrects the pulse-to-pulse changes and the beam stops, not a change of power: "
                      "the charge per pulse is the same, the energy of the protons is not. Measure the open beam at the "

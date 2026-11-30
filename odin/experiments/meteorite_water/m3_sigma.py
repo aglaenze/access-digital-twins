@@ -85,7 +85,7 @@ contrast = 100 * (1 - np.exp(-dS * 0.03))
 q.number("**Σ of the matrix.** Your value of Σ from the radiograph (cm⁻¹, in ODIN's white beam), two decimals:",
          value=t["sigma_matrix"], tol=0.04, unit="cm⁻¹",
          mistakes=[(t["icon_matrix"], "that is the value measured at ICON, with faster neutrons; give yours")],
-         hints=["Show the transmission, then click *Compute Σ*.", "Σ = −ln T / 0.2 cm, with T about 0.9."],
+         hints=["Show the transmission, then click *Compute Σ*.", "Σ = −ln T / x, with x the thickness of the piece in cm."],
          explanation=f"About {t['sigma_matrix']:.2f} cm⁻¹ (the twin's matrix: {t['sigma_matrix']:.3f} cm⁻¹ in this "
                      "beam). Your value includes the few clasts on the lines of sight of the square, and the noise.",
          title="Q1. Σ of the matrix")
@@ -107,7 +107,7 @@ q.number(f"**The contrast of a clast.** In ODIN's beam an H-rich region has Σ =
          mistakes=[(100 * (1 - np.exp(-dS * 0.3)), "0.3 mm is 0.03 cm, not 0.3 cm"),
                    (100 * (1 - np.exp(-t["sigma_h1"] * 0.03)), "only the difference of Σ counts: the matrix it "
                                                                 "replaces attenuated too")],
-         hints=["1 − exp(−(Σ_clast − Σ_matrix) × d), with d = 0.03 cm."],
+         hints=["1 − exp(−(Σ_clast − Σ_matrix) × d), with d the size of the clast in cm."],
          explanation=f"1 − e^(−{dS:.2f} × 0.03) = {contrast:.1f} %: a few %, about the noise of one pixel of your "
                      "radiograph, and blurred over the neighbors. The clasts are there, but hard to see in one image.",
          title="Q3. A faint contrast")

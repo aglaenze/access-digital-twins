@@ -656,7 +656,8 @@ async function main() {
   const st = given ? S.info.starts.find((s) => s.kind === "sample" && s.ref === given) : null;
   if (st) {
     await startFrom(st);
-    if (!$("f-name").value) $("f-name").value = `${given}_changed`.slice(0, 31);
+    if (Q.get("name")) $("f-name").value = Q.get("name");     // (the student's own sample: saved again under its name)
+    else if (!$("f-name").value) $("f-name").value = `${given}_changed`.slice(0, 31);
     if (Q.get("title")) $("f-title").value = Q.get("title");
   } else {
     await startFrom(S.info.starts.find((s) => s.kind === "scratch"));

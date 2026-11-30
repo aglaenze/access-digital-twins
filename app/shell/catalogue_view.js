@@ -498,10 +498,58 @@
       (o.open ? '<div class="r-detail" data-key="' + esc(o.key) + '">' + (o.detail || "") + "</div>" : "");
   }
 
+  // ---------------------------------------------------------------- the loading screen of a page
+  // Shown while a page or notebook opens (the server starts its kernel first), in the app and on the class page: the
+  // steps of its preparation (in their usual order: the server cannot tell them apart, so they follow the time and the
+  // last one waits for the page), the instrument drawn with a neutron running along it, a fact about ESS (her request
+  // of 2026-11-27; the same in the app and on the class page, 2026-11-30).
+  //   var stop = CatalogueView.loadingCover(div, { title: "ODIN · Martian meteorite", instrument: "odin" });
+  //   ... stop() when the page has arrived (then remove the div). div gets the class "cover" (catalogue.css).
+  var FACTS = [
+    "ESS sends 14 pulses of protons per second onto its tungsten target: each pulse makes the neutrons of all the instruments at once.",
+    "A neutron that reaches the camera of ODIN has flown about 60 m from the target; its time of flight tells its wavelength.",
+    "Neutrons go through centimeters of steel but are stopped by a few millimeters of water: they see what X-rays miss.",
+    "The target wheel of ESS turns one sector of 36 for each pulse, so that the heat of the protons is shared out.",
+    "LoKI sees objects from 1 to 100 nanometers: the size of proteins, micelles and nanoparticles.",
+    "Every instrument of the twin is simulated with McStas, from the official model of ESS: the same source, guides and choppers.",
+    "Your files have the format of the real instrument (NeXus) and are reduced with the software of ESS.",
+  ];
+  var INSTR_NAMES = { odin: "ODIN", loki: "LoKI" };
+  function loadingCover(cover, o) {
+    o = o || {};
+    var k = o.instrument || "", name = INSTR_NAMES[k] || "the instrument";
+    var steps = ["The server starts a session for you", "The twin of " + name + " is loaded (the official ESS model)",
+                 "The sample and the beam are prepared", "The page draws its first pictures"];
+    var parts = PARTS[k] || [];
+    cover.classList.add("cover");
+    cover.setAttribute("role", "status");
+    cover.innerHTML = '<div class="box"><div><div class="cv-k">Preparing</div><h2 class="cv-title">' + esc(o.title || "") + "</h2></div>" +
+      '<div class="cv-line" aria-hidden="true"><span class="rail"></span>' + parts.map(function (x) {
+        return '<span class="part" style="left:' + x[1] + '%"></span><span class="lab" style="left:' + x[1] + '%">' + esc(x[0]) + "</span>";
+      }).join("") + '<span class="dot"></span></div>' +
+      '<ol class="cv-steps">' + steps.map(function (t) { return "<li><i></i>" + esc(t) + "</li>"; }).join("") + "</ol>" +
+      '<div class="cv-row"><span>A few seconds; up to a minute when many open at once.</span><span class="cv-t">0 s</span></div>' +
+      '<div class="cv-fact"><span>DID YOU KNOW</span><p></p></div></div>';
+    var li = cover.querySelectorAll(".cv-steps li"), pt = cover.querySelectorAll(".cv-line .part");
+    var t0 = Date.now(), at = [0, 3, 8, 14], f = Math.floor(Math.random() * FACTS.length);
+    function fact() { cover.querySelector(".cv-fact p").textContent = FACTS[f++ % FACTS.length]; }
+    function tick() {
+      var s = (Date.now() - t0) / 1000, now = 0;
+      for (var i = 0; i < at.length; i++) if (s >= at[i]) now = i;
+      Array.prototype.forEach.call(li, function (e, i) { e.classList.toggle("done", i < now); e.classList.toggle("now", i === now); });
+      Array.prototype.forEach.call(pt, function (e, i) { e.classList.toggle("lit", i <= Math.round(now * (pt.length - 1) / (li.length - 1))); });
+      cover.querySelector(".cv-t").textContent = Math.round(s) + " s";
+    }
+    fact(); tick();
+    var h1 = setInterval(tick, 500), h2 = setInterval(fact, 7000);
+    return function () { clearInterval(h1); clearInterval(h2); };
+  }
+
   window.CatalogueView = {
     TEAMS: TEAMS, SCIENTIST: SCIENTIST, PARTS: PARTS, PORTS: PORTS, LOGO: LOGO, Q: Q, PEAK_MA: PEAK_MA, energyGeV: energyGeV,
     esc: esc, vig: vig, mount: mount, hall: hall, layoutHall: layoutHall, splash: splash,
     beamRow: beamRow, pulsesToday: pulsesToday, beamScreen: { open: beamOpen, render: beamRender },
     clients: clients, teamOf: teamOf, teamsOf: teamsOf, openTeam: openTeam, mentor: mentor, introBar: introBar, head: head, row: row, ref: ref,
+    loadingCover: loadingCover,
   };
 })();
