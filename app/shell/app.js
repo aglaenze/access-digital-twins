@@ -808,10 +808,15 @@ function renderFree(lvl) {
   $("#free").querySelectorAll("[data-act]").forEach((b) => b.onclick = () => act(b.dataset));
 }
 
+// the title of a request, short enough for a tab; FULL keeps the whole title for the loading screen (fullLabel)
+const FULL = new Map();
 function short(title) {
   const t = title.replace(/\?$/, "").replace(/^How (far apart are|big are) /, "").replace(/ \(game\)$/, "").replace(/^Introduction to .*/, "Introduction");
-  return t.length > 28 ? t.slice(0, 27) + "…" : t;
+  const s = t.length > 28 ? t.slice(0, 27) + "…" : t;
+  if (s !== title) FULL.set(s, title);
+  return s;
 }
+function fullLabel(label) { return label.split(" · ").map((p) => FULL.get(p) || p).join(" · "); }
 
 async function act(d) {
   try {
@@ -971,7 +976,7 @@ function openTab(url, kind, label, { clean = false } = {}) {
   // the loading screen, the same as on the class page (CatalogueView.loadingCover, catalogue_view.js)
   const cover = document.createElement("div");
   const instrument = (/\bloki\b|LoKI/i.exec(url + " " + label) ? "loki" : /odin/i.test(url + " " + label) ? "odin" : "");
-  const stopCover = window.CatalogueView.loadingCover(cover, { title: label, instrument });
+  const stopCover = window.CatalogueView.loadingCover(cover, { title: fullLabel(label), instrument });
   pane.append(view, cover);
   // "Submit my work" (submit.py): its download link is clicked at once, so the window to save the file opens by itself
   view.addEventListener("dom-ready", () => {

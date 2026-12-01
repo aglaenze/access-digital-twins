@@ -218,13 +218,14 @@
     if (restart) url += "&restart=" + Math.random().toString(36).slice(2, 12);
     return url;
   }
-  function label(c) {
+  // the label of a tab; whole = true: the whole title, not cut (the loading screen)
+  function label(c, whole) {
     if (c.tabLabel) return c.tabLabel;                    // a tool opened from a page (the sample builder)
     var I = INSTR[c.instrument || "odin"] || { name: "" };
     if (c.introduction || c.level === "all") return I.name + " · Introduction";
-    var t = c.short || c.title.replace(/\?$/, "");
+    var t = whole ? c.title : (c.short || c.title.replace(/\?$/, ""));
     var mod = c.level === "module" && /Module (\d+)/.exec(c.sub || "");      // a module of an experiment: its number
-    t = t.length > 30 ? t.slice(0, 29) + "…" : t;
+    if (!whole) t = t.length > 30 ? t.slice(0, 29) + "…" : t;
     return I.name + " · " + t + (mod ? " · M" + mod[1] : "");
   }
   function openPage(c, restart) {
@@ -243,7 +244,7 @@
     frame.title = label(c);
     frame.src = c.url || pageUrl(page, restart);
     var cover = document.createElement("div");          // the loading screen, as in the app (catalogue_view.js)
-    var stopCover = CV.loadingCover(cover, { title: label(c), instrument: c.instrument || instr || "odin" });
+    var stopCover = CV.loadingCover(cover, { title: label(c, true), instrument: c.instrument || instr || "odin" });
     pane.appendChild(frame); pane.appendChild(cover);
     $("stage").appendChild(pane); $("tabs").appendChild(btn);
     frame.addEventListener("load", function () {
