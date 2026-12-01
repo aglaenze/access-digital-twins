@@ -245,7 +245,7 @@ dialog { background: var(--card); color: var(--text); }
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 40px; padding: clamp(40px, 9vh, 110px) clamp(32px, 6vw, 96px) 40px;
   transition: opacity .45s ease; }
 .splash.out { opacity: 0; pointer-events: none; }
-.sp-hall { position: relative; width: min(100%, 64vh); aspect-ratio: 1; justify-self: center; }
+.sp-hall { position: relative; width: min(100%, 64vh); aspect-ratio: 1; justify-self: center; align-self: center; }
 .sp-hall svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sp-line { stroke: transparent; transition: stroke .6s ease; }
 .sp-decor { stroke: #161D27; } .sp-base { stroke: #1C2430; }
