@@ -670,6 +670,59 @@ def _grid_for(scene, n, keys):
     return int(min(max(n, need), VIEW_N_MAX))
 
 
+TUBE_SIDES = 20         # the 3D view: sides of the exact mesh of a cylinder
+
+
+def _exact_cylinders(scene, surf):
+    """The merged surfaces ("all:<material>") of a material made only of plain cylinders and spheres (the 410 pieces of
+    wire of a coil, the bends of its leads) replaced by the exact shapes: the grid of the 3D view (0.2 mm at best) is too coarse for a wire of 1 mm
+    with 0.15 mm between its turns, it drew lumps and turns stuck together (her remark of 2026-12-01). Each end is
+    drawn 0.15 radius longer, hidden inside the next piece, so that the bends of a helix show no notch."""
+    from samplecraft.shapes import Cylinder, Sphere
+    by_mat = {}
+    for b, _, _ in scene.walk():
+        if getattr(b, "holder", False):
+            continue
+        ok = isinstance(getattr(b, "shape", None), (Cylinder, Sphere)) and not getattr(b, "children", None) \
+            and getattr(b, "placed", None) is None
+        by_mat.setdefault(getattr(b, "material", None), []).append(b if ok else None)
+    a = np.linspace(0, 2 * np.pi, TUBE_SIDES, endpoint=False)
+    ring = np.stack([np.cos(a), np.zeros_like(a), np.sin(a)], 1)
+    s = TUBE_SIDES
+    side = np.concatenate([[[i, (i + 1) % s, s + i], [(i + 1) % s, s + (i + 1) % s, s + i]] for i in range(s)])
+    cap0 = np.array([[2 * s + 2 * s, 2 * s + (i + 1) % s, 2 * s + i] for i in range(s)])
+    cap1 = np.array([[2 * s + 2 * s + 1, 3 * s + i, 3 * s + (i + 1) % s] for i in range(s)])
+    faces1 = np.concatenate([side, cap0, cap1])
+    # a sphere of radius 1: rings of latitude (poles included as rings of one repeated point)
+    th = np.linspace(0, np.pi, TUBE_SIDES // 2 + 1)
+    ball = np.concatenate([np.stack([np.sin(t) * np.cos(a), np.cos(t) * np.ones_like(a), np.sin(t) * np.sin(a)], 1)
+                           for t in th])
+    ballf = np.concatenate([[[j * s + i, j * s + (i + 1) % s, (j + 1) * s + i],
+                             [j * s + (i + 1) % s, (j + 1) * s + (i + 1) % s, (j + 1) * s + i]]
+                            for j in range(len(th) - 1) for i in range(s)])
+    out = []
+    for e in surf:
+        key, m = e[0], e[1]
+        cyl = by_mat.get(m, [None])
+        if not key.startswith("all:") or e[4] or None in cyl:
+            out.append(e)
+            continue
+        V, F, k0 = [], [], 0
+        for b in cyl:
+            c = b.shape
+            if isinstance(c, Sphere):
+                loc, f = ball * 0.5 * c.diameter, ballf
+            else:
+                hh = c.hh + 0.15 * c.r
+                bot, top = ring * c.r + [0, -hh, 0], ring * c.r + [0, hh, 0]
+                loc, f = np.concatenate([bot, top, bot, top, [[0, -hh, 0], [0, hh, 0]]]), faces1
+            V.append(loc @ c.R.T + c.t)
+            F.append(f + k0)
+            k0 += len(loc)
+        out.append((key, m, np.concatenate(V), np.concatenate(F), e[4], e[5], e[6]))
+    return out
+
+
 def preview(recipe, holder, n=56, grains=True):
     """The 3D view of the sample and its holder: one mesh per part of the recipe and per material in it (vertices as
     float32, faces as uint32, base64; part = the path of the part in the recipe, "0.1"; the grains placed in a part,
@@ -706,6 +759,8 @@ def preview(recipe, holder, n=56, grains=True):
         mat_of = {id(b): getattr(b, "material", None) for b, _, _ in scene.walk()}
         keys = {i: f"all:{mat_of.get(i) or 'parts'}" for i in keys}
     surf = _surfaces(scene, n, k, keys)
+    if merged:
+        surf = _exact_cylinders(scene, surf)
     names = list(dict.fromkeys(s[1] for s in surf if not s[4]))
     colors = _colors(scene, names)
     label = lambda m: sl._rock_label(dict(materials=dict(scene.cfg())), m) if m else m
