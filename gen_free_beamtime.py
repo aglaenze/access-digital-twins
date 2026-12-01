@@ -17,7 +17,6 @@ The folder free_beamtime has no exercise.yml: the catalogue shows it as the card
 
     python gen_free_beamtime.py        (after the gen_notebooks.py of the exercises)
 """
-import base64
 import os
 import sys
 
@@ -57,6 +56,7 @@ COACH = """## Plan your beamtime: the proposal coach
 Before measuring, plan as a future ESS user does in a proposal: **how much beam time** do you need, and **what to
 measure first**? Two tools, with numbers computed by the twin of {name} (never typed in):
 
+* **What should I measure first?** {strategy}
 * **How long would this take at ESS?** Choose your sample, the precision you need ({precision}), the setting
   ({setting}), radiographs or a tomography (projections over 180°), the open beam (images per set, repeated) and
   the number of samples, and the power of the source (2 MW now, 5 MW later). The coach takes the real neutron flux of
@@ -64,7 +64,6 @@ measure first**? Two tools, with numbers computed by the twin of {name} (never t
   changes, alignment, readout, rotation steps, open beams and darks, beam interruptions) are added: these are assumptions, written in the plan, to check with
   the instrument scientists. *Add to my plan* each kind of measurement; the total comes in hours and in 8-hour shifts,
   with a sentence for the *beam time request* of your proposal. *Save in my proposal folder* keeps it (markdown).
-* **What should I measure first?** {strategy}
 
 Then measure in NICOS (below): you will see whether the twin agrees with the coach.
 """
@@ -150,10 +149,10 @@ def main():
         first = cells[0].source
         tools = first[first.index("**Tools**"):]                     # the list of tools of the starter
         cells[0] = nbf.v4.new_markdown_cell(INTRO.format(name=name, instr=instr) + tools)
-        axes = nbf.v4.new_markdown_cell("## Before you start: the axes\n\n![the axes x, y, z of the twin](attachment:axes.png)"
-                                        "\n\n" + nb_tools.AXES_TEXT[instr] + "\n\n" +
-                                        nb_tools.help_tip(HELP["axes"]))
-        axes["attachments"] = {"axes.png": {"image/png": base64.b64encode(nb_tools.axes_png(instr)).decode()}}
+        # the drawing at the size of the class page (nb_tools.axes: 520 px, its sentence beside it); a markdown image
+        # took the whole width of the notebook, its labels much larger than the text (her remark, 2026-12-01)
+        axes = nbf.v4.new_markdown_cell("## Before you start: the axes\n\n" + nb_tools.axes(instr, show=False)
+                                        + "\n\n" + nb_tools.help_tip(HELP["axes"]))
         axes.metadata["editable"] = False
         axes.metadata["deletable"] = False
         cells.insert(1, axes)

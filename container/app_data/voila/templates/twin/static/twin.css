@@ -160,3 +160,15 @@ html, body[data-voila] { height: auto !important; overflow-y: auto !important; o
 body[data-voila] #main, body[data-voila] #jp-main-content-panel, body[data-voila] #rendered_cells {
   position: static !important; contain: none !important; width: auto !important; height: auto !important;
   min-height: 0 !important; overflow: visible !important; }
+
+/* the tabs of the proposal coach (proposal_coach.coach): the whole titles (the tabs of ipywidgets have a fixed width
+   that cut them), in the font of the pages */
+.twin-coach-tabs .lm-TabBar-tab, .twin-coach-tabs .p-TabBar-tab {
+  flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; width: auto !important;
+  font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; font-size: 14.5px !important;
+  font-weight: 600 !important; letter-spacing: .01em; padding: 0 18px !important; line-height: 34px !important;
+  min-height: 36px !important; color: #566057 !important; }
+.twin-coach-tabs .lm-TabBar-tab.lm-mod-current, .twin-coach-tabs .p-TabBar-tab.p-mod-current { color: #1B1F24 !important; }
+.twin-coach-tabs .lm-TabBar-tabLabel, .twin-coach-tabs .p-TabBar-tabLabel {
+  overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; }
+.twin-coach-tabs .lm-TabBar, .twin-coach-tabs .p-TabBar { min-height: 37px !important; }

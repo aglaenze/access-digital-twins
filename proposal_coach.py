@@ -1485,18 +1485,20 @@ def coach(instr, proposal=None):
     if instr == "odin":
         est = OdinEstimator(proposal)
         strat = OdinStrategy(est)
-        tabs = w.Tab(children=[est.widget, strat.widget])
-        tabs.set_title(0, "How long would this take at ESS?")
-        tabs.set_title(1, "What should I measure first?")
+        tabs = w.Tab(children=[strat.widget, est.widget])
+        tabs.set_title(0, "What should I measure first?")
+        tabs.set_title(1, "How long would this take at ESS?")
     elif instr == "loki":
         est = LokiEstimator(proposal)
         strat = LokiStrategy(est)
-        tabs = w.Tab(children=[est.widget, strat.widget])
-        tabs.set_title(0, "How long would this take at ESS?")
-        tabs.set_title(1, "What should I measure first?")
+        tabs = w.Tab(children=[strat.widget, est.widget])
+        tabs.set_title(0, "What should I measure first?")
+        tabs.set_title(1, "How long would this take at ESS?")
     else:
         raise ValueError(f"no proposal coach for {instr}")
-    display(tabs)
+    # A first (what to measure first), then B (how long): the order of a proposal (her remark, 2026-12-01); the
+    # titles whole and in the font of the pages (twin.css: .twin-coach-tabs)
+    display(tabs.add_class("twin-coach-tabs"))
     return est
 
 
