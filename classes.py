@@ -80,12 +80,30 @@ def _yaml(path):
 
 def _quiz_name(page):
     """The name of the questions of a page (quiz.Quiz("<name>") in its notebook): the file of its answers."""
+    names = _quiz_names(page)
+    return names[0] if names else None
+
+
+def _quiz_names(page):
+    """The names of the questions of a page: one, or one per module of a page of several modules (modules.build:
+    the modules in its metadata)."""
     try:
-        with open(os.path.join(HERE, page), encoding="utf-8") as f:
-            m = re.search(r'quiz\.Quiz\(\\?"([A-Za-z0-9_]+)\\?"', f.read())
-        return m.group(1) if m else None
+        with open(os.path.join(HERE, page.split("#")[0]), encoding="utf-8") as f:
+            text = f.read()
     except OSError:
-        return None
+        return []
+    try:
+        tw = json.loads(text).get("metadata", {}).get("twin", {})
+        if tw.get("experiment") and tw.get("modules"):
+            import modules
+            import module_page
+            exp = module_page.load_experiment(tw["experiment"])
+            # (a page of one module, built before 2026-12-01: "module" in its metadata)
+            return [modules.quiz_of(exp, m) for m in ([tw["module"]] if tw.get("module") else tw["modules"])]
+    except (ValueError, OSError, AttributeError):
+        pass
+    m = re.search(r'quiz\.Quiz\(\\?"([A-Za-z0-9_]+)\\?"', text)
+    return [m.group(1)] if m else []
 
 
 def offer():
@@ -177,7 +195,7 @@ def module_offer():
         st = e.get("story") or {}
         n = len(e["modules"])
         for k, m in enumerate(e["modules"]):
-            page = f"{e['id']}/pages/default/{m['id']}.ipynb"
+            page = f"{e['id']}/pages/default/experiment.ipynb#{m['id']}"      # (modules.module_path)
             out.append(dict(id=f"{e['id']}/{m['id']}", instrument=e["instrument"], exercise=ex, level=MODULE,
                             level_name=MODULE_NAME, title=f"{e['title']} · {m['title']}", short=e.get("short", ""),
                             page=page, what=m["goal"], mission=e["mission"], duration=f"{m['minutes']} min",
@@ -333,6 +351,7 @@ def _experiments(pages, experiments=None, old=None, frozen=False):
     pages count); old: those of the class before (frozen: students worked in it, its options stay and the pages
     already given keep their files)."""
     import modules
+    import module_page
     by_id = {p["id"]: p for p in module_offer()}
     wanted = {}
     for pid in pages:
@@ -351,10 +370,15 @@ def _experiments(pages, experiments=None, old=None, frozen=False):
             opt = prev["options"]
         else:
             opt = class_options((asked.get(exp) or {}).get("options") or (prev or {}).get("options"))
-        built = {os.path.splitext(os.path.basename(p))[0]: p for p in modules.build(exp, mods, opt)}
         keep = prev["pages"] if (prev and frozen) else {}
-        chosen = [m for m in built]                           # (in the order of the experiment)
-        out[exp] = dict(modules=chosen, options=opt, pages={m: keep.get(m) or built[m] for m in chosen})
+        order = [m["id"] for m in module_page.load_experiment(exp)["modules"]]
+        chosen = [m for m in order if m in mods]              # (in the order of the experiment)
+        # one page for the modules of the class (modules.build, 2026-12-01), each module "<page>#<module>"; the
+        # modules already given in a frozen class keep their page
+        new = [m for m in chosen if m not in keep]
+        page = modules.build(exp, new, opt)[0] if new else ""
+        out[exp] = dict(modules=chosen, options=opt,
+                        pages={m: keep.get(m) or modules.module_path(page, m) for m in chosen})
     return out
 
 
@@ -491,6 +515,7 @@ def class_pages(c):
                 p["number"], p["of"] = e["modules"].index(p["module"]) + 1, len(e["modules"])
             p["sub"] = f"Module {p['number']} of {p['of']}: {p['module_title']}"
             p["title"] = p["experiment_title"]
+            p["experiment_mission"] = p["mission"]
             p["mission"] = p["what"]          # the briefing of a module: its goal (the mission is on every page)
         out.append(p)
     return out
@@ -499,9 +524,23 @@ def class_pages(c):
 def student_view(c):
     """What the start page of the students needs (written next to it by web_class.py as class.json): no settings
     the students should not see, the pages in the order chosen by the teacher."""
-    cards = [{k: p.get(k, "") for k in ("id", "instrument", "level", "level_name", "title", "sub", "short", "page",
-                                        "what", "mission", "introduction", "thread", "client")}
-             for p in class_pages(c)]
+    cards, together = [], {}
+    for p in class_pages(c):
+        card = {k: p.get(k, "") for k in ("id", "instrument", "level", "level_name", "title", "sub", "short", "page",
+                                          "what", "mission", "introduction", "thread", "client")}
+        if p["level"] == MODULE and "#" in p.get("page", ""):
+            # the modules of a page of several (modules.build): one card for the page, its modules listed
+            base = p["page"].split("#")[0]
+            if base in together:
+                g = together[base]
+                g["n"] += 1
+                g["minutes"] += int(p.get("minutes") or 0)
+                g["card"]["sub"] = f"{g['n']} modules, about {g['minutes']} min"
+                continue
+            card.update(id=p["experiment"], page=base, mission=p.get("experiment_mission") or p["mission"],
+                        what=p.get("experiment_mission") or p["what"], sub=f"1 module: {p['module_title']}")
+            together[base] = dict(card=card, n=1, minutes=int(p.get("minutes") or 0))
+        cards.append(card)
     return dict(code=c["code"], title=c["title"], identity=c["identity"], cards=cards,
                 power_mw=(c.get("settings") or {}).get("power_mw"))
 
@@ -555,6 +594,8 @@ def live(code, now=None):
     c = load(code)
     now = now or datetime.datetime.now()
     pages = {p["page"]: p for p in class_pages(c)}
+    # a page of several modules: its own address (no #module) for the title of a call for help
+    whole = {k.split("#")[0]: v for k, v in reversed(list(pages.items()))}
     # the measurements taken for the student by the catch-up of a module ("Maja measured them last night"): not theirs
     helpers = {str((e.get("catch_up") or {}).get("who", "")) for e in _experiment_files()} - {""}
     theirs = lambda e: not any(h in json.dumps(e.get("details") or {}, ensure_ascii=False) for h in helpers)
@@ -602,7 +643,7 @@ def live(code, now=None):
         if hlp:
             t = _t(hlp.get("since"))
             hlp = dict(hlp, min=round((now - t).total_seconds() / 60, 1) if t else None,
-                       title=(pages.get(hlp.get("page")) or {}).get("title", ""))
+                       title=(pages.get(hlp.get("page")) or whole.get(hlp.get("page")) or {}).get("title", ""))
         n_rows = len(rows)
         for page, opened in info.get("opened", {}).items():
             p = pages.get(page)

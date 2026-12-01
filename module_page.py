@@ -39,6 +39,8 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
+# what a section of a page of several modules takes from the context of the page (Experiment)
+_SHARED = ("exp", "opt", "instrument_name", "proposal", "folder", "state_file", "kit", "samples")
 DEFAULTS = dict(measure="panel", further=False, code=1, samples=None, sample_choice=False, notebook=False)
 
 CSS = """<style>
@@ -53,6 +55,20 @@ CSS = """<style>
   font-size: 12.5px; line-height: 1.4; white-space: pre}
 .mp-code button {margin: 4px 0; border: 1px solid #BFC5BC; border-radius: 8px; background: #fff; padding: 3px 12px;
   cursor: pointer}
+.mp-toc a {color: #1B1F24; text-decoration: none; font-weight: 600}
+.mp-toc a:hover {text-decoration: underline}
+.mp-toc table {border-collapse: collapse; width: 100%; margin-top: 6px}
+.mp-toc td {padding: 5px 8px; border-top: 1px solid #E6E9E2; vertical-align: top}
+.mp-toc .st, .mp-sec-h .st {font-size: 12.5px; color: #566057; white-space: nowrap}
+.mp-toc .st.done, .mp-sec-h .st.done {color: #1E8A4A}
+.mp-sec {border: 1px solid #D5D9D1; border-radius: 12px; margin: 18px 0 8px 0; padding: 0 16px; background: #fff}
+.mp-sec-h {display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; padding: 12px 0; line-height: 1.35;
+  scroll-margin-top: 12px}
+.mp-sec-h .k {font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #566057;
+  white-space: nowrap}
+.mp-sec-h .t {font-size: 18px; font-weight: 700; color: #1B1F24}
+.mp-sec-h .m {font-size: 12.5px; color: #566057; white-space: nowrap}
+.mp-wait {background: #F4F5F1; border-left: 5px solid #BFC5BC}
 </style>"""
 
 
@@ -101,7 +117,14 @@ def data_folder(instrument, proposal):
 
 
 class Module:
-    def __init__(self, exp_dir, module_id, options=None):
+    def __init__(self, exp_dir, module_id, options=None, parent=None):
+        if parent is not None:                 # a section of a page of several modules (Experiment.section)
+            self.__dict__.update({k: v for k, v in parent.__dict__.items() if k in _SHARED})
+            self.parent = parent
+            self.mod = next(m for m in self.exp["modules"] if m["id"] == module_id)
+            self.index = [m["id"] for m in self.exp["modules"]].index(module_id)
+            self._pending, self.ready, self.box = [], False, None
+            return
         import web_user
         web_user.sign_in()
         self.exp = load_experiment(exp_dir)
@@ -122,6 +145,7 @@ class Module:
         self._pending = []           # (Output, code, namespace) waiting for the page to be ready
         self.ready = False
         self.box = None
+        self.parent = None
 
     # ------------------------------------------------------------------ the state of the proposal
     def _state(self):
@@ -149,6 +173,8 @@ class Module:
 
     @property
     def instrument(self):
+        if self.parent is not None:
+            return self.parent.instrument
         if self._instrument is None:
             self._instrument = self.kit.instrument(self)
         return self._instrument
@@ -156,6 +182,8 @@ class Module:
     @property
     def truth(self):
         """The true values of the sample mounted (kit.truth), computed once and kept next to the data (.twin)."""
+        if self.parent is not None:
+            return self.parent.truth
         if self._truth is None:
             cache = os.path.join(os.path.dirname(self.folder), ".twin", f"truth_{self.sample}.json")
             key = self.kit.TRUTH_VERSION
@@ -402,3 +430,264 @@ class Module:
     def further(self):
         """Whether the "Going further" questions are on."""
         return bool(self.opt["further"])
+
+
+# --------------------------------------------------------------------------- a page of several modules
+def quiz_status(name):
+    """(questions answered or shown, questions) of a quiz, from its logbook in the student's progress folder."""
+    import quiz
+    d = quiz.progress_dir()
+    try:
+        with open(os.path.join(d, name + ".meta.json"), encoding="utf-8") as f:
+            total = int(json.load(f).get("questions", 0))
+    except (OSError, ValueError, TypeError):
+        total = 0
+    log = quiz._previous(os.path.join(d, name + ".jsonl")).values()
+    return sum(1 for s in log if s["right"] or s["revealed"]), total
+
+
+def _status(name):
+    """("done" | "started" | "", its text) of the questions of a module."""
+    n, total = quiz_status(name)
+    if total and n >= total:
+        return "done", f"Done: {n} of {total} questions"
+    if n:
+        return "started", f"{n} of {total} questions" if total else "Started"
+    return "", "Not started"
+
+
+def _check_mode():
+    """Checks of the pages (nbclient, not for students): every section open, the catch-up taken at once."""
+    return os.environ.get("TWIN_MODULES_SYNC") == "1"
+
+
+class Experiment(Module):
+    """The context of a page of several modules (modules.build): the step Sample mounting and the list of the modules
+    at the top of the page, then one Section per module (Experiment.section). The sections are folded but the one to
+    work on (the first not done, or ?module=<id> in the address); a section runs its cells the first time it is opened,
+    and when it needs the data of an earlier module that are not there, it offers the catch-up instead of taking it at
+    once (the student may be about to measure them in the section above)."""
+
+    def __init__(self, exp_dir, modules, quizzes, options=None):
+        super().__init__(exp_dir, modules[0], options)
+        from urllib.parse import parse_qs
+        self.chosen, self.quizzes, self.sections = list(modules), dict(quizzes), {}
+        self.mounted, self.toc = False, None
+        want = (parse_qs(os.environ.get("QUERY_STRING", "")).get("module") or [""])[0]
+        if want not in self.chosen:
+            want = next((m for m in self.chosen if _status(self.quizzes[m])[0] != "done"), self.chosen[0])
+        self.first_open = want
+
+    def start(self):
+        import ipywidgets as w
+        from IPython.display import display
+        self.toc = w.HTML()
+        super().start()
+        self.refresh_toc()
+        display(self.toc)
+
+    def _catch_up(self):
+        """(Called once the sample is mounted.) The page is ready: the sections already open start."""
+        self.mounted = self.ready = True
+        for s in self.sections.values():
+            if s.is_open and not s.started:
+                s.prepare()
+
+    def refresh_toc(self):
+        if self.toc is None:
+            return
+        rows = []
+        mods = {m["id"]: m for m in self.exp["modules"]}
+        for k, mid in enumerate(self.chosen):
+            m = mods[mid]
+            st, text = _status(self.quizzes[mid])
+            rows.append(f"<tr><td style='white-space:nowrap'>{k + 1}</td><td><a href='#sec-{mid}'>"
+                        f"{html.escape(m['title'])}</a></td><td class='st'>about {m['minutes']} min</td>"
+                        f"<td class='st {st}'>{html.escape(text)}</td></tr>")
+        total = sum(mods[m]["minutes"] for m in self.chosen)
+        self.toc.value = (CSS + f"<div class='mp-box mp-mount mp-toc'><div class='mp-h'>The modules of this page "
+                          f"({len(self.chosen)}, about {total} min)</div>Each module is a section below: its "
+                          f"<b>Open</b> button unfolds it, a click on its title here brings you to it. You may start at "
+                          f"any module: what came before is recalled, and its data can be measured for you."
+                          f"<table>{''.join(rows)}</table></div>")
+
+    def section(self, module_id):
+        """The section of a module, displayed where the cell is; its cells (M.md, M.run) go into it."""
+        ns = sys._getframe(1).f_globals
+        s = Section(self, module_id, ns)
+        self.sections[module_id] = s
+        s.show()
+        if not self.opt["notebook"] and (module_id == self.first_open or _check_mode()):
+            s.open()
+        return s
+
+
+class Section(Module):
+    """One module in a page of several modules: its header (number, title, duration, progress, Open/Fold) and its
+    body, which receives the outputs of its cells in order. Its cells run in a namespace of their own (a copy of the
+    page's, with M and q of this module): a module never sees the variables of another, as when it was a page alone."""
+
+    def __init__(self, X, module_id, ns):
+        super().__init__(None, module_id, None, parent=X)
+        import quiz
+        self.X = X
+        self.q = quiz.Quiz(X.quizzes[module_id])
+        self.ns = dict(ns)
+        self.ns.update(M=self, q=self.q)
+        self.is_open = self.started = False
+        self.head = self.body = self.gate = self.btn = None
+
+    def _head_html(self):
+        k = self.X.chosen.index(self.mod["id"])
+        st, text = _status(self.X.quizzes[self.mod["id"]])
+        return (CSS + f"<div id='sec-{self.mod['id']}' class='mp-sec-h'><span class='k'>Module {k + 1} of "
+                f"{len(self.X.chosen)}</span><span class='t'>{html.escape(self.mod['title'])}</span>"
+                f"<span class='m'>about {self.mod['minutes']} min</span><span class='st {st}'>{html.escape(text)}"
+                f"</span></div>")
+
+    def show(self):
+        import ipywidgets as w
+        from IPython.display import display
+        if self.opt["notebook"]:
+            # a notebook: plain cells under the header; the catch-up at once (the cells above have run)
+            self.box = w.VBox([w.HTML(self._head_html())])
+            display(self.box)
+            if self.X.mounted or self.sample in self.samples:
+                self.started = True
+                self._catch_up()
+            return
+        self.head = w.HTML(self._head_html(), layout=w.Layout(flex="1 1 auto"))
+        self.btn = w.Button(description="Open", icon="chevron-down", layout=w.Layout(width="auto"))
+        self.btn.on_click(lambda _: self.fold() if self.is_open else self.open())
+        self.gate = w.VBox()
+        self.body = w.VBox([self.gate], layout=w.Layout(display="none", padding="0 0 12px 0"))
+        display(w.VBox([w.HBox([self.head, self.btn], layout=w.Layout(align_items="center")), self.body])
+                .add_class("mp-sec"))
+
+    def open(self):
+        import ipywidgets as w
+        self.is_open = True
+        self.body.layout.display = None
+        self.btn.description, self.btn.icon = "Fold", "chevron-up"
+        if not self.started:
+            self._opened()
+            if self.X.mounted:
+                self.prepare()
+            else:
+                self.gate.children = [w.HTML(CSS + "<div class='mp-box mp-wait'>Mount the sample first, at the top of "
+                                             "the page: this module starts as soon as it is mounted.</div>")]
+        self.X.refresh_toc()
+
+    def fold(self):
+        self.is_open = False
+        self.body.layout.display = "none"
+        self.btn.description, self.btn.icon = "Open", "chevron-down"
+        self.head.value = self._head_html()
+        self.X.refresh_toc()
+
+    def prepare(self):
+        """The data of the earlier modules that this one needs: there, the cells run; missing, the catch-up is offered
+        (or taken at once in the checks of the pages)."""
+        import ipywidgets as w
+        self.started = True
+        needs = self.mod.get("needs") or []
+        missing = [k for k in needs if not self.kit.have(self, k)]
+        if not missing:
+            self.gate.children = []
+            self._set_ready()
+            return
+        if _check_mode():
+            self.box = self.gate
+            self._catch_up()
+            return
+        who = self.exp["catch_up"]["who"]
+        by = {}
+        for m in self.exp["modules"]:
+            for k in m.get("makes") or []:
+                by.setdefault(k, m)
+        before = self.X.chosen[:self.X.chosen.index(self.mod["id"])]
+        above = list({by[k]["id"]: by[k] for k in missing if k in by and by[k]["id"] in before}.values())
+        items = "".join(f"<li>{html.escape(self.kit.NEEDS[k]['text'])}</li>" for k in missing)
+        where = ("They are measured in " + ", ".join(
+            f"<a href='#sec-{m['id']}'>module {self.X.chosen.index(m['id']) + 1}</a>" for m in above)
+            + " above: do it first, then click <b>Check again</b>. Or ") if above else ""
+        go = w.Button(description=f"{who} takes them for me", icon="user", button_style="primary",
+                      layout=w.Layout(width="auto"))
+        again = w.Button(description="Check again", icon="refresh", layout=w.Layout(width="auto"))
+
+        def take(_):
+            self.gate.children = []
+            self.box = self.gate
+            self._catch_up()
+
+        go.on_click(take)
+        again.on_click(lambda _: self.prepare())
+        let = "let" if where else "Let"
+        self.gate.children = [w.HTML(CSS + f"<div class='mp-box mp-catch'><div class='mp-h'>Data of the earlier "
+                                     f"modules</div>This module starts from measurements that are not in the folder of "
+                                     f"your proposal yet:<ul>{items}</ul>{where}{let} {html.escape(who)} take them for "
+                                     f"you, with the same settings (a few minutes), as a colleague would at ESS.</div>"),
+                              w.HBox([go, again])]
+
+    def _opened(self):
+        """The first opening of the module: for the progress of the app (opened.json of the account) and of a class
+        (web.json of the student: the page and the module, <page>#<module>)."""
+        now = datetime.datetime.now().isoformat(timespec="minutes")
+        if os.environ.get("TWIN_USER") and not _web():
+            import quiz
+            p = os.path.join(quiz.progress_dir(), "opened.json")
+            try:
+                with open(p, encoding="utf-8") as f:
+                    o = json.load(f)
+            except (OSError, ValueError):
+                o = {}
+            key = f"{self.exp['rel']}:{self.mod['id']}"
+            if key not in o:
+                o[key] = now
+                try:
+                    os.makedirs(os.path.dirname(p), exist_ok=True)
+                    with open(p, "w", encoding="utf-8") as f:
+                        json.dump(o, f)
+                except OSError:
+                    pass
+        if _web():
+            try:
+                import web_user
+                web_user.opened_module(self.mod["id"])
+            except Exception:                            # noqa: BLE001
+                pass
+
+    # ------------------------------------------------------------------ the cells of the section
+    def md(self, text):
+        """A text of the module (markdown), in its section."""
+        if self.opt["notebook"]:
+            from IPython.display import Markdown, display
+            display(Markdown(text))
+            return
+        import ipywidgets as w
+        from IPython.display import Markdown, display
+        from page_output import into
+        out = w.Output()
+        with into(out):           # (not "with out:": it can block the first run of the page by Voila, page_output.py)
+            display(Markdown(text))
+        self.body.children = list(self.body.children) + [out]
+
+    def run(self, code):
+        if self.opt["notebook"]:
+            if not self.ready:
+                self.need()
+            exec(compile(code, f"<{self.mod['id']}>", "exec"), sys._getframe(1).f_globals)
+            return
+        import ipywidgets as w
+        out = w.Output()
+        self.body.children = list(self.body.children) + [out]
+        if self.ready:
+            self._exec_into(out, code, self.ns)
+        else:
+            self._pending.append((out, code, self.ns))
+
+    def _set_ready(self):
+        super()._set_ready()
+        if self.head is not None:
+            self.head.value = self._head_html()
+

@@ -448,10 +448,10 @@ async function selftest(out) {
       await js(`document.querySelector(".r-detail .mod-block").scrollIntoView({ block: "start" }); true`);
       await new Promise((r) => setTimeout(r, 400));
       await shot("2g_teacher_modules");
-      await js(`document.querySelector('.r-detail .mod-line [data-act="module"]').click(); true`);
+      await js(`document.querySelector('.r-detail .mod-go [data-act="module"]').click(); true`);
       const pageOk = await wait(`document.querySelectorAll(".pane .cover").length === 0 && !!document.querySelector(".pane.on webview")`, 300)
         && await (async () => { for (let i = 0; i < 240; i++) { if (await js(`document.querySelector(".pane.on webview").executeJavaScript("document.body.innerText.includes('Module 1 of 7') && document.body.innerText.includes('Mount this sample')")`).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; })();
-      check("teacher view: module 1 opened as a Voila page (Module 1 of 7, the step Sample mounting)", pageOk, tm);
+      check("teacher view: the 7 modules opened in one Voila page (Module 1 of 7, the step Sample mounting)", pageOk, tm);
       await new Promise((r) => setTimeout(r, 1500));
       await shot("2h_module_page");
       await js(`for (const k of [...tabs.keys()]) closeTab(k, { save: false }); activate("cat"); true`);

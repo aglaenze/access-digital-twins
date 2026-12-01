@@ -15,9 +15,12 @@ An experiment is a folder <instrument>/experiments/<name>/ with
   * samples/: samples of the experiment that are not in the library of the instrument (variants offered to choose).
 Format: experiments/README.md.
 
-build() writes one page per module chosen in <experiment>/pages/<configuration>/, the configuration being a short
-name of the options (the same options give the same folder: the pages are made once, then reused). The pages are
-Voila pages (no code) unless the code level is 3 (a notebook for JupyterLab, with cells to write).
+build() writes ONE page for the modules chosen, <experiment>/pages/<configuration>/experiment.ipynb, the
+configuration being a short name of the modules and options (the same choice gives the same folder: the page is made
+once, then reused). The page has the sample mounting and the list of the modules at the top, then one section per
+module (module_page.Experiment, Section): folded but the one to work on, run when opened (her request of 2026-12-01:
+the modules of an exercise in one page). It is a Voila page (no code) unless the code level is 3 (a notebook for
+JupyterLab, with cells to write).
 """
 import argparse
 import glob
@@ -26,6 +29,8 @@ import importlib.util
 import json
 import os
 import sys
+
+import re
 
 import nbformat as nbf
 
@@ -36,6 +41,7 @@ import module_page  # noqa: E402
 
 LEVELS = {"HS": "High school", "BSc": "Bachelor", "MSc": "Master"}
 OPTIONS = dict(measure="panel", further=False, code=1, samples=None)
+PAGE = "experiment.ipynb"      # the page of a configuration (all its modules)
 
 
 # --------------------------------------------------------------------------- the pages, cell by cell
@@ -46,10 +52,17 @@ class Page:
         self.exp, self.mod, self.opt = exp, mod, opt
         self.notebook = int(opt["code"]) >= 3
         self.cells = []
+        self.section = False         # True: the cells of a module go into its section (M.md, M.run)
 
     # plain pieces
     def md(self, s):
-        self.cells.append(nbf.v4.new_markdown_cell(s.strip()))
+        s = s.strip()
+        if self.section:
+            s = re.sub(r"(?m)^(#{1,5}) ", r"#\1 ", s)      # its headings one level below the title of the section
+            if not self.notebook:                          # a Voila page: into the section, folded with it
+                self.raw(f"M.md({s!r})")
+                return
+        self.cells.append(nbf.v4.new_markdown_cell(s))
 
     def raw(self, s):
         self.cells.append(nbf.v4.new_code_cell(s.strip()))
@@ -74,7 +87,11 @@ class Page:
 
     def figure(self, name, caption=""):
         from nbfig import figure_cell
-        self.cells.append(figure_cell(name, caption))
+        c = figure_cell(name, caption)
+        if self.section and not self.notebook:
+            self.raw(f"M.md({c.source!r})")
+        else:
+            self.cells.append(c)
 
     def further(self, intro, questions_code):
         """The "Going further" questions of the module: only when the teacher has switched them on."""
@@ -113,25 +130,20 @@ def _load_generator(exp, mod):
     return m
 
 
-def _head(P, k, chosen):
-    exp, mod = P.exp, P.mod
-    n = len(chosen)
-    pos = chosen.index(mod["id"]) + 1
-    learn = "".join(f"\n- {x}" for x in mod.get("learn", []))
+def _page_head(P, chosen):
+    """The top of the page of several modules: title, role, mission, then the cell that makes its context (the sample
+    mounting and the list of the modules)."""
+    exp = P.exp
+    mods = [m for m in exp["modules"] if m["id"] in chosen]
+    total = sum(m["minutes"] for m in mods)
     P.md(f"""
 # {exp['title']}
 
-## Module {pos} of {n}: {mod['title']}
-
-*About {mod['minutes']} minutes. Level: {LEVELS.get(mod['level'], mod['level'])}.*
+*{len(mods)} module{'s' if len(mods) > 1 else ''}, about {total} minutes in all.*
 
 **Your role.** {' '.join(str(exp['role']).split())}
-
-**This module.** {' '.join(str(mod['goal']).split())}
-
-**What you will learn:**{learn}
 """)
-    quiz_name = quiz_of(exp, mod["id"])
+    quizzes = {m["id"]: quiz_of(exp, m["id"]) for m in mods}
     opts = dict(measure=P.opt["measure"], further=bool(P.opt["further"]), code=int(P.opt["code"]),
                 samples=P.opt["samples"] or [exp["samples"]["default"]], notebook=P.notebook)
     opts["sample_choice"] = len(opts["samples"]) > 1
@@ -149,14 +161,35 @@ from IPython.display import display, Markdown, clear_output
 import live_view
 from page_output import into, collapsed
 import module_page
-M = module_page.Module("{exp['rel']}", "{mod['id']}", {opts!r})
 import quiz
-q = quiz.Quiz("{quiz_name}")          # the questions of this module
-M.start()
+X = module_page.Experiment("{exp['rel']}", {chosen!r}, {quizzes!r}, {opts!r})
+X.start()
 """)
-    if k > 0:
-        # what was done before: 3-4 lines and a figure, from the earlier modules of the experiment
-        # (a code cell: its numbers are those of the sample mounted, M.truth)
+
+
+def _section_head(P, k, chosen):
+    """The top of the section of a module: (notebook) its title, then its goal, what it teaches, and the So far box
+    when the module just before it in the experiment is not in the page."""
+    exp, mod = P.exp, P.mod
+    pos = chosen.index(mod["id"]) + 1
+    if P.notebook:
+        P.cells.append(nbf.v4.new_markdown_cell(
+            f"## Module {pos} of {len(chosen)}: {mod['title']}\n\n*About {mod['minutes']} minutes. Level: "
+            f"{LEVELS.get(mod['level'], mod['level'])}.*"))
+    P.raw(f'M = X.section("{mod["id"]}")\nq = M.q')
+    P.section = True
+    learn = "".join(f"\n- {x}" for x in mod.get("learn", []))
+    P.md(f"""
+*Level: {LEVELS.get(mod['level'], mod['level'])}.*
+
+**This module.** {' '.join(str(mod['goal']).split())}
+
+**What you will learn:**{learn}
+""")
+    ids = [m["id"] for m in exp["modules"]]
+    if k > 0 and ids[k - 1] not in chosen:
+        # what was done before: 3-4 lines and a figure, from the earlier modules of the experiment (a code cell: its
+        # numbers are those of the sample mounted, M.truth)
         P.code(f'M.so_far({" ".join(str(mod["so_far"]).split())!r})')
 
 
@@ -220,45 +253,47 @@ def _sources(exp, chosen):
 
 
 def build(exp_dir, modules=None, options=None, force=False):
-    """Writes (or reuses) the pages of the modules chosen, with the options; returns their paths (relative to the
-    repository, as classes.py and Voila want them)."""
+    """Writes (or reuses) the page of the modules chosen, with the options; returns [its path] (relative to the
+    repository, as classes.py and Voila want it). A module of it is "<path>#<module id>" for the classes (module_path)."""
     exp = module_page.load_experiment(exp_dir)
     chosen, opt = normalize(exp, modules, options)
     cid = config_id(exp, chosen, opt)
     out_dir = os.path.join(exp["dir"], "pages", cid)
     os.makedirs(out_dir, exist_ok=True)
-    newest = _sources(exp, chosen)
-    paths = []
-    for k, mod in enumerate(exp["modules"]):
-        if mod["id"] not in chosen:
-            continue
-        ext = ".ipynb"
-        path = os.path.join(out_dir, mod["id"] + ext)
-        paths.append(os.path.relpath(path, ROOT).replace(os.sep, "/"))
-        if not force and os.path.isfile(path) and os.path.getmtime(path) >= newest:
-            continue
-        P = Page(exp, mod, opt)
-        # "So far" whenever the page is not the first module of the experiment (a recap even when the student did
-        # the earlier ones; the catch-up data only when they did not)
-        _head(P, k, chosen)
-        _load_generator(exp, mod).make(P)
-        _tail(P)
+    path = os.path.join(out_dir, PAGE)
+    rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+    if force or not os.path.isfile(path) or os.path.getmtime(path) < _sources(exp, chosen):
+        P = Page(exp, None, opt)
+        _page_head(P, chosen)
+        for k, mod in enumerate(exp["modules"]):
+            if mod["id"] not in chosen:
+                continue
+            P.mod, P.section = mod, False
+            _section_head(P, k, chosen)
+            _load_generator(exp, mod).make(P)
+            _tail(P)
         nb = nbf.v4.new_notebook()
         for c in P.cells:
             if c.cell_type == "code":
-                c.metadata["jupyter"] = {"source_hidden": not P.notebook or c.source.startswith(("M.run", "import os"))}
+                c.metadata["jupyter"] = {"source_hidden": not P.notebook or c.source.startswith(
+                    ("M.run", "import os", "M = X.section", "M.md("))}
                 if P.notebook and "# your code here" not in c.source:
                     c.metadata["editable"] = False
                     c.metadata["deletable"] = False
         nb["cells"] = P.cells
         nb["metadata"]["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
-        nb["metadata"]["twin"] = dict(experiment=exp["rel"], module=mod["id"], options=opt, modules=chosen,
+        nb["metadata"]["twin"] = dict(experiment=exp["rel"], modules=chosen, options=opt,
                                       open="lab" if P.notebook else "voila")
         nbf.write(nb, path)
     with open(os.path.join(out_dir, "configuration.json"), "w", encoding="utf-8") as f:
-        json.dump(dict(experiment=exp["rel"], modules=chosen, options=opt, pages=paths,
+        json.dump(dict(experiment=exp["rel"], modules=chosen, options=opt, pages=[rel],
                        minutes=sum(m["minutes"] for m in exp["modules"] if m["id"] in chosen)), f, indent=1)
-    return paths
+    return [rel]
+
+
+def module_path(page, module_id):
+    """The address of one module in a page of several: "<page>#<module id>" (the classes follow each module)."""
+    return f"{page}#{module_id}"
 
 
 # --------------------------------------------------------------------------- what a class can offer

@@ -336,6 +336,7 @@ dialog { background: var(--card); color: var(--text); }
 .lv-none { font-family: var(--mono); font-size: 11px; color: var(--muted); }
 .t-lines { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
 .t-line { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; }
+.t-line.mod-line { grid-template-columns: 100px minmax(0, 1fr) auto; }
 .t-line + .t-line { border-top: 1px solid var(--line); }
 .t-line > .lv-chip { justify-self: start; }
 .t-what { font-size: 14px; min-width: 0; }
@@ -364,6 +365,11 @@ dialog { background: var(--card); color: var(--text); }
 .mod-opts label { display: flex; gap: 6px; align-items: center; }
 .mod-opts select { font: inherit; font-size: 12px; padding: 4px 6px; border: 1px solid var(--line2); border-radius: 4px; background: var(--card); color: var(--text); max-width: 260px; }
 .mod-line.done .t-what b { color: var(--muted); }
+.mod-tick { display: flex; align-items: center; gap: 8px; cursor: pointer; justify-self: start; }
+.mod-tick input { width: 16px; height: 16px; margin: 0; accent-color: var(--mission); cursor: pointer; }
+.mod-line .t-acts:empty { display: none; }
+.mod-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; }
+.mod-sum { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
 
 /* ---------------------------------------------------------------- the Tour button (tour.js): it glows until the tour
    is done or declined */

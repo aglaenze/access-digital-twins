@@ -630,10 +630,11 @@ function detail(x, lvl) {
 }
 
 // ---- the modular version of a request (modules.py, experiments/README.md; "New: modules"): the experiment cut into
-// modules of 15-30 min, each a page of its own; they are its ways in. A student gets the modules and options of their
-// grade (grades: of experiment.yml); the teacher view shows every module and chooses the options (code level 1-3,
-// measuring with the panel or NICOS, "Going further", the sample), kept on this computer. Level 1-2: a Voila page;
-// level 3: the student's own copy of the notebook, in JupyterLab.
+// modules of 15-30 min. The modules ticked (all by default) open in ONE page, each module a section of it (her request
+// of 2026-12-01). A student gets the modules and options of their grade (grades: of experiment.yml); the teacher view
+// shows every module and chooses the options (code level 1-3, measuring with the panel or NICOS, "Going further", the
+// sample), kept on this computer. Level 1-2: a Voila page; level 3: the student's own copy of the notebook, in
+// JupyterLab.
 const fmtMinutes = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? " " + String(m % 60).padStart(2, "0") : ""}`;
 function modOptions(X, lvl) {          // the options of the pages: the grade's, or those chosen in the teacher view
   const g = ((X.grades || {})[lvl] || {});
@@ -649,19 +650,24 @@ function modularBlock(e, lvl) {
   if (!X || !lvl) return "";
   const teacher = lvl === "all", sel = modOptions(X, lvl), mods = X.modules.filter((m) => sel.modules.includes(m.id));
   const total = mods.reduce((a, m) => a + m.minutes, 0);
-  const d = (m) => `data-exp="${esc(X.id)}" data-mod="${esc(m.id)}" data-mods="${esc(sel.modules.join(","))}"
-    data-opts="${esc(JSON.stringify(sel.options))}" data-label="${esc(`${catalogue.instruments[X.instrument].name} · ${short(X.title)} · M${X.modules.indexOf(m) + 1}`)}"`;
+  const off = modOff[X.id] || new Set();             // the modules unticked (all ticked by default)
+  const base = `${catalogue.instruments[X.instrument].name} · ${short(X.title)}`;
+  const d = (m) => `data-exp="${esc(X.id)}" data-mod="${esc(m.id)}" data-label="${esc(`${base} · M${X.modules.indexOf(m) + 1}`)}"`;
   const lines = mods.map((m, k) => {
     const p = m.progress || { status: "new", text: "Not started" };
-    const go = p.status === "new" ? (teacher ? "Open" : "Start") : p.status === "done" ? "Open again" : "Continue";
     const prog = p.submitted ? `Submitted on ${p.submitted}` : p.status === "new" ? "" : p.text || "";
     return `<div class="t-line mod-line${p.submitted || p.status === "done" ? " done" : ""}" data-k="module">
-      <span class="lv-chip mod${p.status === "started" ? " started" : ""}${p.submitted || p.status === "done" ? " done" : ""}" title="${esc(m.level_name || "")}, about ${m.minutes} min">M${X.modules.indexOf(m) + 1}${user && user.teacher ? " " + m.minutes + "MIN" : ""}</span>
+      <label class="mod-tick" title="Open this module in the page"><input type="checkbox" data-tick="${esc(m.id)}" data-n="${X.modules.indexOf(m) + 1}" data-min="${m.minutes}"${off.has(m.id) ? "" : " checked"}>
+      <span class="lv-chip mod${p.status === "started" ? " started" : ""}${p.submitted || p.status === "done" ? " done" : ""}" title="${esc(m.level_name || "")}, about ${m.minutes} min">M${X.modules.indexOf(m) + 1}${user && user.teacher ? " " + m.minutes + "MIN" : ""}</span></label>
       <span class="t-what"><b>${esc(m.title)}</b><small title="${esc(m.goal)}">${esc(m.level_name)}${teacher ? "" : ` · module ${k + 1} of ${mods.length}`} · ${esc(m.goal)}</small>
         ${prog ? `<small class="t-prog">${esc(prog)}</small>` : ""}</span>
-      <span class="t-acts"><button class="btn go" data-act="module" ${d(m)}>${go} ›</button>${p.status === "new" ? "" :
+      <span class="t-acts">${p.status === "new" ? "" :
         `<button class="btn" data-act="modreset" ${d(m)} title="Your answers to this module and its state are put aside (kept, not deleted), and the sample is taken off: you mount it again. Your measurements stay.">Start again</button>`}</span></div>`;
   }).join("");
+  const started = mods.some((m) => (m.progress || {}).status && m.progress.status !== "new");
+  const goBtn = `<div class="mod-go"><button class="btn go" data-act="module" data-exp="${esc(X.id)}" data-base="${esc(base)}"
+      data-opts="${esc(JSON.stringify(sel.options))}" data-all="${mods.length}" data-verb="${started ? "Continue" : teacher ? "Open" : "Start"}"></button>
+    <span class="mod-sum"></span></div>`;
   let opts = "";
   if (teacher) {
     const o = sel.options;
@@ -674,16 +680,39 @@ function modularBlock(e, lvl) {
       <label><input type="checkbox" data-o="further"${o.further ? " checked" : ""}> Going further</label>
       ${X.samples.length > 1 ? `<label>Sample <select data-o="sample">${X.samples.map((s) => `<option value="${esc(s.id)}"${(o.samples || [X.default_sample])[0] === s.id ? " selected" : ""}>${esc(s.label)}</option>`).join("")}</select></label>` : ""}</div>`;
   }
-  const head = teacher ? `${X.modules.length} modules, ${fmtMinutes(total)} in all: open any one (a <b>So far</b> box recalls the earlier ones, their data are measured for you if missing). The options below apply to the pages you open here; a class sets its own (tab Classes).`
-    : `The same request, cut into ${mods.length} modules${user && user.teacher ? ` (${fmtMinutes(total)})` : ""}: start with the first, or at any module (a <b>So far</b> box recalls the earlier ones).`;
+  const head = teacher ? `${X.modules.length} modules, ${fmtMinutes(total)} in all. Tick the ones to open (all by default): they open in one page, a section per module. A module can be done without the ones before it (a <b>So far</b> box recalls them, their data are measured for you if missing). The options below apply to the page you open here; a class sets its own (tab Classes).`
+    : `The same request, cut into ${mods.length} modules${user && user.teacher ? ` (${fmtMinutes(total)})` : ""}. Tick the ones you want (all by default): they open in one page, a section per module; you may start at any of them.`;
   // folded by default, so that the briefing stays short and the other requests in view (her remark, 2026-11-27); it
   // stays open while the app runs once opened
   const open = modOpen.has(X.id);
   return `<details class="mod-block" data-exp="${esc(X.id)}"${open ? " open" : ""}><summary class="mod-head"><span class="new-tag">New: modules</span>
     <span><b>${mods.length} modules${user && user.teacher ? ` · ${fmtMinutes(total)}` : ""}</b> <span class="mod-more">${open ? "hide" : "show"} ›</span></span></summary>
-    <p class="mod-note">${head}</p>${opts}<div class="t-lines">${lines}</div></details>`;
+    <p class="mod-note">${head}</p>${opts}<div class="t-lines">${lines}</div>${goBtn}</details>`;
 }
 const modOpen = new Set();
+const modOff = {};          // experiment -> the modules unticked (while the app runs)
+// the Open button of a modular request follows the modules ticked: their list, the label of the tab, the minutes
+function modSync(block) {
+  const b = block.querySelector('.mod-go [data-act="module"]');
+  if (!b) return;
+  const ticks = [...block.querySelectorAll("input[data-tick]")], on = ticks.filter((i) => i.checked);
+  modOff[block.dataset.exp] = new Set(ticks.filter((i) => !i.checked).map((i) => i.dataset.tick));
+  b.dataset.mods = on.map((i) => i.dataset.tick).join(",");
+  b.dataset.label = `${b.dataset.base} · ${on.length === ticks.length ? (ticks.length > 1 ? "all modules" : "M" + on[0].dataset.n) : on.map((i) => "M" + i.dataset.n).join(" ")}`;
+  b.disabled = !on.length;
+  b.textContent = `${b.dataset.verb} ${on.length === ticks.length && on.length > 1 ? `the ${on.length} modules` : `${on.length} module${on.length > 1 ? "s" : ""}`} ›`;
+  const sum = block.querySelector(".mod-sum");
+  if (sum) sum.textContent = on.length ? `in one page, about ${fmtMinutes(on.reduce((a, i) => a + Number(i.dataset.min), 0))}` : "tick at least one module";
+}
+document.addEventListener("change", (e) => {
+  const i = e.target;
+  if (i.matches && i.matches("input[data-tick]")) modSync(i.closest(".mod-block"));
+});
+// (a block drawn again: its button follows its ticks at once)
+new MutationObserver(() => document.querySelectorAll(".mod-block").forEach((b) => {
+  const g = b.querySelector('.mod-go [data-act="module"]');
+  if (g && !g.dataset.mods && !g.dataset.synced) { g.dataset.synced = "1"; modSync(b); }
+})).observe(document.body, { childList: true, subtree: true });
 document.addEventListener("toggle", (e) => {           // (toggle does not bubble: caught on its way down)
   const d = e.target;
   if (!(d.matches && d.matches("details.mod-block"))) return;

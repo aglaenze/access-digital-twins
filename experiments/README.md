@@ -1,10 +1,12 @@
 # Modular experiments
 
-*Created 2026-11-27 (prototype).* An **experiment** (what the catalogue calls an exercise: a client, a mission, a
-sample) is cut into **modules** of 15-30 minutes, each with one learning goal and one page. A teacher chooses which
-modules a class does, and how (measuring step, "Going further" questions, code, samples); the pages are generated for
-that choice and cached. A student can start at any module: a **So far** box recalls what came before, and the data of
-the earlier modules are measured for them if missing (**catch-up**: "Maja measured them last night").
+*Created 2026-11-27 (prototype); one page for all the modules chosen since 2026-12-01.* An **experiment** (what the
+catalogue calls an exercise: a client, a mission, a sample) is cut into **modules** of 15-30 minutes, each with one
+learning goal. A teacher chooses which modules a class does, and how (measuring step, "Going further" questions, code,
+samples); **one page** is generated for that choice and cached: the sample mounting and the list of the modules at the
+top, then **one section per module**, folded but the one to work on. A student can start at any module: a **So far**
+box recalls what came before (when the module just before it is not in the page), and the data of the earlier modules
+can be measured for them (**catch-up**: "Maja takes them for me").
 
 Two experiments are converted so far:
 
@@ -26,7 +28,9 @@ twin/module_page.py                   the runtime of the pages: Module (mounting
     kit.py                            what its pages share at run time (instrument, files, catch-up, truth, figures)
     m1_....py, m2_....py ...          one generator per module: make(P) adds the cells of the page
     samples/*.yml                     samples of the experiment not in the instrument's library (variants to choose)
-    pages/<configuration>/*.ipynb     the generated pages (pages/default/: all modules, default options)
+    pages/<configuration>/experiment.ipynb   the generated page (pages/default/: all modules, default options)
+                                      (the m*.ipynb next to it: pages of one module, before 2026-12-01; kept for the
+                                      classes that were given them)
 ```
 
 ## experiment.yml
@@ -52,30 +56,45 @@ modules:   - id, title, level (HS/BSc/MSc), minutes, generator, measures (true: 
 
 | Option | Values | Effect on the pages |
 |---|---|---|
-| modules | any subset, in order | one page each; "Module k of n" |
+| modules | any subset, in order | one section each in the page; "Module k of n" |
 | `measure` | `panel` (default) / `nicos` | the panel of the instrument (`measure_panel.py`) in the page, or the NICOS commands and an *Open NICOS* button (app only) + the logbook |
 | `further` | off (default) / on | the "Going further" questions of each module (higher level) |
 | `code` | 1 (default) / 2 / 3 | 1: no code (Voila). 2: **Show this in Python** under figures and numbers: the code that makes them, folded, read-only, with *Copy* (it runs as it is: the student's folder is in it). 3: a notebook for JupyterLab with **Write your own analysis** cells (task, data loaded, a test `M.check`, a folded solution); one per experiment so far (meteorite module 3: Σ from T; LoKI module 3: R from Rg), the other modules unchanged |
 | `samples` | one sample (fixed) or a list (the student chooses) | the step **Sample mounting** at the top of the first page opened; the choice is kept with the proposal |
 
 `python modules.py build <experiment> [--modules ...|--preset ...] [--measure nicos] [--further] [--code 2]
-[--samples a,b]` writes `pages/<configuration>/` (`default`, or a hash of the options) and `configuration.json`
-(modules, options, pages, total minutes). Pages are rebuilt only when a source (experiment.yml, kit, generator,
-modules.py, module_page.py) is newer.
+[--samples a,b]` writes `pages/<configuration>/experiment.ipynb` (`default`, or a hash of the modules and options) and
+`configuration.json` (modules, options, pages, total minutes). The page is rebuilt only when a source
+(experiment.yml, kit, generator, modules.py, module_page.py) is newer. A module of the page is
+`<page>#<module id>` for the classes (`modules.module_path`).
 
 ## How a page works
 
-The first cell makes `M = module_page.Module(experiment, module, options)` and calls `M.start()`:
+The first cell makes `X = module_page.Experiment(experiment, modules, quizzes, options)` and calls `X.start()`:
 1. **Sample mounting** if no sample of the teacher's list is mounted for this proposal: the samples offered, their
    drawing (hidden properties not drawn), *Mount this sample*. A sample of `samples/` is copied to
-   `<proposal>/samples/`, where the instrument and NICOS find the samples of a proposal.
-2. **Catch-up**: the module's `needs` not in the folder are measured by `kit.make` (titles marked "(Maja)" /
-   "(Tomas)"), in a thread, with a progress bar and a box that says so.
-3. Every other code cell is `M.run(r'''...''')`: it runs once the page is ready, its output in place. The questions
-   are created in the order of the cells (their numbers Q1, Q2... never change), and their answers are computed from
-   `M.truth`, the true values of the sample mounted (`kit.truth`, cached in `<proposal>/.twin/truth_<sample>.json`),
-   never written in the page. Questions on a value the student measures accept the range a correct measurement gives
-   (e.g. the ratio of a clast: from 2.5 to the true ratio, the blur lowers it).
+   `<proposal>/samples/`, where the instrument and NICOS find the samples of a proposal. Below it, **the list of the
+   modules** of the page: number, title (a link to its section), minutes, progress (questions answered).
+2. Each module starts with `M = X.section("<module id>")`, `q = M.q`: its **section**, a header (Module k of n, title,
+   minutes, progress, *Open* / *Fold*) and a body. Open at load: the first module whose questions are not all done
+   (or `?module=<id>` in the address); the others folded. A section does nothing until it is opened: then, the
+   sample mounted, its `needs` are checked: there, its cells run; missing, a box lists them, links the module above
+   that measures them, and offers **"Maja takes them for me"** (`kit.make`, in a thread, with a progress bar) or
+   **Check again** (the student measured them above). The catch-up is not taken at once: the student may be about to
+   measure them in the section above.
+3. Its texts are `M.md(...)` (folded with it, headings one level down) and its code cells `M.run(r'''...''')`: they
+   run once the section is ready, their output in place, **in a namespace of the module** (a copy of the page's, with
+   its `M` and `q`): a module never sees the variables of another. The questions are created in the order of the cells
+   (their numbers Q1, Q2... never change), and their answers are computed from `M.truth`, the true values of the sample
+   mounted (`kit.truth`, cached in `<proposal>/.twin/truth_<sample>.json`), never written in the page. Questions on a
+   value the student measures accept the range a correct measurement gives (e.g. the ratio of a clast: from 2.5 to
+   the true ratio, the blur lowers it).
+4. Each section ends with the score of its questions and its own **Submit** (a module is submitted on its own: the
+   classes follow each module). Its first opening is written for the progress: `opened.json` of the account
+   (`<experiment>:<module>`, the app) or `web.json` of the online student (`<page>#<module>`, the class).
+
+Code level 3 (a notebook for JupyterLab): the same page, plain cells (a heading per module, which JupyterLab folds),
+the catch-up at once when a section's first cell runs.
 
 Data folder: as NICOS, `TWIN_RUN_ROOT/data/<instrument>/<proposal>/raw`; in the online version (one server,
 anonymous students) one per student, `TWIN_RUN_ROOT/<instrument>/<session>/<proposal>/raw`. The state of the
@@ -83,7 +102,8 @@ experiment (sample mounted, catch-up done, the spot measured in the meteorite's 
 `<proposal>/.twin/experiment_<id>.json`.
 
 Checks of the pages (not for students): `TWIN_MODULES_FOLDER` (a data folder of their own),
-`TWIN_MODULES_AUTOMOUNT=<sample>`, `TWIN_MODULES_SYNC=1` (catch-up before the next cell, as nbclient needs).
+`TWIN_MODULES_AUTOMOUNT=<sample>`, `TWIN_MODULES_SYNC=1` (every section open, the catch-up taken at once, before the
+next cell, as nbclient needs).
 
 ## Writing a module
 
@@ -98,8 +118,9 @@ def make(P):
     P.further(intro, "q.choice(...)")         # Going further: only when switched on
 ```
 
-The builder adds the head (title, "Module k of n", duration, level, role, goal, what you will learn, the start cell,
-the So far box from the second module of the experiment on) and the tail (score, report, Submit).
+The builder adds the head of the page (title, role, the start cell), the head of each section (`M = X.section`,
+level, goal, what you will learn, the So far box when the module before it is not in the page) and its tail (score,
+report, Submit). In a section, `P.md` and `P.figure` become `M.md(...)` cells (Voila), so that they fold with it.
 
 ## Where the users see them (integrated 2026-11-27)
 
@@ -108,25 +129,30 @@ the So far box from the second module of the experiment on) and the tail (score,
   ways in. A student gets the modules and options of their grade (`grades:` of experiment.yml, `modules.grade_choice`);
   the teacher view ("All levels", and the filter **Modules**) has a chip *NEW · n MODULES*, every module, and the
   options of the pages it opens (code 1-3, panel or NICOS, Going further, sample; kept on this computer).
-  `POST /twin/open {experiment, module, modules, options}` builds the pages (`modules.build`, cached) and opens one
-  in Voila, or (code 3) the student's own copy in JupyterLab (`work/<user>/<instr>_<experiment>/<module>.ipynb`);
+  Each module has a checkbox (all ticked by default) and the request one button, *Open the 7 modules* / *Open 3
+  modules*: `POST /twin/open {experiment, modules, options[, module]}` builds the page of the modules ticked
+  (`modules.build`, cached) and opens it in Voila, or (code 3) the student's own copy in JupyterLab
+  (`work/<user>/<instr>_<experiment>/<configuration>.ipynb`, one per choice of modules);
   `POST /twin/reset {experiment, module}` starts a module again (answers, notebook and the state of the experiment put
   aside: the sample is taken off and mounted again, as in a class; the measurements stay). Progress per module: quiz `modules.quiz_of`, keys `<experiment>:<module>`.
   The BSc/MSc/beamtime ways in of the two exercises are still there (to retire when decided).
-- **Classes** (`classes.py`): `offer()` lists every module as a page `<experiment>/<module>` (level `module`);
+- **Classes** (`classes.py`): `offer()` lists every module as a page `<experiment>/<module>` (level `module`; its
+  page `<page>#<module>`): the teacher still ticks modules, the class gets one page for them;
   `grid()` puts them under the row of their exercise (`row.experiment`: modules, presets, samples); `new()` /
   `update()` / `preview()` take `experiments=[{experiment, options}]` and keep in the class `experiments: {exp:
-  {modules, options, pages: {module: path}}}`, the pages built for the class (`class_options`: in a class, the panel
-  and code 1-2 only, since a class serves web pages). Once students worked in a class its options stay and the pages
-  given keep their files; new modules are built next to them. `class_pages()`, `student_view()`, `live()` and
-  `results_xlsx()` use the class's pages; `live()` counts the measurements of the module folders, not the catch-up
-  ones.
+  {modules, options, pages: {module: "<page>#<module>"}}}`, the page built for the class (`class_options`: in a
+  class, the panel and code 1-2 only, since a class serves web pages). Once students worked in a class its options
+  stay and the modules given keep their page; modules added later get a page of their own. `student_view()` gives the
+  start page **one card per page** ("4 modules, about 95 min"); `class_pages()`, `live()` and `results_xlsx()` keep
+  one entry per module (`live()`: a row per student and module opened, from `web.json`, `<page>#<module>`; it counts
+  the measurements of the module folders, not the catch-up ones).
 - **Class wizard** (`app/shell/classes.js`): step 2, a request in modules unfolds into a checkbox per module and the
   ready-made selections (presets); step 3, per experiment: measure (panel; NICOS disabled, why), Going further, code
   (1, 2; 3 disabled, why), samples (one for everybody, or a list the student chooses from).
 - **Submit** per module: `submit.Submit(exp, <module id>, module=True, notebook=..., log=M.folder + "/log.jsonl")`.
-- **Start again** online (`web_user._start_again`): also the state of the experiment (`<proposal>/.twin/
-  experiment_<id>.json`, put aside): the student mounts a sample again.
+- **Start again** online (`web_user._start_again`): the answers of every module of the page
+  (`classes._quiz_names`), and the state of the experiment (`<proposal>/.twin/experiment_<id>.json`, put aside): the
+  student mounts a sample again. In the app, *Start again* stays per module.
 - **Measuring panel**: `measure_panel.Panel(instr, proposal, samples, folder=M.folder, how="panel",
   device=M.instrument)` (public; `how="nicos"`: the button only; `show=False` + `.widget()`).
 - Only `pages/default/` is in git (`.gitignore`); other configurations are built again when needed.

@@ -101,20 +101,48 @@ def _start_again(folder, page):
     import shutil
     try:
         import classes
-        quiz_name = classes._quiz_name(page)
+        quiz_names = classes._quiz_names(page)      # a page of several modules: the questions of each
     except Exception:
-        quiz_name = None
-    old = os.path.join(folder, "_old", f"{quiz_name or 'page'}_{datetime.datetime.now():%Y%m%d_%H%M%S}")
+        quiz_names = []
+    old = os.path.join(folder, "_old", f"{(quiz_names or ['page'])[0]}_{datetime.datetime.now():%Y%m%d_%H%M%S}")
 
     def put_aside(f):
         if os.path.isfile(f):
             os.makedirs(old, exist_ok=True)
             shutil.move(f, os.path.join(old, os.path.basename(f)))
-    if quiz_name:
+    for quiz_name in quiz_names:
         for ext in (".jsonl", ".meta.json"):
             put_aside(os.path.join(folder, quiz_name + ext))
     for f in experiment_states(page, os.path.basename(folder)):
         put_aside(f)
+
+
+def opened_module(module_id):
+    """A module of a page of several modules (module_page.Section) opened for the first time: "<page>#<module>" in
+    web.json, so that the class follows each module (classes.live: one row per student and module)."""
+    if not web():
+        return
+    uid = os.environ.get("TWIN_USER", "")
+    if not uid:
+        return
+    p = os.path.join(_run_root(), "progress", uid, "web.json")
+    try:
+        with open(p, encoding="utf-8") as f:
+            info = json.load(f)
+    except (OSError, ValueError):
+        info = {}
+    key = f"{_page() or 'page'}#{module_id}"
+    if key in info.get("opened", {}):
+        return
+    info.setdefault("opened", {})[key] = datetime.datetime.now().isoformat(timespec="seconds")
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(info, f, indent=1)
+    try:
+        import web_results
+        web_results.send("opened", uid, dict(page=key, **{"class": info.get("class", ""), "name": info.get("name", "")}))
+    except Exception:
+        pass
 
 
 def experiment_states(page, uid):

@@ -14,11 +14,7 @@
   "samples": null
  },
  "pages": [
-  "loki/experiments/nanoparticle_size/pages/default/m1_measure.ipynb",
-  "loki/experiments/nanoparticle_size/pages/default/m2_reduction.ipynb",
-  "loki/experiments/nanoparticle_size/pages/default/m3_guinier.ipynb",
-  "loki/experiments/nanoparticle_size/pages/default/m4_sphere.ipynb",
-  "loki/experiments/nanoparticle_size/pages/default/m5_verdict.ipynb"
+  "loki/experiments/nanoparticle_size/pages/default/experiment.ipynb"
  ],
  "minutes": 110
 }

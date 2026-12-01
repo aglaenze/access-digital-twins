@@ -16,13 +16,7 @@
   "samples": null
  },
  "pages": [
-  "odin/experiments/meteorite_water/pages/default/m1_radiograph.ipynb",
-  "odin/experiments/meteorite_water/pages/default/m2_resolution.ipynb",
-  "odin/experiments/meteorite_water/pages/default/m3_sigma.ipynb",
-  "odin/experiments/meteorite_water/pages/default/m4_tomography.ipynb",
-  "odin/experiments/meteorite_water/pages/default/m5_clasts.ipynb",
-  "odin/experiments/meteorite_water/pages/default/m6_water.ipynb",
-  "odin/experiments/meteorite_water/pages/default/m7_verdict.ipynb"
+  "odin/experiments/meteorite_water/pages/default/experiment.ipynb"
  ],
  "minutes": 160
 }

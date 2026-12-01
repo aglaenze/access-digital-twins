@@ -17,7 +17,7 @@ All requests need the token of the server (header "Authorization: token ...").
                                    the user office of the twin (user_office.py): a new free beamtime (kind "free", a
                                    new number each time) or an imported proposal (kind "imported": its number, title,
                                    samples [{name, formula}]); NICOS finds it in Find my proposal within a minute
-    POST /twin/open {experiment, module, modules, options}   a module of a modular experiment (modules.py): its page
+    POST /twin/open {experiment, modules, options}   the modules chosen of a modular experiment (modules.py): their page
                                    built for this selection and options (cached), opened by Voila, or (code level 3) the
                                    student's own copy of the notebook in JupyterLab (work/<user>/<instr>_<experiment>/)
     POST /twin/reset {experiment, module}   starts a module again (its answers, state and notebook put aside)
@@ -398,9 +398,10 @@ class Open(Base):
         self.finish(json.dumps(dict(url=url, kind=kind)))
 
     def module(self, b):
-        """A module of a modular experiment: its page built for the selection of modules and the options (modules.build,
-        cached), opened by Voila; code level 3: the student's own copy of the notebook (made once, then kept), opened
-        in JupyterLab."""
+        """The modules chosen of a modular experiment, in one page built for them and the options (modules.build,
+        cached; her request of 2026-12-01), opened by Voila; code level 3: the student's own copy of the notebook
+        (made once per choice of modules, then kept), opened in JupyterLab. module (optional): the section open first.
+        The progress of each module (opened.json) is written by the page when its section is first opened."""
         import shutil
         import modules
         import module_page
@@ -408,31 +409,21 @@ class Open(Base):
         if ".." in exp_id.split("/"):
             raise web.HTTPError(400, exp_id)
         exp = module_page.load_experiment(exp_id)
-        chosen = [m for m in (b.get("modules") or []) if isinstance(m, str)]
-        if mod not in chosen:
-            chosen = None                          # (the module alone is not a selection: the whole experiment)
+        chosen = [m for m in (b.get("modules") or []) if isinstance(m, str)] or None     # (none: all the modules)
         try:
-            paths = modules.build(exp_id, chosen, b.get("options") or {})
+            rel = modules.build(exp_id, chosen, b.get("options") or {})[0]
         except ValueError as e:
             raise web.HTTPError(400, str(e))
-        rel = next((p for p in paths if p.endswith(f"/{mod}.ipynb")), None)
-        if not rel:
-            raise web.HTTPError(404, f"{exp_id}/{mod}")
         if int((b.get("options") or {}).get("code") or 1) >= 3:
-            dst_rel = f"work/{user() or 'guest'}/{exp['instrument']}_{exp['id']}/{mod}.ipynb"
+            cid = os.path.basename(os.path.dirname(rel))
+            dst_rel = f"work/{user() or 'guest'}/{exp['instrument']}_{exp['id']}/{cid}.ipynb"
             dst = os.path.join(self.root, dst_rel)
             if not os.path.isfile(dst):
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
                 shutil.copyfile(os.path.join(self.root, rel), dst)     # (it finds twin/ by walking up: no path to fix)
             url, kind = "/notebooks/" + dst_rel, "notebook"
         else:
-            url, kind = "/voila/render/" + rel, "page"
-        if self.progress():
-            o = self.opened()
-            o.setdefault(f"{exp_id}:{mod}", datetime.datetime.now().isoformat(timespec="minutes"))
-            os.makedirs(self.progress(), exist_ok=True)
-            with open(os.path.join(self.progress(), "opened.json"), "w", encoding="utf-8") as f:
-                json.dump(o, f)
+            url, kind = "/voila/render/" + rel + (f"?module={mod}" if mod else ""), "page"
         self.finish(json.dumps(dict(url=url, kind=kind, page=rel)))
 
     def personal_copy(self, rel, proposal=""):

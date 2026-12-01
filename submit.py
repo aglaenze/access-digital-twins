@@ -144,8 +144,9 @@ class Submit:
         import web_results
         import web_user
         qs = [i for i in (self.quiz.items if self.quiz is not None else []) if i["kind"] != "solution"]
-        if self.module:                            # the page of this module (pages/<configuration>/<module>.ipynb)
-            started = web_user.opened(f"/{self.mode}.ipynb", within=self.exercise)
+        if self.module:                            # its section in a page of several (<page>#<module>), or its own page
+            started = (web_user.opened(f"#{self.mode}", within=self.exercise)
+                       or web_user.opened(f"/{self.mode}.ipynb", within=self.exercise))
         else:
             page = os.path.basename(self.exercise)
             started = web_user.opened(page) or web_user.opened(self.exercise)
