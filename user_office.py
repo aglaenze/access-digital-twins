@@ -60,8 +60,11 @@ def migrate_year_folders(root=None):
         return []
     _MIGRATED.add(root)
     moved = []
-    for year_dir in glob.glob(os.path.join(root, "*", "[12][0-9][0-9][0-9]")):
-        if not os.path.isdir(year_dir):
+    for year_dir in glob.glob(os.path.join(root, "*", "20[0-9][0-9]")):
+        # a year folder holds proposal folders; a proposal folder with a number like a year (2025...) holds raw/,
+        # samples/...: never taken for a year (2026-11-30: proposals 1241, 1250 were taken for years and emptied)
+        if not os.path.isdir(year_dir) or any(os.path.exists(os.path.join(year_dir, x))
+                                               for x in ("raw", "samples", ".twin", "scripts", "proposal_plan.md")):
             continue
         for prop in sorted(os.listdir(year_dir)):
             old, new = os.path.join(year_dir, prop), os.path.join(os.path.dirname(year_dir), prop)

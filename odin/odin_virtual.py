@@ -16,7 +16,8 @@ What count(t) does:
   5. records the action in a log (log.jsonl), as a server recording the sessions would.
 
 Chopper modes (devices "choppers" and "wfm_delta"): WFM (δ = 0.10, 0.20 or 0.30 m; 0.45 m removed on 2026-11-30), "natural" (band-pass choppers
-and T0 only), "white" (no chopper). Each mode reads its own precomputed McStas upstream part (FRONTS).
+and T0 only). Each mode reads its own precomputed McStas upstream part (FRONTS). The white beam (no chopper turning)
+was removed on 2026-11-30: it would most likely not be allowed at ESS; its upstream part may stay on disk, unused.
 
 Measuring positions and lenses (devices "position" and "lens"): the sample and the camera at position 1 (60.5 m from
 the moderator, L = 10.5 m after the pinhole) or position 2 (64 m, L = 14 m), as the two sample stages and camera boxes
@@ -51,7 +52,7 @@ FIELD = (-0.00705, 0.00705, -0.00705, 0.00705)  # [m] Timepix3 field of view of 
 TOA_BINS = 150                                   # spectrum of arrival times shown while counting (odin_viz.LiveCount)
 FOV = 0.016                      # [m] McStas detector window, slightly larger than the Timepix3 (14 mm)
 # Largest number of counts per file (memory: ~40 bytes per count while writing). The open beam gives ~1·10⁶ counts/s
-# in WFM mode but ~2·10⁷ counts/s in white mode. (A real Timepix3 camera would saturate at such rates; not modeled.)
+# in WFM mode but ~8·10⁶ counts/s in natural mode (pinhole 3 cm). (A real Timepix3 camera would saturate at such rates; not modeled.)
 MAX_COUNTS = 5e7
 # Count rate above which a real Timepix3 camera loses neutrons (approximate): the chip reads about 80 million pixel
 # hits per second (40 Mhits/s/cm², 2 cm²) and each neutron lights a cluster of about ten pixels through the
@@ -62,7 +63,7 @@ MAX_LOAD = 50.0            # [kN] capacity of the load frame; each sample has it
 # Precomputed upstream parts (odin_mcstas.front): (mode, δ) -> (δ in the folder name, neutrons).
 # δ only matters in WFM mode (the other modes were computed with δ = 0.30, which has no effect without WFM choppers).
 FRONTS = {("wfm", 0.30): (0.30, 1e10), ("wfm", 0.10): (0.10, 2e8), ("wfm", 0.20): (0.20, 2e8),
-          ("natural", None): (0.30, 2e8), ("white", None): (0.30, 1e8)}
+          ("natural", None): (0.30, 2e8)}
 # Wavelength range simulated at the source for each mode [Å]
 LAM_RANGE = tw.FRONT_LAM
 # Focused diffuser (components/Graphite_Diffuser_focus.comp): aims at a 20 mm square in the detector plane
@@ -309,8 +310,8 @@ class VirtualOdin:
         self.log_file = os.path.join(self.folder, "log.jsonl")
         # Devices. The NeXus names are those of the real ODIN file (template).
         self.devices = {d.name: d for d in [
-            Device("choppers", "wfm", choices=("wfm", "natural", "white"),
-                   help="chopper mode: wfm (wavelength frame multiplication), natural (band-pass + T0), white (none)"),
+            Device("choppers", "wfm", choices=("wfm", "natural"),
+                   help="chopper mode: wfm (wavelength frame multiplication), natural (band-pass + T0)"),
             Device("wfm_delta", 0.30, "m", choices=(0.10, 0.20, 0.30),
                    help="separation of the two WFM discs (wfm mode): smaller = better resolution, less flux"),
             Device("shutter", "closed", choices=("open", "closed"), nexus="experiment_shutter/status",
@@ -623,7 +624,7 @@ class VirtualOdin:
         return out_file
 
     def camera(self, t, title="", write=True, pixels=128):
-        """Image with the integrating camera (scintillator + sCMOS: white-beam radiography and tomography) for t
+        """Image with the integrating camera (scintillator + sCMOS: radiography and tomography, natural mode) for t
         seconds: one image, no time of flight, no neutron recorded one by one (hybrid model: HybridModel.image).
         Returns the path of the file written (NeXus, entry/instrument/camera/data: counts per pixel, 128 x 128 over
         the field of the Timepix3 camera), or None with write=False (the image is in last_image).
@@ -773,7 +774,7 @@ class VirtualOdin:
         state = self._physical(self.status())
         self._field = FIELD_ = field_of(state)  # noqa: N806
         if state["choppers"] not in ("wfm", "natural"):
-            raise ValueError("histogram mode: choppers 'wfm' or 'natural' (a white beam has no time of flight)")
+            raise ValueError("histogram mode: choppers 'wfm' or 'natural'")
         if self.budget_s is not None and state["shutter"] == "open" and self.beam_used() + t > self.budget_s + 1e-9:
             raise ValueError(f"beamtime exhausted: {self.budget_s - self.beam_used():.0f} s left of {self.budget_s:.0f} s")
         rel = 0.0019 * state["wfm_delta"] / 0.30 if state["choppers"] == "wfm" else 0.02
@@ -848,7 +849,7 @@ class VirtualOdin:
 
     def camera_spectrum(self, n=80):
         """(λ [Å], weights) of the neutrons the camera sees in the current beam (chopper mode, pinhole): the spectrum
-        a white-beam image averages over (odin_radiography.effective_sigma)."""
+        an image of the integrating camera averages over (odin_radiography.effective_sigma)."""
         from odin_nexus import efficiency
         model = self.model(dict(self.status(), shutter="open"))
         lamS = model.S["lam"].astype(float)

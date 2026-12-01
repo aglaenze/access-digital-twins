@@ -5,7 +5,7 @@ by their generators (odin/gen_intro_page.py, loki/gen_intro_page.py).
 
 odin_beamline.png   ODIN from the source to the camera: moderator, choppers, guide, pinhole, sample, detector
                     (distances of the official McStas model and of the ODIN NeXus file).
-odin_beamline_line.png  ODIN on one line, for the class page (white beam, camera 6 mm behind the sample).
+odin_beamline_line.png  ODIN on one line, for the class page (natural mode, camera 6 mm behind the sample).
 contrast_xray_neutron.png  Attenuation coefficients of a few materials, X-rays (100 keV) and neutrons (1.8 Å).
 odin_detector_6mm.png  odin_detector.png with the camera 6 mm behind the sample (class page).
 odin_tof.png        Time of flight: distance against time for neutrons of several wavelengths leaving in one ESS
@@ -323,7 +323,7 @@ def odin_pinhole_shape():
 
 
 def odin_beamline_line():
-    """ODIN on one line, for the class page: source, choppers (all open in white beam), guide, pinhole, the sample and\n    the camera 6 mm behind it (position 1)."""
+    """ODIN on one line, for the class page: source, choppers (natural mode: band-pass and T0 turning), guide, pinhole, the sample and\n    the camera 6 mm behind it (position 1)."""
     fig, ax = plt.subplots(figsize=(13, 3.3))
     ax.plot([0, ODIN_GUIDE_END], [0, 0], color="#E8C9A0", lw=12, solid_capstyle="butt", zorder=1)
     ax.plot([ODIN_PINHOLE, ODIN_SAMPLE + 0.4], [0, 0], color="#F3E2C6", lw=12, solid_capstyle="butt", zorder=1)
@@ -332,7 +332,7 @@ def odin_beamline_line():
     for _, z, _, fam in ODIN_CHOPPER_LIST:
         ax.add_patch(Rectangle((z - 0.12, -0.55), 0.24, 1.1, color=BLUE, zorder=3))
     ax.annotate("", (34, 0.75), (6.5, 0.75), arrowprops=dict(arrowstyle="-", color=BLUE, lw=1))
-    ax.text(20.2, 0.85, "choppers, 7 to 33 m: they select wavelengths\n(today all open: the white beam)", ha="center",
+    ax.text(20.2, 0.85, "choppers, 7 to 33 m: they select wavelengths\n(today: band-pass and T0, the natural mode)", ha="center",
             va="bottom", fontsize=10.5, color=BLUE)
     ax.text(25, -0.62, "neutron guide (0 to 49 m): mirrors that carry the beam", ha="center", va="top", fontsize=10.5,
             color=ORANGE)

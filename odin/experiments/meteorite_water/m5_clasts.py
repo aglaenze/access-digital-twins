@@ -69,7 +69,7 @@ true value, and the smaller the spot, the lower.
     P.code(r"""
 t = M.truth
 lo, hi = 2.5, 1.05 * t["ratio_true"]
-q.number("**Σ of the matrix** in the slices (cm⁻¹, in ODIN's white beam), two decimals:", value=t["sigma_matrix"],
+q.number("**Σ of the matrix** in the slices (cm⁻¹, in ODIN's beam), two decimals:", value=t["sigma_matrix"],
          tol=0.08, unit="cm⁻¹",
          hints=["*Measure Σ* prints it around the cross; or read the color of the slices far from the bright spots."],
          explanation=f"About {t['sigma_matrix']:.2f} cm⁻¹, as from the radiograph (module 3); Naver et al. measured "

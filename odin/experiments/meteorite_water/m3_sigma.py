@@ -57,14 +57,14 @@ coefficient of the matrix, in cm⁻¹, through $L$ = 0.2 cm, and put it in the v
           "sigma = -np.log(T_center) / 0.2")
     P.md(r"""
 **Why not the 0.45 cm⁻¹ of Naver *et al.*?** They measured the same matrix at ICON (PSI), whose neutrons are faster
-(their spectrum peaks at 1.8 Å). The white beam of ODIN comes from a cold moderator: its neutrons are slower (the
-camera sees a mean wavelength printed below). Most materials attenuate slow neutrons more (absorption grows as the
+(their spectrum peaks at 1.8 Å). The beam of ODIN comes from a cold moderator: its neutrons are slower (the camera
+sees a mean wavelength printed below). Most materials attenuate slow neutrons more (absorption grows as the
 wavelength, and so does the scattering by hydrogen): the same rock gives a larger $\Sigma$ on ODIN. **Ratios** between
 two materials change much less: this is why the next modules compare a spot with the matrix around it.
 """)
     P.code(r"""
 t = M.truth
-display(Markdown(f"In ODIN's white beam (1 cm pinhole) the camera sees neutrons of mean wavelength "
+display(Markdown(f"In ODIN's beam (natural mode, 1 cm pinhole) the camera sees neutrons of mean wavelength "
                  f"**{t['lam_mean']:.1f} Å** (computed by the twin from the McStas model of ODIN). The matrix of this "
                  f"piece: Σ = {t['icon_matrix']:.2f} cm⁻¹ at ICON (1.8 Å, measured), {t['sigma_matrix']:.2f} cm⁻¹ in "
                  f"ODIN's beam (computed by NCrystal from its composition)."))
@@ -82,7 +82,7 @@ $$\frac{T_\text{line with clast}}{T_\text{matrix}} = e^{-(\Sigma_\text{clast} - 
 t = M.truth
 dS = t["sigma_h1"] - t["sigma_matrix"]
 contrast = 100 * (1 - np.exp(-dS * 0.03))
-q.number("**Σ of the matrix.** Your value of Σ from the radiograph (cm⁻¹, in ODIN's white beam), two decimals:",
+q.number("**Σ of the matrix.** Your value of Σ from the radiograph (cm⁻¹, in ODIN's beam), two decimals:",
          value=t["sigma_matrix"], tol=0.04, unit="cm⁻¹",
          mistakes=[(t["icon_matrix"], "that is the value measured at ICON, with faster neutrons; give yours")],
          hints=["Show the transmission, then click *Compute Σ*.", "Σ = −ln T / x, with x the thickness of the piece in cm."],
@@ -98,7 +98,8 @@ q.choice(f"Why is Σ of the matrix larger on ODIN than at ICON ({t['icon_matrix'
                         2: "The efficiency of the camera divides out in T = (S − D)/(O − D): the open beam has it too.",
                         3: "A rock 4.4 billion years old does not change in a few years."},
          explanation=f"Mean wavelength {t['lam_mean']:.1f} Å on ODIN against about 1.8 Å at ICON: absorption and "
-                     "hydrogen scattering grow with the wavelength. Σ of a white beam is an average over its spectrum.",
+                     "hydrogen scattering grow with the wavelength. The camera adds all the wavelengths: its Σ is an average "
+                     "over the spectrum.",
          hints=["Read the line on the wavelengths above."], title="Q2. Two instruments")
 q.number(f"**The contrast of a clast.** In ODIN's beam an H-rich region has Σ = {t['sigma_h1']:.2f} cm⁻¹ and the matrix "
          f"{t['sigma_matrix']:.2f} cm⁻¹. By how much does a region 0.3 mm thick lower the transmission of a line that "
@@ -125,7 +126,8 @@ q.choice("A dark speck in your high-resolution radiograph: what can't the radiog
 """)
     P.further("Beam hardening, for neutrons (for X-ray users).", r"""
 q.choice("For X-rays in a white beam, a thick sample **hardens** the beam (the soft photons are absorbed first), which "
-         "biases the reconstruction. What happens to a white neutron beam crossing the hydrated meteorite?",
+         "biases the reconstruction. What happens to ODIN's neutron beam (natural mode: all the wavelengths from 1 to "
+         "9 Å, added by the camera) crossing the hydrated meteorite?",
          ["The long wavelengths are removed more (absorption grows as λ, the scattering by hydrogen too): the mean "
           "wavelength goes down, the analog of beam hardening.",
           "Nothing: neutrons are not absorbed.",
@@ -134,7 +136,7 @@ q.choice("For X-rays in a white beam, a thick sample **hardens** the beam (the s
          answer=0, why={1: "Hydrogen and many nuclei remove neutrons strongly: that is the contrast of this experiment.",
                         2: "For neutrons it is the other way: the cross-sections grow with the wavelength.",
                         3: "Most neutrons that reach the camera crossed without exchanging energy."},
-         explanation="A white-beam Σ is an average over the spectrum, and the spectrum changes with the thickness "
-                     "crossed. ODIN can avoid it by selecting the wavelength (time of flight): one Σ per wavelength.",
+         explanation="A Σ measured with the camera is an average over the spectrum, and the spectrum changes with "
+                     "the thickness crossed. ODIN can avoid it by selecting the wavelength (time of flight): one Σ per wavelength.",
          title="X1. Beam hardening, for neutrons")
 """)

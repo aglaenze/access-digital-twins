@@ -261,7 +261,7 @@ def _last(group, path, default=None):
 
 
 def _chopper_mode(ins):
-    """Chopper mode (wfm, natural, white) and WFM disc separation [m], from the chopper speeds in the file."""
+    """Chopper mode (wfm, natural; white in files before 2026-11-30) and WFM disc separation [m], from the chopper speeds in the file."""
     import odin_nexus as nx
     turning = {c for c in nx.NEXUS_CHOPPERS if (_last(ins, f"{c}/rotation_speed_setpoint", 0.0) or 0.0) != 0.0}
     mode = next((m for m, active in nx.ACTIVE_CHOPPERS.items() if set(active) == turning), "other")
@@ -283,7 +283,7 @@ def measurements(folder):
         try:
             with h5py.File(path, "r") as f:
                 e, ins = f["entry"], f["entry/instrument"]
-                if "camera" in ins:                  # an image of the integrating camera (white-beam imaging)
+                if "camera" in ins:                  # an image of the integrating camera (radiography)
                     a = ins["camera"].attrs
                     title = e["title"][()]
                     title = title.decode() if isinstance(title, bytes) else str(title)

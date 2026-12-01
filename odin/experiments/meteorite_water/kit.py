@@ -13,14 +13,17 @@ import re
 
 import numpy as np
 
-TRUTH_VERSION = 4
+TRUTH_VERSION = 5                   # 5: the natural mode (the white beam was removed on 2026-11-30)
 SETUPS = {"standard": (128, 0.03), "high resolution": (512, 0.01)}     # camera pixels, pinhole side (m)
+CHOPPERS = "natural"                # the chopper mode of the camera images (band-pass + T0: the most neutrons)
+T_STD = 20.0                        # s: each image of the standard setup (module 1)
+T_HR = {"dark": 600.0, "open beam": 3000.0, "sample": 600.0}          # s: the high-resolution images (module 2)
 # Naver et al. (2026), Table S2, at ICON (1.8 Å): the matrix, the clasts without and with hydrogen (cm⁻¹)
 ICON = dict(matrix=0.45, clast_no_h=0.57, h_rich=1.9)
 RHO_REGION = 3.0                    # g/cm³, the density of an H-rich region taken by the page (part "How much water")
 WATER = "stdlib::LiquidWaterH2O_T293.6K.ncmat"
 ANGLES = np.arange(0, 180, 3.0)     # the tomography: 60 images, one every 3°
-T_TOMO = 300.0                      # s per image of the tomography
+T_TOMO = 600.0                      # s per image of the tomography
 
 
 # --------------------------------------------------------------------------- the instrument
@@ -41,7 +44,7 @@ def rows(M):
 
 def _setup_of(r):
     for name, (px, d) in SETUPS.items():
-        if r.get("pixels") == px and abs(r.get("pinhole_m", 0) - d) < 1e-6 and r.get("choppers") == "white":
+        if r.get("pixels") == px and abs(r.get("pinhole_m", 0) - d) < 1e-6 and r.get("choppers") == CHOPPERS:
             return name
     return "other"
 
@@ -88,11 +91,12 @@ def reconstruction(M):
 
 # --------------------------------------------------------------------------- catch-up
 NEEDS = {
-    "radio_standard": dict(text="the first look (module 1): a dark, an open beam and a radiograph of 10 s each, "
-                                "standard setup"),
-    "radio_hr": dict(text="the high-resolution images (module 2): a dark of 300 s, an open beam of 1500 s and a "
-                          "radiograph of 300 s"),
-    "tomography": dict(text="the tomography (module 4): 60 high-resolution images of 300 s, one every 3° over 180°"),
+    "radio_standard": dict(text=f"the first look (module 1): a dark, an open beam and a radiograph of {T_STD:g} s "
+                                f"each, standard setup"),
+    "radio_hr": dict(text=f"the high-resolution images (module 2): a dark of {T_HR['dark']:g} s, an open beam of "
+                          f"{T_HR['open beam']:g} s and a radiograph of {T_HR['sample']:g} s"),
+    "tomography": dict(text=f"the tomography (module 4): 60 high-resolution images of {T_TOMO:g} s, one every 3° over "
+                            f"180°"),
 }
 
 
@@ -108,7 +112,7 @@ def have(M, key):
 
 def _shoot(odin, setup, kind, t, title):
     px, d = SETUPS[setup]
-    odin.move(choppers="white", pinhole=d, diffuser="in", shutter="closed" if kind == "dark" else "open",
+    odin.move(choppers=CHOPPERS, pinhole=d, diffuser="in", shutter="closed" if kind == "dark" else "open",
               stage_x=0.5 if kind == "open beam" else 0.0, stage_rot=0.0)
     return odin.camera(t, title=title, pixels=px)
 
@@ -119,11 +123,11 @@ def make(M, key, say):
     odin.reset_cancel()
     odin.move(sample=M.sample)
     if key == "radio_standard":
-        for kind, t in (("dark", 10), ("open beam", 10), ("sample", 10)):
+        for kind, t in (("dark", T_STD), ("open beam", T_STD), ("sample", T_STD)):
             say(f"Maja: {kind}, standard setup, {t} s")
             _shoot(odin, "standard", kind, t, f"{'meteorite 0 deg' if kind == 'sample' else kind} (standard, Maja)")
     elif key == "radio_hr":
-        for kind, t in (("dark", 300), ("open beam", 1500), ("sample", 300)):
+        for kind, t in T_HR.items():
             say(f"Maja: {kind}, high resolution, {t} s")
             _shoot(odin, "high resolution", kind, t,
                    f"{'meteorite 0 deg' if kind == 'sample' else kind} (high resolution, Maja)")
@@ -131,7 +135,7 @@ def make(M, key, say):
         if not have(M, "radio_hr"):
             make(M, "radio_hr", say)
         px, d = SETUPS["high resolution"]
-        odin.move(choppers="white", pinhole=d, diffuser="in", shutter="open", stage_x=0.0)
+        odin.move(choppers=CHOPPERS, pinhole=d, diffuser="in", shutter="open", stage_x=0.0)
         try:
             odin.tomography(ANGLES, T_TOMO, title="tomography", pixels=px,
                             progress=lambda k, n, f: say(f"Maja: tomography, image {k} of {n}"))
@@ -154,14 +158,14 @@ def _water_mass_fraction(cfg):
 
 def truth(M):
     """The true values of the sample mounted (piece of NWA 7034): what the questions check, never written in the
-    pages. Σ in ODIN's white beam (the spectrum seen by the camera, 1 cm pinhole)."""
+    pages. Σ in ODIN's beam (natural mode: the spectrum seen by the camera, 1 cm pinhole)."""
     import odin_radiography as tomo
     import sample_library as sl
     from odin_virtual import VirtualOdin
     spec = M.spec
     mats = sl.material_cfgs(spec)
     probe = VirtualOdin(session="spectrum")
-    probe.move(choppers="white", pinhole=0.01, diffuser="in", shutter="open")
+    probe.move(choppers=CHOPPERS, pinhole=0.01, diffuser="in", shutter="open")
     spectrum = probe.camera_spectrum()
     lam_mean = float(np.sum(spectrum[0] * spectrum[1]) / np.sum(spectrum[1]))
     calib = {n: (m.get("calibrate") or {}) for n, m in spec["scene"]["materials"].items()}

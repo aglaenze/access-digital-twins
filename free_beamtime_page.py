@@ -64,7 +64,7 @@ PROMPTS = {
 # what a plan needs on each instrument: shown next to the plan (the references are the classic forgotten ones)
 PLAN_HINTS = {
     "odin": [
-        "Which contrast answers your question: the attenuation (a picture: camera, white beam), or the wavelength "
+        "Which contrast answers your question: the attenuation (a picture: the camera, natural mode), or the wavelength "
         "(Bragg edges, strain: Timepix3 with the choppers)?",
         "The references of an image: an <b>open beam</b> (sample out, stage at 500 mm) and a <b>dark</b> image (shutter "
         "closed), with the same settings as the sample.",

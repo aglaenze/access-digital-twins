@@ -58,9 +58,9 @@ display(Markdown(NL.join(rows_) + NL + NL +
 **The measurements to take**, with the high-resolution setup:
 
 """ + measurement_table([
-        ("B1", "dark", "closed", "0 (in)", "300"),
-        ("B2", "open beam", "open", "500 (out)", "1500"),
-        ("B3", "meteorite at 0°", "open", "0 (in)", "300"),
+        ("B1", "dark", "closed", "0 (in)", "600"),
+        ("B2", "open beam", "open", "500 (out)", "3000"),
+        ("B3", "meteorite at 0°", "open", "0 (in)", "600"),
     ], ("Step", "Image", "Shutter", "Stage x (mm)", "Exposure (s)")) + r"""
 
 The open beam B2 is **five times longer** than the radiograph on purpose: it divides every image, so its own noise
@@ -69,23 +69,23 @@ is printed on all of them; the longer it is, the less noise it adds.
     P.measure(r"""
 ### Your measurements, with the panel
 
-Card **Beam**: *Choppers* **white (none)**, *Pinhole* **0.01**; card **Detector B · Camera**: *Resolution* **high
-resolution (512 px, 27.5 µm)**. For each line of the table: set the *Shutter*, the *Stage x* and the *Time*, give a
-title, and click **Camera image**. The twin computes the images at once (on the instrument the three would take 35
-minutes).
+Card **Beam**: *Choppers* **natural (band-pass + T0)**, *Pinhole* **0.01**; card **Detector B · Camera**:
+*Resolution* **high resolution (512 px, 27.5 µm)**. For each line of the table: set the *Shutter*, the *Stage x* and
+the *Time*, give a title, and click **Camera image**. The twin computes the images at once (on the instrument the
+three would take 70 minutes).
 """, r"""
 ### Your measurements, in NICOS
 
 `radiograph(t, title, pixels)` with `pixels=512`: the high-resolution camera.
 
 ```
-move(choppers, 'white', pinhole, 0.01, diffuser, 'in')
+move(choppers, 'natural', pinhole, 0.01, diffuser, 'in')
 move(shutter, 'closed', stage_x, 0, stage_rot, 0)
-radiograph(300, 'dark', 512)
+radiograph(600, 'dark', 512)
 move(shutter, 'open', stage_x, 500)
-radiograph(1500, 'open beam', 512)
+radiograph(3000, 'open beam', 512)
 move(stage_x, 0)
-radiograph(300, 'meteorite 0 deg', 512)
+radiograph(600, 'meteorite 0 deg', 512)
 ```
 
 Your files appear below (click *Refresh my files*).
@@ -101,7 +101,8 @@ the profile starts at the height where the largest clasts of this piece are (the
     P.md(r"""
 **Reading the radiograph.** The mean transmission is the same as with the standard setup (the same rock), but small
 darker and brighter specks appear, a few pixels wide: denser or lighter grains, and perhaps the clasts with hydrogen.
-The image is also noisier: each pixel counts about a hundred times fewer neutrons. And a radiograph adds up the whole
+The image is also noisier: each pixel gets about a hundred times fewer neutrons per second, so even with an exposure
+30 times longer it counts about three times fewer than in module 1. And a radiograph adds up the whole
 2 mm along the beam: a speck can be one grain or several, near the front or the back. Module 4 will separate them in
 depth.
 """)
@@ -122,8 +123,8 @@ q.number("Read the table above: how many times **fewer neutrons per pixel and se
                         "the scintillator count too")],
          hints=["Divide the two numbers of the last column."],
          explanation=f"{ratio:.0f} times fewer: the pixels are 16 times smaller in area, the 1 cm pinhole lets fewer "
-                     "neutrons through than the 3 cm one, and the thin scintillator stops fewer of them. Hence 300 s "
-                     "instead of 10 s for the radiograph.", title="Q2. The price of sharpness")
+                     "neutrons through than the 3 cm one, and the thin scintillator stops fewer of them. Hence 600 s "
+                     "instead of 20 s for the radiograph.", title="Q2. The price of sharpness")
 q.choice("Why must the **open beam** be measured much longer than the radiograph?",
          ["Every image is divided by the same open beam: its noise is printed identically on all of them, so it must "
           "be small.",
@@ -141,11 +142,11 @@ q.choice("Why must the **open beam** be measured much longer than the radiograph
 t = M.truth
 pw = M.instrument.power_mw
 r = t["rate_hr_per_mw"] * pw
-NS, NO = t["t_matrix"] * r * 300, r * 1500
+NS, NO = t["t_matrix"] * r * 600, r * 3000
 noise = 100 * np.sqrt(1 / NS + 1 / NO)
 q.number(f"**Noise.** In the high-resolution open beam, a pixel collects about {r:.1f} neutrons per second "
-         f"({pw:g} MW); the rock lets {t['t_matrix']:.2f} of them through. The radiograph lasts 300 s and the open beam "
-         "1500 s. N counted neutrons fluctuate by √N. What is the relative noise of T = S / O in one pixel (%)? "
+         f"({pw:g} MW); the rock lets {t['t_matrix']:.2f} of them through. The radiograph lasts 600 s and the open beam "
+         "3000 s. N counted neutrons fluctuate by √N. What is the relative noise of T = S / O in one pixel (%)? "
          "(Neglect the dark.)",
          value=noise, tol=0.03, rel=True, unit="%",
          mistakes=[(100 / np.sqrt(NS), "that is the noise of the radiograph alone; the open beam is counted too, and "

@@ -22,7 +22,7 @@ from nb_tools import help_tip            # noqa: E402
 
 NAMES = {"odin": "ODIN", "loki": "LoKI"}
 WHAT = {
-    "odin": "the imaging instrument of ESS: radiographs and tomographies (the white beam and the camera), and images "
+    "odin": "the imaging instrument of ESS: radiographs and tomographies (the camera, natural mode), and images "
             "in wavelength (Bragg edges, strain: the Timepix3 camera and the choppers)",
     "loki": "the small-angle scattering instrument (SANS) of ESS: the size and the shape of objects from 1 to 100 nm "
             "(particles, pores, molecules) in a liquid or a solid",

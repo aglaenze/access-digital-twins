@@ -157,15 +157,15 @@ def sample_info():
         session.log.info("drawing of the sample: %s (open it in JupyterLab)", r["png"])
 
 
-# --------------------------------------------------------------------------- ODIN: the camera of white-beam imaging
+# --------------------------------------------------------------------------- ODIN: the integrating camera
 @usercommand
 @helparglist('t[, title, pixels]')
 def radiograph(t, title='', pixels=128):
-    """One image with the integrating camera of ODIN (scintillator + camera, as for white-beam radiography and
-    tomography): t seconds of exposure, no time of flight. The file (odin_NNNNNN.nxs, entry/instrument/camera/data)
+    """One image with the integrating camera of ODIN (scintillator + camera, for radiography and tomography, in
+    the natural mode): t seconds of exposure, no time of flight. The file (odin_NNNNNN.nxs, entry/instrument/camera/data)
     goes to the folder of the proposal. pixels: 128 (110 µm, the standard camera) or 512 (27.5 µm, high resolution).
 
-    >>> move(choppers, 'white', shutter, 'open', stage_x, 0)
+    >>> move(choppers, 'natural', shutter, 'open', stage_x, 0)
     >>> radiograph(2, 'meteorite 0 deg')
     """
     folder = proposal_folder() if session.experiment.propinfo.get("proposal") else None

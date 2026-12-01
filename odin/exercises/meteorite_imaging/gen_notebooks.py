@@ -99,11 +99,12 @@ The code of each step is given (and locked): read it, run it, and make the decis
 ## Before you measure
 
 The clasts are 0.1 to 0.4 mm, their contrast a few % through 2 mm of rock: the **high-resolution** setup is needed,
-512 × 512 pixels of 27.5 µm and the 1 cm pinhole (blur $l D / L$ = 48 µm), with the choppers stopped (white beam):
-1. a **dark** (shutter closed) of 300 s and an **open beam** (sample out: stage x = 500 mm) of **1500 s** (it divides
+512 × 512 pixels of 27.5 µm and the 1 cm pinhole (blur $l D / L$ = 48 µm), with the choppers in the natural mode
+(band-pass and T0 only: the most neutrons; the camera adds all the wavelengths of the band):
+1. a **dark** (shutter closed) of 600 s and an **open beam** (sample out: stage x = 500 mm) of **3000 s** (it divides
    every image: its noise must be low, or it draws rings in the slices);
-2. a **radiograph** at 0° of 300 s;
-3. a **tomography**: one image of 300 s every 3° from 0 to 177° (60 images, 5 h of beam).
+2. a **radiograph** at 0° of 600 s;
+3. a **tomography**: one image of 600 s every 3° from 0 to 177° (60 images, 10 h of beam).
 
 Naver *et al.* took 1125 images of 4 min at ICON (pixels of 6.2 µm, L/D = 350): 75 hours.
 """), code(r'''
@@ -136,18 +137,18 @@ move(sample_holder, 'meteorite_nwa7034')
 sample_info()
 ```
 """)), nicos_step(md(r"""
-### Step 2. White beam, high resolution: dark, open beam, radiograph
+### Step 2. Natural mode, high resolution: dark, open beam, radiograph
 
 `radiograph(t, title, pixels)` takes one image with the integrating camera; `pixels=512`: the high-resolution camera.
 
 ```
-move(choppers, 'white', pinhole, 0.01, diffuser, 'in')
+move(choppers, 'natural', pinhole, 0.01, diffuser, 'in')
 move(shutter, 'closed')
-radiograph(300, 'dark', 512)
+radiograph(600, 'dark', 512)
 move(shutter, 'open', stage_x, 500)
-radiograph(1500, 'open beam', 512)
+radiograph(3000, 'open beam', 512)
 move(stage_x, 0, stage_rot, 0)
-radiograph(300, 'meteorite 0 deg', 512)
+radiograph(600, 'meteorite 0 deg', 512)
 ```
 """)), nicos_step(md(r"""
 ### Step 3. The tomography
@@ -156,7 +157,7 @@ radiograph(300, 'meteorite 0 deg', 512)
 back to 0°.
 
 ```
-tomography(300, 3, 'tomography', 512)
+tomography(600, 3, 'tomography', 512)
 ```
 """)),
     stop(md(r"""
@@ -274,11 +275,12 @@ hydrogen (0.57 cm⁻¹ at ICON, 1.27 times the matrix) and $\Sigma_\text{water}$
 3.0 g/cm³).
 """), code(r'''
 from odin_virtual import VirtualOdin
-spec_cam = VirtualOdin(session="spectrum").camera_spectrum()
+_o = VirtualOdin(session="spectrum"); _o.move(choppers="natural", pinhole=0.01)
+spec_cam = _o.camera_spectrum()                                         # the spectrum the camera sees (natural mode)
 mats = sl.material_cfgs(sl.load("odin")["meteorite_nwa7034"])
 S_CLAST = tomo.effective_sigma(mats["matrix"], spec_cam) * 0.57 / 0.45     # measured at ICON: clast / matrix
 S_WATER = tomo.effective_sigma("stdlib::LiquidWaterH2O_T293.6K.ncmat", spec_cam)
-print(f"in ODIN's white beam: Σ_clast = {S_CLAST:.2f} cm⁻¹, Σ_water = {S_WATER:.2f} cm⁻¹")
+print(f"in ODIN's beam (natural mode): Σ_clast = {S_CLAST:.2f} cm⁻¹, Σ_water = {S_WATER:.2f} cm⁻¹")
 if ROI:
     f = (ROI["spot"] - S_CLAST) / S_WATER
     print(f"your spot: Σ = {ROI['spot']:.2f} cm⁻¹, ratio to the matrix {ROI['spot'] / ROI['matrix']:.1f}; "
@@ -302,7 +304,7 @@ q.choice("Part 5: with 1 angle in 4 (15 angles), what happens?",
          explanation="About (π/2) × (number of pixels across the object) angles are needed for a slice without streaks: "
                      "for 8 mm at 27.5 µm, about 450. Fewer angles trade time against artifacts; Naver et al. took 1125.",
          hints=["Compare all angles and 1 in 4."], title="Q3. The angles")
-q.number("Σ of the matrix (part 3 or 6, cm⁻¹, in ODIN's white beam):", value=0.53, tol=0.08, unit="cm⁻¹",
+q.number("Σ of the matrix (part 3 or 6, cm⁻¹, in ODIN's beam):", value=0.53, tol=0.08, unit="cm⁻¹",
          hints=["Part 3 prints it from the radiograph; part 6 around the cross."],
          explanation="About 0.51–0.55 cm⁻¹ here (Naver et al.: 0.45 cm⁻¹, taken by the twin at 1.8 Å; "
                      "slower neutrons are attenuated more).", title="Q4. The matrix")
@@ -373,8 +375,9 @@ for r in rows:
   `tomo.fbp(angles, sinogram_of_a_row, pixel_mm=tomo.pixel_mm(n), filter=...)` (`tomo.FILTERS`),
   `rec = tomo.Reconstruction(files, open, dark)`: `rec.horizontal(y_mm)`, `rec.vertical(z_mm)`,
   `rec.value(x_mm, y_mm, z_mm, r_mm)`; `tomo.extent()` for `imshow`;
-- `tomo.effective_sigma(ncrystal_cfg, spectrum)` with `VirtualOdin(session="s").camera_spectrum()`: Σ of a material
-  in ODIN's white beam (to compare with Naver et al., Table S1, at 25 meV);
+- `tomo.effective_sigma(ncrystal_cfg, spectrum)` with `VirtualOdin(session="s").camera_spectrum()` (after `move` to
+  your chopper mode and pinhole, e.g. natural): Σ of a material in ODIN's beam (to compare with Naver et al., Table S1,
+  at 25 meV);
 - `red.measurements(FOLDER)`, and the reduction of `odin_reduction` for time-of-flight files.
 """), code("# your analysis\n"), code(""), md("## Results for the committee\n\n(your answers, with uncertainties, and your logbook)")]
 write(bt, os.path.join(HERE, "ODIN_meteorite_beamtime.ipynb"), all_code_locked=False)

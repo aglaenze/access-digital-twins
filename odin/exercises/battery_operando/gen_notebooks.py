@@ -2,7 +2,7 @@
 
   * ODIN_battery_msc.ipynb       MSc, "develop the method": measure (NICOS or the panel), read the files, the reference
                                  (pristine cell or open beam: a choice), the width averaged (noise against what is
-                                 averaged), the conversion of Δμ into lithium (white beam: effective Σ or a single
+                                 averaged), the conversion of Δμ into lithium (natural mode, all wavelengths added: effective Σ or a single
                                  wavelength, a choice), the lithium against the charge passed, the irreversible
                                  capacity;
   * ODIN_battery_beamtime.ipynb  beamtime (with NICOS): a starter notebook, tools only (beamtime.md).
@@ -98,7 +98,7 @@ display(w.VBox([reference, half, t_pick, img_p, txt_p])); draw_p()
 '''
 CONVERT = r'''
 from odin_virtual import VirtualOdin
-_o = VirtualOdin(session="spectrum"); _o.move(choppers="white", pinhole=0.01)
+_o = VirtualOdin(session="spectrum"); _o.move(choppers="natural", pinhole=0.01)
 LAM, WGT = _o.camera_spectrum()                       # the spectrum the camera sees in the open beam
 k1 = max(float(m.split("=")[1]) for m in MATS if m.startswith("graphite x="))
 S0 = tw.sigma_tot(MATS["graphite x=0.00"], LAM)
@@ -145,7 +145,7 @@ q.choice("Part 3: with the open beam as reference, the profile of the electrode 
          ["The open-beam reference gives μ of everything on the line (casing, PTFE, electrolyte, graphite); the pristine "
           "cell cancels what does not change and leaves the lithium that moved.",
           "The open beam is noisier.", "The pristine cell is brighter.", "The open beam includes the dark."],
-         answer=0, why={1: "Both are images of 60 s.", 2: "It is darker than the open beam.",
+         answer=0, why={1: "Both are images of 120 s.", 2: "It is darker than the open beam.",
                         3: "The dark is subtracted from both."},
          explanation="As Strobl et al.: μ integrates all phases on the path; only the change is the lithium.",
          hints=["Switch the reference and compare at 0 h."], title="Q1. The reference")
@@ -159,13 +159,13 @@ q.choice("Part 3: averaging the rows over ±6.5 mm instead of ±0.5 mm:",
                      "the path is shorter than 16 mm: a bias if D is taken as 16 mm everywhere.",
          hints=["Compare the noise printed for both widths."], title="Q2. Averaging")
 q.choice("Part 4: the two conversions give different x. Which one is right, and why?",
-         ["The transmitted spectrum: the white beam is hardened by 16 mm of cell (the slow neutrons, which lithium "
+         ["The transmitted spectrum: the beam (natural mode, 1 to 9 Å) is hardened by 16 mm of cell (the slow neutrons, which lithium "
           "absorbs most, are already removed), so the open-beam spectrum overestimates Δμ per unit of x and "
           "underestimates x.", "The open-beam spectrum: it is simpler.", "They are equal.",
           "Neither: x cannot be measured."],
          answer=0, why={1: "Simpler, but biased.", 2: "Compare the values printed.",
                         3: "It can, within the accuracy of the conversion."},
-         explanation="Beam hardening is the classic bias of white-beam quantification; wavelength-resolved imaging (as "
+         explanation="Beam hardening is the classic bias of quantification with a polychromatic beam; wavelength-resolved imaging (as "
                      "Strobl et al. at SENJU) avoids it.", hints=["Compare with the charge at 30 h."],
          title="Q3. Beam hardening")
 q.number("Part 4: x after the whole cycle (spectrum transmitted by the cell):", value=0.27, tol=0.1, hints=["Part 4 prints it."],
@@ -202,7 +202,7 @@ sl.draw("odin", spec, hidden=["materials"], fig=plt.figure(figsize=(10, 3.5))); 
 '''), md(r"""
 ## Before you measure
 
-High-resolution camera (512 px of 27.5 µm), white beam, pinhole 1 cm, images of 60 s: a dark, an open beam, then the
+High-resolution camera (512 px of 27.5 µm), natural mode, pinhole 1 cm, images of 120 s: a dark, an open beam, then the
 cell every 2.5 h of the cycle from 0 to 55 h (the device `cycle_time`).
 """), code(r'''
 q.number("Through 16 mm of electrode with Δμ = 1 cm⁻¹ of lithium, by what factor does the transmission drop?",
@@ -229,15 +229,15 @@ sample_info()
 ### Step 2. Dark, open beam, the film of the cycle
 
 ```
-move(choppers, 'white', pinhole, 0.01, diffuser, 'in')
+move(choppers, 'natural', pinhole, 0.01, diffuser, 'in')
 move(shutter, 'closed')
-radiograph(60, 'dark', 512)
+radiograph(120, 'dark', 512)
 move(shutter, 'open', stage_x, 500)
-radiograph(60, 'open beam', 512)
+radiograph(120, 'open beam', 512)
 move(stage_x, 0)
 for k in range(23):
     move(cycle_time, 2.5 * k)
-    radiograph(60, 'cell %g h' % (2.5 * k), 512)
+    radiograph(120, 'cell %g h' % (2.5 * k), 512)
 ```
 """)), stop(md("## 1. Your files")), code(FILES.replace("@@PROPOSAL@@", PROPOSAL)), md("## 2. Which file is what?"),
         code(PICK), md(r"""

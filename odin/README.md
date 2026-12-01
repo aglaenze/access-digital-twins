@@ -87,9 +87,9 @@ tw.front("wfm", 1e10, wfm_delta=0.30)       # ~40 min on 12 cores, 0.7 GB: defau
 tw.front("wfm", 2e8, wfm_delta=0.10)        # a few minutes each
 tw.front("wfm", 2e8, wfm_delta=0.20)
 tw.front("natural", 2e8)
-tw.front("white", 1e8)
 ```
-The table `FRONTS` in `odin_virtual.py` says which upstream part is used for which mode. (On the development computer
+The table `FRONTS` in `odin_virtual.py` says which upstream part is used for which mode. (`tw.front("white", 1e8)`,
+the white beam, is no longer used since 2026-11-30: its upstream part may stay on disk and in the release.) (On the development computer
 they were computed by the French notebook series, with French mode names, and hard-linked under the English names.)
 
 **Paths**: the OneDrive path contains spaces, which McStas does not accept on its command line; all results therefore
@@ -113,7 +113,7 @@ r = red.reduce(f_s, f_ob, f_dark, roi=(-3, 3, -3, 3))    # r["image"], r["spectr
 open beam (1–2 min), then fits the hybrid model (5–90 s). This is done once and cached. Subsequent counts take ~6 s
 per 10 s of measurement; moving or rotating the sample needs no new simulation.
 
-Chopper mode: `odin.move(choppers="wfm", wfm_delta=0.10)`, `odin.move(choppers="natural")`, `odin.move(choppers="white")`.
+Chopper mode: `odin.move(choppers="wfm", wfm_delta=0.10)`, `odin.move(choppers="natural")`.
 
 Tomography:
 ```python
@@ -249,7 +249,7 @@ requirement: 20 cm × 20 cm illuminated at L = 14 m). The camera has the high-ma
   the origin of the file), and the stage motors go to `spst2_*`. The reduction then reads the right flight path.
 - **Histogram mode** (`tof_image`): the wavelength resolution of position 1 scaled by the flight paths (WFM: from the
   discs at 7 m; natural: from the source).
-- **Limits**: the full field is read with the same Timepix3 event mode as the zoom: in a white beam or with a large
+- **Limits**: the full field is read with the same Timepix3 event mode as the zoom: in the natural mode with a large
   pinhole the count rate is far above what a real Timepix3 stands (the twin warns; MAX_COUNTS stops long counts).
   The live views of the ESS chain (esslivedata) use their own ODIN geometry (14 mm, 60.5 m): with another setting their
   wavelengths and image scale are those of position 1 / zoom; the files are right. The file-writer template of the ESS
@@ -265,8 +265,7 @@ requirement: 20 cm × 20 cm illuminated at L = 14 m). The camera has the high-ma
   must be measured at the same power.
 - **Time**: at ESS, each count is stamped with the time of the previous pulse (`event_time_zero`, 14 Hz) and the time
   elapsed since (`event_time_offset`, < 71.4 ms). A neutron emitted by pulse k arrives at k/14 s + t. With the
-  band-pass choppers (7 Hz), only one pulse in two goes through (frame of 2 pulses); in white mode every pulse emits,
-  and slow neutrons arrive after the next pulse (frame overlap, as on the real instrument).
+  band-pass choppers (7 Hz), only one pulse in two goes through (frame of 2 pulses), in both modes of the twin.
 
 ### 4.5 The NeXus file
 We start from a **real ODIN file** written by the ESS data acquisition system (shipped with `essimaging`, "CODA"
@@ -300,7 +299,7 @@ mode; in "mcstas" mode it is computed for each count, written to the log, and sh
 
 | Device | Values | Name in the NeXus file | Role |
 |---|---|---|---|
-| `choppers` | `wfm`, `natural`, `white` | speeds of the 10 choppers (`wfm1`…`foc5`, `bpc1/2`, `t0`) | chopper mode (§ 6) |
+| `choppers` | `wfm`, `natural` (`white` removed on 2026-11-30) | speeds of the 10 choppers (`wfm1`…`foc5`, `bpc1/2`, `t0`) | chopper mode (§ 6) |
 | `wfm_delta` | 0.10, 0.20, 0.30 m (0.45 m removed on 2026-11-30) | `wfmc_translation` (+ transformations of `wfm1`, `wfm2`) | separation of the WFM discs |
 | `shutter` | `open`, `closed` | `experiment_shutter/status` (3 / 0) | experiment shutter |
 | `pinhole` | 0.01 to 0.04 m | `pinhole_2/horizontal_gap`, `vertical_gap` (mm) | width D of the pinhole at 50 m (L/D = 10.5/D); a square in the twin, an octagon on ODIN (§ 4.2) |
@@ -319,7 +318,7 @@ An impossible setting (value outside the choices or limits) is refused, as on th
 chopper mode implies, with the chopper names of the real ODIN file. `<chopper>_speed` [Hz] and `<chopper>_delay` [ms]
 for `wfm1`, `wfm2`, `foc1`…`foc5`, `bpc1`, `bpc2`, `t0` (values of the real ODIN file used as NeXus template, e.g.
 WFM choppers 56 Hz, band-pass choppers 7 Hz; 0 when the mode stops the chopper), `pulse_skipping` (one pulse in two
-with the band-pass choppers at 7 Hz; none in white beam) and `wfmc_separation` [m]. They cannot be moved: the twin
+with the band-pass choppers at 7 Hz) and `wfmc_separation` [m]. They cannot be moved: the twin
 has a single chopper phasing, the one of the official model (Airbus acceptance report). Other wavelength bands or
 14 Hz operation would need chopper phases from the ODIN team, not invented here.
 
@@ -336,8 +335,16 @@ will come with the exercises that need them (tomography, real components).
 | `wfm`, δ = 0.30 m | all (WFM, FOC, BP, T0) | 1–9 Å | 1e10 | reference setting: good λ resolution |
 | `wfm`, δ = 0.10 m | all | 1–9 Å | 2e8 | better resolution, less flux |
 | `wfm`, δ = 0.20 m | all | 1–9 Å | 2e8 | between the two (added 2026-11-30, in place of δ = 0.45 m): about 2 times the flux of δ = 0.10 m, 2/3 of δ = 0.30 m |
-| `natural` | BP + T0 | 1–9 Å | 2e8 | "natural" resolution (long ESS pulse, 2.86 ms), much more flux |
-| `white` | none | 0.5–15 Å | 1e8 | white beam: frame overlap, λ cannot be recovered (white-beam radiography only); max ~3 s per count |
+| `natural` | BP + T0 | 1–9 Å | 2e8 | "natural" resolution (long ESS pulse, 2.86 ms), much more flux (about 15 times WFM δ = 0.30); the mode of the integrating camera (radiography, tomography) |
+
+**The white beam was removed on 2026-11-30** (teacher's decision): running ODIN with every chopper stopped would most
+likely not be allowed at ESS (no T0 against the prompt flash, frame overlap). Every exercise that used it (camera
+images of the meteorite and of the battery, the survey of the proposal coach) now uses the natural mode: about half the
+neutrons of the white beam on the camera (one pulse in two; measured on the twin: 431 instead of 894 counts per 110 µm
+pixel and second, 3 cm pinhole, 2 MW), so the exposures were doubled to keep the same noise; the effective Σ seen by
+the camera hardly changes (matrix of NWA 7034: 0.534 instead of 0.533 cm⁻¹; water 4.98 instead of 4.94 cm⁻¹, 1 cm
+pinhole), and the wavelength is still known coarsely with the Timepix3. The white upstream part (`white_delta0.30_N1e+08`)
+and the reading of older white-beam files (`odin_reduction`, `odin_nexus.ACTIVE_CHOPPERS`) are kept.
 
 In the McStas model, δ changes the **position** of the two WFM discs (6.85/7.15 m for δ = 0.30), not their phases. In
 the NeXus file we write: zero speed for stopped choppers (the reduction treats them as open, as in the McStas model
@@ -378,7 +385,7 @@ instrument file is embedded in each file (`mcpltool -bmccode_instr_file guide_ex
   `read_mcpl` does. Check: the result over 6 × 6 cm reproduces the PSD monitor of the same run (2.96·10¹⁰ n/s white,
   1.40·10¹⁰ natural, 1.20·10⁹ WFM δ = 0.30).
 - **Pulses**: in natural and WFM modes two pulses are simulated (t = 0 and 71.43 ms); the band-pass choppers at 7 Hz
-  let only the first one through (arrival times 12–116 ms). White mode: one pulse (6–195 ms).
+  let only the first one through (arrival times 12–116 ms). White mode (no longer used): one pulse (6–195 ms).
 - **Stray neutrons**: some neutrons are recorded far outside the guide aperture (|x| up to 2.9 m), probably neutrons
   that missed the guides without being absorbed. Outside |x|, |y| < 3 cm: 27 % of the neutrons and 9 % of the
   intensity (white), 2.3 % / 1.6 % (natural), 0.2 % / 0.3 % (WFM δ = 0.30). The pinhole of the downstream part stops
@@ -409,7 +416,7 @@ instrument file is embedded in each file (`mcpltool -bmccode_instr_file guide_ex
 - **MPI**: `MCPL_input` repeats the file ceil(repeat/mpi) times in each process; hence 4 processes × 4 copies.
 - **File size**: ~70 MB per 10 s of open beam; a tomography of 60 × 10 s is ~4 GB: delete the NeXus files once reduced.
 - **Memory / count limit**: at most 5·10⁷ counts per file (`MAX_COUNTS`); a count that would exceed it is refused
-  with the longest allowed time (white mode: ~3 s; natural mode: ~6 s; WFM δ = 0.30: ~90 s, with D = 3 cm). A real Timepix3
+  with the longest allowed time (natural mode: ~6 s; WFM δ = 0.30: ~90 s, with D = 3 cm). A real Timepix3
   camera would saturate at such rates; saturation is not modeled. Do not run several sessions at the same time.
 
 ## 8. Troubleshooting
@@ -461,10 +468,10 @@ Figure: `figures/first_session.png` (top: "mcstas" mode 10 s; bottom: hybrid 60 
 | WFM δ = 0.10 | 1.4·10⁵ | 0.87–1.03 (\|z\| ≤ 2.1) | +0.0002 ± **0.0035** Å | better resolution |
 | WFM δ = 0.45 (removed 2026-11-30) | 5.8·10⁵ | 0.97–1.00 (\|z\| ≤ 1) | +0.0004 ± **0.0102** Å | poorer resolution |
 | natural | 8.6·10⁶ | 0.996–1.001 | −0.0006 ± 0.057 Å ("simulation" table; −0.049 Å with "analytical", § 7) | natural resolution |
-| white | 1.0·10⁷ | 0.994–1.001 | wrong at all λ | frame overlap (expected): neutrons slower than 4.7 Å arrive after the next pulse and mix with faster ones |
+| white (removed 2026-11-30) | 1.0·10⁷ | 0.994–1.001 | wrong at all λ | frame overlap (expected): neutrons slower than 4.7 Å arrive after the next pulse and mix with faster ones |
 
 Flux in the field of view: 0.55·10⁶ (δ = 0.10), 1.1·10⁶ (δ = 0.20: 0.67 times δ = 0.30, the ratio of the hybrid model computed on 2026-11-30), 1.67·10⁶ (δ = 0.30), 2.37·10⁶ (δ = 0.45, removed), 2.46·10⁷ (natural),
-5.4·10⁷ n/s (white). The reduction reads back the right active choppers (all / BP + T0 / none) and the right WFM disc
+5.4·10⁷ n/s (white, removed). The reduction reads back the right active choppers (all / BP + T0 / none) and the right WFM disc
 positions (6.85/7.15 m, 6.95/7.05 m).
 
 **9.7 Control station and NICOS** (`example_session.py`; NICOS: `../nicos/README.md` § 8): status, dark, open beam, impossible setting refused, sample, scan,
@@ -579,7 +586,7 @@ reuses it for every run, as a real reduction does.
 *2026-11-27.* `../proposal_coach.py`, in the free beamtime starter notebook (section "Plan your beamtime", generated
 by `../gen_free_beamtime.py`; `proposal_coach.coach("odin", proposal)` in any notebook). No code for the student.
 - **How long would this take at ESS?** Sample (library or the student's own), a square region (center, side from
-  55 µm to 5 mm, drawn on the white-beam transmission map), the goal (noise of the transmission per pixel or region,
+  55 µm to 5 mm, drawn on the transmission map of the natural mode), the goal (noise of the transmission per pixel or region,
   or the position of a Bragg edge to ± x %), chopper mode, pinhole, **radiographs** (images per sample) or a
   **tomography** (projections over 180°, one image per angle, all divided by the same open beam; 10 to 20 000, the
   page shows N ≈ (π/2) × width / pixel for the sample and pixel chosen), samples, the **open beam** (sets of M images
@@ -604,21 +611,25 @@ by `../gen_free_beamtime.py`; `proposal_coach.coach("odin", proposal)` in any no
   requirement is > 95 % of the scheduled time; lower in the first years), added as a row "beam interruptions" =
   sum / 0.9 − sum. Orders of magnitude of real tomographies: ICON (PSI) 1125 projections × 4 min of NWA 7034 (Naver
   et al., 75 h), 2700 × 10 s in a dark-field tomography (PMC6976693, 7.5 h of exposure alone), 720 × 30 s for rocks
-  (Solid Earth 7, 1281, 2016). Examples (2 MW, white beam, 1000 projections, 2 % per pixel, M = 10, every 4 h, all
+  (Solid Earth 7, 1281, 2016). Examples (2 MW, white beam, before its removal on 2026-11-30: about twice longer in the natural mode; 1000 projections, 2 % per pixel, M = 10, every 4 h, all
   overheads): iron plate, pinhole 3 cm, 110 µm: 5.1 s per projection, 6.3 h (before the audit: 5.0 h, with an open
   beam of one image per image); 55 µm: 20.5 s, 11.3 h; meteorite NWA 7034, pinhole 1 cm, 55 µm: 82 s, 32.9 h (before:
   42.8 h: an open beam as long as one image doubles the noise²); same at 1 %: 330 s, 135 h. Before the audit a
   1000-projection tomography had no rotation, alignment of the axis, availability or repeated references; the open
   beam was "c × one image" (a field from 0.1 in steps of 0.5: 0.6, 1.1… unclear), now a number of images per set.
 - **What should I measure first?** The funnel measured by the twin on the student's sample (hybrid mode, no files):
-  white-beam survey (integrating camera), natural-mode spectrum of a 1 mm region, WFM fit of the strongest edge; and
-  WFM from the start for the beam time of steps 1 + 2. Rates of the twin (2 MW, pinhole 3 cm, iron plate): per 110 µm
-  pixel the white beam gives 26 times the useful neutrons of WFM δ = 0.30, the natural mode 10 times WFM in 3–5 Å.
+  survey with the integrating camera in natural mode, natural-mode spectrum of a 1 mm region, WFM fit of the
+  strongest edge; and WFM from the start for the beam time of steps 1 + 2. The chopper mode of the estimator includes
+  "Natural, integrating camera" (`detector="camera"` in the configuration: `proposal_coach.odin_detector`), in place of
+  the white beam (removed 2026-11-30). Rates of the twin (2 MW, pinhole 3 cm, iron plate): per 110 µm pixel the camera
+  in natural mode gives 12 times the useful neutrons of WFM δ = 0.30 (the white beam gave 26), the natural mode 10
+  times WFM in 3–5 Å.
 - **Validation** (`python ../test_proposal_coach.py validate`, iron plate, 2 MW, pinhole 3 cm; counting time given by
   the coach for 3 % per 110 µm pixel; noise measured over 2916 pixels of the middle of the plate): WFM histogram
   mode 88 s: predicted 3.00 %, measured 2.95 ± 0.04 %; natural 7 s: 3.00 / 3.07 ± 0.04 %; white beam, camera 3 s:
-  3.19 / 3.17 ± 0.04 %; event mode (NeXus path of NICOS) WFM 60 s: 3.64 / 3.61 ± 0.05 %. Edge (110) of α-iron in a
+  3.19 / 3.17 ± 0.04 % (before 2026-11-30); natural mode, camera 7 s: predicted 3.01 %, measured 3.07 ± 0.04 % (2026-11-30); event mode (NeXus path of NICOS) WFM 60 s: 3.64 / 3.61 ± 0.05 %. Edge (110) of α-iron in a
   0.99 mm region, 30 repeated counts each fitted: WFM 600 s: σ predicted 1.90·10⁻⁴, measured (1.68 ± 0.22)·10⁻⁴
   (mean offset +1.2·10⁻⁴: the fit's template is sampled at the bin centers, the twin integrates the bins; it cancels
   in a strain, which is a difference of edges); natural mode 60 s: predicted 7.1·10⁻⁴, measured (6.0 ± 0.8)·10⁻⁴ (mean offset +7·10⁻⁴, about one σ: same remark). The coach is thus right, or 10–15 % pessimistic, for the edges. Cross-check: the open beam of the coach in the
-  white beam, 890 counts/s per 110 µm pixel at 2 MW, as measured on the pages (894).
+  white beam, 890 counts/s per 110 µm pixel at 2 MW, as measured on the pages (894); natural mode, camera: 430
+  counts/s (pages: 431).

@@ -72,8 +72,8 @@ COACH_TEXT = {
     "odin": dict(precision="noise of the image per pixel or region, or the position of a Bragg edge",
                  setting="chopper mode and pinhole",
                  flux="with the transmission of your sample (NCrystal)",
-                 strategy="Instrument scientists work like a funnel: a few seconds in a white beam (all the "
-                          "neutrons, no wavelengths) to see where the contrast is, a minute in natural mode for the "
+                 strategy="Instrument scientists work like a funnel: a few seconds of camera images in "
+                          "natural mode (the most neutrons, all wavelengths added) to see where the contrast is, a minute in natural mode for the "
                           "spectrum of one region (are there Bragg edges, where?), and only then the slow, precise WFM "
                           "mode where it matters. The twin measures the three steps on your sample, and the same beam "
                           "time spent in WFM mode from the start."),

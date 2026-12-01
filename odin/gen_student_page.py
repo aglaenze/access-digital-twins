@@ -109,7 +109,7 @@ can take a few minutes. The following ones are fast.
 
 **Chopper modes**: *WFM* (wavelength frame multiplication) cuts the long ESS pulse into short sub-pulses: good
 wavelength resolution; the separation δ of the two WFM discs sets the resolution. *Natural*: only the band-pass
-choppers turn: the resolution is set by the long ESS pulse (2.86 ms). *White*: no chopper at all.
+choppers turn (with T0): the resolution is set by the long ESS pulse (2.86 ms), and many more neutrons pass.
 """ + TRANSMISSION + r"""
 **Your three measurements, setting by setting** (set the controls below, then click *Count*; one count per row):
 
@@ -134,7 +134,7 @@ Only the shutter and the stage change from one row to the next (in bold). Why:
 code(r"""
 st = odin.status()
 CHOP = [("WFM, δ = 0.30 m (reference)", ("wfm", 0.30)), ("WFM, δ = 0.10 m", ("wfm", 0.10)),
-        ("WFM, δ = 0.20 m", ("wfm", 0.20)), ("natural (band-pass only)", ("natural", 0.30)), ("white (no chopper)", ("white", 0.30))]
+        ("WFM, δ = 0.20 m", ("wfm", 0.20)), ("natural (band-pass only)", ("natural", 0.30))]
 chop = w.Dropdown(options=CHOP, value=("wfm", 0.30), description="Choppers", layout=w.Layout(width="420px"))
 shut = w.ToggleButtons(options=[("closed", "closed"), ("open", "open")], value=st["shutter"], description="Shutter")
 pinh = w.Dropdown(options=[("1 cm", 0.01), ("2 cm", 0.02), ("3 cm", 0.03), ("4 cm", 0.04)], value=st["pinhole"],
@@ -372,21 +372,21 @@ q.choice("Measure the edge with WFM δ = 0.10 m, δ = 0.30 m and in natural mode
                      "about 3 times fewer neutrons than δ = 0.30 m), natural mode lets the whole pulse through (about "
                      "15 times more neutrons than δ = 0.30 m, broad edge).", hints=['A sharper edge needs a better wavelength resolution, i.e. shorter neutron pulses. Shorter pulses: more or fewer neutrons?', 'In WFM mode the closer the two discs (small δ), the shorter the sub-pulses; natural mode keeps the whole ESS pulse.'],
          title="Q7. Resolution or flux?")
-q.number("White mode (no chopper): how long does a 5 Å neutron take to fly the 60.5 m from the source to the "
-         "detector? (speed $v$ = 3956/λ m/s, λ in Å)", value=76.5, tol=1.5, unit="ms",
+q.number("Suppose the band-pass choppers were stopped, so that every pulse goes through: how long does a 5 Å "
+         "neutron take to fly the 60.5 m from the source to the detector? (speed $v$ = 3956/λ m/s, λ in Å)", value=76.5, tol=1.5, unit="ms",
          mistakes=[(0.0765, "in seconds; the answer is asked in ms"), (13.1, "the inverse; t = L / v")],
          hints=['First the speed: v = 3956/λ, with v in m/s and λ in Å.', 'Then t = L / v, with L in m; convert seconds into milliseconds.'],
          explanation="v = 791 m/s, t = 60.5/791 = 76.5 ms. Two ESS pulses are 1/14 s = 71.4 ms apart: this neutron "
                      "arrives after the next pulse has started, mixed with fast neutrons of that pulse.",
          title="Q8. Time of flight")
-q.choice("So why does the wavelength spectrum make no sense in white mode?",
-         ["Slow neutrons of one pulse arrive together with fast neutrons of the next one: the arrival time no longer "
-          "gives a single λ. The choppers select a band of wavelengths to prevent it.",
-          "Without choppers there are no neutrons.",
-          "The detector cannot count that fast.",
-          "The iron plate blocks the slow neutrons."],
-         answer=0, why={1: "There are even more neutrons without choppers: the image is fine.",
-                        2: "The image is fine, so the counting works; the problem is the wavelength.",
+q.choice("So why does ODIN let through only one pulse in two (band-pass choppers) when it measures the spectrum?",
+         ["Otherwise slow neutrons of one pulse would arrive together with fast neutrons of the next one: the arrival "
+          "time would no longer give a single λ. With one pulse in two, and a band of wavelengths, they never meet.",
+          "To protect the detector from too many neutrons.",
+          "To make the neutrons slower.",
+          "Because the iron plate blocks the slow neutrons."],
+         answer=0, why={1: "The detector stands the full beam; the problem is the wavelength.",
+                        2: "A chopper only lets a neutron pass or stops it: it does not change its speed.",
                         3: "The edges are still there; the problem is the conversion from time to λ."},
          explanation="Frame overlap: λ is computed from the arrival time, which only works if the neutrons of "
                      "successive pulses do not overlap. Beyond 4.7 Å (60.5 m in 71.4 ms) they do; the band-pass "

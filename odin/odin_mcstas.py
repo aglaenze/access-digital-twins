@@ -70,7 +70,7 @@ RUN_ROOT = odin_paths.RUN_ROOT
 # Chopper modes (chopper names of the ODIN_instr model)
 ALL_CHOPPERS = ["wfm_1", "wfm_2", "foc_1", "bp_1", "foc_2", "bp_2", "t0", "foc_3", "foc_4", "foc_5"]
 MODES = {
-    "white": None,                                  # white beam: no chopper
+    "white": None,                                  # white beam: no chopper (not a mode of the twin since 2026-11-30)
     # "natural" resolution: band-pass choppers and T0 only
     "natural": dict(wfm_1=False, wfm_2=False, foc_1=False, bp_1=True, foc_2=False, bp_2=True,
                     t0=True, foc_3=False, foc_4=False, foc_5=False),

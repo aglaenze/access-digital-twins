@@ -113,7 +113,7 @@ modules:
     generator: m4_tomography.py
     measures: true
     so_far: >-
-      Modules 1-3 imaged the piece with the high-resolution setup (dark, open beam of 1500 s, radiograph): the matrix
+      Modules 1-3 imaged the piece with the high-resolution setup (dark, open beam of 3000 s, radiograph): the matrix
       has Σ ≈ {sigma_matrix:.2f} cm⁻¹ in ODIN's beam, and the specks of a radiograph cannot be placed in depth.
     goal: >-
       Take a tomography (60 images over 180°), understand the sinogram and the filtered back-projection, and look
@@ -132,7 +132,7 @@ modules:
     minutes: 25
     generator: m5_clasts.py
     so_far: >-
-      Module 4 took a tomography of the piece (60 images of 300 s over 180°, 5 hours of beam) and reconstructed it by
+      Module 4 took a tomography of the piece (60 images of 600 s over 180°, 10 hours of beam) and reconstructed it by
       filtered back-projection: Σ is known at every point inside. The figure is a horizontal slice of it.
     goal: >-
       Explore the slices, put the cross on a bright spot, measure its Σ and compare it with the minerals of the

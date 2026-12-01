@@ -1,5 +1,5 @@
 """Generates ODIN_meteorite.ipynb: the guided page (Voila, no code shown) of the exercise
-"What is hidden inside a Martian meteorite?" (white-beam radiography and tomography of the piece of NWA 7034 studied by
+"What is hidden inside a Martian meteorite?" (radiography and tomography, natural mode, of the piece of NWA 7034 studied by
 Naver et al. 2026).
 
     python gen_page.py
@@ -14,7 +14,7 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, ROOT)
 from nbfig import figure_cell, insert_after_mission  # noqa: E402
 from nbgen import distribute  # noqa: E402
-from page_texts import BEAM_WHITE, learn_md, measurement_table, transmission_md  # noqa: E402
+from page_texts import BEAM_NATURAL, learn_md, measurement_table, transmission_md  # noqa: E402
 
 # where the largest H-Fe-ox clast of the sample is (odin/samples/gen_nwa7034.py draws it at random): the sliders start
 # at its height, the texts say where to look (@Y1@: its height in mm, @WHERE@: "near the top"...)
@@ -139,17 +139,17 @@ display(smp_out)
 md(r"""
 ## 1. Operate the instrument: radiographs
 
-ODIN is set for **white-beam imaging**: the choppers are stopped (all the wavelengths, the highest flux), and the images
-are taken with a camera that integrates the light of a scintillator screen. Two setups:
+ODIN is set for imaging in the **natural mode** (only the band-pass and T0 choppers turn: the most neutrons ODIN
+offers), and the images are taken with a camera that integrates the light of a scintillator screen. Two setups:
 
 | Setup | Camera | Pinhole D | Blur | Neutrons per pixel and second (at 2 MW) |
 |---|---|---|---|---|
-| **standard** | 128 × 128 pixels of 110 µm, thick bright scintillator | 3 cm | about 0.17 mm | about 900 |
-| **high resolution** | 512 × 512 pixels of 27.5 µm, thin scintillator | 1 cm | about 0.05 mm | about 9.5 |
+| **standard** | 128 × 128 pixels of 110 µm, thick bright scintillator | 3 cm | about 0.17 mm | about 430 |
+| **high resolution** | 512 × 512 pixels of 27.5 µm, thin scintillator | 1 cm | about 0.05 mm | about 4.8 |
 
 At 2 MW, the power of ESS at the start of its user programme (the line *Source power* above the controls says which
 power you have); at 5 MW, 2.5 times more.
-""" + BEAM_WHITE + r"""
+""" + BEAM_NATURAL + r"""
 The blur comes mostly from the pinhole (the scintillator adds its own, 0.1 mm or 0.02 mm): seen from the camera, 5 cm behind the sample, the pinhole 10.5 m away makes
 each point of the sample a spot of size $l \cdot D / L$ (part 3 of the introduction to ODIN). The clasts you are
 looking for are 0.1 to 0.4 mm.
@@ -157,12 +157,12 @@ looking for are 0.1 to 0.4 mm.
 **The measurements to take**, in this order (set the controls below, then *Take image*):
 
 """ + measurement_table([
-    ("A1", "dark", "standard", "closed", "in", "10"),
-    ("A2", "open beam", "standard", "open", "out", "10"),
-    ("A3", "sample at 0°", "standard", "open", "in", "10"),
-    ("B1", "dark", "high resolution", "closed", "in", "300"),
-    ("B2", "open beam", "high resolution", "open", "out", "1500"),
-    ("B3", "sample at 0°", "high resolution", "open", "in", "300"),
+    ("A1", "dark", "standard", "closed", "in", "20"),
+    ("A2", "open beam", "standard", "open", "out", "20"),
+    ("A3", "sample at 0°", "standard", "open", "in", "20"),
+    ("B1", "dark", "high resolution", "closed", "in", "600"),
+    ("B2", "open beam", "high resolution", "open", "out", "3000"),
+    ("B3", "sample at 0°", "high resolution", "open", "in", "600"),
 ], ("Step", "Image", "Setup", "Shutter", "Sample", "Exposure (s)")) + r"""
 
 **A (A1 to A3) is a first look**, quick, with the standard setup. **B (B1 to B3) is the real measurement**, with
@@ -176,7 +176,7 @@ setup = w.ToggleButtons(options=list(SETUPS), value="standard", description="Set
 shut = w.ToggleButtons(options=[("closed", "closed"), ("open", "open")], value=st["shutter"], description="Shutter")
 inout = w.ToggleButtons(options=[("in", 0.0), ("out", 0.5)], value=0.0 if abs(st["stage_x"]) < 0.02 else 0.5,
                         description="Sample")
-expo = w.Dropdown(options=[10, 30, 300, 1500], value=10, description="Exposure (s)")
+expo = w.Dropdown(options=[20, 60, 600, 3000], value=20, description="Exposure (s)")
 title = w.Text(value="", placeholder="e.g. open beam", description="Title")
 button = w.Button(description="Take image", button_style="primary", icon="camera", layout=w.Layout(width="auto"))
 out = w.Output()
@@ -191,7 +191,7 @@ def take(_):
     # runs in a thread (measure_control): the settings are locked meanwhile, Stop cancels; prints go to ctl.status
     try:
         px, D = SETUPS[setup.value]
-        odin.move(choppers="white", pinhole=D, diffuser="in", shutter=shut.value, stage_x=inout.value,
+        odin.move(choppers="natural", pinhole=D, diffuser="in", shutter=shut.value, stage_x=inout.value,
                   stage_rot=0.0, sample=SAMPLE)
         print("Taking the image (the first one takes a few seconds: the beam is prepared)...")
         f = odin.camera(float(expo.value), title=title.value or default_title(), pixels=px)
@@ -343,8 +343,8 @@ appear, but a radiograph adds up the whole 2 mm: a speck can be one grain or sev
 
 ## 4. The tomography
 
-*Run the tomography* turns the sample in steps of 3° over 180° and takes one high-resolution image of 300 s at each
-angle: 60 images, **5 hours of beam** (the twin computes them in a few minutes). Then, for each horizontal row of
+*Run the tomography* turns the sample in steps of 3° over 180° and takes one high-resolution image of 600 s at each
+angle: 60 images, **10 hours of beam** (the twin computes them in a few minutes). Then, for each horizontal row of
 pixels, the projections $-\ln T$ at all the angles are **filtered** and **smeared back** along the direction they were
 taken in (filtered back-projection): this gives $\Sigma$ at each point of the slice. For comparison, Naver *et al.*
 took 1125 images of 4 minutes at ICON (75 hours), with pixels of 6.2 µm.
@@ -367,8 +367,8 @@ def run_tomo(_):
         angles = np.arange(0, 180, 3.0)
         bar.start(len(angles))
         px, Dp = SETUPS["high resolution"]
-        odin.move(choppers="white", pinhole=Dp, diffuser="in", shutter="open", stage_x=0.0, sample=SAMPLE)
-        files = odin.tomography(angles, 300.0, title="tomography", pixels=px,
+        odin.move(choppers="natural", pinhole=Dp, diffuser="in", shutter="open", stage_x=0.0, sample=SAMPLE)
+        files = odin.tomography(angles, 600.0, title="tomography", pixels=px,
                                 progress=bar.update)
         print("Filtering the projections...")
         REC["rec"] = tomo.Reconstruction(files, O, D)
@@ -488,8 +488,8 @@ pixels, 0.0275 mm): the value in the middle of a small spot is lower than the tr
 ## 6. How much water?
 
 Naver *et al.* "assume that all excess measured neutron attenuation results from the presence of hydrogen". The
-parts of the clasts without hydrogen show $\Sigma_\text{clast}$ = 0.57 cm⁻¹ at ICON, that is **0.69 cm⁻¹** in ODIN's
-beam (the same minerals, computed with the spectrum of the twin), and liquid water **4.9 cm⁻¹**. The fraction of the
+parts of the clasts without hydrogen show $\Sigma_\text{clast}$ = 0.57 cm⁻¹ at ICON, that is **0.68 cm⁻¹** in ODIN's
+beam (the same minerals, computed with the spectrum of the twin), and liquid water **5.0 cm⁻¹**. The fraction of the
 volume of the spot that water would fill is then
 
 $$f = \frac{\Sigma_\text{spot} - \Sigma_\text{clast}}{\Sigma_\text{water}}$$
@@ -500,7 +500,7 @@ and, with the density of the region (about 3.0 g/cm³), the water by mass is $f 
 code(r"""
 button_w = w.Button(description="Water in the spot", button_style="success", icon="tint", layout=w.Layout(width="auto"))
 out_w = w.Output()
-SIG_CLAST, SIG_WATER, RHO = 0.69, 4.9, 3.0     # effective_sigma in the camera spectrum (white, 1 cm pinhole)
+SIG_CLAST, SIG_WATER, RHO = 0.68, 5.0, 3.0     # effective_sigma in the camera spectrum (natural mode, 1 cm pinhole)
 
 def water(_=None):
     with out_w:
@@ -545,18 +545,18 @@ from page_output import collapsed
 from IPython.display import Markdown
 with collapsed("Going further: harder questions (click to open)"):
     display(Markdown("**Going further (harder, optional).** Three questions that go beyond the page: the noise of an image, the reduction of ESS, the number of angles of a tomography. They count in your score like the others."))
-    q.number("**Noise.** In one image of the tomography, a pixel of the open beam collects about 9.5 neutrons per second (2 MW); "
-             "the rock lets 90 % of them through. Each image lasts 300 s and the open beam 1500 s. Counting noise: "
+    q.number("**Noise.** In one image of the tomography, a pixel of the open beam collects about 4.8 neutrons per second (2 MW); "
+             "the rock lets 90 % of them through. Each image lasts 600 s and the open beam 3000 s. Counting noise: "
              "N counted neutrons fluctuate by √N. What is the relative noise of T = S / O in one pixel (%)? (Neglect the dark.)",
-             value=2.15, tol=0.03, unit="%",
-             mistakes=[(1.97, "that is the noise of the sample image alone; the open beam is counted too, and its noise adds"),
-                       (1.87, "the rock lets only 90 % through: the sample image has 0.9 × 9.5 × 300 neutrons"),
-                       (0.84, "that is the open beam alone; the sample image is noisier")],
+             value=2.13, tol=0.03, unit="%",
+             mistakes=[(1.96, "that is the noise of the sample image alone; the open beam is counted too, and its noise adds"),
+                       (2.04, "the rock lets only 90 % through: the sample image has 0.9 × 4.8 × 600 neutrons"),
+                       (0.83, "that is the open beam alone; the sample image is noisier")],
              hints=["The relative noise of N counts is 1/√N. For a ratio, the relative noises add in quadrature.",
                     "√(1/N_S + 1/N_O): each N is the counts per second of a pixel times the counting time; the sample image "
                     "also gets only the fraction the rock lets through."],
-             explanation="N_S = 2565, N_O = 14250: √(1/2565 + 1/14250) = 2.15 %. A clast of 0.3 mm lowers T by "
-                         "about 6 % in ODIN's white beam: only 2.8 times the noise of one pixel, hardly visible. But it covers about 100 pixels: the "
+             explanation="N_S = 2592, N_O = 14400: √(1/2592 + 1/14400) = 2.13 %. A clast of 0.3 mm lowers T by "
+                         "about 6 % in ODIN's beam: only 2.7 times the noise of one pixel, hardly visible. But it covers about 100 pixels: the "
                          "tomography, which combines all the pixels and all the angles, lowers the noise about 10 times. "
                          "This is why a long open beam matters: its noise is in every image.",
              title="X7. The noise of one pixel")
@@ -585,8 +585,8 @@ with collapsed("Going further: harder questions (click to open)"):
                        (914, "π × N: the rule is (π/2) × N over 180°"),
                        (60, "that is what you took; the question asks for the rule")],
              hints=["N is the width of the piece divided by the size of a pixel, both in the same unit.", "Then apply the rule of the question: N × π/2."],
-             explanation="N = 8 / 0.0275 = 291, × π/2 = 457 projections. You took 60, to keep 5 hours of beam; 457 would take "
-                         "38 hours. With too few angles the gaps between them show far from the rotation axis: streaks, "
+             explanation="N = 8 / 0.0275 = 291, × π/2 = 457 projections. You took 60, to keep 10 hours of beam; 457 would take "
+                         "76 hours. With too few angles the gaps between them show far from the rotation axis: streaks, "
                          "and fine details smeared at the edges of the slices, while the middle stays good. It is the usual "
                          "trade between beam time and quality; Naver et al. took 1125 images at ICON.",
              title="X9. How many angles?")
@@ -632,7 +632,7 @@ q.choice("Why must the **open beam** be measured much longer than each image of 
                      "same in all the images (the open beam's, a dead pixel) does not: it draws circles. Long open beams "
                      "(or several) are the standard remedy.", hints=["What do all the projections have in common?"],
          title="Q3. The rings")
-q.number("Σ of the **matrix** in the slices (cm⁻¹, in ODIN's white beam):", value=0.53, tol=0.08, unit="cm⁻¹",
+q.number("Σ of the **matrix** in the slices (cm⁻¹, in ODIN's beam):", value=0.53, tol=0.08, unit="cm⁻¹",
          hints=["Part 5 prints it around the cross; or read the color of the slices far from the bright spots."],
          explanation="About 0.51–0.55 cm⁻¹ in ODIN's beam (Naver et al.: 0.45 cm⁻¹, taken by the twin at "
                      "1.8 Å; slower neutrons are attenuated more).",
@@ -724,7 +724,8 @@ q.choice("A laboratory micro-CT magnifies the sample by bringing it close to a s
                      "magnify); with a pinhole of 1 cm at 10.5 m, every cm of l adds 10 µm of blur: the camera stays "
                      "close, and the parallel-beam reconstruction (180°) applies.", title="X3. No magnification")
 q.choice("For X-rays in a white beam, a thick sample **hardens** the beam (the soft photons are absorbed first), which "
-         "biases the reconstruction. What happens to a white neutron beam crossing the hydrated meteorite?",
+         "biases the reconstruction. What happens to ODIN's neutron beam (natural mode: all the wavelengths from 1 to "
+         "9 Å, added by the camera) crossing the hydrated meteorite?",
          ["The long wavelengths are removed more (absorption grows as λ, the scattering by hydrogen too): the mean "
           "wavelength goes down, the analog of beam hardening.",
           "Nothing: neutrons are not absorbed.",
@@ -735,7 +736,7 @@ q.choice("For X-rays in a white beam, a thick sample **hardens** the beam (the s
                            "3.6 cm⁻¹ at 1.8 Å, 4.9 cm⁻¹ at 3 Å).",
                         3: "Most neutrons that reach the camera crossed without exchanging energy; the attenuation "
                            "removes neutrons, it does not shift the wavelength of the others."},
-         explanation="The attenuation depends on λ: a white-beam Σ is an average over the spectrum that changes with "
+         explanation="The attenuation depends on λ: a Σ measured with the camera is an average over the spectrum that changes with "
                      "the thickness crossed. ODIN can avoid it by selecting the wavelength (time of flight): one Σ per "
                      "wavelength.", title="X4. Beam hardening, for neutrons")
 q.number("**Message from the Mars team:** \"Your clasts are faint. Can you make them stand out more, without a longer "

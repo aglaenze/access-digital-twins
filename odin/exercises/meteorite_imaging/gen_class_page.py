@@ -87,7 +87,7 @@ odin = VirtualOdin(session=os.environ.get("ODIN_SESSION", "student"))
 odin.move(sample=SAMPLE, detector_distance=0.006)   # the cameras 6 mm from the rotation axis (room to turn)
 EXT = tomo.extent()
 PX, PINHOLE = 512, 0.01                      # the high-resolution setup: 512 x 512 pixels of 27.5 µm
-PINHOLE_TOMO, T_TOMO = 0.03, 30.0            # tomography: 3 cm pinhole (blur 17 µm at 6 mm), 30 s per image
+PINHOLE_TOMO, T_TOMO = 0.03, 60.0            # tomography: 3 cm pinhole (blur 17 µm at 6 mm), 60 s per image
 """)
 
 md(r"""
@@ -117,13 +117,12 @@ fig("odin_tof.png", "Distance against time for neutrons of one pulse: the slow o
     "The arrival time at the camera gives the wavelength.")
 
 md(r"""
-Today you use the **white beam**: no chopper selects the neutrons, all the wavelengths arrive together, like a
-polychromatic X-ray beam. The images add up all the neutrons, whatever their wavelength.
-
-*To use the wavelength* (other exercises, e.g. Bragg edges), there is a catch. The next pulse comes 71 ms later, and
-neutrons slower than 4.7 Å need more than 71 ms to reach the camera: they mix with the fast neutrons of the next
-pulse. ODIN's choppers then let **only one pulse in two** through, which gives the slow neutrons 143 ms. In white beam
-this does not matter, since we do not sort the neutrons.
+There is a catch. The next pulse comes 71 ms later, and neutrons slower than 4.7 Å need more than 71 ms to reach the
+camera: they would mix with the fast neutrons of the next pulse. Today ODIN runs in its **natural mode**: two
+**band-pass choppers** let **only one pulse in two** through, with its wavelengths from 1 to 9 Å, which gives the slow
+neutrons 143 ms; a **T0 chopper** stops the flash of very fast neutrons and gamma rays of each proton impact. The
+images add up all the neutrons of the band, like a polychromatic X-ray beam. The time of flight still gives the
+wavelength of each neutron, coarsely (the pulse lasts 2.86 ms); other exercises use it, e.g. for Bragg edges.
 """)
 
 md(r"""
@@ -144,8 +143,8 @@ fig("odin_pinhole.png", "The pinhole camera: a point of the sample sees the whol
 
 md(r"""
 **4. Few particles.** Even at ESS there are far fewer neutrons than photons from an X-ray tube. A pixel of the camera
-receives about 55 neutrons per second with the 3 cm pinhole (at 2 MW, the power of ESS at the start). An image of a rock takes tens of seconds; a tomography
-takes about half an hour of beam.
+receives about 27 neutrons per second with the 3 cm pinhole (at 2 MW, the power of ESS at the start). An image of a rock takes about a minute; a tomography
+takes about an hour of beam.
 
 **5. The detector.** A scintillator containing lithium-6 turns each neutron into a flash of light, filmed by a camera
 through a mirror, out of the beam: an indirect detector, as in many X-ray setups.
@@ -197,7 +196,7 @@ display(smp_out)
 md(r"""
 ## 1. Take the three images
 
-The instrument is set for you: white beam, 1 cm pinhole. You measure with the **Timepix3 camera**, which records
+The instrument is set for you: natural mode (band-pass and T0 choppers), 1 cm pinhole. You measure with the **Timepix3 camera**, which records
 **each neutron**: where it arrived and when. Watch the detector image fill up, and the histogram of the arrival times
 after each pulse (the time of flight: the slow neutrons, of long wavelength, arrive late).
 """ + transmission_md("sample out: stage at 500 mm") + r"""
@@ -205,11 +204,11 @@ after each pulse (the time of flight: the slow neutrons, of long wavelength, arr
 
 | Step | Image | Shutter | Sample | Counting time |
 |---|---|---|---|---|
-| 1 | dark | closed | in | 2 s |
-| 2 | open beam | open | out | 2 s |
-| 3 | sample | open | in | 2 s |
+| 1 | dark | closed | in | 4 s |
+| 2 | open beam | open | out | 4 s |
+| 3 | sample | open | in | 4 s |
 
-Two seconds are enough: some 5 million neutrons reach the camera at 2 MW (12 million at 5 MW). A count takes 10 to
+Four seconds are enough: some 5 million neutrons reach the camera at 2 MW (12 million at 5 MW). A count takes 10 to
 30 s here: the twin draws the neutrons one by one and writes each of them to the file. *Stop* cancels a count: nothing
 of it is recorded.
 
@@ -220,11 +219,9 @@ choose it: your teacher does (the line *Source power* below says which). The red
 its own proton charge: this corrects the small changes from pulse to pulse and the beam stops, but not a change of
 power, so the open beam and the sample must be measured at the same power.
 
-At 2 MW about 2.5 million neutrons per second reach the camera: close to what a real Timepix3 records without losses
-(each neutron lights a cluster of about ten pixels, and the chip reads about 80 million pixel hits per second: a few
-million neutrons per second). If your teacher chose 5 MW, about 6 million per second arrive: too many for a real
-Timepix3. The twin then prints a warning at each count but keeps all the neutrons, so your images are not affected; on
-the real instrument ODIN would close the pinhole, use the choppers, or use the integrating camera (part 3).
+At 2 MW about 1.2 million neutrons per second reach the camera (3 million at 5 MW): what a real Timepix3 records
+without losses (each neutron lights a cluster of about ten pixels, and the chip reads about 80 million pixel hits per
+second: a few million neutrons per second at most). The band-pass choppers help here: they keep one pulse in two.
 
 **See a measurement again.** The menu *Show again* lists your files: choose one to see its image and its arrival
 times again, without measuring again.
@@ -235,7 +232,7 @@ st = odin.status()
 shut = w.ToggleButtons(options=[("closed", "closed"), ("open", "open")], value=st["shutter"], description="Shutter")
 inout = w.ToggleButtons(options=[("in", 0.0), ("out", 0.5)], value=0.0 if abs(st["stage_x"]) < 0.02 else 0.5,
                         description="Sample")
-tcount = w.Dropdown(options=[2, 5], value=2, description="Counting time (s)", style={"description_width": "130px"})
+tcount = w.Dropdown(options=[4, 10], value=4, description="Counting time (s)", style={"description_width": "130px"})
 import source_power                          # the power of the source: read-only (the teacher, or the app)
 power = source_power.control(odin)
 title = w.Text(value="", placeholder="dark, open beam, sample", description="Title")
@@ -254,7 +251,7 @@ def count(_):
     k = kind()
     name = title.value.strip() or {"dark": "dark", "open": "open beam", "sample": "meteorite 0°"}[k]
     try:
-        odin.move(choppers="white", pinhole=PINHOLE, diffuser="in", shutter=shut.value, stage_x=inout.value,
+        odin.move(choppers="natural", pinhole=PINHOLE, diffuser="in", shutter=shut.value, stage_x=inout.value,
                   stage_rot=0.0, sample=SAMPLE)
         live.reset()
         f = odin.count(float(tcount.value), title=name, progress=live.update)
@@ -289,7 +286,7 @@ q.number("The histogram of the arrival times: a neutron reaches the camera, abou
                    (64.6, "3956 divided by the time: first compute the speed, v = distance / time (in m/s)")],
          hints=["First the speed: v = distance / time, in m/s.", "Then λ = 3956 / v, with v in m/s."],
          explanation="v = 60.5 / 0.0612 = 989 m/s, λ = 3956 / 989 = 4.0 Å. The arrival time is proportional to λ: this "
-                     "is how ODIN knows the wavelength of every neutron (here we sum them all: a white-beam radiograph).",
+                     "is how ODIN knows the wavelength of every neutron (here we sum them all into one radiograph).",
          title="Q3. From the time of flight to the wavelength")
 """)
 
@@ -358,7 +355,7 @@ display(w.VBox([w.HBox([button_red, ctl_red.stop]), ctl_red.status, img_T, gate_
 """)
 
 md(r"""
-**Reading the radiograph.** About 90 % of the neutrons cross the 2 mm of rock: almost transparent. With 2 s and
+**Reading the radiograph.** About 90 % of the neutrons cross the 2 mm of rock: almost transparent. With 4 s and
 pixels of 110 µm, the clasts (0.1–0.4 mm, a few % of contrast) are lost in the noise and the blur; and a radiograph
 adds up the whole 2 mm along the beam: a speck can be one grain or several, near the front or the back. Hence the
 tomography.
@@ -369,7 +366,7 @@ q.number("The rock lets through T ≈ 0.90 of the neutrons over its 2 mm thickne
          "Σ (cm⁻¹)?", value=0.53, tol=0.05, unit="cm⁻¹",
          mistakes=[(0.053, "right, but per mm: the answer is asked in cm⁻¹"), (0.10, "this is 1 − T, not −ln T / x")],
          hints=["T = exp(−Σ x): Σ = −ln T / x.", "Take x in cm, so that Σ comes in cm⁻¹."],
-         explanation="Σ = −ln 0.90 / 0.2 cm = 0.53 cm⁻¹: the matrix of the meteorite in ODIN's white beam (Naver et al.: "
+         explanation="Σ = −ln 0.90 / 0.2 cm = 0.53 cm⁻¹: the matrix of the meteorite in ODIN's beam (Naver et al.: "
                      "0.45 cm⁻¹, taken by the twin at 1.8 Å; the neutrons counted on ODIN have a mean wavelength of "
                      "3.2 Å, and these minerals attenuate slower neutrons more).",
          title="Q4. Σ of the rock")
@@ -386,7 +383,7 @@ but no time of flight, which we do not need here. The pinhole is opened to 3 cm:
 stays below the pixel.
 
 The camera first takes its own dark and open beam. Then it turns the sample over 180°, in steps of 3°, with one image
-of 30 s at each angle: 60 images, **half an hour of beam** on ODIN. For each row of pixels, the projections $-\ln T$
+of 60 s at each angle: 60 images, **an hour of beam** on ODIN. For each row of pixels, the projections $-\ln T$
 are filtered and back-projected: this gives $\Sigma$ at every point of the slice. (Naver *et al.* took 1125 images at
 ICON: 75 hours of beam.)
 
@@ -436,7 +433,7 @@ def _png(a, lo, hi, size=None):
 
 def run_tomo(_):
     try:
-        odin.move(choppers="white", pinhole=PINHOLE_TOMO, diffuser="in", stage_rot=0.0, sample=SAMPLE)
+        odin.move(choppers="natural", pinhole=PINHOLE_TOMO, diffuser="in", stage_rot=0.0, sample=SAMPLE)
         print("The camera's dark and open beam...")
         odin.move(shutter="closed", stage_x=0.0)
         cam_dark = odin.camera(T_TOMO, title="camera dark (tomography)", pixels=PX)
@@ -607,7 +604,7 @@ value in its middle is a bit too low.
 
 As Naver *et al.*, assume that all the extra attenuation of the spot comes from hydrogen, held as water:
 
-- without water, the spot would have $\Sigma_\text{clast}$ = 0.68 cm⁻¹ (in ODIN's beam);
+- without water, the spot would have $\Sigma_\text{clast}$ = 0.67 cm⁻¹ (in ODIN's beam);
 - liquid water has $\Sigma_\text{water}$ = 4.9 cm⁻¹ (in ODIN's beam);
 - the fraction of the volume filled by water is $f = (\Sigma_\text{spot} - \Sigma_\text{clast}) / \Sigma_\text{water}$;
 - water is 3 times lighter than the rock (1.0 against 3.0 g/cm³), so the water by mass is $f / 3$.
@@ -618,7 +615,7 @@ As Naver *et al.*, assume that all the extra attenuation of the spot comes from 
 code(r"""
 button_w = w.Button(description="Water in the spot", button_style="success", icon="tint", layout=w.Layout(width="auto"))
 out_w = w.Output()
-SIG_CLAST, SIG_WATER, RHO = 0.68, 4.9, 3.0     # effective_sigma in the camera spectrum (white, 3 cm pinhole)
+SIG_CLAST, SIG_WATER, RHO = 0.67, 4.9, 3.0     # effective_sigma in the camera spectrum (natural mode, 3 cm pinhole)
 
 def water(_=None):
     with out_w:
@@ -641,18 +638,18 @@ from page_output import collapsed
 from IPython.display import Markdown
 with collapsed("Going further: harder questions (click to open)"):
     display(Markdown("**Going further (harder, optional).** Three questions that go beyond the page: the noise of an image, the reduction of ESS, the number of angles of a tomography. They count in your score like the others."))
-    q.number("**Noise.** In one image of the tomography, a pixel of the open beam collects about 56 neutrons per second (2 MW); "
-             "the rock lets 90 % of them through. Each image lasts 30 s and the open beam 150 s. Counting noise: "
+    q.number("**Noise.** In one image of the tomography, a pixel of the open beam collects about 27 neutrons per second (2 MW); "
+             "the rock lets 90 % of them through. Each image lasts 60 s and the open beam 300 s. Counting noise: "
              "N counted neutrons fluctuate by √N. What is the relative noise of T = S / O in one pixel (%)? (Neglect the dark.)",
-             value=2.79, tol=0.03, unit="%",
-             mistakes=[(2.57, "that is the noise of the sample image alone; the open beam is counted too, and its noise adds"),
-                       (2.44, "the rock lets only 90 % through: the sample image has 0.9 × 56 × 30 neutrons"),
-                       (1.09, "that is the open beam alone; the sample image is noisier")],
+             value=2.84, tol=0.03, unit="%",
+             mistakes=[(2.62, "that is the noise of the sample image alone; the open beam is counted too, and its noise adds"),
+                       (2.72, "the rock lets only 90 % through: the sample image has 0.9 × 27 × 60 neutrons"),
+                       (1.11, "that is the open beam alone; the sample image is noisier")],
              hints=["The relative noise of N counts is 1/√N. For a ratio, the relative noises add in quadrature.",
                     "√(1/N_S + 1/N_O): each N is the counts per second of a pixel times the counting time; the sample image "
                     "also gets only the fraction the rock lets through."],
-             explanation="N_S = 1512, N_O = 8400: √(1/1512 + 1/8400) = 2.79 %. A clast of 0.3 mm lowers T by "
-                         "about 6 % in ODIN's white beam: only 2.1 times the noise of one pixel, hardly visible. But it covers about 100 pixels: the "
+             explanation="N_S = 1458, N_O = 8100: √(1/1458 + 1/8100) = 2.84 %. A clast of 0.3 mm lowers T by "
+                         "about 6 % in ODIN's beam: only 2.0 times the noise of one pixel, hardly visible. But it covers about 100 pixels: the "
                          "tomography, which combines all the pixels and all the angles, lowers the noise about 10 times. "
                          "This is why a long open beam matters: its noise is in every image.",
              title="X1. The noise of one pixel")
@@ -681,8 +678,8 @@ with collapsed("Going further: harder questions (click to open)"):
                        (914, "π × N: the rule is (π/2) × N over 180°"),
                        (60, "that is what you took; the question asks for the rule")],
              hints=["N is the width of the piece divided by the size of a pixel, both in the same unit.", "Then apply the rule of the question: N × π/2."],
-             explanation="N = 8 / 0.0275 = 291, × π/2 = 457 projections. You took 60, to keep half an hour of beam; 457 would take "
-                         "almost 4 hours. With too few angles the gaps between them show far from the rotation axis: streaks, "
+             explanation="N = 8 / 0.0275 = 291, × π/2 = 457 projections. You took 60, to keep an hour of beam; 457 would take "
+                         "almost 8 hours. With too few angles the gaps between them show far from the rotation axis: streaks, "
                          "and fine details smeared at the edges of the slices, while the middle stays good. It is the usual "
                          "trade between beam time and quality; Naver et al. took 1125 images at ICON.",
              title="X3. How many angles?")

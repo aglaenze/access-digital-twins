@@ -1,6 +1,6 @@
 """Module 1 of the meteorite: mount the sample, take a first radiograph (dark, open beam, sample), read T.
 Texts from odin/exercises/meteorite_imaging/gen_page.py (parts 0, 1, 3) and page_texts.py."""
-from page_texts import BEAM_WHITE, measurement_table, transmission_md
+from page_texts import BEAM_NATURAL, measurement_table, transmission_md
 
 PY_RADIOGRAPH = r"""
 import numpy as np, matplotlib.pyplot as plt
@@ -51,30 +51,30 @@ coefficient** of the material (in cm⁻¹: the $\mu$ of X-ray imaging). The came
     P.md(r"""
 ## Operate ODIN: the standard setup
 
-ODIN is set for **white-beam imaging**, with the camera that integrates the light of a scintillator screen (a screen
-that turns each neutron into a flash of light).
-""" + BEAM_WHITE + r"""
+ODIN is set for imaging in the **natural mode**, with the camera that integrates the light of a scintillator screen
+(a screen that turns each neutron into a flash of light).
+""" + BEAM_NATURAL + r"""
 A first look uses the **standard setup**: a camera of 128 × 128 pixels of 110 µm and a pinhole of 3 cm (the opening
 the beam comes through, 10.5 m before the sample: the larger it is, the more neutrons, and the more blur).
 """ + transmission_md("sample out: stage at 500 mm") + r"""
 **The measurements to take** (each a numbered file in the folder of your proposal):
 
 """ + measurement_table([
-        ("A1", "dark", "closed", "0 (in)", "10"),
-        ("A2", "open beam", "open", "500 (out)", "10"),
-        ("A3", "meteorite at 0°", "open", "0 (in)", "10"),
+        ("A1", "dark", "closed", "0 (in)", "20"),
+        ("A2", "open beam", "open", "500 (out)", "20"),
+        ("A3", "meteorite at 0°", "open", "0 (in)", "20"),
     ], ("Step", "Image", "Shutter", "Stage x (mm)", "Exposure (s)")))
     P.code(r"""
 pw = M.instrument.power_mw
 display(Markdown(f"At the power of the source now ({pw:g} MW), the open beam of the standard setup gives about "
                  f"**{M.truth['rate_std_per_mw'] * pw:.0f} neutrons per pixel and second** (computed by the twin): "
-                 f"in 10 s, about {M.truth['rate_std_per_mw'] * pw * 10:.0f} per pixel, enough for a first look."))
+                 f"in 20 s, about {M.truth['rate_std_per_mw'] * pw * 20:.0f} per pixel, enough for a first look."))
 """)
     P.measure(r"""
 ### Your measurements, with the panel
 
-In the panel below: card **Beam**: *Choppers* **white (none)**, *Pinhole* **0.03**; card **Each measurement**:
-*Time* **10** s and a title (e.g. "dark"); card **Detector B · Camera**: *Resolution* **standard (128 px)**. Then for
+In the panel below: card **Beam**: *Choppers* **natural (band-pass + T0)**, *Pinhole* **0.03**; card **Each
+measurement**: *Time* **20** s and a title (e.g. "dark"); card **Detector B · Camera**: *Resolution* **standard (128 px)**. Then for
 each line of the table: set the *Shutter* and the *Stage x*, and click **Camera image**. Your sample is already
 chosen in the card **Sample**.
 """, r"""
@@ -86,13 +86,13 @@ standard setup):
 
 ```
 move(sample_holder, '@SAMPLE@')
-move(choppers, 'white', pinhole, 0.03, diffuser, 'in')
+move(choppers, 'natural', pinhole, 0.03, diffuser, 'in')
 move(shutter, 'closed', stage_x, 0, stage_rot, 0)
-radiograph(10, 'dark', 128)
+radiograph(20, 'dark', 128)
 move(shutter, 'open', stage_x, 500)
-radiograph(10, 'open beam', 128)
+radiograph(20, 'open beam', 128)
 move(stage_x, 0)
-radiograph(10, 'meteorite 0 deg', 128)
+radiograph(20, 'meteorite 0 deg', 128)
 ```
 
 Your files appear below (click *Refresh my files*).
@@ -112,7 +112,7 @@ is where the mean transmission is computed.
 **Reading the radiograph.** Outside the piece $T$ = 1. Through the 2 mm of rock, about nine neutrons in ten come out:
 rocks are almost transparent to neutrons (a piece of iron of the same thickness would stop about 20 %). The piece looks
 uniform: with this setup a clast of 0.1 to 0.4 mm is as small as a pixel (0.11 mm) and as the blur, and its contrast,
-a few %, is hidden in the noise of 10 s. The profile on the right shows that noise: the pixels scatter by one or
+a few %, is hidden in the noise of 20 s. The profile on the right shows that noise: the pixels scatter by one or
 two % around the mean, because a pixel counts a few thousand neutrons and $N$ counted neutrons fluctuate by
 $\sqrt{N}$.
 """)
@@ -125,7 +125,7 @@ q.number("**The transmission of the rock.** Read the mean transmission T of the 
          hints=["Click *Show the transmission* above: the value is printed under the button.",
                 "T is a fraction, not a percentage: copy it as printed."],
          explanation=f"T ≈ {t['t_matrix']:.2f}: the twin computes {t['t_matrix']:.3f} for 2 mm of the matrix of NWA "
-                     f"7034 (Σ = {t['sigma_matrix']:.2f} cm⁻¹ in ODIN's white beam: e^(−{t['sigma_matrix']:.2f} × 0.2)). "
+                     f"7034 (Σ = {t['sigma_matrix']:.2f} cm⁻¹ in ODIN's beam: e^(−{t['sigma_matrix']:.2f} × 0.2)). "
                      "Your value differs a little: the noise, and the clasts on the lines of sight.",
          title="Q1. The transmission")
 q.choice("What is the **dark** image (shutter closed) for?",
@@ -156,7 +156,7 @@ q.choice("With the **standard** setup, can the radiograph show the clasts of 0.1
 """)
     P.further("Two questions for those who know X-ray imaging.", r"""
 t = M.truth
-q.number(f"1 mm of water in ODIN's white beam: its attenuation coefficient is Σ = {t['sigma_water']:.1f} cm⁻¹ "
+q.number(f"1 mm of water in ODIN's beam (natural mode): its attenuation coefficient is Σ = {t['sigma_water']:.1f} cm⁻¹ "
          "(hydrogen); with X-rays of 60 keV, μ = 0.21 cm⁻¹. Which fraction of the **neutrons** does it remove, "
          "1 − T (%)?",
          value=100 * (1 - np.exp(-t["sigma_water"] * 0.1)), tol=1.5, unit="%",

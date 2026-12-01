@@ -1,5 +1,5 @@
 """Generates ODIN_battery.ipynb: the guided page (Voila, no code shown) of the exercise
-"How does lithium enter a battery electrode?" (operando white-beam imaging of the lithium half-cell with an
+"How does lithium enter a battery electrode?" (operando imaging, natural mode, of the lithium half-cell with an
 ultra-thick graphite electrode of Strobl et al., Adv. Energy Mater. 2025).
 
     python gen_page.py
@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, ROOT)
 from nbgen import distribute  # noqa: E402
-from page_texts import BEAM_WHITE, QUANTITIES_MD, learn_md, measurement_table, transmission_md  # noqa: E402
+from page_texts import BEAM_NATURAL, QUANTITIES_MD, learn_md, measurement_table, transmission_md  # noqa: E402
 
 cells = []
 md = lambda s: cells.append(nbf.v4.new_markdown_cell(s.strip()))
@@ -150,19 +150,19 @@ display(smp_out)
 md(r"""
 ## 3. Operate the instrument: a film of the cycle
 
-The electrode is 0.4 mm thick: you need small pixels. ODIN is set for **white-beam imaging with the high-resolution
-camera** (512 × 512 pixels of 27.5 µm, pinhole 1 cm: blur about 0.05 mm), images of **60 s**.
-""" + BEAM_WHITE + r"""""" + transmission_md("the cell out: stage at 500 mm") + r"""
+The electrode is 0.4 mm thick: you need small pixels. ODIN is set for imaging in the **natural mode with the
+high-resolution camera** (512 × 512 pixels of 27.5 µm, pinhole 1 cm: blur about 0.05 mm), images of **120 s**.
+""" + BEAM_NATURAL + r"""""" + transmission_md("the cell out: stage at 500 mm") + r"""
 **The measurements to take**, in this order (set the controls below, then click the button):
 
 """ + measurement_table([
-    ("1", "dark", "closed", "in", "*Take image (60 s)*", "60 s"),
-    ("2", "open beam", "open", "out", "*Take image (60 s)*", "60 s"),
+    ("1", "dark", "closed", "in", "*Take image (120 s)*", "120 s"),
+    ("2", "open beam", "open", "out", "*Take image (120 s)*", "120 s"),
     ("3", "the cell during the cycle: one image every Δt, from the pristine cell (0 h) to the end (55 h)",
-     "open", "in", "*Film the cycle* (Δt: every 2.5 h is a good choice; every 5 h or every hour also work)", "60 s each"),
+     "open", "in", "*Film the cycle* (Δt: every 2.5 h is a good choice; every 5 h or every hour also work)", "120 s each"),
 ], ("Step", "Image", "Shutter", "Cell", "Button", "Exposure")) + r"""
 
-A cycle lasts 55 hours; an image, one minute: the process is slow compared with the measurement, so each image is a
+A cycle lasts 55 hours; an image, two minutes: the process is slow compared with the measurement, so each image is a
 snapshot. Strobl *et al.* summed 15 minutes per image at SENJU. (The twin computes each image in a few seconds.)
 """)
 
@@ -171,7 +171,7 @@ st = odin.status()
 shut = w.ToggleButtons(options=[("closed", "closed"), ("open", "open")], value=st["shutter"], description="Shutter")
 inout = w.ToggleButtons(options=[("in", 0.0), ("out", 0.5)], value=0.0 if abs(st["stage_x"]) < 0.02 else 0.5,
                         description="Cell")
-button1 = w.Button(description="Take image (60 s)", button_style="primary", icon="camera", layout=w.Layout(width="auto"))
+button1 = w.Button(description="Take image (120 s)", button_style="primary", icon="camera", layout=w.Layout(width="auto"))
 step = w.ToggleButtons(options=[("every 5 h", 5.0), ("every 2.5 h", 2.5), ("every hour", 1.0)], value=2.5,
                        description="Δt")
 button2 = w.Button(description="Film the cycle", button_style="primary", icon="film", layout=w.Layout(width="auto"))
@@ -187,7 +187,7 @@ def show(title):
         plt.tight_layout()
 
 def settings(**kw):
-    odin.move(sample=SAMPLE, choppers="white", pinhole=0.01, diffuser="in", **kw)
+    odin.move(sample=SAMPLE, choppers="natural", pinhole=0.01, diffuser="in", **kw)
 
 # the two measurements run in a thread (measure_control): what they print goes to the status box under their button
 def take(_):
@@ -195,7 +195,7 @@ def take(_):
         settings(shutter=shut.value, stage_x=inout.value)
         kind = "dark" if shut.value == "closed" else ("open beam" if inout.value > 0.02 else
                                                       f"cell {odin.status()['cycle_time']:g} h")
-        f = odin.camera(60.0, title=kind, pixels=512)
+        f = odin.camera(120.0, title=kind, pixels=512)
         print(f"{os.path.basename(f)}: {kind}")
         show(kind)
     except Cancelled:
@@ -212,7 +212,7 @@ def film(_):
         settings(shutter="open", stage_x=0.0)
         for t in times:
             odin.move(cycle_time=float(t))
-            odin.camera(60.0, title=f"cell {t:g} h", pixels=512)      # Stop: Cancelled before the next image
+            odin.camera(120.0, title=f"cell {t:g} h", pixels=512)      # Stop: Cancelled before the next image
             show(f"cell at {t:g} h of the cycle")
             bar.value += 1
         print(f"{len(times)} images, from 0 to 55 h. Parts 5 and 6 now use them.")
@@ -359,7 +359,7 @@ To turn $\Delta\mu$ into lithium, the page computes $\Delta\mu$ for each $x$ fro
 the spectrum of the camera, then reads $x$ back. One subtlety: the neutrons that reach the camera through the
 electrode have crossed 16 mm of graphite, electrolyte, PTFE and aluminium first, which removed many of the slow ones
 (the beam is **hardened**), and lithium absorbs slow neutrons most. So $\Delta\mu$ is computed with the spectrum
-*transmitted* by the cell, and it is not quite proportional to $x$ (about 0.99 cm⁻¹ for $x$ = 1). The cycler counts the charge it passed: at C/35, $x$ would grow by 1/35 per hour
+*transmitted* by the cell, and it is not quite proportional to $x$ (about 1.05 cm⁻¹ for $x$ = 1). The cycler counts the charge it passed: at C/35, $x$ would grow by 1/35 per hour
 if all the current went into the graphite.
 """)
 
@@ -373,7 +373,7 @@ def do_map(_=None):
         P = profiles()
         if P is None:
             print("Measure first (part 3)."); return
-        settings()                                    # the settings of the images: white beam, pinhole 1 cm
+        settings()                                    # the settings of the images: natural mode, pinhole 1 cm
         lam, wgt = odin.camera_spectrum()
         k1 = max(float(n.split("=")[1]) for n in MATS if n.startswith("graphite x="))
         S0 = tw.sigma_tot(MATS["graphite x=0.00"], lam)
@@ -400,7 +400,7 @@ def do_map(_=None):
         ax[1].set(xlabel="time of the cycle (h)", ylabel="mean x in LiₓC₆", title="Lithium in the electrode")
         ax[1].legend(); ax[1].grid(alpha=0.3)
         plt.tight_layout(); plt.show()
-        print(f"Δμ for x = 1: {dmu1:.2f} cm⁻¹ in ODIN's white beam hardened by the cell; at the end of the lithiation x = "
+        print(f"Δμ for x = 1: {dmu1:.2f} cm⁻¹ in ODIN's beam (natural mode) hardened by the cell; at the end of the lithiation x = "
               f"{x_img[np.argmin(np.abs(t - 30))]:.2f}; after the whole cycle x = {x_img[-1]:.2f}")
 
 button_m.on_click(do_map)

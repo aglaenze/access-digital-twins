@@ -237,6 +237,7 @@ dialog { background: var(--card); color: var(--text); }
 
 /* ---------------------------------------------------------------- catalogue (catalogue.css): its pane in the app
 #pane-cat { overflow: hidden; }
+#pane-cat:has(.cat.wide) { overflow-y: auto; }      /* the requests on the whole width: the page scrolls */
 @media (max-width: 1100px), (max-height: 540px) { #pane-cat { overflow-y: auto; } }
 
 /* ---------------------------------------------------------------- the opening screen (the instruments are loading) */

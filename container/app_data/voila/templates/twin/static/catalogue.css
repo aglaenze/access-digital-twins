@@ -166,6 +166,15 @@
 .reqbox { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
 .req-top { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .req-filter:empty { display: none; }
+/* the teacher, All levels: the requests on the whole width (app.js, button "Full width"), the page scrolls instead of
+   the table (her request of 2026-11-30) */
+.cat.wide { grid-template-columns: minmax(0, 1fr); max-width: none; height: auto; }
+.cat.wide .c-left { display: none; }
+.cat.wide .c-right, .cat.wide .reqbox, .cat.wide .requests, .cat.wide .r-scroll { flex: none; min-height: auto; max-height: none;
+  overflow: visible; }
+.req-wide { margin-left: auto; order: 99; font-family: var(--mono); font-size: 11.5px; font-weight: 600; letter-spacing: .04em; padding: 5px 10px;
+  border-radius: 4px; border: 1px solid var(--line2); background: var(--card); color: var(--text); cursor: pointer; }
+.req-wide:hover { border-color: var(--strong); }
 .requests { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; background: var(--card); border: 1.5px solid var(--strong);
   border-radius: 6px; overflow: hidden; }
 .r-head, .r-row { display: grid; grid-template-columns: 58px minmax(0, 1.25fr) minmax(0, 2.2fr) 118px; gap: 12px; align-items: center; padding: 0 14px; }

@@ -6,7 +6,7 @@ number: "2"                  # theme 2 of ODIN: fast, operando imaging
 instrument: odin
 # its place in the story (STORY.md): the thread (column of the catalogue) and the client
 story: {thread: energy, client: "Fyr · Storage"}
-technique: Operando white-beam imaging
+technique: Operando imaging (natural mode)
 sample: >-
   The lithium half-cell with an ultra-thick (0.4 mm) graphite electrode of Strobl et al. (SENJU, J-PARC, 2025), on its
   cycler

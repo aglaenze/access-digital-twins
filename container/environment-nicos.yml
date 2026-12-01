@@ -11,4 +11,6 @@ dependencies:
   - python=3.12
   - numpy=1.26
   - c-compiler          # in case nicos-pyctl has no wheel for this platform
+  - cxx-compiler        # ARM (arm64): the EPICS libraries pinned by the ESS fork of NICOS (epicscorelibs, pvxslibs,
+                        # p4p) have no wheel there and are built from their C++ sources
   - pip

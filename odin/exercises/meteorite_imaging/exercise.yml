@@ -2,11 +2,11 @@
 # Paths are relative to the root of the repository.
 title: What is hidden inside a Martian meteorite?
 short: Water from early Mars               # the name of its node on the map of the catalogue
-number: "1"                  # theme 1 of ODIN: white-beam radiography and tomography
+number: "1"                  # theme 1 of ODIN: radiography and tomography (natural mode, integrating camera)
 instrument: odin
 # its place in the story (STORY.md): the thread (column of the catalogue) and the client
 story: {thread: planets, client: "The Mars team"}
-technique: White-beam radiography and tomography (high resolution)
+technique: Radiography and tomography (high resolution, natural mode)
 sample: Martian meteorite NWA 7034, the piece of Naver et al. 2026 (12 × 8 × 2 mm, H-rich clasts)
 question: >-
   Image a piece of a Martian meteorite with neutrons, then in 3D, find the regions that hold hydrogen and estimate

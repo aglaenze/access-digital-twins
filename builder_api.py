@@ -642,6 +642,7 @@ def _surfaces(scene, n, key=None, keys=None):
     return _SURF[(key, n)]
 
 
+VIEW_MERGE_PARTS = 40   # the 3D view: more parts than this: one surface per material for all of them
 VIEW_CELLS = 4          # the 3D view: at least this many cells of its grid across the thinnest part of the recipe
 VIEW_N_MAX = 150        # ... but no more cells than this along the longest side (time and memory)
 
@@ -698,6 +699,12 @@ def preview(recipe, holder, n=56, grains=True):
 
     go([b for b in full["bodies"] if not b.get("holder")], [b for b in scene.bodies if not getattr(b, "holder", False)], ())
     n = _grid_for(scene, n, keys)
+    # many parts (a coil of 410 pieces of wire): one surface per material for all of them, continuous (one closed
+    # surface per piece showed 410 beads apart, her remark of 2026-11-30); hiding them one by one has no use then
+    merged = len(set(keys.values())) > VIEW_MERGE_PARTS
+    if merged:
+        mat_of = {id(b): getattr(b, "material", None) for b, _, _ in scene.walk()}
+        keys = {i: f"all:{mat_of.get(i) or 'parts'}" for i in keys}
     surf = _surfaces(scene, n, k, keys)
     names = list(dict.fromkeys(s[1] for s in surf if not s[4]))
     colors = _colors(scene, names)
@@ -706,6 +713,8 @@ def preview(recipe, holder, n=56, grains=True):
     def part_name(p, grainy):
         if p == "holder":
             return "holder"
+        if p.startswith("all:"):
+            return f"all the parts of {p[4:]}"
         if p.endswith("/g"):
             host = names_of.get(p[:-2], "")
             return (f"grains in {host}" if grainy else f"parts inside {host}") if host else "other parts"

@@ -28,10 +28,11 @@ H_OVER_M = 3956.034            # m·Å/s
 PERIOD_MS = 1000 / 14          # ms between two ESS pulses
 ODIN_L = 60.55                 # m, source to camera (sample at 60.5 m, camera 5 cm behind)
 ODIN_L_PINHOLE = 10.5          # m, pinhole to sample
-# neutrons through the pinhole, relative to the 3 cm one: measured on the twin (white beam, diffuser in, open beam
-# in the 14 mm field, 2026-11-24). Not the area D²: the guide focuses the beam to a spot of a few cm on the pinhole,
-# brightest at its center, so the outer ring of a wide hole is weakly lit (1 cm: 152, 2 cm: 529, 3 cm: 892, 4 cm: 1120 counts per 110 µm pixel and second)
-PINHOLE_FLUX = {0.01: 0.17, 0.02: 0.59, 0.03: 1.0, 0.04: 1.26}
+# neutrons through the pinhole, relative to the 3 cm one: measured on the twin (natural mode, diffuser in, open beam
+# in the 14 mm field, 2 MW, 2026-11-30; the white beam of 2026-11-24 gave 0.17, 0.59, 1, 1.25). Not the area D²: the
+# guide focuses the beam to a spot of a few cm on the pinhole, brightest at its center, so the outer ring of a wide
+# hole is weakly lit (1 cm: 74, 2 cm: 260, 3 cm: 431, 4 cm: 532 counts per 110 µm pixel and second)
+PINHOLE_FLUX = {0.01: 0.17, 0.02: 0.60, 0.03: 1.0, 0.04: 1.23}
 STYLE = {"description_width": "230px"}
 LAYOUT = w.Layout(width="560px")
 # LoKI: neutrons per second on the sample and rms divergence (horizontal) of the recorded beams of the twin
@@ -250,7 +251,7 @@ def odin_wfm():
                    f"and the clock now starts at the discs, {path:.2f} m from the camera: Δλ = 3956 × "
                    f"{tau * 1e-3:.5f} / {path:.2f} = <b>{dl:.4f} Å</b>, Δλ/λ = δ / (L − 7 m) = <b>{100 * dl / l:.2f} %</b>, "
                    f"the same at every wavelength. Over the whole band (six short pulses, the gaps between them) "
-                   f"about 3 % of the neutrons are left.")
+                   f"about 7 % of the neutrons of the natural mode are left.")
         else:
             dl = H_OVER_M * tau * 1e-3 / ODIN_L
             txt = (f"Neutrons of <b>{l:.1f} Å</b> fly at {v:.0f} m/s. They arrive spread over <b>{tau:.2f} ms</b>, which "

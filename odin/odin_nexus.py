@@ -204,7 +204,8 @@ def _write_log(f, path, value, t_ns):
 # wfm1 = wfm_1, wfm2 = wfm_2, foc1..5 = foc_1..5, bpc1/bpc2 = bp_1/bp_2, t0 = t0.
 NEXUS_CHOPPERS = ("wfm1", "wfm2", "foc1", "bpc1", "foc2", "bpc2", "t0", "foc3", "foc4", "foc5")
 ACTIVE_CHOPPERS = {"wfm": NEXUS_CHOPPERS, "natural": ("bpc1", "bpc2", "t0"), "white": ()}
-# Source pulses per frame: the band-pass choppers (7 Hz) let only one pulse in two through
+# Source pulses per frame: the band-pass choppers (7 Hz) let only one pulse in two through. "white" (no chopper): no
+# longer a mode of the twin (removed 2026-11-30, most likely not allowed at ESS); kept to describe older files.
 PULSES_PER_FRAME = {"wfm": 2, "natural": 2, "white": 1}
 DELTA_TEMPLATE = 0.45   # [m] WFM disc separation when the wfmc_translation stage is at 0 (template: 6.775 and 7.225 m)
 _CHOPPER_TEMPLATE = {}
@@ -326,8 +327,8 @@ def write_nexus(counts, out_file, t_exp, start=None, det_dist=0.05, title="ODIN 
     Time: at ESS, each event is stamped with the time of the previous pulse (event_time_zero, 14 Hz) and the time
     elapsed since (event_time_offset < 71.4 ms). A neutron emitted by pulse k (at k/14 s) arrives at k/14 + t. With
     the pulse-skipping band-pass choppers (7 Hz), the McStas simulation covers two pulses (t counted from the first):
-    each count gets a random frame of 2 pulses (pulses_per_frame = 2). Without choppers (white beam), every pulse
-    emits: frames of 1 pulse; slow neutrons then arrive after the next pulse (frame overlap, as on the real
+    each count gets a random frame of 2 pulses (pulses_per_frame = 2). Without choppers (white beam, no longer offered),
+    every pulse emits: frames of 1 pulse; slow neutrons then arrive after the next pulse (frame overlap, as on the real
     instrument).
 
     field_scale: field of view of the camera / that of the template (14.1 mm): the full field of the camera box (10 or

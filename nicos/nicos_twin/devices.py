@@ -81,7 +81,7 @@ class TwinMotor(TwinDevice, HasLimits, Moveable):
 
 
 class TwinSwitch(TwinDevice, Moveable):
-    """A device of the twin with a list of allowed values (e.g. shutter: open/closed; choppers: wfm/natural/white).
+    """A device of the twin with a list of allowed values (e.g. shutter: open/closed; choppers: wfm/natural).
     mapping: NICOS value -> twin value, when the ESS name of a value differs (e.g. "Open" -> "open")."""
     parameters = {"states": Param("allowed values", type=list, mandatory=True),
                   "mapping": Param("NICOS value -> value in the twin", type=dict, default={})}

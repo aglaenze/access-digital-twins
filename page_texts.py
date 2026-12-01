@@ -97,21 +97,30 @@ QUANTITIES_MD = r"""
   own $\Sigma$, so measuring $\Sigma$ tells you what a region is made of.
 """
 
-BEAM_WHITE = r"""
-**White beam.** No chopper selects the neutrons: all the wavelengths arrive together, as in a polychromatic X-ray
-beam, and the camera adds them up. That gives the most neutrons, so the shortest exposures; the price is that the
-images do not know the wavelength ($\Sigma$ is an average over the spectrum). Sorting the neutrons by wavelength (the
-time of flight, used in other exercises) needs the choppers: they keep the slow neutrons of one pulse from mixing with
-the fast ones of the next, and let far fewer neutrons through.
+BEAM_NATURAL = r"""
+**Natural mode.** Only the band-pass choppers and the T0 chopper turn. The band-pass choppers let through one pulse
+in two (so the slow neutrons of one pulse never mix with the fast ones of the next) and the wavelengths from 1 to
+9 Å; the T0 chopper stops the flash of very fast neutrons and gamma rays of each pulse. All the wavelengths of the
+band reach the camera, as in a polychromatic X-ray beam, and the camera adds them up: $\Sigma$ is an average over the
+spectrum. It is the mode of ODIN with the most neutrons, so the shortest exposures (the WFM mode, which measures the
+wavelength precisely, lets through about 15 times fewer). A plus: with the Timepix3 camera, the time of flight still
+gives the wavelength of each neutron, coarsely (the ESS pulse is 2.86 ms long).
 """
 
 
 def beam_tof_md(mode="wfm"):
-    """Why this page uses the time of flight, not the white beam (mode: 'wfm' or 'natural')."""
-    how = ("the WFM choppers cut each long ESS pulse (2.86 ms) into short slices, so that the time tells the wavelength "
-           "precisely, at the price of about 97 % of the neutrons of the white beam" if mode == "wfm" else
-           "the choppers let through the band of wavelengths of one pulse and keep the slow neutrons of one pulse from "
-           "mixing with the fast ones of the next")
-    return (f"\n**Time of flight, not white beam.** This measurement needs the wavelength of each neutron. The Timepix3 "
-            f"camera notes when each neutron arrives, and the time since the pulse gives its wavelength (introduction to "
-            f"ODIN, part 4); {how}. So the counts are longer than in white beam.\n")
+    """Why this page uses the time of flight, and which chopper mode (mode: 'wfm' or 'natural')."""
+    if mode == "wfm":
+        head, how = "Time of flight, WFM mode", (
+            "in the natural mode the long ESS pulse (2.86 ms) blurs this time; the WFM choppers cut each pulse into "
+            "short slices, so that the time tells the wavelength precisely, at the price of about 93 % of the "
+            "neutrons. So the counts are longer than in the natural mode")
+    else:
+        head, how = "Time of flight, natural mode", (
+            "the band-pass choppers let through one pulse in two and its band of wavelengths, so that the slow "
+            "neutrons of one pulse never mix with the fast ones of the next. The wavelength is known coarsely (the "
+            "ESS pulse is 2.86 ms long), enough here, and the natural mode keeps about 15 times more neutrons than "
+            "the WFM mode")
+    return (f"\n**{head}.** This measurement needs the wavelength of each neutron. The Timepix3 camera notes when each "
+            f"neutron arrives, and the time since the pulse gives its wavelength (introduction to ODIN, part 4); "
+            f"{how}.\n")

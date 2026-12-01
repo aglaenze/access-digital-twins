@@ -599,7 +599,7 @@ class Panel:
                             value=st["sample"], description="Sample")
         shutter = w.ToggleButtons(options=["closed", "open"], value=st["shutter"], description="Shutter")
         stage = w.BoundedFloatText(value=st["stage_x"] * 1000, min=-500, max=500, step=1, description="Stage x (mm)")
-        choppers = w.Dropdown(options=[("WFM", "wfm"), ("natural (band-pass + T0)", "natural"), ("white (none)", "white")],
+        choppers = w.Dropdown(options=[("WFM", "wfm"), ("natural (band-pass + T0)", "natural")],
                               value=st["choppers"], description="Choppers")
         delta = w.Dropdown(options=[0.10, 0.20, 0.30], value=st["wfm_delta"], description="WFM δ (m)")
         # δ (distance between the two WFM choppers) means something only in WFM mode: shown only then
@@ -674,7 +674,7 @@ class Panel:
                 live_lab.value = ""
             except Exception as e:
                 print("Error:", e)
-        # the integrating camera (white-beam radiography, tomography): as radiograph() and tomography() in NICOS
+        # the integrating camera (radiography, tomography): as radiograph() and tomography() in NICOS
         cam = w.Button(description="Camera image", icon="camera", button_style="primary", layout=w.Layout(width="auto"))
         cam_px = w.Dropdown(options=[("standard (128 px, 110 µm)", 128), ("high resolution (512 px, 27.5 µm)", 512)],
                             value=128, description="Resolution")
@@ -916,7 +916,7 @@ class Panel:
             _card("Detector A · Timepix3 (time of flight)", _row(go, hist), action=True,
                   note="<b>Use it when you need the wavelength</b> (Bragg edges, strain, phases). "
                        "<i>Count</i>: every neutron with its time of flight. <i>Histogram image</i>: long exposures."),
-            _card("Detector B · Camera (white beam)", *_fit(cam_px), _row(cam), _row(step, tomo, bar), tomo_time, action=True,
+            _card("Detector B · Camera (integrating)", *_fit(cam_px), _row(cam), _row(step, tomo, bar), tomo_time, action=True,
                   note="<b>Use it for pictures</b>: all wavelengths together (radiography), or a tomography (one "
                        "image per angle over 180°)."))
         return _layout("The instrument, as in NICOS: set the devices, then measure with <b>one</b> of the two "

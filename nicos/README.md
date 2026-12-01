@@ -108,7 +108,7 @@ Devices of **ODIN** (`nicos_twin/odin/setups/odin.py`):
 
 | NICOS device | Values |
 |---|---|
-| `choppers` | `'wfm'`, `'natural'`, `'white'` |
+| `choppers` | `'wfm'`, `'natural'` (the white beam, every chopper stopped, was removed on 2026-11-30: it would most likely not be allowed at ESS) |
 | `wfm_delta` | 0.1, 0.2, 0.3 (m) |
 | `shutter` | `'open'`, `'closed'` |
 | `pinhole` | 0.01, 0.02, 0.03, 0.04 (m) |

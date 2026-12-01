@@ -634,7 +634,7 @@ async function renderFit() {
     box.innerHTML = "";
     box.append(el("p", { class: "note-box" }, `No measurement to fit yet in proposal ${S.proposal}: measure a sample and an open beam`
       + " (and a dark) with the Timepix3 and the choppers in WFM or natural mode, in NICOS. The images of the integrating camera"
-      + " (white beam) have no wavelength: they cannot be used here."));
+      + " add all the wavelengths together: they cannot be used here."));
     return;
   }
   const pick = (kind, id, none) => {

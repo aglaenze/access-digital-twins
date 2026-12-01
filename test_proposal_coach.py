@@ -23,7 +23,7 @@ import proposal_coach as pc  # noqa: E402
 
 WFM = dict(choppers="wfm", wfm_delta=0.30, pinhole=0.03)
 NAT = dict(choppers="natural", pinhole=0.03)
-WHITE = dict(choppers="white", pinhole=0.03)
+CAM = dict(choppers="natural", pinhole=0.03, detector="camera")   # the integrating camera (natural mode)
 
 
 def test_noise_formula():
@@ -59,7 +59,7 @@ def test_time_model():
     """The block of a tomography: every step present, the counting and the overheads as stated, availability."""
     p = pc.OdinPlanner.__new__(pc.OdinPlanner)             # block() needs no twin
     ov = pc._overheads(pc.ODIN_OVERHEADS)
-    rows = p.block("B", 10.0, 1000, 1, dict(choppers="white", pinhole=0.03), first_block=True, tomography=True,
+    rows = p.block("B", 10.0, 1000, 1, CAM, first_block=True, tomography=True,
                    ob_images=10, ob_every_h=4.0)
     d = {s.split(": ", 1)[1].split(" ")[0].rstrip(":"): t for s, t, _ in rows}
     assert d["Counting"] == 1000 * 10.0
@@ -171,7 +171,7 @@ def validate():
     t0 = time.time()
     only_edges = "edges" in sys.argv
     # noise per pixel: the counting time the coach gives for 3 % per 110 µm pixel
-    for cfg, kind in ((WFM, "tof"), (NAT, "tof"), (WHITE, "camera")):
+    for cfg, kind in ((WFM, "tof"), (NAT, "tof"), (CAM, "camera")):
         t, _ = p.time_for_noise("iron_plate", cfg, 0.03, side_mm=pc.ODIN_FIELD_MM / 128, power_mw=2.0)
         if not only_edges:
             validate_noise(p, cfg, kind, round(t), report)

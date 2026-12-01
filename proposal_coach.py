@@ -16,7 +16,8 @@ Two tools, in the free beamtime starter notebooks (gen_free_beamtime.py) and usa
      step, the total in hours and in 8-hour shifts, a sentence for the "beam time request" section of a proposal,
      saved as markdown in the proposal folder (<TWIN_RUN_ROOT>/data/<instr>/<proposal>/proposal_plan.md).
   A. "What should I measure first?" (strategy advisor, ODIN). The funnel used by instrument scientists: (1) a short
-     survey in a white beam (all the neutrons, no wavelength resolution) to find where the contrast is, (2) a spectrum
+     survey with the integrating camera in natural mode (the most neutrons, all the wavelengths added) to find where
+     the contrast is, (2) a spectrum
      in natural mode on one region (are there Bragg edges, where?), (3) the fine measurement (WFM) only around the
      edge that matters. Each step is simulated by the twin on the student's sample (hybrid mode, short counts) and
      compared with "WFM from the start" for the same beam time.
@@ -164,13 +165,15 @@ def odin_resolution(choppers, wfm_delta=0.30):
         return 0.0019 * float(wfm_delta) / 0.30
     if choppers == "natural":
         return 0.02
-    return None                # white beam: no wavelength from the time of flight (frames overlap)
+    return None                # another mode: no wavelength from the time of flight
 
 
-def odin_detector(choppers):
-    """The detector the twin uses for a chopper mode: white beam = integrating camera (no time of flight, no rate
-    limit), natural and WFM = Timepix3 (time of flight)."""
-    return "camera" if choppers == "white" else "timepix"
+def odin_detector(cfg):
+    """The detector of a configuration: "camera" when cfg asks for it (detector="camera": the integrating camera,
+    radiography and tomography, all the wavelengths added, no time of flight, no rate limit), else "timepix" (the
+    Timepix3, time of flight). Since 2026-11-30 the camera is planned in the natural mode (the white beam, every
+    chopper stopped, was removed from the twin: it would most likely not be allowed at ESS)."""
+    return cfg.get("detector", "timepix")
 
 
 class OdinPlanner:
@@ -218,7 +221,7 @@ class OdinPlanner:
         """A full device state from a partial configuration (choppers, wfm_delta, pinhole, diffuser)."""
         o = self.instrument()
         st = dict(o.status(), shutter="open", diffuser="in", position=1, lens="zoom", stage_x=0.0, stage_rot=0.0)
-        st.update(cfg)
+        st.update({k: v for k, v in cfg.items() if k != "detector"})
         if st["choppers"] != "wfm":
             st["wfm_delta"] = 0.30
         return st
@@ -299,7 +302,7 @@ class OdinPlanner:
         return out
 
     def transmission_map(self, sample, cfg, n=64, power_mw=None):
-        """Transmission averaged over the counted spectrum (the contrast of a white-beam image), on n x n points of
+        """Transmission averaged over the counted spectrum (the contrast of a camera image), on n x n points of
         the field: what the survey shows (with no noise)."""
         import odin_hybrid as hy
         e, c = self.spectrum(cfg, np.arange(0.5, 15.0, 0.25), power_mw)
@@ -327,7 +330,7 @@ class OdinPlanner:
         T = self.transmission(sample, lc, center_mm, side_mm)
         o = float(c.sum() * share)
         e = float((c * T).sum() * share)
-        bg = (CAMERA_DARK if odin_detector(cfg["choppers"]) == "camera" else TPX_BACKGROUND) * side_mm ** 2
+        bg = (CAMERA_DARK if odin_detector(cfg) == "camera" else TPX_BACKGROUND) * side_mm ** 2
         return dict(e=e, o=o, b=bg, T=e / o if o > 0 else np.nan, share=share)
 
     @staticmethod
@@ -402,7 +405,7 @@ class OdinPlanner:
         from scipy.ndimage import gaussian_filter1d
         rel = odin_resolution(cfg["choppers"], cfg.get("wfm_delta", 0.30))
         if rel is None:
-            raise ValueError("a white beam has no wavelength resolution: choose the natural or WFM mode")
+            raise ValueError("this chopper mode has no wavelength resolution: choose the natural or WFM mode")
         sig = rel * lam0
         hw = half_window or max(0.15, 6 * sig)
         lam = np.arange(lam0 - hw, lam0 + hw + step / 2, step)
@@ -494,7 +497,7 @@ class OdinPlanner:
                      f"sample out and back)"))
         # the camera's dark signal is stable: a dark set at the start and at the end of the block (assumption); the
         # Timepix3 counts events above a threshold (no dark signal): one background set
-        n_dark = 2 if odin_detector(cfg["choppers"]) == "camera" else 1
+        n_dark = 2 if odin_detector(cfg) == "camera" else 1
         rows.append((f"Dark: {n_dark} set(s) of {M} images (shutter closed)", n_dark * one_set,
                      f"{n_dark} × {M} × ({t:.3g} s + {ov['image_s']:g} s)"))
         return [(f"{label}: {s}", tt, how) for s, tt, how in rows]
@@ -655,8 +658,9 @@ class _Plan:
         self.saved.value = f"Saved: <code>{path}</code> (markdown: open it, copy it into your proposal)."
 
 
-ODIN_MODES = {"White beam (no choppers: all the neutrons, no wavelengths)": dict(choppers="white"),
-              "Natural (band-pass choppers: 2 % wavelength resolution)": dict(choppers="natural"),
+ODIN_MODES = {"Natural, integrating camera (images, tomography: all the wavelengths added)":
+                  dict(choppers="natural", detector="camera"),
+              "Natural, Timepix3 (band-pass choppers: 2 % wavelength resolution)": dict(choppers="natural"),
                             "WFM, discs 0.30 m apart (0.2 % resolution)": dict(choppers="wfm", wfm_delta=0.30),
               "WFM, discs 0.20 m apart (0.13 % resolution)": dict(choppers="wfm", wfm_delta=0.20),
               "WFM, discs 0.10 m apart (0.06 % resolution)": dict(choppers="wfm", wfm_delta=0.10)}
@@ -792,7 +796,7 @@ class OdinEstimator:
         import matplotlib.pyplot as plt
         from matplotlib.patches import Rectangle
         try:
-            img = self.p.transmission_map(self.sample.value, dict(choppers="white", pinhole=0.03), n=64)
+            img = self.p.transmission_map(self.sample.value, dict(choppers="natural", pinhole=0.03), n=64)
         except Exception as ex:                                     # noqa: BLE001
             self.result.value = f"<span class='pc-warn'>{ex}</span>"
             return
@@ -813,7 +817,7 @@ class OdinEstimator:
         ax.set_xlabel("x [mm]", fontsize=12)
         ax.set_ylabel("y [mm]", fontsize=12)
         ax.tick_params(labelsize=11)
-        ax.set_title(f"{self.sample.value}: transmission T in a white beam (no noise)", fontsize=13)
+        ax.set_title(f"{self.sample.value}: transmission T, natural mode (no noise)", fontsize=13)
         cb = fig.colorbar(im, ax=ax, fraction=0.046)
         cb.set_label("transmission T (1 = all neutrons pass)", fontsize=12)
         cb.ax.tick_params(labelsize=11)
@@ -833,11 +837,12 @@ class OdinEstimator:
         p, cfg, power = self.p, self.cfg(), self.power.value
         smp, side, ctr = self.sample.value, self.size.value, (self.cx.value, self.cy.value)
         mode = cfg["choppers"]
+        cam = odin_detector(cfg) == "camera"
         blur = p.blur_mm(cfg, scintillator_mm=0.1)
         r = p.counts(smp, cfg, side, ctr, power_mw=power)
         rate_field = p.spectrum(cfg, power_mw=power)[1].sum()
         warn = []
-        if mode != "white" and rate_field > p.ov.TPX_MAX_RATE:
+        if not cam and rate_field > p.ov.TPX_MAX_RATE:
             warn.append(f"About {rate_field:.2g} neutrons per second reach the Timepix3 camera: a real one loses "
                         f"neutrons above ~{p.ov.TPX_MAX_RATE:.0g} per second. Take a smaller pinhole, or plan the "
                         f"integrating camera (no wavelengths).")
@@ -848,7 +853,7 @@ class OdinEstimator:
         if r["T"] < 0.05:
             warn.append(f"Only {r['T'] * 100:.1f} % of the neutrons cross the sample here: the counting time explodes "
                         f"(and scattered neutrons, not in the twin's hybrid mode, may matter). A thinner sample?")
-        det = "integrating camera" if mode == "white" else "Timepix3 camera (time of flight)"
+        det = "integrating camera" if cam else "Timepix3 camera (time of flight)"
         common = (f"<li>The twin's open beam in this setting: <span class='pc-num'>{rate_field:.3g}</span> counts per "
                   f"second in the 14 mm field at {power:g} MW ({det}; detector efficiency included), "
                   f"<span class='pc-num'>{r['o']:.3g}</span> per second in your {side * 1e3:.0f} µm region.</li>"
@@ -887,8 +892,9 @@ class OdinEstimator:
                       f"sample transmission {r['T']:.3f} (twin), {fmt_time(t)} per image (Poisson, open beam of "
                       f"{M} images).")
         else:
-            if mode == "white":
-                raise ValueError("a white beam has no wavelength resolution: an edge needs the natural or WFM mode")
+            if cam:
+                raise ValueError("the integrating camera adds all the wavelengths: an edge needs the Timepix3 (natural "
+                                 "or WFM mode)")
             lam0, pe = self.edge.value, self.edge_p.value
             if lam0 is None:
                 raise ValueError("no Bragg edge in this region of the sample (is it crystalline? is the region on it?)")
@@ -915,19 +921,20 @@ class OdinEstimator:
                       f"pinhole {cfg['pinhole'] * 100:.0f} cm, {power:g} MW: {fmt_time(t)} per image (Cramér-Rao "
                       f"bound of an edge fit with free level, slope and width; twin spectrum, NCrystal "
                       f"transmission; open beam of {M} images).")
-        if mode != "white" and t * rate_field > p.ov.MAX_COUNTS:
+        if not cam and t * rate_field > p.ov.MAX_COUNTS:
             warn.append(f"In the twin, one file holds at most {p.ov.MAX_COUNTS:.0e} neutrons: in NICOS, count this "
                         f"image in pieces of at most {p.ov.MAX_COUNTS / rate_field:.0f} s, or use the histogram "
                         f"mode (the real ODIN has no such limit).")
-        if tomo and mode != "white":
+        if tomo and not cam:
             warn.append("A tomography with the time of flight: every projection is a full spectrum, counted with "
-                        "the Timepix3 (much less flux than the white beam). Possible, but check the total.")
+                        "the Timepix3" + (" (about 15 times less flux than the natural mode)" if mode == "wfm" else "")
+                        + ". Possible, but check the total (the integrating camera is the usual choice).")
         if tomo:
             need = p.projections_needed(p.sample_width_mm(smp), side)
             if n_i < 0.5 * need:
                 warn.append(f"{n_i} projections for about {need} needed by this sample at this pixel: the slices "
                             f"will show streaks (angular undersampling). Fine for a quick look.")
-        desc = {"white": "white beam", "natural": "natural mode",
+        desc = {"natural": "natural mode with the " + ("integrating camera" if cam else "Timepix3 (time of flight)"),
                 "wfm": f"WFM mode, discs {cfg.get('wfm_delta', 0.3):.2f} m apart,"}[mode]
         what = (f"a tomography of {n_i} projections over 180° (step {180 / n_i:.3g}°), {fmt_time(t)} each,"
                 if tomo else f"{n_i} image(s) of {fmt_time(t)} each")
@@ -937,7 +944,7 @@ class OdinEstimator:
                     f"and dark references of {M} images each, repeated "
                     f"{'every ' + format(every, 'g') + ' h and ' if every else ''}before and after each "
                     f"{'tomography' if tomo else 'series'}.")
-        label = f"Block {len(self.plan.blocks) + 1} ({mode}{', tomography' if tomo else ''})"
+        label = f"Block {len(self.plan.blocks) + 1} ({mode}{', camera' if cam else ''}{', tomography' if tomo else ''})"
         new_mode = not self.plan.blocks or self.plan.blocks[-1]["mode"] != mode
         args = (label, t, n_i, n_s, cfg)
         kw = dict(tomography=tomo, ob_images=M, ob_every_h=every)
@@ -947,7 +954,7 @@ class OdinEstimator:
         block = self.p.block(*args, ov, not self.plan.blocks, new_mode, **kw)
         block = with_availability(block, ov.get("availability_pct", 100.0))
         tot = sum(x[1] for x in block)
-        bg_src = "dark signal of the sCMOS camera" if mode == "white" else "gamma rays and fast neutrons on the Timepix3"
+        bg_src = "dark signal of the sCMOS camera" if cam else "gamma rays and fast neutrons on the Timepix3"
         flux = (f"<li><b>The flux</b> (from the twin, not typed in): the official McStas model of ODIN (ESS source, "
                 f"guides, choppers in {mode} mode, pinhole {cfg['pinhole'] * 100:.0f} cm) gives the open beam at the "
                 f"sample position; its hybrid model (spectrum S(λ) × acceptance × profile f(x, y)) times the "
@@ -1299,7 +1306,7 @@ class OdinStrategy:
     def __init__(self, estimator):
         w, iw = _ui()
         self.w, self.iw, self.e, self.p = w, iw, estimator, estimator.p
-        self.t1 = w.BoundedIntText(value=10, min=1, max=600, description="1. Survey, white beam [s]")
+        self.t1 = w.BoundedIntText(value=10, min=1, max=600, description="1. Survey, camera [s]")
         self.t2 = w.BoundedIntText(value=60, min=5, max=3600, description="2. Spectrum, natural mode [s]")
         self.t3 = w.BoundedIntText(value=600, min=10, max=14400, description="3. Edge, WFM mode [s]")
         self.go = w.Button(description="Simulate the three steps", button_style="primary", icon="play",
@@ -1354,11 +1361,11 @@ class OdinStrategy:
         p, smp = self.p, self.e.sample.value
         t1, t2, t3 = self.t1.value, self.t2.value, self.t3.value
         D = 0.03
-        white, nat = dict(choppers="white", pinhole=D), dict(choppers="natural", pinhole=D)
+        cam, nat = dict(choppers="natural", pinhole=D, detector="camera"), dict(choppers="natural", pinhole=D)
         wfm = dict(choppers="wfm", wfm_delta=0.30, pinhole=D)
         h = ODIN_FIELD_MM / 2
         # 1. survey
-        E, O = self._pair("camera", white, t1)
+        E, O = self._pair("camera", cam, t1)
         T1 = E / np.where(O > 0, O, np.nan)
         ry, rx = self._region(128)
         n1 = float(np.nanstd(T1[ry, rx]) / np.nanmean(T1[ry, rx]))
@@ -1394,7 +1401,7 @@ class OdinStrategy:
         sw = Tw * np.sqrt(1 / np.maximum(ew, 1) + 1 / np.maximum(ow, 1))
         # times WFM would need to match steps 1 and 2 (the estimator: same noise, rates of the twin)
         power = self.e.power.value
-        rW = p.counts(smp, white, ODIN_FIELD_MM / 128, (self.e.cx.value, self.e.cy.value), power_mw=power)
+        rW = p.counts(smp, cam, ODIN_FIELD_MM / 128, (self.e.cx.value, self.e.cy.value), power_mw=power)
         rF = p.counts(smp, wfm, ODIN_FIELD_MM / 128, (self.e.cx.value, self.e.cy.value), power_mw=power)
         k_img = p.time_from_rates(rF, 0.02) / p.time_from_rates(rW, 0.02)
         rN = p.counts(smp, nat, 1.0, (self.e.cx.value, self.e.cy.value), band=(3.0, 5.0), power_mw=power)
@@ -1403,7 +1410,7 @@ class OdinStrategy:
 
         fig, axs = plt.subplots(2, 3, figsize=(13.5, 7.6))
         vmax = 1.1
-        for ax, img, title in ((axs[0, 0], T1, f"1. Survey, white beam, {t1} s"),
+        for ax, img, title in ((axs[0, 0], T1, f"1. Survey, camera, natural mode, {t1} s"),
                                (axs[1, 0], Tw_img, f"WFM from the start, {tw_} s (all wavelengths summed)")):
             im = ax.imshow(img, origin="lower", extent=(-h, h, -h, h), cmap="gray", vmin=0, vmax=vmax)
             ax.add_patch(Rectangle((rx.start * ODIN_FIELD_MM / 128 - h, ry.start * ODIN_FIELD_MM / 128 - h),
@@ -1448,7 +1455,7 @@ class OdinStrategy:
         fig.tight_layout()
         self.fig.value = self.iw._png(fig)
         cost = 2 * (t1 + t2 + t3)
-        rows = [("1. Survey, white beam", 2 * t1, f"where the sample is and where its contrast is: {n1 * 100:.1f} % "
+        rows = [("1. Survey, camera, natural mode", 2 * t1, f"where the sample is and where its contrast is: {n1 * 100:.1f} % "
                  f"noise per 110 µm pixel; no wavelengths"),
                 ("2. Spectrum, natural mode, 1 mm region", 2 * t2,
                  "the Bragg edges of the region (2 % resolution): " + (", ".join(f"{l:.2f} Å" for l, _ in
@@ -1459,10 +1466,10 @@ class OdinStrategy:
         return (f"<div class='pc-box'><table><tr><th>Step</th><th>Beam time (with its open beam)</th>"
                 f"<th>What it shows</th></tr>{h_rows}<tr><td><b>Total</b></td><td><b>{fmt_time(cost)}</b></td>"
                 f"<td></td></tr></table>"
-                f"<p>Why the funnel: the white beam has <span class='pc-num'>{k_img:.0f}</span> times more useful "
-                f"neutrons per pixel than WFM, the natural mode <span class='pc-num'>{k_spec:.0f}</span> times more "
-                f"than WFM in the 3–5 Å band (rates of the twin, {power:g} MW). A few seconds of white beam tell where "
-                f"to look, a minute of natural mode whether there are edges and where; the slow, precise WFM mode is "
+                f"<p>Why the funnel: the camera in natural mode has <span class='pc-num'>{k_img:.0f}</span> times "
+                f"more useful neutrons per pixel than WFM, the natural mode <span class='pc-num'>{k_spec:.0f}</span> "
+                f"times more than WFM in the 3–5 Å band (rates of the twin, {power:g} MW). A few seconds of camera "
+                f"images tell where to look, a minute of natural mode whether there are edges and where; the slow, precise WFM mode is "
                 f"then spent only on the region and the edge that answer your question. Starting with WFM costs the "
                 f"same beam time for a much noisier overview. (Pinhole 3 cm for every step; the open beams are "
                 f"counted as long as each step.)</p>"

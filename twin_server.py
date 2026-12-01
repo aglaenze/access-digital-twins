@@ -431,7 +431,7 @@ class Handler(BaseHTTPRequestHandler):
                 if args.get("image"):                          # detector image for live displays (NICOS)
                     out["image"] = INSTR.last_image.tolist()
                 return self._reply(200, out)
-            if self.path == "/camera":                     # ODIN: an image of the integrating camera (white beam)
+            if self.path == "/camera":                     # ODIN: an image of the integrating camera
                 if args.get("folder"):
                     _use_folder(args["folder"])
                 f = INSTR.camera(float(args["t"]), title=args.get("title", ""), write=args.get("write", True),

@@ -22,7 +22,7 @@ mounted on the rotation stage of ODIN (its 2 mm thickness along the beam at 0°)
 
 ## Your beamtime
 
-- Instrument: **ODIN** (the digital twin). Budget: **8 hours of beam** (counting time with the shutter open).
+- Instrument: **ODIN** (the digital twin). Budget: **16 hours of beam** (counting time with the shutter open).
 - Two cameras: the standard one (`radiograph(t, title)`: 128 pixels of 110 µm) and the high-resolution one
   (`radiograph(t, title, 512)`: 512 pixels of 27.5 µm); `tomography(t, step, title, pixels)`; and the event camera
   Timepix3 for time of flight (`count(t=...)` in a `nexusfile_open` block).

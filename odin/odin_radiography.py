@@ -183,9 +183,9 @@ class Reconstruction:
 
 
 def effective_sigma(cfg, spectrum=None):
-    """Σ [cm⁻¹] a material shows in a white-beam tomography of ODIN: Σ(λ) averaged over the white spectrum seen by
-    the camera (a thin sample; spectrum: (λ, weights): VirtualOdin.camera_spectrum(); by default a cold
-    Maxwellian close to the white beam of the twin).
+    """Σ [cm⁻¹] a material shows in a tomography of ODIN with the integrating camera: Σ(λ) averaged over the
+    spectrum seen by the camera (a thin sample; spectrum: (λ, weights): VirtualOdin.camera_spectrum(); by default a
+    cold Maxwellian over 1-9 Å, close to the natural-mode beam of the twin).
     ICON (where NWA 7034 was measured) has a warmer spectrum (peak 1.8 Å): the same material gives a smaller value
     there; ratios between materials change much less."""
     import NCrystal as NC

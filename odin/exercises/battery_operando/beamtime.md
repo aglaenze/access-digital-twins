@@ -24,7 +24,7 @@ The committee asks for:
 ## Your beamtime
 
 - Instrument: **ODIN** (the digital twin). Budget: **2 hours of beam** (counting time with the shutter open).
-- The cameras: `radiograph(t, title, pixels)` (white beam: pixels 128 or 512) and the Timepix3 for time of flight
+- The cameras: `radiograph(t, title, pixels)` (the integrating camera, natural mode: pixels 128 or 512) and the Timepix3 for time of flight
   (`count(t=...)` in a `nexusfile_open` block).
 - Nobody tells you the settings: chopper mode, pinhole, camera, exposures, the times of the cycle. Justify each.
 

@@ -47,17 +47,17 @@ what one row of the camera records: two clasts on the same line of sight add up 
 turns; at each angle the camera records another profile, and the two clasts move apart and together again. *Right*:
 from all the profiles, the slice is rebuilt, and the two clasts appear separately, each at its depth.
 
-**The measurement.** The high-resolution setup, the sample turned in steps of 3° over 180°, one image of 300 s at each
-angle: 60 images, **5 hours of beam** (the twin computes them in about two minutes). Your dark and open beam of module
+**The measurement.** The high-resolution setup, the sample turned in steps of 3° over 180°, one image of 600 s at each
+angle: 60 images, **10 hours of beam** (the twin computes them in about two minutes). Your dark and open beam of module
 2 divide every image. For comparison, Naver *et al.* took 1125 images of 4 minutes at ICON (75 hours), with pixels of
 6.2 µm.
 """)
     P.measure(r"""
 ### Your tomography, with the panel
 
-Card **Beam**: *Choppers* **white (none)**, *Pinhole* **0.01**, *Shutter* **open**; card **Sample**: *Stage x* **0**;
-card **Each measurement**: *Time* **300** s, title "tomography"; card **Detector B · Camera**: *Resolution* **high
-resolution (512 px, 27.5 µm)**, *Tomography* **3° (60 images)**, then **Run the tomography**. The bar counts the
+Card **Beam**: *Choppers* **natural (band-pass + T0)**, *Pinhole* **0.01**, *Shutter* **open**; card **Sample**:
+*Stage x* **0**; card **Each measurement**: *Time* **600** s, title "tomography"; card **Detector B · Camera**:
+*Resolution* **high resolution (512 px, 27.5 µm)**, *Projections* **60** (one every 3°), then **Run the tomography**. The bar counts the
 images; the rest of the page uses them once the 60 are taken (click *Refresh my files*, then go on).
 """, r"""
 ### Your tomography, in NICOS
@@ -66,8 +66,8 @@ images; the rest of the page uses them once the 60 are taken (click *Refresh my 
 to 0°.
 
 ```
-move(choppers, 'white', pinhole, 0.01, diffuser, 'in', shutter, 'open', stage_x, 0)
-tomography(300, 3, 'tomography', 512)
+move(choppers, 'natural', pinhole, 0.01, diffuser, 'in', shutter, 'open', stage_x, 0)
+tomography(600, 3, 'tomography', 512)
 ```
 
 Your files appear below (click *Refresh my files* once NICOS has finished).
@@ -218,8 +218,8 @@ q.number("A rule of thumb: a tomography needs about (π/2) × N projections over
          mistakes=[(N, "that is N, the pixels across the piece; multiply by π/2"),
                    (np.pi * N, "π × N: the rule is (π/2) × N over 180°"), (60, "that is what you took")],
          hints=["N is the width of the piece divided by the size of a pixel, both in the same unit.", "Then apply the rule of the question: N × π/2."],
-         explanation=f"N = 8 / 0.0275 = {N:.0f}, × π/2 = {np.pi / 2 * N:.0f} projections. You took 60, to keep 5 hours "
-                     f"of beam; {np.pi / 2 * N:.0f} would take {np.pi / 2 * N * 300 / 3600:.0f} hours. With too few "
+         explanation=f"N = 8 / 0.0275 = {N:.0f}, × π/2 = {np.pi / 2 * N:.0f} projections. You took 60, to keep 10 hours "
+                     f"of beam; {np.pi / 2 * N:.0f} would take {np.pi / 2 * N * 600 / 3600:.0f} hours. With too few "
                      "angles, the edges of the slices are smeared and streaked while the middle stays good: the usual "
                      "trade between beam time and quality.", title="X1. How many angles?")
 """)

@@ -498,8 +498,8 @@ class HybridModel:
 
     def image(self, t_exp, transmission=None, bins=128, lam_abs=8.0, blur_m=None, beam_factor=1.0, dark_per_s=None,
               n_lam=40, rng=None):
-        """Image of an integrating camera (scintillator + sCMOS camera, as for white-beam imaging): no neutron is
-        drawn one by one (2·10⁷ per second in a white beam); each pixel gets the expected number of neutrons, the
+        """Image of an integrating camera (scintillator + sCMOS camera, for radiography and tomography): no
+        neutron is drawn one by one (~10⁷ per second in the natural mode); each pixel gets the expected number of neutrons, the
         spectrum S(λ) times the transmission of the sample at that pixel, summed over λ, then the L/D and scintillator
         blurs and Poisson noise, plus a dark signal of the camera (dark_per_s counts per pixel and second). Same
         model as counts() (spectrum, acceptance, profile, blurs): the same mean image, without the time of flight.

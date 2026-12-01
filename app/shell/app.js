@@ -420,6 +420,22 @@ function renderCatalogue() {
   if (instr && !count(instr)) instr = null;
   $("#pane-cat").classList.toggle("noinst", !instr);
   $("#req-filter").innerHTML = "";
+  // Teacher, All levels: the table of the requests can take the whole width (the hall, the beam and the clients folded
+  // away; her request of 2026-11-30); never without an instrument (the hall is where it is chosen)
+  const wide = !!instr && lvl === "all" && pref("wideRequests") === "1";
+  const catMain = $("#pane-cat").querySelector("main.cat");
+  if (catMain) catMain.classList.toggle("wide", wide);
+  let wb = $("#req-wide");
+  if (instr && lvl === "all") {
+    if (!wb) {
+      wb = document.createElement("button");
+      wb.id = "req-wide"; wb.type = "button"; wb.className = "req-wide";
+      $("#req-count").after(wb);
+    }
+    wb.textContent = wide ? "⇤ Two columns" : "⇔ Full width";
+    wb.title = wide ? "Show the hall, the beam and the clients again" : "The table of the requests on the whole width";
+    wb.onclick = () => { pref("wideRequests", wide ? "0" : "1"); renderCatalogue(); };
+  } else if (wb) wb.remove();
   if (!instr) {            // nothing chosen yet: the hall, the beam and the clients; on the right, how to choose
     cards = [];
     renderHall(count, lvl);
@@ -1021,7 +1037,9 @@ function openTab(url, kind, label, { clean = false } = {}) {
           font-size: 11px; color: #566057; pointer-events: none; }`).catch(() => {});
       t.running = true;
       if (tabs.get(activeKey) === t) $("#saved").textContent = "Running the notebook…";
-      cover.querySelector("span").textContent = `Preparing ${label}: its first cells are running…`;
+      // the last step of the loading screen (CatalogueView.loadingCover) says what happens now
+      const lastStep = cover.querySelector(".cv-steps li:last-child");
+      if (lastStep && lastStep.lastChild) lastStep.lastChild.textContent = "Its first cells are running";
       ready = setInterval(() => {
         view.executeJavaScript("!!window.__twinReady").then((r) => { if (r) done(); }).catch(() => {});
       }, 400);

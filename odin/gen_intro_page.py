@@ -7,7 +7,7 @@ How the instrument works (source, guide, pinhole, time of flight, choppers) and 
 try and questions all along. No code to read or write, no measurement: about 40 minutes. The figures come from
 gen_intro_figures.py (twin/figures/), the interactive pictures from intro_widgets.py.
 Numbers: distances of the official McStas model (odin_mcstas.py); λ[Å] = 3956 / v[m/s]; 14 pulses per second of
-2.86 ms; flux of the WFM mode = 3 % of the white beam (measured on the model).
+2.86 ms; flux of the WFM mode (δ = 0.30 m) = 7 % of the natural mode (measured on the model, odin/README § 9.6).
 """
 import os
 import sys
@@ -250,7 +250,7 @@ $3956 \times 0.00286 / 60.55$ = **0.19 Å**. At 4 Å this is an uncertainty of a
 instance, how much a metal is stretched (0.1 %). The two **WFM choppers** (wavelength frame multiplication), 7 m
 from the source, turn at 56 turns per second; each disc has six openings, so they cut the long pulse into six short
 ones, each for its own slice of the band: the wavelength is then known to **0.2 to 0.8 %**, at a price: only
-**3 % of the neutrons** are left.
+**about 7 % of the neutrons** of the natural mode are left.
 
 *Try it*: with the WFM choppers stopped, all the neutrons of one wavelength that leave during the 2.86 ms reach the
 camera spread over 2.86 ms. Start them: two discs a distance δ apart let through only those that left within a short
@@ -272,13 +272,15 @@ a background to the pictures. The **T0 chopper**, at 13.6 m, is a heavy rotating
 28 times per second, twice per pulse period: it is **closed at the instant of each proton impact** (for about 3 ms on
 each side of it) and open in between, when the 1 to 9 Å neutrons arrive.
 
-Hence the three chopper settings of the twin, which you will choose yourself in the exercises:
+Hence the two chopper settings of the twin, which you will choose yourself in the exercises:
 
 | Chopper mode | What turns | Wavelengths | Wavelength known to | Neutrons |
 |---|---|---|---|---|
-| `white` | nothing | all, mixed | not measured | all (100 %) |
-| `natural` | band-pass + T0 | 1 to 9 Å | 0.19 Å (2 to 10 %) | about half (one pulse in two) |
-| `wfm` | WFM + frame-overlap + band-pass + T0 | 1 to 9 Å | 0.2 to 0.8 % | 3 % |
+| `natural` | band-pass + T0 | 1 to 9 Å | 0.19 Å (2 to 10 %) | the most (one pulse in two): 100 % |
+| `wfm` | WFM + frame-overlap + band-pass + T0 | 1 to 9 Å | 0.2 to 0.8 % | about 7 % of the natural mode |
+
+There is no setting with every chopper stopped: without the band-pass choppers the pulses would overlap (problem 1),
+and without the T0 chopper the flash of each proton impact would reach the pictures (problem 4).
 
 *Limit of the twin*: its simulated source sends no fast neutrons and no gamma rays, so the T0 chopper is simulated
 (it turns, it stops what it should) but has nothing to stop; the background it removes on the real instrument is
@@ -305,13 +307,11 @@ q.number("Without the WFM choppers, the wavelength is known to 0.19 Å. What is 
 q.choice("You must measure how much a steel part is stretched: its Bragg edge moves by 0.1 % of its wavelength. "
          "Which chopper mode do you choose?",
          ["wfm: the only one that knows the wavelength well enough, even with fewer neutrons.",
-          "white: the most neutrons, so the best measurement.",
-          "natural: a good compromise.",
+          "natural: the most neutrons, so the best measurement.",
           "Any: the mode does not matter for an edge."],
-         answer=0, why={1: "In white mode the wavelength is not measured at all: no edge can be seen.",
-                        2: "Natural mode knows the wavelength to about 5 % at 4 Å: 50 times too coarse for 0.1 %.",
-                        3: "It does: the edge is smeared by the uncertainty of the wavelength."},
-         explanation="Only WFM reaches a fraction of a percent. The price is 3 % of the neutrons, so a longer count: "
+         answer=0, why={1: "Natural mode knows the wavelength to about 5 % at 4 Å: 50 times too coarse for 0.1 %.",
+                        2: "It does: the edge is smeared by the uncertainty of the wavelength."},
+         explanation="Only WFM reaches a fraction of a percent. The price is about 93 % of the neutrons, so a longer count: "
                      "the trade-off between resolution and counting time comes back in every exercise.",
          hints=["Compare the shift given in the question with the last-but-one column of the table."], title="Q9. Which mode?")
 """)
@@ -481,7 +481,7 @@ md(r"""
 In the exercises, the camera and its setup are **your choice**; the measuring position (1), the lens (zoom, 14 mm),
 the distance from the sample to the camera and the efficiency are **fixed**. The real ODIN has more to choose from:
 the second position, lenses for fields from 2 cm to 30 cm, several screens, the gated intensifier. *Limits of the twin*: a real
-Timepix3 camera loses neutrons above a few million per second (in the white beam with a large pinhole); the twin does
+Timepix3 camera loses neutrons above a few million per second (in the natural mode with a large pinhole); the twin does
 not lose them, it warns you. And the neutrons **scattered** by the sample that still reach the camera, 5 cm behind
 it, are left out: on the real instrument they add a faint halo, which matters for thick samples rich in hydrogen
 (water, plastics) and makes their transmission look a little higher.
@@ -534,10 +534,10 @@ What sets a measurement on the twin's ODIN, and who decides: **you** (a setting 
 |---|---|---|---|---|
 | Source | pulses | 14 per second, 2.86 ms long | fixed | the time-of-flight clock (part 4) |
 | | distance source → sample | 60.5 m (position 1; the real ODIN also has position 2, 64 m) | fixed | arrival time of each wavelength |
-| Choppers | mode | white (none), natural (band-pass + T0), WFM (WFM + frame-overlap + band-pass + T0) | you | resolution in wavelength against flux (part 5) |
+| Choppers | mode | natural (band-pass + T0), WFM (WFM + frame-overlap + band-pass + T0) | you | resolution in wavelength against flux (part 5) |
 | | WFM disc separation δ | 0.10, 0.20, 0.30 m | you (WFM) | smaller δ: finer resolution, fewer neutrons |
 | | the ten discs: WFM 1–2 (7 m, 56 Hz), FO 1–5 (8.4 to 33 m, 42 to 14 Hz), BP 1–2 (8.4 and 12.2 m, 7 Hz), T0 (13.6 m, 28 Hz) | speeds and phases read in NICOS | follows (mode, δ) | which neutrons pass, when |
-| | wavelength band | 1 to 9 Å (WFM, natural); 0.5 to 15 Å (white) | follows (mode) | which Bragg edges are seen |
+| | wavelength band | 1 to 9 Å | follows (mode) | which Bragg edges are seen |
 | Beam | experiment shutter | open, closed | you | closed: the dark picture |
 | | pinhole width D | 1, 2, 3, 4 cm (a square in the twin, an octagon on ODIN) | you | sharpness against flux (part 3) |
 | | distance pinhole → sample L | 10.5 m (L/D from 1050 to 262); real ODIN, position 2: 14 m | fixed | with D, the blur |

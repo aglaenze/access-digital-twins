@@ -34,8 +34,8 @@ fig.suptitle("Live detector replay (mystery plate, WFM): the image and the arriv
 plt.tight_layout(); fig.savefig(f"{OUT}/live_replay.png", dpi=100); plt.close(fig)
 
 # 2. chopper diagrams
-fig, ax = plt.subplots(1, 3, figsize=(21, 6.2))
-for a, mode in zip(ax, ("wfm", "natural", "white")):
+fig, ax = plt.subplots(1, 2, figsize=(14, 6.2))
+for a, mode in zip(ax, ("wfm", "natural")):          # the white beam (no chopper) was removed on 2026-11-30
     viz.chopper_diagram(mode, 0.30, ax=a, neutrons=40_000)
 plt.tight_layout(); fig.savefig(f"{OUT}/chopper_diagrams.png", dpi=90); plt.close(fig)
 

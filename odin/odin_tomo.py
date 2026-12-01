@@ -14,7 +14,7 @@ import odin_reduction as red
 
 def profiles(file, bands, x_edges_mm, y_slice_mm):
     """Counts per (λ band, column x) in the slice y_slice_mm = (ymin, ymax), plus duration and proton charge.
-    bands: list of (λmin, λmax) in Å, possibly overlapping (e.g. white beam + narrow bands)."""
+    bands: list of (λmin, λmax) in Å, possibly overlapping (e.g. the whole band + narrow bands)."""
     ev = red._event_list(red.events(file))
     y = ev.coords["y"].values
     ev = ev[sc.array(dims=["event"], values=(y >= y_slice_mm[0]) & (y < y_slice_mm[1]))]
