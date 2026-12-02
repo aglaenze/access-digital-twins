@@ -247,8 +247,21 @@
     var stopCover = CV.loadingCover(cover, { title: label(c, true), instrument: c.instrument || instr || "odin" });
     pane.appendChild(frame); pane.appendChild(cover);
     $("stage").appendChild(pane); $("tabs").appendChild(btn);
-    frame.addEventListener("load", function () {
+    var uncovered = false;
+    function uncover() {
+      if (uncovered) return; uncovered = true;
       stopCover(); cover.remove(); btn.querySelector(".dot").classList.remove("loading");
+    }
+    frame.addEventListener("load", function () {
+      // a page that asks for it (window.__twinHoldCover: the sample builder, builder/ready.js) stays covered until it
+      // says it is ready (its pictures have arrived), 60 s at most; any other page when it is loaded
+      var w = null;
+      try { w = frame.contentWindow; if (!w.__twinHoldCover || w.__twinReady) w = null; } catch (err) { w = null; }
+      if (!w) uncover();
+      else {
+        w.addEventListener("twin-ready", uncover, { once: true });
+        setTimeout(uncover, 60000);
+      }
       try {             // its own top bar (for a page opened alone) is not needed here: the tabs are above
         var d = frame.contentDocument, st = d.createElement("style");
         st.textContent = ".twin-webbar { display: none !important; }";

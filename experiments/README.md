@@ -59,7 +59,7 @@ modules:   - id, title, level (HS/BSc/MSc), minutes, generator, measures (true: 
 | modules | any subset, in order | one section each in the page; "Module k of n" |
 | `measure` | `panel` (default) / `nicos` | the panel of the instrument (`measure_panel.py`) in the page, or the NICOS commands and an *Open NICOS* button (app only) + the logbook |
 | `further` | off (default) / on | the "Going further" questions of each module (higher level) |
-| `code` | 1 (default) / 2 / 3 | 1: no code (Voila). 2: **Show this in Python** under figures and numbers: the code that makes them, folded, read-only, with *Copy* (it runs as it is: the student's folder is in it). 3: a notebook for JupyterLab with **Write your own analysis** cells (task, data loaded, a test `M.check`, a folded solution); one per experiment so far (meteorite module 3: Σ from T; LoKI module 3: R from Rg), the other modules unchanged |
+| `code` | 1 (default) / 2 / 3 | 1: no code (Voila). 2: **Show this in Python** under figures and numbers: the code that makes them, folded, read-only, with *Copy* (it runs as it is: the student's folder is in it). 3: **Write your own analysis** in the Voila page itself (`M.own`, `code_editor.py`, since 2026-12-02): the task, the lines that load the data (*Already done for you*, run again before each run), an editor (line numbers, colors, Tab, Ctrl+Enter), *Run* / *Stop* / *Start from scratch*, what the code prints and its figures, a test of the result (`M.check`) and the solution, folded until the first run; one per experiment so far (meteorite module 3: Σ from T; LoKI module 3: R from Rg), the other modules unchanged |
 | `samples` | one sample (fixed) or a list (the student chooses) | the step **Sample mounting** at the top of the first page opened; the choice is kept with the proposal |
 
 `python modules.py build <experiment> [--modules ...|--preset ...] [--measure nicos] [--further] [--code 2]
@@ -93,8 +93,13 @@ The first cell makes `X = module_page.Experiment(experiment, modules, quizzes, o
    classes follow each module). Its first opening is written for the progress: `opened.json` of the account
    (`<experiment>:<module>`, the app) or `web.json` of the online student (`<page>#<module>`, the class).
 
-Code level 3 (a notebook for JupyterLab): the same page, plain cells (a heading per module, which JupyterLab folds),
-the catch-up at once when a section's first cell runs.
+Code level 3 (`code_editor.py`): the student's code runs in the kernel of the page, in a copy of the namespace of
+the module (the variables of the page cannot be broken), in a thread of its own: the page stays alive, *Stop*
+interrupts it, and it stops by itself after 20 s (`code_editor.TIMEOUT`). `print`, `display` and the matplotlib
+figures go into the block. The code of each module is kept in the state of the proposal (`own_code`) and given back
+when the page is opened again. The editor is an anywidget written in `code_editor.py` (no server extension, nothing
+from the internet); without anywidget, a plain text box. Until 2026-12-02 level 3 was a notebook for JupyterLab (the
+`notebook` branches of `module_page.py` remain for the pages built then).
 
 Data folder: as NICOS, `TWIN_RUN_ROOT/data/<instrument>/<proposal>/raw`; in the online version (one server,
 anonymous students) one per student, `TWIN_RUN_ROOT/<instrument>/<session>/<proposal>/raw`. The state of the
@@ -131,8 +136,7 @@ report, Submit). In a section, `P.md` and `P.figure` become `M.md(...)` cells (V
   options of the pages it opens (code 1-3, panel or NICOS, Going further, sample; kept on this computer).
   Each module has a checkbox (all ticked by default) and the request one button, *Open the 7 modules* / *Open 3
   modules*: `POST /twin/open {experiment, modules, options[, module]}` builds the page of the modules ticked
-  (`modules.build`, cached) and opens it in Voila, or (code 3) the student's own copy in JupyterLab
-  (`work/<user>/<instr>_<experiment>/<configuration>.ipynb`, one per choice of modules);
+  (`modules.build`, cached) and opens it in Voila, at every code level;
   `POST /twin/reset {experiment, module}` starts a module again (answers, notebook and the state of the experiment put
   aside: the sample is taken off and mounted again, as in a class; the measurements stay). Progress per module: quiz `modules.quiz_of`, keys `<experiment>:<module>`.
   The BSc/MSc/beamtime ways in of the two exercises are still there (to retire when decided).
@@ -141,14 +145,16 @@ report, Submit). In a section, `P.md` and `P.figure` become `M.md(...)` cells (V
   `grid()` puts them under the row of their exercise (`row.experiment`: modules, presets, samples); `new()` /
   `update()` / `preview()` take `experiments=[{experiment, options}]` and keep in the class `experiments: {exp:
   {modules, options, pages: {module: "<page>#<module>"}}}`, the page built for the class (`class_options`: in a
-  class, the panel and code 1-2 only, since a class serves web pages). Once students worked in a class its options
+  class, the panel, and code 1-2, or 3 only when the class runs in the container: `classes.code3_in_class()`, true
+  when `classes.CLASSES_IN_CONTAINER` is set or the server itself runs in a container, since the students' code runs on
+  the server of the class). Once students worked in a class its options
   stay and the modules given keep their page; modules added later get a page of their own. `student_view()` gives the
   start page **one card per page** ("4 modules, about 95 min"); `class_pages()`, `live()` and `results_xlsx()` keep
   one entry per module (`live()`: a row per student and module opened, from `web.json`, `<page>#<module>`; it counts
   the measurements of the module folders, not the catch-up ones).
 - **Class wizard** (`app/shell/classes.js`): step 2, a request in modules unfolds into a checkbox per module and the
   ready-made selections (presets); step 3, per experiment: measure (panel; NICOS disabled, why), Going further, code
-  (1, 2; 3 disabled, why), samples (one for everybody, or a list the student chooses from).
+  (1, 2; 3 only if `options.code3_in_class`, otherwise disabled, why), samples (one for everybody, or a list the student chooses from).
 - **Submit** per module: `submit.Submit(exp, <module id>, module=True, notebook=..., log=M.folder + "/log.jsonl")`.
 - **Start again** online (`web_user._start_again`): the answers of every module of the page
   (`classes._quiz_names`), and the state of the experiment (`<proposal>/.twin/experiment_<id>.json`, put aside): the

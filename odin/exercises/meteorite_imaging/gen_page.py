@@ -324,7 +324,7 @@ def show_T(_=None):
 
 button_T.on_click(show_T)
 height.observe(live_view.throttled(lambda: show_T() if img_T.value else None), "value")
-display(w.VBox([show_setup, pick_S, pick_O, pick_D, w.HBox([button_T, height]), out_T, img_T]))
+display(w.VBox([show_setup, pick_S, pick_O, pick_D, w.HBox([button_T]), height, out_T, img_T]))
 """)
 
 md(r"""

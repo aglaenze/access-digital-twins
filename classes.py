@@ -13,7 +13,7 @@ A class is one file, TWIN_RUN_ROOT/classes/<code>.json:
     pages      the pages the students may open, each an id of offer(): "<instrument>/<exercise>/<level>", or a module
                of a modular experiment (modules.py): "<instrument>/experiments/<experiment>/<module>"
     experiments  the modular experiments of the class: {experiment: {modules, options, pages: {module: path}}}, the
-               options set by the teacher per experiment (further, code 1-2, samples; measure: the panel, as a class
+               options set by the teacher per experiment (further, code 1-2, or 3 in the container, samples; measure: the panel, as a class
                serves web pages) and the pages built for them (modules.build: experiment/pages/<configuration>/)
     settings   what the teacher fixes for the whole class: power_mw (power of the source, MW, 2, 3 or 5: always fixed,
                so that all the students of the class measure with the same source; source_power.py); audience
@@ -239,7 +239,10 @@ def grid():
         st = d.get("story") or []
         st = st if isinstance(st, list) else [st]
         row = dict(exercise=ex, title=d.get("title", ex), short=d.get("short", ""), number=str(d.get("number", "")),
-                   client=(st[0] if st else {}).get("client", ""), thread=(st[0] if st else {}).get("thread", ""),
+                   # one experiment for several clients (one_request: exercise 7): all of them, once each
+                   client=(" + ".join(dict.fromkeys(x.get("client", "").split(" · ")[0] for x in st))
+                           if d.get("one_request") else (st[0] if st else {}).get("client", "")),
+                   thread=(st[0] if st else {}).get("thread", ""),
                    cells={})
         for level, m in modes.items():
             m = m or {}
@@ -327,18 +330,32 @@ def _power(settings):
     return settings
 
 
+# Code level 3 in a class (the student writes code in the page: code_editor.py) runs the students' code on the server of
+# the class: allowed only when the class runs in the container (its server sees its data volume, not the teacher's
+# files). "Open the class" starts the server in the container (open_class, class_container.py, since 2026-12-02); a class
+# with code level 3 cannot be opened without it.
+CLASSES_IN_CONTAINER = True
+
+
+def code3_in_class():
+    """Whether a class may give code level 3: its server runs in the container (CLASSES_IN_CONTAINER, or this server
+    itself runs in a container: the installed app, UCloud)."""
+    return bool(CLASSES_IN_CONTAINER) or inside_container()
+
+
 def class_options(options):
     """The options of a modular experiment in a class (modules.OPTIONS), checked: a class serves web pages (Voila) to
-    browsers, so the students measure with the panel of the page (NICOS needs the app on their computer) and read the
-    code at most (level 2: writing code needs JupyterLab, the app)."""
+    browsers, so the students measure with the panel of the page (NICOS needs the app on their computer); they write
+    code (level 3) only if the class runs in the container (code3_in_class)."""
     import modules
     o = dict(modules.OPTIONS, **{k: v for k, v in (options or {}).items() if k in modules.OPTIONS})
     if o["measure"] != "panel":
         raise ValueError("in a class the students measure with the panel of the page: NICOS needs the app on each "
                          "student's computer (an online class serves web pages only)")
-    if int(o["code"]) not in (1, 2):
+    if int(o["code"]) not in ((1, 2, 3) if code3_in_class() else (1, 2)):
         raise ValueError("code level in a class: 1 (no code) or 2 (Show this in Python); level 3 (write your own "
-                         "analysis) needs JupyterLab, in the app")
+                         "analysis) runs the students' code on the server of the class: only when the class runs in "
+                         "the container")
     o["code"], o["further"] = int(o["code"]), bool(o["further"])
     o["samples"] = list(o["samples"]) if o.get("samples") else None
     return o
@@ -620,7 +637,7 @@ def live(code, now=None):
             except (OSError, ValueError):
                 pass
         logs = [os.path.join(rr, "odin", uid, "log.jsonl"), os.path.join(rr, "loki", uid, "log.jsonl")] + \
-               [os.path.join(fb["folder"], "log.jsonl") for fb in free.values() if fb.get("folder")]
+               [os.path.join(_here(fb["folder"], rr), "log.jsonl") for fb in free.values() if fb.get("folder")]
         # the modules: the folder of the experiment's proposal (module_page.data_folder: <instr>/<student>/<proposal>/raw)
         logs += glob.glob(os.path.join(rr, "odin", uid, "*", "raw", "log.jsonl")) + \
             glob.glob(os.path.join(rr, "loki", uid, "*", "raw", "log.jsonl"))
@@ -719,11 +736,24 @@ def live(code, now=None):
     return sorted(rows, key=lambda r: 0 if r.get("help") else 1)
 
 
-def clear_help(code, student):
+def _here(path, rr):
+    """A folder written by a class server in a container (/data/twin/...: class_container.py copies the files out into
+    TWIN_RUN_ROOT of this computer), as a folder of this computer."""
+    if path.startswith("/data/twin/") and not os.path.isdir(path):
+        return os.path.join(rr, *path[len("/data/twin/"):].split("/"))
+    return path
+
+
+def clear_help(code, student, here_only=False):
     """The teacher has seen the call for help of a student (the hand of the class page, container/class_ping.py): it is
-    cleared; the page of the student hears it at its next ping (within a minute) and its hand goes off."""
+    cleared; the page of the student hears it at its next ping (within a minute) and its hand goes off. A class open in
+    a container: cleared there too (the page reads that file), unless here_only (what the container itself runs)."""
     if not re.fullmatch(r"anon_[a-z0-9]{6,16}", student or ""):
         raise ValueError("not a student of a class")
+    st = None if here_only else open_status()
+    if st and st.get("container") and st.get("code") == code:
+        import class_container
+        class_container.clear_help(st["container"], code, student)
     p = os.path.join(run_root(), "progress", student, "web.json")
     try:
         with open(p, encoding="utf-8") as f:
@@ -771,11 +801,46 @@ def open_status():
     return st
 
 
-def open_class(code, tunnel=True, port=7860):
+class NeedsContainer(RuntimeError):
+    """No container engine to run the class in (open_class): the app says why and how to install one, and offers to open
+    the class without the container (less safe), on the teacher's explicit choice."""
+
+
+def inside_container():
+    """This process runs in a container (the image of the twins: the app in container mode, a class container, a pod)."""
+    return bool(os.environ.get("TWIN_CLASS_CONTAINER") or os.environ.get("KUBERNETES_SERVICE_HOST")
+                or os.path.exists("/.dockerenv") or os.path.exists("/run/.containerenv"))
+
+
+def runs_in_container():
+    """The class open on this computer (or this very process) runs in a container: the students reach a server that
+    sees only its own volume, not the files of the computer. What runs code sent by a student needs it."""
+    if inside_container():
+        return True
+    st = open_status()
+    return bool(st and st.get("isolated"))
+
+
+def open_class(code, tunnel=True, port=7860, container=None):
     """Starts the server of the class (closing another one first). Returns open_status() at once: the link of the
-    tunnel arrives some seconds later (ask open_status() again)."""
+    tunnel arrives some seconds later (ask open_status() again).
+
+    container: None (default) = in a container (class_container.py), unless this process already runs in one (the app
+    in container mode: the class server is in it too); raises NeedsContainer when no engine runs. False = on this
+    computer directly, its Python and its files (less safe: only on the teacher's explicit choice; refused for a class
+    whose students write code)."""
     import subprocess
     c = load(code)
+    engine = None
+    if not inside_container():
+        if container is False:
+            if any(int((e.get("options") or {}).get("code", 1)) == 3 for e in (c.get("experiments") or {}).values()):
+                raise ValueError("the students of this class write code (level 3): it opens only in the container")
+        else:
+            import class_container
+            engine, why = class_container.find_engine()
+            if not engine:
+                raise NeedsContainer(why)
     close_class()
     try:
         os.remove(_link_file())                     # the link of an earlier class must not be shown
@@ -784,12 +849,15 @@ def open_class(code, tunnel=True, port=7860):
     cmd = [sys.executable, os.path.join(HERE, "web_class.py"), "--class", c["code"], "--port", str(port)]
     if not tunnel:
         cmd.append("--no-tunnel")
+    if engine:
+        cmd += ["--container", engine]
     log = open(os.path.join(run_root(), "web_class_app.log"), "a", encoding="utf-8")
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     p = subprocess.Popen(cmd, cwd=HERE, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                          creationflags=flags, env=dict(os.environ, PYTHONUNBUFFERED="1"))
     st = dict(code=c["code"], title=c["title"], pid=p.pid, tunnel=bool(tunnel), port=port,
-              local=f"http://localhost:{port}/?token={c['code']}",
+              local=f"http://localhost:{port}/?token={c['code']}", container=engine,
+              isolated=bool(engine) or inside_container(),
               started=datetime.datetime.now().isoformat(timespec="seconds"))
     os.makedirs(folder(), exist_ok=True)
     with open(_open_file(), "w", encoding="utf-8") as f:
@@ -816,6 +884,9 @@ def close_class():
         psutil.wait_procs(procs, timeout=10)
     except psutil.Error:
         pass
+    if st.get("container"):                        # the containers of the class, after a last copy of the results
+        import class_container
+        class_container.stop(st["container"], st["code"])
     for f in (_open_file(), _link_file(),
               os.path.join(HERE, "container", "app_data", "voila", "templates", "twin", "static", "class.json")):
         try:

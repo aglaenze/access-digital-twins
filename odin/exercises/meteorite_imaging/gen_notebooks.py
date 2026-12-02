@@ -124,7 +124,7 @@ q.choice("Why does a tomography with a parallel beam need 180° only, not 360°?
 Choose how: **in NICOS** (the commands below, one at a time), or **here, with a panel** (the same devices, with
 *Camera image*, *Run the tomography* and the choice of the camera). Either way your files go to the folder of
 proposal 1250.
-"""), code(f'import measure_panel\nmeasure_panel.Panel("odin", proposal="{PROPOSAL}", samples=["meteorite_nwa7034"])'),
+"""), code(f'import measure_panel\nmeasure_panel.Panel("odin", proposal="{PROPOSAL}", samples=["meteorite_nwa7034"], detector="camera")'),
     nicos_step(md(r"""
 ### Step 1. Your proposal
 

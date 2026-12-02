@@ -19,8 +19,8 @@ build() writes ONE page for the modules chosen, <experiment>/pages/<configuratio
 configuration being a short name of the modules and options (the same choice gives the same folder: the page is made
 once, then reused). The page has the sample mounting and the list of the modules at the top, then one section per
 module (module_page.Experiment, Section): folded but the one to work on, run when opened (her request of 2026-12-01:
-the modules of an exercise in one page). It is a Voila page (no code) unless the code level is 3 (a notebook for
-JupyterLab, with cells to write).
+the modules of an exercise in one page). It is always a Voila page: at code level 3 the student writes the analysis
+in an editor of the page (code_editor.py; until 2026-12-02 it was a notebook for JupyterLab).
 """
 import argparse
 import glob
@@ -50,7 +50,7 @@ class Page:
 
     def __init__(self, exp, mod, opt):
         self.exp, self.mod, self.opt = exp, mod, opt
-        self.notebook = int(opt["code"]) >= 3
+        self.notebook = False        # (code level 3 was a notebook for JupyterLab until 2026-12-02: now in the page)
         self.cells = []
         self.section = False         # True: the cells of a module go into its section (M.md, M.run)
 
@@ -110,16 +110,13 @@ class Page:
             self.code("M.kit.panel(M)")
 
     def own(self, task_md, given, check, solution):
-        """Code level 3: a cell where the student writes the analysis, its test and its folded solution (notebooks
-        only); below level 3, nothing."""
-        if not self.notebook:
+        """Code level 3: the task, then the editor of the page where the student writes the analysis (M.own,
+        code_editor.py: the given lines already run, Run, the test of the result, the solution folded); below level 3,
+        nothing."""
+        if int(self.opt["code"]) < 3:
             return
         self.md("### Write your own analysis\n\n" + task_md)
-        self.raw("M.need()\n" + given.strip())
-        self.raw("# your code here: set the variable named in the task\n")
-        self.raw("M.need()\n_ = " + check.strip())
-        self.md("<details><summary><b>A solution</b> (click to open)</summary>\n\n```python\n" + solution.strip()
-                + "\n```\n</details>")
+        self.code(f"M.own({given.strip()!r}, {check.strip()!r}, {solution.strip()!r})")
 
 
 def _load_generator(exp, mod):
@@ -302,6 +299,16 @@ def experiments():
             for f in sorted(glob.glob(os.path.join(ROOT, "*", "experiments", "*", "experiment.yml")))]
 
 
+def _code3_in_class():
+    """Whether a class may give code level 3 (the students' code runs on the server of the class: only when the
+    classes run in the container, classes.code3_in_class)."""
+    try:
+        import classes
+        return bool(classes.code3_in_class())
+    except Exception:                               # noqa: BLE001
+        return False
+
+
 def offer_modules():
     """What a class can be given, per experiment (for the class wizard): its modules (with level, minutes, questions,
     "Going further", data needs), the samples a teacher may offer, the presets, and the options."""
@@ -320,7 +327,7 @@ def offer_modules():
                     [dict(id=e["samples"]["default"], label=e["samples"]["default"])],
             default_sample=e["samples"]["default"],
             presets=e.get("presets", {}),
-            options=dict(measure=["panel", "nicos"], nicos_needs_app=True, code=[1, 2, 3], code3_needs_lab=True,
+            options=dict(measure=["panel", "nicos"], nicos_needs_app=True, code=[1, 2, 3], code3_in_class=_code3_in_class(),
                          further=[False, True])))
     return out
 

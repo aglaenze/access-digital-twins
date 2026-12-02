@@ -83,7 +83,7 @@ def rename_box(instrument, refresh=None):
                     except ValueError:
                         continue
                     d = e.get("details") or {}
-                    if d.get("file"):
+                    if d.get("file") and not d.get("deleted"):          # (a deleted file: not offered)
                         opts.append((f"{d['file']}: {d.get('title') or '(no title)'}", d["file"]))
         except OSError:
             pass

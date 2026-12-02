@@ -213,7 +213,7 @@ q.number("Through 16 mm of electrode with Δμ = 1 cm⁻¹ of lithium, by what f
 
 Choose how: **in NICOS** (the commands below), or **here, with a panel** (*Camera image*, the *Battery cycler* and
 *Film the cycle*; set the camera to high resolution). Either way your files go to the folder of proposal {PROPOSAL}.
-"""), code(f'import measure_panel\nmeasure_panel.Panel("odin", proposal="{PROPOSAL}", samples=["battery_graphite"])'),
+"""), code(f'import measure_panel\nmeasure_panel.Panel("odin", proposal="{PROPOSAL}", samples=["battery_graphite"], detector="camera")'),
         nicos_step(md(f"""
 ### Step 1. Your proposal
 

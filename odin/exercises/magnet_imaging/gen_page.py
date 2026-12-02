@@ -1,6 +1,8 @@
 """Generates the guided pages (Voila, no code shown) of the exercise "Seeing a magnetic field with neutrons"
-(polarized imaging), one per sample, the student chooses on the card of the catalogue:
+(polarized imaging): one experiment for two clients (one request in the catalogue), the student chooses the request,
+and so the sample, at the start (her request of 2026-12-02):
 
+  * ODIN_magnet.ipynb            the first page: the two requests, a button each (nb_tools.request_chooser);
   * ODIN_magnet_solenoid.ipynb   the solenoid of Sales et al., Sci. Rep. 8, 2214 (2018);
   * ODIN_magnet_meteorite.ipynb  the magnetized fragment of NWA 7034 of Qvistgaard et al., G-cubed 27,
                                  e2025GC012641 (2026).
@@ -617,11 +619,39 @@ q.report()
 }
 
 
+CHOOSER_MD = r"""
+# Seeing a magnetic field with neutrons
+
+You are operating the ODIN imaging instrument at ESS. Behind these pages, a simulation of the instrument produces your
+measurements, in the formats of the real instrument.
+
+**One experiment, two clients.** Our own team's workshop has built a new coil, and the Mars team has magnetized a
+fragment of their meteorite: both need to see a **magnetic field inside matter**, where no probe can go. One method
+answers both: **polarized neutron imaging**. Neutrons are small magnets; their spin turns in a field, and the turn,
+measured in every pixel, tells the field. Each client brings its own sample.
+"""
+
+
+def build_chooser():
+    """The first page: the experiment and its two requests; a click opens the page of the request taken."""
+    nb = nbf.v4.new_notebook()
+    nb["cells"] = [nbf.v4.new_markdown_cell(CHOOSER_MD.strip()), nbf.v4.new_code_cell(
+        'import sys, os\nsys.path.insert(0, os.path.abspath("../../.."))\nimport nb_tools\n'
+        'nb_tools.request_chooser("odin/exercises/magnet_imaging", "bsc")')]
+    nb["metadata"]["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
+    out_nb = os.path.join(HERE, "ODIN_magnet.ipynb")
+    nbf.write(nb, out_nb)
+    print("written:", out_nb)
+
+
 def build(key):
     V = VARIANTS[key]
     cells = []
     md = lambda s: cells.append(nbf.v4.new_markdown_cell(s.strip()))
     code = lambda s: cells.append(nbf.v4.new_code_cell(s.strip()))
+    # which client, and the way back to the choice (the first page)
+    code('import sys, os\nsys.path.insert(0, os.path.abspath("../../.."))\nimport nb_tools\n'
+         f'nb_tools.request_banner("odin/exercises/magnet_imaging", "bsc", "{V['sample']}")')
     md(INTRO.replace("@@TITLE@@", V["title"]).replace("@@MISSION@@", V["mission"]))
     code(SETUP.replace("@@QUIZ@@", V["quiz"]).replace("@@SAMPLE@@", V["sample"]).replace("@@ROTS@@", repr(V["rots"])))
     md(r"""
@@ -761,5 +791,6 @@ _ = submit.Submit("odin/exercises/magnet_imaging", "bsc", quiz=q)
 
 
 if __name__ == "__main__":
+    build_chooser()
     for k in VARIANTS:
         build(k)

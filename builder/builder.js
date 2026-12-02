@@ -2,6 +2,7 @@
 // chosen apart; the server (builder_api.py, through /twin/builder/api/...) builds, draws, checks and saves.
 import * as THREE from "three";
 import { OrbitControls } from "./vendor/OrbitControls.js";
+import { picturesReady } from "./ready.js";     // (the loading screen of the tab waits for the pictures)
 
 // ------------------------------------------------------------------ server
 const Q = new URLSearchParams(location.search);
@@ -1119,4 +1120,4 @@ function classMode() {
   document.querySelector('#steps [data-step="4"]')?.classList.add("hidden");   // the fit: not in a class
   $("where").textContent = `${INSTR.toUpperCase()}${S.proposal ? ` · proposal ${S.proposal}` : " · no proposal yet"}`;
 }
-main();
+main().finally(() => picturesReady(() => busy > 0));

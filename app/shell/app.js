@@ -385,15 +385,33 @@ function chapterProgress(s, m) {
          { status: "new", text: "Not started", pct: 0 };
 }
 
-// the requests of one instrument at one level: one per exercise, or one per sample when its samples belong to two
-// threads (exercise 7); numbered along their thread; the next one is marked
+// the clients of a request, once each ([{thread, client}]): one experiment can come from several (exercise 7, its
+// beamtime: the coil of our own team and the fragment of the Mars team, one sample chosen at the start)
+function fromsOf(stories) {
+  const out = [];
+  for (const x of stories) {
+    const t = (x && x.thread) || "instrument";
+    if (!out.some((f) => f.thread === t))
+      out.push({ thread: t, client: ((catalogue && catalogue.threads[t]) || {}).client || String((x && x.client) || "").split(" · ")[0] });
+  }
+  return out;
+}
+
+// the requests of one instrument at one level: one per exercise, or one per sample when the level has a version per
+// sample (variants) chosen on the card; an exercise with one_request (exercise 7: one experiment, two clients) is one
+// request at every level, from all the clients of its samples, the sample chosen at the start of its page (her remarks
+// of 2026-11-27 and 2026-12-02); numbered along their (first) thread; the next one marked
 function requestCards(ex, lvl) {
   const cards = [];
   for (const e of ex) {
     const m = (e.modes || {})[lvl];
     let st = Array.isArray(e.story) ? e.story : e.story ? [e.story] : [];
-    if (!(m && m.variants)) st = st.filter((x, n) => x.variant === undefined || n === 0)
-      .map((x) => x.variant === undefined ? x : { thread: x.thread, client: x.client });
+    if (!(m && m.variants) || e.one_request) {     // one_request: the sample is chosen at the start of the page
+      const froms = fromsOf(st);
+      st = st.filter((x, n) => x.variant === undefined || n === 0)
+        .map((x) => x.variant === undefined ? x : { thread: x.thread, client: x.client });
+      if (st.length === 1 && froms.length > 1) st = [{ ...st[0], froms }];
+    }
     if (!st.length) st = [{ thread: "instrument", client: "" }];
     for (const s of st) {
       const key = e.dir ? e.dir + (s.variant !== undefined ? "#" + s.variant : "") : "planned:" + e.title;
@@ -569,7 +587,7 @@ function renderTable(lvl) {
                     started: `STARTED · ${p ? p.pct || 0 : 0} %` }[st] || "NEW";
     const vl = s.variant !== undefined && x.m && x.m.variants ? (x.m.variants[s.variant] || {}).label : "";
     const open = x.key === openKey;
-    return CV.row({ key: x.key, thread: t, num: x.num, title: e.title, sub: vl,
+    return CV.row({ key: x.key, thread: t, num: x.num, title: e.title, sub: vl, froms: s.froms,
       client: (c.threads[t] || {}).client || String(s.client || "").split(" · ")[0],
       status: [st, label], open, done: st === "done", dim: st === "planned", detail: open ? detail(x, lvl) : "" });
   };
@@ -633,8 +651,8 @@ function detail(x, lvl) {
 // modules of 15-30 min. The modules ticked (all by default) open in ONE page, each module a section of it (her request
 // of 2026-12-01). A student gets the modules and options of their grade (grades: of experiment.yml); the teacher view
 // shows every module and chooses the options (code level 1-3, measuring with the panel or NICOS, "Going further", the
-// sample), kept on this computer. Level 1-2: a Voila page; level 3: the student's own copy of the notebook, in
-// JupyterLab.
+// sample), kept on this computer. Every level is a Voila page (level 3: the student writes code in an editor of the
+// page, code_editor.py, since 2026-12-02).
 const fmtMinutes = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? " " + String(m % 60).padStart(2, "0") : ""}`;
 function modOptions(X, lvl) {          // the options of the pages: the grade's, or those chosen in the teacher view
   const g = ((X.grades || {})[lvl] || {});
@@ -674,7 +692,7 @@ function modularBlock(e, lvl) {
     opts = `<div class="mod-opts" data-exp="${esc(X.id)}">
       <label>Code <select data-o="code"><option value="1"${o.code === 1 ? " selected" : ""}>1 · no code</option>
         <option value="2"${o.code === 2 ? " selected" : ""}>2 · Show this in Python</option>
-        <option value="3"${o.code === 3 ? " selected" : ""}>3 · write your own (JupyterLab)</option></select></label>
+        <option value="3"${o.code === 3 ? " selected" : ""}>3 · write your own analysis (in the page)</option></select></label>
       <label>Measure <select data-o="measure"><option value="panel"${o.measure === "panel" ? " selected" : ""}>panel of the page</option>
         <option value="nicos"${o.measure === "nicos" ? " selected" : ""}>NICOS</option></select></label>
       <label><input type="checkbox" data-o="further"${o.further ? " checked" : ""}> Going further</label>
@@ -739,8 +757,9 @@ function renderTeacher(rest) {
   $("#req-filter").querySelectorAll("[data-tf]").forEach((b) => b.onclick = () => { pref("tfilter", b.dataset.tf); renderCatalogue(); });
   // one row per exercise, numbered along the thread of its first client (as the students' table)
   const rows = rest.map((e) => {
-    const st = Array.isArray(e.story) ? e.story[0] : e.story;
-    return { e, t: (st && st.thread) || "instrument", client: st && st.client, key: e.dir || "planned:" + e.title };
+    const all = Array.isArray(e.story) ? e.story : e.story ? [e.story] : [];
+    const st = all[0];
+    return { e, t: (st && st.thread) || "instrument", client: st && st.client, froms: fromsOf(all), key: e.dir || "planned:" + e.title };
   });
   for (const t of Object.keys(PREFIX)) rows.filter((r) => r.t === t).forEach((r, i) => { r.num = i + 1; });
   const sel = openReq[`${instr}:all`];
@@ -762,7 +781,7 @@ function renderTeacher(rest) {
     const last = planned ? `<span class="r-st">${e.later ? "LATER" : "IN PREPARATION"}</span>`
       : `<span class="lv-chips">${modes.map(([k, m]) => chip(k, m)).join("") + modChip || '<span class="lv-none">not at this level</span>'}</span>`;
     const open = r.key === openKey;
-    return CV.row({ key: r.key, thread: r.t, num: r.num, refSub: e.number !== undefined ? `Ex. ${e.number}` : "",
+    return CV.row({ key: r.key, thread: r.t, num: r.num, refSub: e.number !== undefined ? `Ex. ${e.number}` : "", froms: r.froms,
       client: (c.threads[r.t] || {}).client || String(r.client || "").split(" · ")[0], title: e.title, sub: e.technique,
       statusHtml: last, open, dim: planned || (!modes.length && !X), detail: open ? teacherDetail(e, modes, !!X) : "" });
   }).join("");
@@ -804,7 +823,9 @@ function teacherDetail(e, modes, withModules) {
     const again = p.status === "new" ? "" :
       `<button class="btn" data-act="reset" ${d} data-file="${esc(k === "beamtime" ? m.analysis || "" : m.file || "")}"
          data-page="${m.open === "voila" ? 1 : 0}" title="Put aside the notebook, the answers and the state of this exercise at this level">Start again</button>`;
+    // (one_request: the student chooses at the start of the page, as the teacher may; or one sample at once)
     const variants = m.variants && k !== "beamtime" ? `<label class="variant">Sample <select class="variant-pick">${
+      (e.one_request ? `<option value="">Chosen at the start of the page</option>` : "") +
       m.variants.map((v, n) => `<option value="${n}">${esc(v.label)}</option>`).join("")}</select></label>` : "";
     return `<div class="t-line" data-k="${k}">
       <span class="lv-chip ${k}">${CHIP[k] || esc(k)}${durShort(m.duration) ? " " + durShort(m.duration) : ""}</span>
@@ -854,7 +875,7 @@ async function act(d) {
                                                      variant: d.variant ?? "" });
       const clean = d.mode === "msc" && (d.what || "file") === "file" && d.view === "clean";
       openTab(r.url, r.kind, d.what === "analysis" ? d.label.replace(/Beamtime$/, "Beamtime notebook") : d.label, { clean });
-    } else if (d.act === "module") {        // a module of a modular experiment (modules.py): a page, or a notebook (code 3)
+    } else if (d.act === "module") {        // a module of a modular experiment (modules.py): its page (Voila)
       const options = JSON.parse(d.opts || "{}");
       const r = await T.api("POST", "/twin/open", { experiment: d.exp, module: d.mod, modules: (d.mods || "").split(",").filter(Boolean), options });
       openTab(r.url, r.kind, d.label);
@@ -1027,7 +1048,18 @@ function openTab(url, kind, label, { clean = false } = {}) {
   const done = () => { stopCover(); clearInterval(ready); cover.remove(); btn.querySelector(".dot").classList.remove("loading"); };
   // a page (Voila) comes whole from the server: shown when loaded. A notebook is built in the browser and its first
   // cells run after: it stays covered until they have run and it is back at its top (no cells appearing one by one)
-  if (kind !== "notebook") view.addEventListener("did-stop-loading", done, { once: true });
+  // A page that asks for it (window.__twinHoldCover: the sample builder, builder/ready.js) stays covered until it says
+  // it is ready (window.__twinReady: its pictures have arrived), 60 s at most
+  if (kind !== "notebook") view.addEventListener("did-stop-loading", () => {
+    view.executeJavaScript("!!window.__twinHoldCover").then((hold) => {
+      if (!hold) { done(); return; }
+      const t0 = Date.now();
+      ready = setInterval(() => {
+        if (Date.now() - t0 > 60000) { done(); return; }
+        view.executeJavaScript("!!window.__twinReady").then((ok) => { if (ok) done(); }).catch(() => {});
+      }, 300);
+    }).catch(done);
+  }, { once: true });
   else setTimeout(done, 240000);          // (never covered for good, whatever happens)
   view.addEventListener("did-fail-load", (e) => { if (e.errorCode !== -3) { done(); toast("The page did not load: " + e.errorDescription); } });
   const path = kind === "notebook" ? decodeURIComponent(key.replace(/^\/notebooks\//, "")) : null;

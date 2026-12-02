@@ -18,8 +18,8 @@ All requests need the token of the server (header "Authorization: token ...").
                                    new number each time) or an imported proposal (kind "imported": its number, title,
                                    samples [{name, formula}]); NICOS finds it in Find my proposal within a minute
     POST /twin/open {experiment, modules, options}   the modules chosen of a modular experiment (modules.py): their page
-                                   built for this selection and options (cached), opened by Voila, or (code level 3) the
-                                   student's own copy of the notebook in JupyterLab (work/<user>/<instr>_<experiment>/)
+                                   built for this selection and options (cached), opened by Voila (code level 3 too: the
+                                   student writes code in an editor of the page, code_editor.py)
     POST /twin/reset {experiment, module}   starts a module again (its answers, state and notebook put aside)
     POST /twin/reset {dir,mode}    starts one way into an exercise again: the student's copy of its notebook, the
                                    answers to its questions and its state (started, submitted) are put aside (folder
@@ -32,7 +32,9 @@ All requests need the token of the server (header "Authorization: token ...").
     POST /twin/classes {code, title, pages, identity, power_mw}   changes a class (classes.update: everything before
                                    any student opened it, then only new pages)
     DELETE /twin/classes?code=C    removes a class (the work of its students stays)
-    POST /twin/classes/open {code, tunnel}   opens a class: web_class.py --class (Voila, and the tunnel)
+    POST /twin/classes/open {code, tunnel[, container: false]}   opens a class: web_class.py --class (Voila, and the
+                                   tunnel), its server in a container (class_container.py); {error, needs_container}
+                                   when no engine runs (container: false = without it, the teacher's explicit choice)
     POST /twin/classes/close       closes the open class
     GET  /twin/classes/live?code=C where each student of the class is (classes.live)
     GET  /twin/classes/results?code=C   the results of the class as an Excel file (classes.results_xlsx)
@@ -303,8 +305,10 @@ class Reset(Base):
         # the student's copy of the notebook of this way in (made again, clean, at the next opening)
         instr, ex = d.split("/")[0], os.path.basename(d)
         rel = m.get("analysis") if mode == "beamtime" else m.get("file")
-        if rel and rel.endswith(".ipynb") and m.get("open") != "voila":
-            put_aside(os.path.join(self.root, "work", who, f"{instr}_{ex}", os.path.basename(rel)))
+        rels = [rel] + ([v.get("file") for v in m.get("variants") or []] if mode != "beamtime" else [])
+        for r in dict.fromkeys(x for x in rels if x):   # (and the notebook of each sample: one_request, exercise 7)
+            if r.endswith(".ipynb") and m.get("open") != "voila":
+                put_aside(os.path.join(self.root, "work", who, f"{instr}_{ex}", os.path.basename(r)))
         # the answers to its questions
         qs = QUIZ.get((d, mode))
         for q in ((qs,) if isinstance(qs, str) else (qs or ())):
@@ -399,10 +403,9 @@ class Open(Base):
 
     def module(self, b):
         """The modules chosen of a modular experiment, in one page built for them and the options (modules.build,
-        cached; her request of 2026-12-01), opened by Voila; code level 3: the student's own copy of the notebook
-        (made once per choice of modules, then kept), opened in JupyterLab. module (optional): the section open first.
+        cached; her request of 2026-12-01), opened by Voila, at every code level (level 3: an editor in the page,
+        code_editor.py, since 2026-12-02). module (optional): the section open first.
         The progress of each module (opened.json) is written by the page when its section is first opened."""
-        import shutil
         import modules
         import module_page
         exp_id, mod = b.get("experiment", ""), b.get("module", "")
@@ -414,16 +417,7 @@ class Open(Base):
             rel = modules.build(exp_id, chosen, b.get("options") or {})[0]
         except ValueError as e:
             raise web.HTTPError(400, str(e))
-        if int((b.get("options") or {}).get("code") or 1) >= 3:
-            cid = os.path.basename(os.path.dirname(rel))
-            dst_rel = f"work/{user() or 'guest'}/{exp['instrument']}_{exp['id']}/{cid}.ipynb"
-            dst = os.path.join(self.root, dst_rel)
-            if not os.path.isfile(dst):
-                os.makedirs(os.path.dirname(dst), exist_ok=True)
-                shutil.copyfile(os.path.join(self.root, rel), dst)     # (it finds twin/ by walking up: no path to fix)
-            url, kind = "/notebooks/" + dst_rel, "notebook"
-        else:
-            url, kind = "/voila/render/" + rel + (f"?module={mod}" if mod else ""), "page"
+        url, kind = "/voila/render/" + rel + (f"?module={mod}" if mod else ""), "page"
         self.finish(json.dumps(dict(url=url, kind=kind, page=rel)))
 
     def personal_copy(self, rel, proposal=""):
@@ -761,7 +755,13 @@ class Classes(Base):
         C, d = self.classes(), self.body()
         try:
             if what == "open":
-                out = C.open_class(d["code"], tunnel=bool(d.get("tunnel", True)))
+                # in a container by default (class_container.py); "container": false only after the teacher has
+                # confirmed opening without it (no engine on this computer)
+                try:
+                    out = C.open_class(d["code"], tunnel=bool(d.get("tunnel", True)),
+                                       container=False if d.get("container") is False else None)
+                except C.NeedsContainer as e:
+                    out = dict(error=str(e), needs_container=True, url="https://podman-desktop.io")
             elif what == "close":
                 out = dict(closed=C.close_class())
             elif what == "help":                   # the teacher has seen a call for help: cleared (class_ping.py)

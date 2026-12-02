@@ -19,6 +19,11 @@ The results of the class (pages opened, submissions: answers, times, comments) a
 TWIN_RUN_ROOT/web_results (and also sent to a dataset of Hugging Face if HF_TOKEN and TWIN_RESULTS_REPO are set).
 The table of the class:  python web_results.py <TWIN_RUN_ROOT>/web_results results.xlsx
 
+With --container <engine> (what the app does, classes.open_class): the server of the class runs in a container
+(class_container.py: the image of the twins, its own volume; it sees no folder of this computer); this process keeps
+the tunnel, copies the files of the students out for the follow-up of the teacher, and starts NICOS for one or two
+students when they ask (no Kubernetes cluster here).
+
 cloudflared (the tunnel) is looked for on the PATH, then in ~/McStas_runs/tools/; download it from
 https://github.com/cloudflare/cloudflared/releases (one executable).
 """
@@ -50,6 +55,82 @@ def cloudflared():
     return None
 
 
+def start_tunnel(port, password, log, pump):
+    """The Cloudflare quick tunnel to 127.0.0.1:<port>: (process, link) or (None, None). The link is also written to
+    TWIN_RUN_ROOT/web_class_link.txt (read by the app)."""
+    exe = cloudflared()
+    if not exe:
+        print("cloudflared not found: no public address (see the help of this script).")
+        return None, None
+    tunnel, url = subprocess.Popen([exe, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"],
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                                   errors="replace"), []
+    threading.Thread(target=pump, args=(tunnel, "[tunnel]", r"https://[a-z0-9-]+\.trycloudflare\.com", url),
+                     daemon=True).start()
+    for _ in range(60):
+        if url:
+            break
+        time.sleep(1)
+    if not url:
+        print("No public address from cloudflared after 60 s: see", log.name)
+        return tunnel, None
+    link = f"{url[0]}/?token={password}"
+    print("\n" + "=" * 70 + f"\n  Link for the students:  {link}\n  (or {url[0]} and the password "
+          f"{password})\n" + "=" * 70 + "\n")
+    with open(os.path.join(run_root(), "web_class_link.txt"), "w", encoding="utf-8") as f:
+        f.write(link + "\n")                              # read by the app (the teacher view shows it)
+    return tunnel, link
+
+
+def in_container(a):
+    """The server of the class in a container (class_container.py); here: the tunnel, the files of the students
+    copied out, NICOS for one or two students. Stopped by Ctrl+C or by classes.close_class (which removes the
+    containers)."""
+    import class_container as cc
+    import classes
+    if not a.klass:
+        sys.exit("--container needs --class")
+    cls = classes.load(a.klass)
+    log = open(os.path.join(run_root(), "web_class.log"), "a", encoding="utf-8")
+    ready = threading.Event()
+
+    def pump(proc, tag, pattern=None, found=None):
+        for line in proc.stdout:
+            log.write(f"{tag} {line}")
+            log.flush()
+            if "Server ready on this computer" in line:      # (printed by web_class.py in the container)
+                ready.set()
+            if pattern and found is not None and not found and re.search(pattern, line):
+                found.append(re.search(pattern, line).group(0))
+
+    print(f"Class {cls['code']}: {cls['title']}, in a container ({os.path.basename(a.container)})")
+    server = cc.start(a.container, cls["code"], a.port, tunnel=not a.no_tunnel, log=print)
+    logs = subprocess.Popen([a.container, "logs", "-f", server], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            text=True, encoding="utf-8", errors="replace",
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    threading.Thread(target=pump, args=(logs, "[class container]"), daemon=True).start()
+    # the first start downloads the upstream parts of the beams into the volume (minutes, once)
+    while not ready.wait(5):
+        if not cc.running(a.container, server):
+            print("The class container stopped: see", log.name)
+            cc.stop(a.container, cls["code"], sync=False)
+            return 1
+    print(f"Server ready on this computer: http://localhost:{a.port}/?token={cls['code']}")
+    tunnel = None
+    if not a.no_tunnel:
+        tunnel, _ = start_tunnel(a.port, cls["code"], log, pump)
+    print("Ctrl+C to stop.")
+    try:
+        cc.loop(a.container, cls["code"], server, log=print)
+    except KeyboardInterrupt:
+        pass
+    for p in (tunnel, logs):
+        if p is not None and p.poll() is None:
+            p.terminate()
+    cc.stop(a.container, cls["code"])
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--class", dest="klass", metavar="CODE", help="a class prepared by the teacher (classes.py)")
@@ -63,9 +144,13 @@ def main():
     ap.add_argument("--preheat", nargs="*", default=[], metavar="PAGE",
                     help="pages (paths below twin/) for which Voila keeps kernels ready, their modules loaded, so "
                          "that they open faster (the page waits for the student in web_user.sign_in)")
+    ap.add_argument("--container", metavar="ENGINE",
+                    help="run the server of the class in a container (podman or docker: its path), class_container.py")
     ap.add_argument("--pool", type=int, default=2, help="kernels kept ready for each page of --preheat (default 2; "
                                                         "about 0.5 GB of memory each)")
     a = ap.parse_args()
+    if a.container:
+        return in_container(a)
     app_data = os.path.join(HERE, "container", "app_data")
     # who can reach the server: through the tunnel (or a preview), only this computer (the tunnel connects locally), so
     # that nobody on the same network reaches it directly; --no-tunnel (the local network) needs every interface
@@ -87,6 +172,10 @@ def main():
     cls = None
     if a.klass:
         import classes
+        if os.environ.get("TWIN_CLASS_FILE") and re.fullmatch(r"[A-Za-z0-9]{4,16}", a.klass):
+            # in the class container (class_container.py): the file of the class, copied in at start
+            os.makedirs(classes.folder(), exist_ok=True)
+            shutil.copy(os.environ["TWIN_CLASS_FILE"], os.path.join(classes.folder(), f"{a.klass}.json"))
         try:
             cls = classes.load(a.klass)
         except (OSError, ValueError):
@@ -152,29 +241,9 @@ def main():
         voila.terminate()
         return 1
     print(f"Server ready on this computer: http://localhost:{a.port}/?token={a.password}  (password: {a.password})")
-    tunnel, url = None, []
+    tunnel = None
     if not a.no_tunnel:
-        exe = cloudflared()
-        if not exe:
-            print("cloudflared not found: no public address (see the help of this script).")
-        else:
-            tunnel = subprocess.Popen([exe, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{a.port}"],
-                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
-                                      errors="replace")
-            threading.Thread(target=pump, args=(tunnel, "[tunnel]", r"https://[a-z0-9-]+\.trycloudflare\.com", url),
-                             daemon=True).start()
-            for _ in range(60):
-                if url:
-                    break
-                time.sleep(1)
-            if url:
-                link = f"{url[0]}/?token={a.password}"
-                print("\n" + "=" * 70 + f"\n  Link for the students:  {link}\n  (or {url[0]} and the password "
-                      f"{a.password})\n" + "=" * 70 + "\n")
-                with open(os.path.join(run_root(), "web_class_link.txt"), "w", encoding="utf-8") as f:
-                    f.write(link + "\n")                      # read by the app (the teacher view shows it)
-            else:
-                print("No public address from cloudflared after 60 s: see", log.name)
+        tunnel, _ = start_tunnel(a.port, a.password, log, pump)
     print("Results of the class:", os.path.join(run_root(), "web_results"))
     print("Ctrl+C to stop.")
     try:

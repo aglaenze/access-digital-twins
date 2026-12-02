@@ -135,6 +135,29 @@ except Exception:                                       # (NCrystal missing: the
     pass
 
 
+def quiet_ncrystal():
+    """NCrystal prints "NCrystal WARNING: Discarding N edges of provided kernel data due to missing S values" when it
+    loads the scattering kernel of some materials (the meteorite): the kernel table has empty entries at its edges,
+    which NCrystal leaves out; nothing for the student to act on, and it showed on the pages (2026-11-19, and under the
+    sample of module 1 of the meteorite, 2026-11-27). That message is dropped; every other message of NCrystal is
+    printed as before. Set here, at the import of the library of samples (the first module of the twins to load
+    NCrystal in a page), and again by odin_virtual."""
+    try:
+        from NCrystal._msg import _default_pymsghandler, _setMsgHandler
+    except Exception:
+        return
+
+    def handler(msg, msgtype):
+        if msgtype == 1 and "missing S values" in msg:
+            return
+        _default_pymsghandler(msg, msgtype)
+
+    _setMsgHandler(handler)
+
+
+quiet_ncrystal()
+
+
 def _ncrystal_ok(cfg):
     if cfg not in _NC_OK:
         try:

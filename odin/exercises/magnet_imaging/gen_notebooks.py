@@ -1,7 +1,9 @@
 """Generates the MSc and beamtime notebooks of the exercise "Seeing a magnetic field with neutrons":
 
-  * ODIN_magnet_msc_solenoid.ipynb, ODIN_magnet_msc_meteorite.ipynb   MSc, "develop the method", one per sample (the
-        student chooses on the card): measure (NICOS or the panel), read the files, the polarization matrix and P0,
+  * ODIN_magnet_msc.ipynb  MSc, the first notebook: one experiment for two clients, the student takes a request (and
+        so a sample), which opens its notebook (nb_tools.request_chooser; her request of 2026-12-02);
+  * ODIN_magnet_msc_solenoid.ipynb, ODIN_magnet_msc_meteorite.ipynb   MSc, "develop the method", one per sample (opened
+        from ODIN_magnet_msc.ipynb): measure (NICOS or the panel), read the files, the polarization matrix and P0,
         the angle of rotation (one component or the trace: a choice), ∫B dl with its uncertainty, the map and its
         resolution, then the check against the calculation (coil) or the RADEN measurement (fragment);
   * ODIN_magnet_beamtime.ipynb  beamtime (with NICOS): a starter notebook, tools only (beamtime.md).
@@ -332,7 +334,10 @@ def msc(key):
     rot_cmds = ("move(stage_x, 0, stage_rot, 0)\npolarization_matrix(150, 'coil 0 deg')" if key == "solenoid" else
                 "move(stage_x, 0, stage_rot, 0)\npolarization_matrix(150, 'fragment 0 deg')\n"
                 "move(stage_rot, 90)\npolarization_matrix(150, 'fragment 90 deg')")
-    cells = [md(f"# {V['title']} (MSc: develop the method)\n" + V["mission"] + r"""
+    banner = code('import sys, os\nsys.path.insert(0, os.path.abspath("../../.."))\nimport nb_tools\n'
+                  f'nb_tools.request_banner("odin/exercises/magnet_imaging", "msc", "{V['sample']}")')
+    banner.metadata["jupyter"] = {"source_hidden": True}       # which client, and the way back to the choice
+    cells = [banner, md(f"# {V['title']} (MSc: develop the method)\n" + V["mission"] + r"""
 
 **The physics.** In a field $\vec B$ the spin turns about $\vec B$ by $\varphi = c\,\lambda \int B\,\mathrm{d}l$
 ($c$ = 4.632 × 10¹⁴ T⁻¹ m⁻²). A polarizer and a spin rotator set the spin along $i$ before the sample, a rotator and an
@@ -426,16 +431,37 @@ When you are done: save this notebook (*Save*), write what you thought of the ex
     print("written:", V["file"])
 
 
+def msc_chooser():
+    """The first MSc notebook: the experiment and its two requests; a click opens the notebook of the request."""
+    c = code('import sys, os\nsys.path.insert(0, os.path.abspath("../../.."))\nimport nb_tools\n'
+             'nb_tools.request_chooser("odin/exercises/magnet_imaging", "msc")')
+    c.metadata["jupyter"] = {"source_hidden": True}
+    cells = [md(r"""
+# Seeing a magnetic field with neutrons (MSc: develop the method)
+
+**One experiment, two clients.** Our own team's workshop has built a new coil, and the Mars team has magnetized a
+fragment of their meteorite: both need to see a **magnetic field inside matter**, where no probe can go. One method
+answers both: **polarized neutron imaging**, which you develop and justify step by step. Each client brings its own
+sample: take one request below, and its notebook opens.
+"""), c]
+    write(cells, os.path.join(HERE, "ODIN_magnet_msc.ipynb"), all_code_locked=True)
+    print("written: ODIN_magnet_msc.ipynb")
+
+
 def beamtime():
     bt = [md(f"""
 # Beamtime on ODIN: magnetic fields inside matter (starter notebook)
 
-Your proposal (**{PROPOSAL}**) is below, with the button *Open NICOS*. This notebook only gives you the tools; what to
-measure and how to analyze it is your decision, as at a real beamtime.
-"""), md("**Your proposal** (click to open it):"),
+One experiment, two clients: our workshop's new coil and the Mars team's magnetized meteorite fragment both need to
+see a magnetic field inside matter. **First choose the request you take**: it decides your sample. Your proposal
+(**{PROPOSAL}**) and the button *Open NICOS* follow. This notebook only gives you the tools; what to measure and how to
+analyze it is your decision, as at a real beamtime.
+"""), md("## Your request"),
         code('import sys, os\nsys.path.insert(0, os.path.abspath("../../.."))\nimport nb_tools\n'
-             'nb_tools.proposal("odin/exercises/magnet_imaging/beamtime.md")'),
-    md("## Your sample\n\nThe sample of your proposal, as NICOS will mount it (what you have to find out is not shown)."), code('nb_tools.proposal_sample("odin/exercises/magnet_imaging")'),
+             'nb_tools.choose_request("odin/exercises/magnet_imaging")'),
+        md("**Your proposal** (click to open it):"),
+        code('nb_tools.proposal("odin/exercises/magnet_imaging/beamtime.md")'),
+    md("## Your sample\n\nThe sample of your request, as NICOS will mount it (what you have to find out is not shown)."), code('nb_tools.proposal_sample("odin/exercises/magnet_imaging")'),
         code('nb_tools.nicos("odin")'),
         stop(md("## Your files\n\nNICOS writes them to the folder of the proposal; the logbook is read from the files.")),
         code(SETUP.replace('q = quiz.Quiz("@@QUIZ@@")       # the questions of this notebook\n', "")
@@ -462,6 +488,7 @@ measure and how to analyze it is your decision, as at a real beamtime.
 
 
 if __name__ == "__main__":
+    msc_chooser()
     for k in VARIANTS:
         msc(k)
     beamtime()

@@ -483,7 +483,8 @@
 
   // ---------------------------------------------------------------- the table of the requests
   // head(["REF", "FROM", "REQUEST", "STATUS"]); row({key, thread, num, client, title, sub, status: [cls, label] or
-  // html (last column), open, done, dim, detail (html)})
+  // html (last column), open, done, dim, detail (html), froms}); froms: [{thread, client}] when one request comes from
+  // several clients (one experiment, a sample for each: the beamtime of exercise 7), shown together on one row
   function head(cols) { return '<div class="r-head">' + cols.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") + "</div>"; }
   function ref(thread, num) {
     var t = TEAMS[thread] ? thread : "instrument";
@@ -495,7 +496,11 @@
     return '<button type="button" class="r-row' + (o.done ? " done" : "") + (o.dim ? " dim" : "") + (o.open ? " open" : "") +
       '" data-key="' + esc(o.key) + '" aria-expanded="' + !!o.open + '">' +
       '<span class="r-ref ' + t + '-fg">' + ref(t, o.num) + (o.refSub ? "<small>" + esc(o.refSub) + "</small>" : "") + "</span>" +
-      '<span class="r-from">' + vig(t, true) + "<span>" + esc(o.client || TEAMS[t].name) + "</span></span>" +
+      (o.froms && o.froms.length > 1
+        ? '<span class="r-from multi" title="' + esc(o.froms.map(function (f) { return f.client; }).join(" and ")) + '">' +
+          o.froms.map(function (f) { return vig(f.thread, true); }).join("") +
+          "<span>" + o.froms.map(function (f) { return esc(f.client); }).join("<br>") + "</span></span>"
+        : '<span class="r-from">' + vig(t, true) + "<span>" + esc(o.client || TEAMS[t].name) + "</span></span>") +
       '<span class="r-title">' + esc(o.title) + (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + "</span>" +
       last + "</button>" +
       (o.open ? '<div class="r-detail" data-key="' + esc(o.key) + '">' + (o.detail || "") + "</div>" : "");

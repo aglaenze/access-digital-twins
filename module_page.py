@@ -23,7 +23,8 @@ What the context gives the page:
   * M.truth: the true values of that sample (computed by the kit of the experiment, kit.truth);
   * M.kit: the kit of the experiment (kit.py next to experiment.yml): files, catch-up measurements, figures;
   * M.python(title, code): the folded "Show this in Python" box (code level 2);
-  * M.check(...): the test of a "write your own analysis" cell (code level 3, notebooks only).
+  * M.own(given, check, solution): "Write your own analysis" (code level 3): an editor in the page, its Run
+    button, the test of the result (M.check) and the solution, folded (code_editor.py).
 """
 import datetime
 import html
@@ -399,8 +400,16 @@ class Module:
                        f"</summary><button onclick=\"navigator.clipboard.writeText({js})\">Copy</button>"
                        f"<pre>{esc}</pre></details></div>"))
 
+    def own(self, given, check, solution):
+        """Code level 3: "Write your own analysis" in the page (code_editor.py): the given lines (the data loaded), an
+        editor, Run, the test of the result (check: an expression, e.g. M.check(...)) and the solution, folded."""
+        if int(self.opt["code"]) < 3:
+            return None
+        import code_editor
+        return code_editor.own(self, sys._getframe(1).f_globals, given, check, solution)
+
     def check(self, name, value, target, tol, unit="", rel=False):
-        """Code level 3: checks the result of a "write your own analysis" cell against the value of the page."""
+        """Code level 3: checks the result of a "write your own analysis" block against the value of the page."""
         from IPython.display import HTML, display
         try:
             v = float(value)

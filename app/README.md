@@ -203,14 +203,18 @@ In the teacher view, a tab **Classes** (`shell/app.js`, `Classes`; server side `
 asks each student a name on the start page, e.g. a graded session), the power of the source (free, or fixed for the
 whole class: the pages show it locked, "set by your teacher"), and the pages the students may open, among those a
 browser can show alone (introductions, guided Trainee pages, class pages; `classes.offer()`). **Open the class**
-starts `../web_class.py --class <code>` on this computer (Voila, and a Cloudflare quick tunnel unless unticked): the
+starts `../web_class.py --class <code> --container <engine>` on this computer: the server of the class (Voila) runs in a
+container that sees none of the teacher's files (`../class_container.py`, `../container/README.md`; without Podman or
+Docker the card explains how to install Podman Desktop and offers *Open without the container (less safe)* after a
+confirmation), and a Cloudflare quick tunnel runs unless unticked: the
 link for the students (it holds the code: no password to type) and its QR code (`shell/vendor/qrcode.js`,
 qrcode-generator 1.4.4, MIT, Kazuhiko Arase) appear after a few seconds (the beams are prepared meanwhile, web_warmup.py); one class open at a time, closed with
 **Close the class** (the whole tree of processes). **Live** (every 5 s, `classes.live`): each student (name, or an
 anonymous id), the page, the questions answered (of all) and the last one reached, the questions right, right at the first try, the questions tried and still wrong ("stuck"),
 the measurements, the last activity, submitted or not; above, the students, the active ones, the submissions, the
 question most students are stuck on. No server yet: the class runs on the teacher's computer (keep it on and awake);
-the access is a convenience (the code is in the link), not a protection. The local app only (not the container mode).
+the access is a convenience (the code is in the link), not a protection; the container protects the computer. The
+local app only (not the container mode). NICOS in a class: one or two students (a container each), more on a cluster.
 
 **Modules in a class** (2026-11-27): the guide *Prepare a class* (`shell/classes.js`) shows, under a request given in
 modules (`../experiments/README.md`), a row **New: modules** that unfolds into a checkbox per module (any subset; the

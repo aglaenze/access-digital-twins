@@ -165,8 +165,9 @@ class VirtualLoki:
             os.makedirs(folder, exist_ok=True)
             self.folder = folder
             self.log_file = os.path.join(folder, "log.jsonl")
-            nums = [int(f[5:11]) for f in os.listdir(folder) if f.startswith("loki_") and f.endswith((".nxs", ".h5"))]
-            self.number = max(nums, default=0)
+            sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            import twin_files                  # (the numbers of deleted files are not given again)
+            self.number = twin_files.last_number(folder, "loki_", (".nxs", ".h5"))
             if hasattr(self, "choices"):
                 self.samples()
 

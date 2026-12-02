@@ -1,0 +1,60 @@
+# A class opened in a container on a computer without a Kubernetes cluster (class_container.py), as the app opens it
+# (classes.open_class -> web_class.py --container): the image just published by container.yml, Docker on the runner.
+# The class sees only its volume; the files of the students come out for the teacher's follow-up; NICOS for two
+# students (a desk container each), a third is told there is no room; closing removes everything
+# (container/class_container_test.py). A picture of the NICOS screen of the first student is kept as an artifact.
+name: class-container
+
+on:
+  workflow_run:
+    workflows: [container]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  class:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      TWIN_RUN_ROOT: /tmp/host
+      TWIN_ENGINE: docker
+      TWIN_IMAGE: ghcr.io/${{ github.repository }}:latest-amd64
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CI_SCREENSHOT: ${{ github.workspace }}/nicos_screen.png
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Free disk space on the runner (the image is 3.7 GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: The teacher's side (this computer) and the image
+        run: |
+          pip install --quiet pyyaml nbformat psutil websockets
+          docker pull "$TWIN_IMAGE"
+
+      - name: Open a class in a container, follow it, NICOS for two students, close it
+        run: python container/class_container_test.py
+
+      - name: Logs
+        if: always()
+        run: |
+          tail -80 /tmp/host/web_class_app.log || true
+          docker ps -a || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: class-container
+          path: nicos_screen.png
+          if-no-files-found: ignore

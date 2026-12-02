@@ -1,5 +1,8 @@
 # One exercise of the catalogue of the app (read by container/twin_app.py: no generation needed).
-# Paths are relative to the root of the repository. Two samples: the student chooses on the card (variants).
+# Paths are relative to the root of the repository. Two samples, one per client: ONE request in the catalogue at every
+# level (one_request; her request of 2026-12-02); the student takes a request, and so a sample, at the start of the page
+# (bsc, msc: the file is the first page, nb_tools.request_chooser, which opens the page of a variant; beamtime:
+# nb_tools.choose_request). The variants stay: the page of each sample, and a page each in a class.
 title: Seeing a magnetic field with neutrons
 short: Magnetic fields               # the name of its node on the map of the catalogue
 number: "7"                  # theme 7 of ODIN: polarized neutron imaging
@@ -13,6 +16,13 @@ story:
     mission: >-
       The polarized setup of ODIN needs a new coil, built by the team's workshop. Maja asks you to measure the field
       inside it without opening it.
+    # the beamtime (one experiment for the two clients, the sample chosen at the start: nb_tools.choose_request)
+    sample: magnet_solenoid
+    context: >-
+      The workshop of our own team has wound a new coil for the polarized setup of ODIN. Before it goes on the
+      instrument, Maja wants to know the field inside it, where no probe fits: is it as strong as the current and the
+      number of windings promise, is it uniform, and does it point along the axis of the coil? Polarized neutrons
+      cross the coil and their spins turn in its field: the turn tells the field, pixel by pixel.
   - thread: planets
     client: "The Mars team"
     variant: 1
@@ -20,6 +30,12 @@ story:
     mission: >-
       The Mars team comes back: can neutrons show where the magnetic field sits inside a fragment of NWA 7034? Test it
       on a fragment magnetized on purpose.
+    sample: nwa7034_fragment
+    context: >-
+      The rocks of Mars keep a record of the magnetic field the planet had billions of years ago, carried by small
+      magnetic grains. The Mars team wants to know where that magnetization sits inside their meteorite NWA 7034:
+      spread through the whole rock, or in some grains only. No magnetometer can look inside a rock; polarized
+      neutrons can. They magnetized a fragment on purpose to test the method: find where its field is, and how strong.
 technique: Polarized neutron imaging
 sample: >-
   Your choice: the coil of Sales et al. (RADEN, 2018), or the magnetized fragment of the Martian meteorite NWA 7034 of
@@ -32,6 +48,7 @@ mission: >-
   The coil: ODIN's polarized setup needs a new coil from the team's workshop; measure the field inside it without
   opening it. The meteorite: the Mars team asks whether neutrons can show where the field sits inside a rock.
 status: ready
+one_request: true
 samples:
   magnet_solenoid: {}
   nwa7034_fragment: {}
@@ -39,18 +56,24 @@ modes:
   bsc:
     label: Guided web page
     what: Two buttons to measure, the polarization matrix, the field map and questions.
+    mission: >-
+      Two clients need to see a magnetic field inside matter: our workshop's new coil, and the Mars team's magnetized
+      meteorite fragment. At the start of the page, you take one of the two requests, and so its sample.
     duration: 2 hours
     open: voila
-    file: odin/exercises/magnet_imaging/ODIN_magnet_solenoid.ipynb
+    file: odin/exercises/magnet_imaging/ODIN_magnet.ipynb
     variants:
       - {label: "The coil (Sales et al. 2018)", file: odin/exercises/magnet_imaging/ODIN_magnet_solenoid.ipynb}
       - {label: "The meteorite fragment (Qvistgaard et al. 2026)", file: odin/exercises/magnet_imaging/ODIN_magnet_meteorite.ipynb}
   msc:
     label: Notebook with method choices
     what: Choose how to get the rotation angle, the fit range and the pixels added; map ∫B dl.
+    mission: >-
+      Two clients need a method they can trust to see a field inside matter: our workshop's new coil, and the Mars
+      team's magnetized meteorite fragment. At the start, you take one of the two requests, and so its sample.
     duration: 3 hours
     open: lab
-    file: odin/exercises/magnet_imaging/ODIN_magnet_msc_solenoid.ipynb
+    file: odin/exercises/magnet_imaging/ODIN_magnet_msc.ipynb
     variants:
       - {label: "The coil (Sales et al. 2018)", file: odin/exercises/magnet_imaging/ODIN_magnet_msc_solenoid.ipynb}
       - {label: "The meteorite fragment (Qvistgaard et al. 2026)", file: odin/exercises/magnet_imaging/ODIN_magnet_msc_meteorite.ipynb}
@@ -58,8 +81,9 @@ modes:
     label: Beamtime with NICOS
     what: Drive ODIN and its polarizer in NICOS, choose your measurements, analyze your files.
     mission: >-
-      Your proposal was accepted: the workshop's coil and the Mars team's fragment on the sample changer. Plan and run
-      the polarized beamtime yourself.
+      One beamtime, two clients: our workshop's new coil and the Mars team's magnetized fragment both need to see a
+      field inside matter. Your proposal was accepted; at the start you choose which request you take, and its sample.
+      Then plan and run the polarized beamtime yourself.
     duration: 1 day
     open: lab
     file: odin/exercises/magnet_imaging/beamtime.md

@@ -1,6 +1,7 @@
 // The LoKI sample builder page of the app (builder/loki.html): particles in a H2O/D2O liquid, in a quartz cell.
 // The server (builder_loki.py, through /twin/builder/api/... with "instrument": "loki") computes what the sample
 // scatters (sample_library.loki_cross_section), checks and saves; this page edits the state and draws.
+import { picturesReady } from "./ready.js";     // (the loading screen of the tab waits for the pictures)
 
 // ------------------------------------------------------------------ server
 const Q = new URLSearchParams(location.search);
@@ -675,4 +676,4 @@ function classMode() {
   document.querySelector('#steps [data-step="4"]')?.classList.add("hidden");   // the fit: not in a class
   $("where").textContent = `LoKI · small-angle scattering${S.proposal ? ` · proposal ${S.proposal}` : " · no proposal yet"}`;
 }
-main();
+main().finally(() => picturesReady());

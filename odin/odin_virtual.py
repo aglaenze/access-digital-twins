@@ -144,21 +144,8 @@ def _union_boxes(volumes):
     return f
 
 def _quiet_ncrystal():
-    """NCrystal prints "NCrystal WARNING: Discarding N edges of provided kernel data due to missing S values" when it
-    loads the scattering kernel of some materials: the kernel table has empty entries at its edges, which NCrystal
-    leaves out; nothing for the student to act on, and it showed on the pages (seen with the meteorite, 2026-11-19).
-    That message is dropped; every other message of NCrystal is printed as before."""
-    try:
-        from NCrystal._msg import _default_pymsghandler, _setMsgHandler
-    except Exception:
-        return
-
-    def handler(msg, msgtype):
-        if msgtype == 1 and "missing S values" in msg:
-            return
-        _default_pymsghandler(msg, msgtype)
-
-    _setMsgHandler(handler)
+    """The message "NCrystal WARNING: Discarding N edges ... missing S values" dropped (sample_library.quiet_ncrystal)."""
+    sl.quiet_ncrystal()
 
 
 _quiet_ncrystal()
@@ -623,13 +610,15 @@ class VirtualOdin:
                                 state=self.status(), compute_time=round(time.time() - t0, 1)))
         return out_file
 
-    def camera(self, t, title="", write=True, pixels=128):
+    def camera(self, t, title="", write=True, pixels=128, progress=None):
         """Image with the integrating camera (scintillator + sCMOS: radiography and tomography, natural mode) for t
         seconds: one image, no time of flight, no neutron recorded one by one (hybrid model: HybridModel.image).
         Returns the path of the file written (NeXus, entry/instrument/camera/data: counts per pixel, 128 x 128 over
         the field of the Timepix3 camera), or None with write=False (the image is in last_image).
         pixels: 128 (110 µm pixels, a thick bright scintillator) or 512 (27.5 µm, the high-resolution setup: a thin
-        scintillator, 20 µm of blur: 16 times fewer neutrons per pixel, so longer exposures)."""
+        scintillator, 20 µm of blur: 16 times fewer neutrons per pixel, so longer exposures).
+        progress(image, t_done, t_total, step): the image building up during the exposure, as the live view of the
+        camera of the instrument (the sum of its short frames): step "counting", then "writing" (_fill)."""
         self._check()
         if pixels not in (128, 256, 512):
             raise ValueError("camera pixels: 128, 256 or 512")
@@ -652,6 +641,8 @@ class VirtualOdin:
             T = hy.volumes_transmission(_operando_volumes(smp, state["cycle_time"]), state["stage_x"], state["stage_rot"],
                                         strains=self.strains(state), field_half=field_half(state))
             img = self.model(state).image(t, transmission=T, beam_factor=beam_factor, rng=self.rng, bins=pixels)
+        if progress is not None:
+            self._fill(img, t, progress)
         self.last_image = img.astype(np.uint32)
         self.last_n_counts = int(img.sum())
         out_file = None
@@ -887,6 +878,26 @@ class VirtualOdin:
         return np.histogram(np.mod(np.asarray(counts["t"], float) * 1e3, 1e3 / nx.PULSE_HZ), bins=TOA_BINS,
                             range=(0, 1e3 / nx.PULSE_HZ))[0]
 
+    def _fill(self, img, t, progress):
+        """The image of an exposure of t seconds shown while it builds up (the camera of the panel): the counts of each
+        pixel shared among 4 to 15 steps (binomial draws: the same as independent Poisson images of the steps, added,
+        and the same image in the end), each step shown at its time (real time, at most MAX_WALL_S: as _in_slices);
+        Stop (cancel) ends it at once, and nothing is written."""
+        n = int(min(15, max(4, round(t / 2))))
+        wall = min(t, MAX_WALL_S)
+        rest = np.asarray(img, dtype=np.int64)
+        cum = np.zeros_like(rest)
+        t0 = time.time()
+        for k in range(n):
+            self._check()
+            part = rest if k == n - 1 else self.rng.binomial(rest, 1.0 / (n - k))
+            rest = rest - part
+            cum = cum + part
+            self._stop.wait(max(0.0, t0 + wall * (k + 1) / n - time.time()))
+            self._check()
+            progress(cum, t * (k + 1) / n, t, "counting")
+        progress(cum, t, t, "writing")
+
     def _in_slices(self, draw, t, progress):
         """draw(dt) -> counts of dt seconds. Without progress: one draw. With progress: the counting time in slices
         (about 2 s, 4 to 15 slices), the image and the spectrum shown after each, never ahead of the clock (the count
@@ -1061,8 +1072,8 @@ class VirtualOdin:
         return out
 
     def _last_number(self):
-        nums = [int(f[5:11]) for f in os.listdir(self.folder) if f.startswith("odin_") and f.endswith(".nxs")]
-        return max(nums, default=0)
+        import twin_files                      # (the numbers of deleted files are not given again)
+        return twin_files.last_number(self.folder, "odin_")
 
     def _log(self, action, details):
         with open(self.log_file, "a", encoding="utf-8") as f:

@@ -32,6 +32,7 @@ and runs identically on a laptop, a DTU server, UCloud or ESS's VISA.
 | `smoke_test.py` | test run after each build: tools, a measurement with the virtual ODIN compared with NCrystal, NICOS services and a measurement recorded through NICOS (`nexusfile_open`, as at ESS) |
 | `kubernetes.yaml` | the online version for a class on a Kubernetes cluster (tested on UCloud's Kubernetes platform, 2026-11-17): volume, the `web` entry point, service, and the public address (Ingress; on UCloud, a public link of the same name) |
 | `nicos_spawner.py`, `nicos_desk.sh`, `nicos_pods_test.py` | NICOS for every student of an online class: a pod per student, relayed under the class address (section below) |
+| `../class_container.py`, `class_container_test.py` | a class opened by the app runs in a container on the teacher's computer, and NICOS for one or two of its students (section below; test: `../.github/workflows/class-container.yml`) |
 | `class_results.py` | the results of a class served by the cluster: copies `web_results/` from the server (kubectl) and makes the table (`../web_results.py`) |
 | `../.github/workflows/container.yml` | GitHub Actions: build, test, publish to `ghcr.io/aglaenze/access-digital-twins` |
 
@@ -56,6 +57,37 @@ of ESS, from the address of the class only (nothing to install):
   pods, the page and the screen of each through the class address (`nicos_pods_test.py`), a picture of the screen.
 * **Limits**: the volume is ReadWriteOnce (one worker node); with several nodes, a ReadWriteMany volume is needed. Two
   students computing the same new McStas configuration at once write the same cache (not yet locked).
+
+## A class on the teacher's computer, in a container (2026-12-02)
+
+*Open the class* in the app (`classes.open_class`) runs `web_class.py --class <code> --container <engine>`: the server
+of the class runs in a container (`../class_container.py`), so that a student who found a flaw of the server would
+reach only that container, not the teacher's files.
+
+* **The class container** `twin-class-<code>`: the image of the twins, the volume `twin-data` at `/data`, nothing of
+  the computer mounted. At start, the code of the repository (the pages built for the class are there; not `work/`,
+  `.git`, builds) and the file of the class are copied in; it runs `web_class.py --class <code> --no-tunnel` on port
+  7860, published on `127.0.0.1` only (the tunnel of the teacher's computer connects there; every interface for a
+  class on the local network). The first time: the image (several GB) and the upstream parts are downloaded.
+* **The follow-up** (Live, Excel, calls for help): every 10 s, the files of the students of the class (logbooks,
+  submissions, measurement logs) are copied out into `TWIN_RUN_ROOT` of the computer (`export_tar` in the container,
+  each file checked on the way out: plain files at known places, `ALLOWED`); clearing a call for help is done in the
+  container too. Closing the class makes a last copy, then removes its containers and its network.
+* **NICOS for one or two students** (`NICOS_LOCAL_MAX`, default 2; about 1.6 GB each): no cluster here, so the class
+  server (`nicos_spawner.py`, host backend) writes a request in `/tmp/desks` of its container; the teacher's computer
+  reads it (`exec`), starts a container `twin-desk-<code>-<n>` (`start.sh nicos-desk`) on the network of the class with
+  the same volume, and writes its state back; the screen is relayed under the class address as on Kubernetes. A third
+  student is told there is no room. Each NICOS needs its own container: its services use fixed ports.
+* **No container engine** (no Podman or Docker running): the class is not opened; the app says how to install Podman
+  Desktop, and offers *Open without the container (less safe)* after a confirmation (refused for a class whose
+  students write code, `classes.code3_in_class`). `classes.runs_in_container()` tells whether the open class is
+  isolated.
+* **Memory**: on Windows and macOS, Podman runs in a virtual machine of 2 GB by default: raise it for a class
+  (`podman machine stop; podman machine set --memory 12288; podman machine start`, or in Podman Desktop).
+* **Test**: `.github/workflows/class-container.yml` (Docker on the runner, after each image): the class opens in a
+  container that sees only its volume, a student's files come out and show in Live, a call for help is cleared, two
+  students get NICOS (page and screen through the class address), a third gets "full", closing removes everything.
+  Podman is not tested there (`podman cp -` and the network work the same way).
 
 ## Precomputed McStas upstream parts
 

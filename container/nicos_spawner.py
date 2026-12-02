@@ -22,12 +22,20 @@ create, read and delete pods in its namespace); no client library (plain HTTPS).
   * requests/limits of memory NICOS_MEM_REQUEST / NICOS_MEM_LIMIT (about 1.6 GB measured for NICOS + the twin + the
     data chain of ESS in Nov. 2026; more with esslivedata),
   * ready when port 6080 answers (readiness probe).
-Outside a cluster (the app, a single container): "unavailable", with the reason.
+
+Without a cluster, a class opened by the app runs in a container on the teacher's computer (class_container.py, since
+2026-12-02): there, NICOS for ONE or TWO students at most (NICOS_LOCAL_MAX; about 1.6 GB of memory each). The class
+server writes a request in TWIN_DESK_REQUESTS (/tmp/desks of its container: <student>.request = the instrument,
+<student>.stop); the process of the teacher's computer that runs the class (web_class.py --container) starts a
+container of its own for that student (start.sh nicos-desk) on the network of the class, and writes back
+<student>.state.json (running + its host name, full, failed). The screen is relayed in the same way.
+Anywhere else (the app itself, a class on the teacher's Python): "unavailable", with the reason.
 """
 import asyncio
 import json
 import os
 import re
+import socket
 import ssl
 import threading
 import time
@@ -41,6 +49,7 @@ MEM_REQUEST = os.environ.get("NICOS_MEM_REQUEST", "2Gi")
 MEM_LIMIT = os.environ.get("NICOS_MEM_LIMIT", "5Gi")
 CPU_REQUEST = os.environ.get("NICOS_CPU_REQUEST", "1")
 STUDENT_RE = re.compile(r"^[A-Za-z0-9_]{1,40}$")
+DESKS = os.environ.get("TWIN_DESK_REQUESTS", "")       # the host backend (class_container.py): its folder of requests
 LAST = {}                       # student -> time of the last use (a page, a message of the screen)
 OPEN_WS = {}                    # student -> number of screens open now
 _LOCK = threading.Lock()
@@ -131,11 +140,59 @@ def manifest(student, instrument):
     return pod
 
 
+# --------------------------------------------------------------------------- the host backend (no cluster)
+def on_host():
+    return bool(DESKS) and not in_cluster()
+
+
+def _desk_file(student, ext):
+    return os.path.join(DESKS, f"{student}.{ext}")
+
+
+def _host_status(student):
+    try:
+        with open(_desk_file(student, "state.json"), encoding="utf-8") as f:
+            st = json.load(f)
+    except (OSError, ValueError):
+        return dict(state="starting" if os.path.exists(_desk_file(student, "request")) else "absent", message="")
+    if st.get("state") == "running":
+        try:
+            with socket.create_connection((st["host"], PORT), timeout=2):
+                return dict(state="ready", message="", ip=st["host"])
+        except OSError:
+            return dict(state="starting", message="NICOS is starting (about a minute)")
+    return dict(state=st.get("state", "failed"), message=st.get("message", ""))
+
+
+def _host_start(student, instrument):
+    st = _host_status(student)
+    if st["state"] in ("ready", "starting"):
+        return st
+    try:
+        os.remove(_desk_file(student, "state.json"))  # (full or failed: asked again)
+    except OSError:
+        pass
+    os.makedirs(DESKS, exist_ok=True)
+    with open(_desk_file(student, "request"), "w", encoding="utf-8") as f:
+        f.write(instrument)
+    touch(student)
+    return dict(state="starting", message="asked")
+
+
+def _host_delete(student):
+    os.makedirs(DESKS, exist_ok=True)
+    with open(_desk_file(student, "stop"), "w", encoding="utf-8") as f:
+        f.write("")
+
+
 def status(student):
-    """{state, message, ip}: absent, starting, ready, failed, unavailable."""
+    """{state, message, ip}: absent, starting, ready, failed, full (host backend: no room), unavailable."""
+    if on_host():
+        return _host_status(student)
     if not in_cluster():
-        return dict(state="unavailable", message="NICOS for each student needs the class to run on a Kubernetes "
-                                                 "cluster (UCloud): here there is no cluster.")
+        return dict(state="unavailable", message=(
+            "NICOS in a class needs its server in a container (Podman or Docker: the app opens classes so) or on a "
+            "Kubernetes cluster (UCloud). This class runs directly on the teacher's computer."))
     code, pod = _api("GET", f"/api/v1/namespaces/{namespace()}/pods/{pod_name(student)}")
     if code == 404:
         return dict(state="absent", message="")
@@ -153,6 +210,8 @@ def status(student):
 
 def start(student, instrument):
     """Creates the pod of the student if it does not exist (or has stopped); returns status()."""
+    if on_host():
+        return _host_start(student, instrument)
     st = status(student)
     if st["state"] in ("ready", "starting", "unavailable"):
         return st
@@ -167,6 +226,8 @@ def start(student, instrument):
 
 
 def delete(student):
+    if on_host():
+        return _host_delete(student)
     _api("DELETE", f"/api/v1/namespaces/{namespace()}/pods/{pod_name(student)}")
 
 
@@ -200,7 +261,7 @@ iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; displa
 (function () {
   var stop = window.CatalogueView.loadingCover(document.getElementById("cover"),
     { title: "@NAME@ · NICOS, your control room", instrument: "@INSTR@" });
-  var err = document.getElementById("err");
+  var err = document.getElementById("err"), fails = 0;
   function show() {
     stop(); document.getElementById("cover").remove();
     var f = document.getElementById("screen");
@@ -212,8 +273,9 @@ iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; displa
       .then(function (r) { return r.json(); })
       .then(function (s) {
         if (s.state === "ready") return show();
-        if (s.state === "unavailable" || s.state === "failed") {
-          err.style.display = "block"; err.textContent = s.message || s.state; if (s.state === "unavailable") return;
+        if (s.state === "unavailable" || s.state === "failed" || s.state === "full") {
+          err.style.display = "block"; err.textContent = s.message || s.state;
+          if (s.state !== "failed" || ++fails > 3) return;      // (a failed start is tried again 3 times)
         }
         setTimeout(function () { poll(s.state === "failed" || s.state === "absent"); }, 2000);
       })
@@ -341,7 +403,7 @@ def handlers(server_url):
                     self.set_header(k, r.headers[k])
             self.finish(r.body or b"")
 
-    if in_cluster():                             # the idle pods are deleted (every 5 min)
+    if in_cluster() or on_host():                # the idle pods (desks) are deleted (every 5 min)
         ioloop.PeriodicCallback(lambda: threading.Thread(target=cull, daemon=True).start(), 300_000).start()
     base = url_path_join(server_url, r"/twin-class/nicos/(?P<student>[A-Za-z0-9_]+)")
     return [(base + r"/open", Open),

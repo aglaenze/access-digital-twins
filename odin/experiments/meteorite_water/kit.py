@@ -24,6 +24,7 @@ RHO_REGION = 3.0                    # g/cm³, the density of an H-rich region ta
 WATER = "stdlib::LiquidWaterH2O_T293.6K.ncmat"
 ANGLES = np.arange(0, 180, 3.0)     # the tomography: 60 images, one every 3°
 T_TOMO = 600.0                      # s per image of the tomography
+TOMOGRAPHY_MODULES = ("m4_tomography",)     # the modules whose panel offers the tomography
 
 
 # --------------------------------------------------------------------------- the instrument
@@ -202,9 +203,12 @@ def truth(M):
 
 # --------------------------------------------------------------------------- the measuring step, the logbook
 def panel(M):
-    """The panel of the instrument (measure_panel.py), writing in the student's proposal folder."""
+    """The panel of the instrument (measure_panel.py), writing in the student's proposal folder: the camera only (every
+    image of this experiment is a camera image), and its tomography only in the module of the tomography (her remark
+    of 2026-11-27: "Run the tomography" in module 1 confuses a student)."""
     import measure_panel
-    measure_panel.Panel("odin", M.proposal, samples=[M.sample], folder=M.folder, how="panel", device=M.instrument)
+    measure_panel.Panel("odin", M.proposal, samples=[M.sample], folder=M.folder, how="panel", device=M.instrument,
+                        detectors=("camera",), tomography=M.mod["id"] in TOMOGRAPHY_MODULES)
     files_box(M)
 
 
@@ -369,7 +373,7 @@ def radiograph_box(M, setup, y0=0.0, result=None):
 
     btn.on_click(show)
     height.observe(live_view.throttled(lambda: show() if img.value else None), "value")
-    display(w.VBox([w.HBox([btn, height]), txt, img]))
+    display(w.VBox([w.HBox([btn]), height, txt, img]))      # the slider under the button (her remark of 2026-11-27)
     show()
 
 

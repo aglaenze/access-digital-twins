@@ -196,9 +196,8 @@ $("help-btn").addEventListener("click", openHow);
 $("tour-btn").addEventListener("click", tour);
 let seen = "1";
 try { seen = localStorage.getItem("twin-builder-toured"); } catch (e) { /* private window: no tour by itself */ }
-if (!seen) {               // the first visit: the tour, once the page has drawn its parts
-  const wait = setInterval(() => {
-    if (document.querySelector("#tree li")) { clearInterval(wait); setTimeout(tour, 600); }
-  }, 300);
-  setTimeout(() => clearInterval(wait), 30000);
+if (!seen) {               // the first visit: the tour, once the page has drawn its parts and its pictures are here
+  const go = () => setTimeout(tour, 600);      // (ready.js: the loading screen of the tab goes away at the same time)
+  if (window.__twinReady) go();
+  else addEventListener("twin-ready", go, { once: true });
 }

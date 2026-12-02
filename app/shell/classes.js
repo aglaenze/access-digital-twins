@@ -17,8 +17,26 @@ window.Classes = (() => {
   };
   async function api(method, path, body) {
     const r = await T.api(method, path, body);
-    if (r && r.error) throw new Error(r.error);
+    if (r && r.error) { const e = new Error(r.error); e.data = r; throw e; }
     return r;
+  }
+  // Open a class: its server runs in a container (classes.open_class, class_container.py). No container engine on this
+  // computer: the class is not opened; its card says why, how to install Podman, and offers to open it without the
+  // container (less safe), on an explicit confirmation (needsContainer)
+  let needsContainer = null;               // {code, message, url}
+  async function openClass(code, tunnel, container) {
+    try {
+      data.open = await api("POST", "/twin/classes/open", { code, tunnel, ...(container === false ? { container: false } : {}) });
+      needsContainer = null;
+      return true;
+    } catch (err) {
+      if (err.data && err.data.needs_container) {
+        needsContainer = { code, message: err.data.error, url: err.data.url, tunnel };
+        selected = code; renderList(); renderDetail();
+        return false;
+      }
+      throw err;
+    }
   }
   async function load() {
     Source.load();
@@ -50,7 +68,14 @@ window.Classes = (() => {
     const open = data.open && data.open.code === c.code ? data.open : null;
     const power = c.settings && c.settings.power_mw ? `${c.settings.power_mw} MW` : "not fixed (older class)";
     let openHtml;
-    if (!open) {
+    if (!open && needsContainer && needsContainer.code === c.code) {
+      openHtml = `<p><b>The class was not opened.</b> ${esc(needsContainer.message)}</p>
+        <div class="cls-acts"><button class="primary" id="cls-podman">Get Podman Desktop</button>
+          <button class="btn" id="cls-open">Try again</button>
+          <label><input type="checkbox" id="cls-tunnel" ${needsContainer.tunnel === false ? "" : "checked"}> through the tunnel (students outside this network)</label></div>
+        <div class="cls-acts"><button class="btn danger" id="cls-open-unsafe">Open without the container (less safe)</button>
+          <span class="hint">The pages of the students then run with the Python of this computer, which can read your files: a student who finds a flaw of the server could reach them. Only with students you trust.</span></div>`;
+    } else if (!open) {
       openHtml = `<div class="cls-acts"><button class="primary" id="cls-open">Open the class</button>
         <label><input type="checkbox" id="cls-tunnel" checked> through the tunnel (students outside this network)</label></div>
         <p class="hint">Opening starts the pages on this computer: the link works after a few seconds (up to half a minute through the tunnel); the beams are prepared meanwhile.
@@ -65,6 +90,7 @@ window.Classes = (() => {
             <button class="btn" id="cls-try">Open it here (as a student)</button>
             <button class="btn danger" id="cls-close">Close the class</button></div>
           <p class="hint">Open since ${esc(open.started.slice(11, 16))}. ${open.tunnel ? "The tunnel's address changes at each opening." : "Local only: this computer and its network."}
+          ${open.isolated ? "Its server runs in a container: it sees none of your files." : "<b>Not in a container</b>: the server of the class runs with the Python and the files of this computer."}
           Keep this computer on and awake.</p></div></div>`;
     }
     box.innerHTML = `<h1>${esc(c.title)}</h1>
@@ -87,7 +113,14 @@ window.Classes = (() => {
         <span class="hint">Deleting removes the class only: the work of its students stays on this computer (${esc(data.where || "the folder of the twin")}), but the class can no longer be followed here.</span></div>`;
     const on = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
     on("cls-open", async () => {
-      try { data.open = await api("POST", "/twin/classes/open", { code: c.code, tunnel: $("#cls-tunnel").checked }); }
+      try { if (!(await openClass(c.code, $("#cls-tunnel").checked))) return; }
+      catch (err) { toast("The class did not open: " + (err.message || err)); return; }
+      renderList(); renderDetail(); poll();
+    });
+    on("cls-podman", () => T.openExternal((needsContainer && needsContainer.url) || "https://podman-desktop.io"));
+    on("cls-open-unsafe", async () => {
+      if (!confirm("Open the class WITHOUT the container?\n\nThe server of the class will run with the Python of this computer and can read your files. A student who finds a flaw of the server could reach them. Do this only with students you trust.")) return;
+      try { await openClass(c.code, $("#cls-tunnel").checked, false); }
       catch (err) { toast("The class did not open: " + (err.message || err)); return; }
       renderList(); renderDetail(); poll();
     });
@@ -357,7 +390,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
   const experimentsAll = () => (data.grid || []).flatMap((g) => g.rows.filter((r) => r.experiment).map((r) => r.experiment));
   const experimentOf = (id) => experimentsAll().find((X) => X.id === id);
   const experimentsTicked = () => experimentsAll().filter((X) => X.modules.some((m) => ticked.has(m.id)));
-  // step 3: the settings of each experiment given in modules (classes.class_options: in a class, the panel and code 1-2)
+  // step 3: the settings of each experiment given in modules (classes.class_options: in a class, the panel and code 1-2, or 3 in the container)
   let modSet = {};              // {experiment: {further, code, samples: [..], choice: bool}}
   function setOf(X) {
     if (!modSet[X.id]) modSet[X.id] = { further: false, code: 1, samples: [X.default_sample], choice: false };
@@ -393,8 +426,11 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
         <fieldset class="nc-sub"><legend>Code</legend>
           <label><input type="radio" name="nc-code-${esc(X.id)}" data-k="code" value="1"${s.code === 1 ? " checked" : ""}${lock}> 1 · no code</label>
           <label><input type="radio" name="nc-code-${esc(X.id)}" data-k="code" value="2"${s.code === 2 ? " checked" : ""}${lock}> <span>2 · <i>Show this in Python</i>: the code of each figure, folded, read only</span></label>
-          <label class="off"><input type="radio" disabled> 3 · write their own analysis</label>
-          <p class="hint">Level 3 needs JupyterLab: in the app only, not in a class (web pages).</p></fieldset>
+          ${X.options && X.options.code3_in_class
+            ? `<label><input type="radio" name="nc-code-${esc(X.id)}" data-k="code" value="3"${s.code === 3 ? " checked" : ""}${lock}> <span>3 · <i>Write your own analysis</i>: an editor in the page, a test of the result, the solution folded</span></label>
+          <p class="hint">Level 3 runs the students' code on the server of the class: it runs in the container, which sees its own data only, not the files of this computer.</p>`
+            : `<label class="off"><input type="radio" disabled> 3 · write their own analysis</label>
+          <p class="hint">Level 3 runs the students' code on the server of the class: only when the class runs in the container (not on this computer as it is).</p>`}</fieldset>
         ${smp}</div></fieldset>`;
     }).join("");
     box.querySelectorAll(".nc-exp").forEach((f) => {
@@ -419,13 +455,13 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
     return experimentsTicked().map((X) => {
       const s = setOf(X);
       const samples = s.choice ? (s.samples.length ? s.samples : [X.default_sample]) : [s.samples[0] || X.default_sample];
-      return { experiment: X.id, options: { measure: "panel", further: !!s.further, code: s.code === 2 ? 2 : 1,
+      return { experiment: X.id, options: { measure: "panel", further: !!s.further, code: s.code === 3 && X.options && X.options.code3_in_class ? 3 : s.code === 2 ? 2 : 1,
         samples: samples.length === 1 && samples[0] === X.default_sample ? null : samples } };
     });
   }
   function optionsText(o, X) {
     const smp = o.samples && o.samples.length ? o.samples.map((id) => ((X && X.samples.find((x) => x.id === id)) || { label: id }).label) : null;
-    return [o.code === 2 ? "Show this in Python" : "no code", o.further ? "Going further" : "", "panel",
+    return [o.code === 3 ? "write your own analysis" : o.code === 2 ? "Show this in Python" : "no code", o.further ? "Going further" : "", "panel",
       smp ? (smp.length > 1 ? `samples to choose: ${smp.join(", ")}` : `sample: ${smp[0]}`) : ""].filter(Boolean).join(" · ");
   }
   function chosen() {
@@ -565,8 +601,8 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
       const c = await api("POST", "/twin/classes", v);
       selected = c.code; $("#newclass").close();
       if ($("#nc-open").checked && !$("#nc-open-now").classList.contains("hidden")) {
-        data.open = await api("POST", "/twin/classes/open", { code: c.code, tunnel: $("#nc-open-tunnel").checked });
-        toast("Class created and opening: the link and its QR code appear in a few seconds.");
+        if (await openClass(c.code, $("#nc-open-tunnel").checked)) toast("Class created and opening: the link and its QR code appear in a few seconds.");
+        else toast("Class created, but not opened: no container engine on this computer (see the class).", 9000);
       } else {
         toast(editing ? "Class saved." + (data.open && data.open.code === c.code ? " The students see the new pages when they reload the start page." : "")
                       : "Class created. Open it when the students are ready.");

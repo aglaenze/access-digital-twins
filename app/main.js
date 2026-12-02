@@ -450,8 +450,9 @@ async function selftest(out) {
       await shot("2g_teacher_modules");
       await js(`document.querySelector('.r-detail .mod-go [data-act="module"]').click(); true`);
       const pageOk = await wait(`document.querySelectorAll(".pane .cover").length === 0 && !!document.querySelector(".pane.on webview")`, 300)
-        && await (async () => { for (let i = 0; i < 240; i++) { if (await js(`document.querySelector(".pane.on webview").executeJavaScript("document.body.innerText.includes('Module 1 of 7') && document.body.innerText.includes('Mount this sample')")`).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; })();
+        && await (async () => { for (let i = 0; i < 240; i++) { if (await js(`document.querySelector(".pane.on webview").executeJavaScript("/module 1 of 7/i.test(document.body.innerText) && document.body.innerText.includes('Mount this sample')")`).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; })();
       check("teacher view: the 7 modules opened in one Voila page (Module 1 of 7, the step Sample mounting)", pageOk, tm);
+      if (!pageOk) log("  page text: " + JSON.stringify(await js(`document.querySelector(".pane.on webview") ? document.querySelector(".pane.on webview").executeJavaScript("document.body.innerText.slice(0, 3000)") : "no webview"`).catch((e) => String(e))));
       await new Promise((r) => setTimeout(r, 1500));
       await shot("2h_module_page");
       await js(`for (const k of [...tabs.keys()]) closeTab(k, { save: false }); activate("cat"); true`);
@@ -477,8 +478,10 @@ async function selftest(out) {
       await js(`(() => { const f = document.querySelector(".nc-exp"); f.querySelector('[data-k="further"]').click(); f.querySelector('[data-k="code"][value="2"]').click(); return true; })()`);
       const set3 = await js(`(() => { const f = document.querySelector(".nc-exp"); return JSON.stringify({ n: document.querySelectorAll(".nc-exp").length,
         nicosOff: [...f.querySelectorAll("label")].some((l) => /NICOS/.test(l.textContent) && l.querySelector("input").disabled),
-        code3Off: [...f.querySelectorAll("label")].some((l) => /^\\s*3/.test(l.textContent) && l.querySelector("input").disabled) }); })()`);
-      check(`class wizard step 3: the settings of the experiment, NICOS and code 3 disabled (${set3})`, /"n":1,"nicosOff":true,"code3Off":true/.test(set3), tw);
+        code3: [...f.querySelectorAll("label")].some((l) => /^\\s*3/.test(l.textContent) && !l.querySelector("input").disabled) }); })()`);
+      // code 3 (an editor in the page, code_editor.py) is offered when the classes run in the container
+      // (classes.code3_in_class, given to the wizard as options.code3_in_class)
+      check(`class wizard step 3: the settings of the experiment, NICOS disabled, code 3 offered (${set3})`, /"n":1,"nicosOff":true,"code3":true/.test(set3), tw);
       await shot("2j_wizard_settings");
       await js(`document.querySelector("#nc-next").click(); document.querySelector("#nc-next").click(); true`);
       await new Promise((r) => setTimeout(r, 400));
@@ -489,7 +492,7 @@ async function selftest(out) {
         if (r) return r; await new Promise((res) => setTimeout(res, 1000)); } return ""; })();
       log("class with modules: " + made);
       check("class wizard: the class is created with its modules, built for its options (further, code 2)",
-        /meteorite_water/.test(made) && /"code":2/.test(made) && /"further":true/.test(made) && /m4_tomography\.ipynb/.test(made), tw);
+        /meteorite_water/.test(made) && /"code":2/.test(made) && /"further":true/.test(made) && /experiment\.ipynb#m4_tomography/.test(made), tw);
       await new Promise((r) => setTimeout(r, 1000));
       await shot("2l_class_detail");
       await js(`activate("cat"); true`);
