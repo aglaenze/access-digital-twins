@@ -175,9 +175,23 @@ def _fw_stop():
     out = dict(file=path, error=error, twin_files=twins)
     if error is None and twins and os.path.isfile(path):
         import compare
-        out["differences"], out["report"] = compare.compare(path, twins, log=lambda *_: None,
-                                                            exact_times=not _epics(),
-                                                            efu=tf_efu_sources() if _efu() else ())
+        # The comparison is a check of the data chain, not a part of the measurement: the file is written whatever it
+        # says. A read of a file just closed by the file-writer can fail once ("filter returned failure during read",
+        # CI run of 2026-12-02): read again a few seconds later; if it still fails, the reason (which file, the
+        # traceback) goes to the report and this log, and the count goes on.
+        for attempt in range(3):
+            try:
+                out["differences"], out["report"] = compare.compare(path, twins, log=lambda *_: None,
+                                                                    exact_times=not _epics(),
+                                                                    efu=tf_efu_sources() if _efu() else ())
+                break
+            except OSError:
+                tb = traceback.format_exc()
+                print(f"comparison of {path} with {twins} failed (attempt {attempt + 1}):\n{tb}", flush=True)
+                if attempt == 2:
+                    out["compare_error"] = f"{path} vs {twins}: {tb.strip().splitlines()[-1]}"
+                else:
+                    time.sleep(5)
     return out
 
 

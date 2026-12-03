@@ -112,6 +112,9 @@ def stop_filewriting(job_number=None):
                 session.log.error('file-writer: %s', r["error"])
             else:
                 session.log.info('file written by the file-writer: %s', r["file"])
+            if r.get("compare_error"):
+                session.log.warning('the file could not be compared with the twin\'s (the file is written): %s',
+                                    r["compare_error"])
             if "differences" in r:
                 (session.log.info if r["differences"] == 0 else session.log.warning)(
                     'compared with the %d file(s) of the twin: %s', len(r["twin_files"]),

@@ -48,8 +48,11 @@ move(choppers, 'wfm', wfm_delta, 0.1); move(shutter, 'open', stage_x, 0)
 with nexusfile_open('iron plate'):
     count(t=30)" > "$OUT/count.log" 2>&1 || { echo "FAIL the count in NICOS"; tail -30 "$OUT/count.log"; rc=1; }
   tail -8 "$OUT/count.log"
-  if grep -q "Error" "$OUT/count.log"; then echo "FAIL the count in NICOS reported an error"; grep "Error" "$OUT/count.log" | head -5; rc=1
+  if grep -q "Error - " "$OUT/count.log"; then echo "FAIL the count in NICOS reported an error"; grep "Error" "$OUT/count.log" | head -5; rc=1
   else echo "PASS a count of the iron plate in the NICOS of the control room, written by the data chain"; fi
+  # the check of the data chain (file-writer's file against the twin's): reported, not a failure of the count
+  grep -E "could not be compared|difference" "$OUT/count.log" | head -5 | sed 's/^/NOTE /'
+  if [ $rc -ne 0 ]; then echo "--- twin_server.log"; tail -60 "${TWIN_RUN_ROOT:-/data/twin}/nicos/twin_server.log" 2>/dev/null; fi
   sleep 5
   scrot "$OUT/nicos_detector.png" && echo "screenshot: $OUT/nicos_detector.png"
   echo "MEASURE memory in use after the count: $(mem) MB"

@@ -89,6 +89,18 @@ ARG NICOS_REPO=https://github.com/ess-dmsc/nicos
 ARG NICOS_COMMIT=dc4637637e108a5d12ccb96f97a617055f953ce7
 ARG NICOS_VERSION=3.11.6.rc1+gdc46376
 ARG YUOS_QUERY_VERSION=0.2.0
+# On ARM (arm64) PyPI has no wheels of the EPICS libraries the fork pins (epicscorelibs 7.0.10.99.0.1, pvxslibs 1.5.1,
+# p4p 4.2.2): pip builds them from their sources, each in its own isolated build environment that takes the newest
+# epicscorelibs (7.0.10.99.0.2), so pvxslibs and p4p then ask for epicscorelibs >= 7.0.10.99.0.2, against the pin
+# (ResolutionImpossible, CI since 2026-11-30). So: the pinned epicscorelibs first, then pvxslibs and p4p built against
+# it (--no-build-isolation): the same versions as the fork, and the requirements below find them installed.
+ARG TARGETARCH
+RUN if [ "$TARGETARCH" = "arm64" ]; then \
+      micromamba run -n nicos pip install --no-cache-dir setuptools wheel "setuptools-dso==2.12.3" "numpy==1.26.4" \
+          "Cython>0.29.32" "epicscorelibs==7.0.10.99.0.1" \
+   && micromamba run -n nicos pip install --no-cache-dir --no-build-isolation "pvxslibs==1.5.1" \
+   && micromamba run -n nicos pip install --no-cache-dir --no-build-isolation "p4p==4.2.2"; \
+    fi
 RUN git init --quiet "$HOME/nicos_src" \
  && cd "$HOME/nicos_src" \
  && git fetch --quiet --depth 1 "$NICOS_REPO" "$NICOS_COMMIT" \
