@@ -228,11 +228,12 @@
     if (!whole) t = t.length > 30 ? t.slice(0, 29) + "…" : t;
     return I.name + " · " + t + (mod ? " · M" + mod[1] : "");
   }
-  function openPage(c, restart) {
+  // extra: more of the address (e.g. "&sample=<name>": "Which instrument for my sample?"); the page is then reopened
+  function openPage(c, restart, extra) {
     if (named() && !storedName()) { askName(); return; }
     var page = c.page;
     if (!c.url) opened(page, true);                       // (a tool opened from a page is not a page of the class)
-    if (tabs[page] && !restart) { activate(page); return; }
+    if (tabs[page] && !restart && !extra) { activate(page); return; }
     if (tabs[page]) closeTab(page);
     var btn = document.createElement("button");
     btn.type = "button"; btn.className = "tab";
@@ -242,7 +243,7 @@
     pane.className = "pane";
     var frame = document.createElement("iframe");
     frame.title = label(c);
-    frame.src = c.url || pageUrl(page, restart);
+    frame.src = c.url || pageUrl(page, restart) + (extra || "");
     var cover = document.createElement("div");          // the loading screen, as in the app (catalogue_view.js)
     var stopCover = CV.loadingCover(cover, { title: label(c, true), instrument: c.instrument || instr || "odin" });
     pane.appendChild(frame); pane.appendChild(cover);
@@ -343,6 +344,7 @@
       $("requests").className = "requests";
       $("requests").innerHTML = '<div class="req-empty pick-inst"><h3>Choose an instrument</h3><p>Click ' +
         (instruments.length > 1 ? "an instrument" : "the instrument of today") + " at the end of its beamline, on the hall of the target (left), to see its scientist, its introduction and the requests of today.</p>" +
+        (CLASS.finder ? '<p>Not sure which one answers your question? <button type="button" class="fd-btn">Which instrument for my sample?</button></p>' : "") +
         '<div class="grade-pick">' + instruments.map(function (k) {
           return '<button type="button" data-k="' + k + '"><b>' + INSTR[k].name + "</b><span>" + esc(INSTR[k].kind.charAt(0).toUpperCase() + INSTR[k].kind.slice(1)) + "</span></button>";
         }).join("") + "</div></div>";
@@ -495,6 +497,41 @@
   }
   setInterval(function () { ping("").then(sync); }, 5000);      // every 5 s: the teacher's "Seen" shows at once (2026-11-30)
 
+  // "Which instrument for my sample?" (finder.js, when the teacher ticked it: CLASS.finder): computed by the server of
+  // the class (container/class_builder.py: /twin-class/finder); "Free beamtime on ..." only for an instrument whose
+  // free beamtime the class has, opened with the sample on its sample changer (free_beamtime_page.from_address)
+  function freeCard(k) {
+    return CLASS.cards.filter(function (c) { return c.level === "free" && (c.instrument || "odin") === k; })[0] || null;
+  }
+  function cookie(n) { var m = document.cookie.match(new RegExp("(?:^|; )" + n + "=([^;]*)")); return m ? decodeURIComponent(m[1]) : ""; }
+  window.FinderHost = {
+    path: "twin-class/finder",
+    api: function (method, path, body) {
+      var get = method === "GET";
+      return fetch(BASE + path + (get ? "?sid=" + sid() : ""), {
+        method: method, cache: "no-store", credentials: "same-origin",
+        headers: get ? {} : { "Content-Type": "application/json", "X-XSRFToken": cookie("_xsrf") },
+        body: get ? undefined : JSON.stringify(Object.assign({ sid: sid() }, body || {}))
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok && !j.error) throw new Error("The server of the class did not answer (" + r.status + ").");
+          return j;
+        });
+      });
+    },
+    enabled: function () { return !!CLASS.finder; },
+    canOpen: function (k) { return !!freeCard(k); },
+    open: function (k, smp) {
+      var c = freeCard(k);
+      if (!c) return;
+      instr = k;
+      try { sessionStorage.setItem("twin-instr", instr); } catch (e) { /* */ }
+      render();
+      if (!smp) alert("Your sample is not in the library: build it with the sample builder of the free beamtime page, then put it on the sample changer.");
+      openPage(c, false, smp ? "&sample=" + encodeURIComponent(smp) : "");
+    }
+  };
+
   // the class of this server, if any (web_class.py --class); otherwise the pages written in this page
   fetch(BASE + "voila/templates/twin/static/class.json", { cache: "no-store" })
     .then(function (r) { return r.ok ? r.json() : null; })
@@ -507,5 +544,6 @@
       if (named() && !storedName()) askName(); else setTimeout(offerTour, 700);
     });
 </script>
+<script src="{{ base_url }}voila/templates/twin/static/finder.js?v={{ range(1, 1000000000) | random }}"></script>
 </body>
 </html>

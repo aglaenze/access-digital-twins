@@ -504,6 +504,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
   function values() {
     return { code: editing ? editing.code : undefined, title: $("#nc-title").value.trim(), pages: chosen(),
       identity: document.querySelector('input[name="nc-id"]:checked').value, power_mw: Number($("#nc-power").value),
+      finder: $("#nc-finder").checked,
       audience: (document.querySelector('input[name="nc-aud"]:checked') || {}).value, minutes: Number($("#nc-time").value),
       experiments: experimentsValue() };
   }
@@ -516,6 +517,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
     $("#nc-summary").innerHTML = `<dl>
       <dt>Title</dt><dd>${esc(v.title || "(none yet: step 1)")}</dd>
       <dt>Students</dt><dd>${v.identity === "named" ? "named" : "anonymous"} · source at ${v.power_mw} MW</dd>
+      <dt>Tools</dt><dd>${v.finder ? '"Which instrument for my sample?" on the start page' : "none"}</dd>
       <dt>Pages</dt><dd>${v.pages.length ? `<ol>${v.pages.map((id) => `<li>${esc(byId[id] ? byId[id].title : id)} <span>· ${esc(byId[id] ? byId[id].level_name : "")}</span></li>`).join("")}</ol>
         <span class="hint">${fmtMin(m)} of ${fmtMin(v.minutes)} available</span>` : "none yet (step 2)"}</dd>
       ${v.experiments.map((e) => `<dt>Modules</dt><dd>${esc((experimentOf(e.experiment) || {}).title || e.experiment)}: ${esc(optionsText(e.options, experimentOf(e.experiment)))}</dd>`).join("")}</dl>`;
@@ -536,6 +538,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
     const locked = !!(c && c.n_students), s = (c && c.settings) || {};
     $("#nc-title").value = c ? c.title : "";
     $("#nc-power").value = s.power_mw ? String(s.power_mw) : "2";
+    $("#nc-finder").checked = !!s.finder;             // (may change even once students have worked in the class)
     $("#nc-time").value = String(s.minutes || 120);
     if (!$("#nc-time").value) $("#nc-time").value = "120";
     const aud = document.querySelector(`input[name="nc-aud"][value="${s.audience || "bsc"}"]`);

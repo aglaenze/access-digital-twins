@@ -165,14 +165,14 @@ def load_state(instrument, uid=None, proposal=None):
 
 
 def from_address():
-    """What the address of the page asks for, in the app only (?proposal=<number>&sample=<name>: the app opens the
-    free beamtime of a proposal, and "Which instrument for my sample?" with the sample to put on the sample changer).
-    Ignored in a class (TWIN_WEB=1): there each student gets a proposal of their own from the user office."""
+    """What the address of the page asks for (?proposal=<number>&sample=<name>): the app opens the free beamtime of a
+    proposal, and "Which instrument for my sample?" (app and class) with the sample to put on the sample changer (a
+    name of the library: FreeBeamtime checks it). In a class (TWIN_WEB=1) only the sample: each student gets a proposal
+    of their own from the user office."""
     from urllib.parse import parse_qs
-    if os.environ.get("TWIN_WEB") == "1":
-        return {}
     q = parse_qs(os.environ.get("QUERY_STRING", ""))
-    out = {k: (q.get(k) or [""])[0].strip() for k in ("proposal", "sample")}
+    keys = ("sample",) if os.environ.get("TWIN_WEB") == "1" else ("proposal", "sample")
+    out = {k: (q.get(k) or [""])[0].strip() for k in keys}
     return {k: v for k, v in out.items() if v}
 
 
@@ -285,7 +285,7 @@ class FreeBeamtime:
         # a sample asked for by the address (e.g. "Which instrument for my sample?"): on the sample changer at once
         if sample and sample in self.library and sample not in (self.state.get("samples") or []):
             self.state["samples"] = list(self.state.get("samples") or []) + [sample]
-            if self.fixed:
+            if self.fixed or self.state.get("proposal"):        # (a class: once the student has a proposal)
                 self._save()
         display(w.HTML(_CSS))
 

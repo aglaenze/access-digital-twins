@@ -334,13 +334,13 @@ async function selftest(out) {
       await panelTyping("5d_code");
       throw { stack: "TWIN_APP_SELFTEST_ONLY=msc: the MSc notebook only", resume: true };
     }
-    // the shared files of the catalogue (catalogue_view.js, catalogue.css, tour.js): the copies in shell/ are those of
+    // the shared files of the catalogue (catalogue_view.js, catalogue.css, tour.js, finder.js): the copies in shell/ are those of
     // the online class page (container/app_data/voila/templates/twin/static/)
     const staticDir = path.join(__dirname, "..", "container", "app_data", "voila", "templates", "twin", "static");
     if (fs.existsSync(staticDir)) {
-      const differ = ["catalogue_view.js", "catalogue.css", "tour.js"].filter((f) =>
+      const differ = ["catalogue_view.js", "catalogue.css", "tour.js", "finder.js"].filter((f) =>
         !fs.existsSync(path.join(staticDir, f)) || fs.readFileSync(path.join(staticDir, f), "utf-8") !== fs.readFileSync(path.join(__dirname, "shell", f), "utf-8"));
-      check(`shared files of the catalogue identical in shell/ and in the class page (${differ.join(", ") || "all three"}${differ.length ? " differ: copy them from container/app_data/voila/templates/twin/static" : ""})`, !differ.length, Date.now());
+      check(`shared files of the catalogue identical in shell/ and in the class page (${differ.join(", ") || "all four"}${differ.length ? " differ: copy them from container/app_data/voila/templates/twin/static" : ""})`, !differ.length, Date.now());
     }
     // the guided tour is offered once (Lena Dahl, beside the Tour button, which glows); it never blocks the app
     check("the tour is offered (the Tour button glows)", await wait(`!!document.querySelector(".tt-offer") && document.querySelector("#tour-btn").classList.contains("tt-glow")`, 10), Date.now());

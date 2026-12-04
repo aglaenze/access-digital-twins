@@ -17,7 +17,9 @@ A class is one file, TWIN_RUN_ROOT/classes/<code>.json:
                serves web pages) and the pages built for them (modules.build: experiment/pages/<configuration>/)
     settings   what the teacher fixes for the whole class: power_mw (power of the source, MW, 2, 3 or 5: always fixed,
                so that all the students of the class measure with the same source; source_power.py); audience
-               (class, bsc, msc, beamtime) and minutes (time available), from the guide "Prepare a class" of the app
+               (class, bsc, msc, beamtime) and minutes (time available), from the guide "Prepare a class" of the app;
+               finder: the button "Which instrument for my sample?" on the start page (instrument_finder.py; may be
+               switched on or off even once students have worked in the class)
     created, note
 
 Only the pages that a browser can show alone are offered (Voila: the guided pages, the introductions, the class
@@ -478,6 +480,8 @@ def update(code, title, pages, identity="anonymous", settings=None, note="", exp
             raise ValueError("students have already worked in this class: you can only add pages "
                              f"(not change: {', '.join(changed + (['the pages already given'] if removed else []))})")
         c["pages"] = c["pages"] + [p for p in pages if p not in c["pages"]]
+        if "finder" in settings:              # a tool of the start page: no result refers to it
+            c["settings"]["finder"] = bool(settings["finder"])
     else:
         c.update(title=title.strip() or "Class", identity=identity, pages=list(pages), settings=_power(settings), note=note)
     c["experiments"] = exps
@@ -563,7 +567,7 @@ def student_view(c):
             together[base] = dict(card=card, n=1, minutes=int(p.get("minutes") or 0))
         cards.append(card)
     return dict(code=c["code"], title=c["title"], identity=c["identity"], cards=cards,
-                power_mw=(c.get("settings") or {}).get("power_mw"))
+                power_mw=(c.get("settings") or {}).get("power_mw"), finder=bool((c.get("settings") or {}).get("finder")))
 
 
 def current():

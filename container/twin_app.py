@@ -27,7 +27,7 @@ All requests need the token of the server (header "Authorization: token ...").
     POST /twin/nicos {instrument}  opens NICOS of this instrument: windows of this computer (local app), or the control
                                    room of the container (returns the address of the remote screen)
     GET  /twin/classes             the classes of the teacher (classes.py), the pages that can be given, the open one
-    POST /twin/classes {title, pages, identity, power_mw, experiments}   a new class (experiments: the options of its
+    POST /twin/classes {title, pages, identity, power_mw, finder, experiments}   a new class (experiments: the options of its
                                    modular experiments, [{experiment, options}], classes.new)
     POST /twin/classes {code, title, pages, identity, power_mw}   changes a class (classes.update: everything before
                                    any student opened it, then only new pages)
@@ -803,7 +803,8 @@ class Classes(Base):
                 out = dict(cleared=C.clear_help(d.get("code", ""), d.get("student", "")))
             elif what == "preview":                # try the class being prepared as a student (port 7872, local)
                 out = C.preview(d.get("title", ""), d.get("pages", []), identity=d.get("identity", "anonymous"),
-                                settings=dict(power_mw=d.get("power_mw")), experiments=d.get("experiments"))
+                                settings=dict(power_mw=d.get("power_mw"), finder=bool(d.get("finder"))),
+                                experiments=d.get("experiments"))
             elif what == "preview_close":
                 out = dict(closed=C.close_preview())
             else:
@@ -811,7 +812,8 @@ class Classes(Base):
                 make = (lambda *a, **k: C.update(d["code"], *a, **k)) if d.get("code") else C.new
                 # the audience and the time of the class (the "Prepare a class" guide): kept with its settings
                 out = make(d.get("title", ""), d.get("pages", []), identity=d.get("identity", "anonymous"),
-                           settings=dict(power_mw=power, **{k: d[k] for k in ("audience", "minutes") if d.get(k)}),
+                           settings=dict(power_mw=power, finder=bool(d.get("finder")),
+                                         **{k: d[k] for k in ("audience", "minutes") if d.get(k)}),
                            note=d.get("note", ""), experiments=d.get("experiments"))
         except (ValueError, KeyError, OSError) as e:
             self.set_status(400)

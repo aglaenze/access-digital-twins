@@ -310,10 +310,76 @@ class Api(JupyterHandler):
         return await R("save", prop, str(d.get("name", "")), str(d.get("title", "")), str(d.get("description", "")), st)
 
 
+# --------------------------------------------------------------------------- "Which instrument for my sample?"
+FINDER_BODY = 4096          # a sample described in a few fields, and a question
+
+
+def finder_on():
+    """Whether the teacher gave the class of this server (TWIN_CLASS) the button "Which instrument for my sample?"
+    (classes.py: settings.finder, read at each request: the teacher may switch it on or off during the class)."""
+    try:
+        import classes
+        return bool(classes.setting("finder", False))
+    except Exception:                                # noqa: BLE001 (no class file: no button)
+        return False
+
+
+_FINDER_OPTIONS = []
+
+
+def _finder_options():
+    """What the form offers (the same for every student: the library is read once, ~8 s, in a thread of the server)."""
+    if not _FINDER_OPTIONS:
+        import instrument_finder
+        _FINDER_OPTIONS.append(instrument_finder.options())
+    return _FINDER_OPTIONS[0]
+
+
+class Finder(JupyterHandler):
+    """GET  <base>/twin-class/finder?sid=<id>                     what the form offers (instrument_finder.options)
+    POST <base>/twin-class/finder {sid, sample, question}       what each instrument would see (instrument_finder.analyze)
+    Only when the teacher ticked it; behind the class password; the computation in the workers of the builder (a
+    sample of the library, a rock: up to ~20 s the first time, then cached). instrument_finder checks the sample: a
+    material of the catalogue by its label, a sample of the instruments' library by its name, sizes in ranges; it
+    reads no file named by the student and writes nothing of theirs."""
+    @web.authenticated
+    async def get(self):
+        _ = self.xsrf_token                      # sets the _xsrf cookie that the POST sends back (X-XSRFToken)
+        if not finder_on():
+            raise web.HTTPError(404)
+        _sid(self.get_argument("sid", ""))
+        self.set_header("Content-Type", "application/json")
+        self.finish(json.dumps(await asyncio.get_event_loop().run_in_executor(None, _finder_options)))
+
+    @web.authenticated
+    async def post(self):
+        if not finder_on():
+            raise web.HTTPError(404)
+        if not self.request.headers.get("Content-Type", "").startswith("application/json"):
+            raise web.HTTPError(400, "JSON expected")
+        if len(self.request.body) > FINDER_BODY:
+            raise web.HTTPError(413, "too long a request")
+        try:
+            d = json.loads(self.request.body or b"{}")
+        except ValueError:
+            raise web.HTTPError(400, "JSON expected") from None
+        sid = _sid(d.get("sid"))
+        sample = d.get("sample") if isinstance(d.get("sample"), dict) else {}
+        try:
+            out = await run(sid, "instrument_finder", "analyze", sample, str(d.get("question", ""))[:40])
+        except (ValueError, KeyError, TypeError) as e:
+            out = dict(error=str(e))
+        except Exception as e:                   # noqa: BLE001 (a sample the twin cannot build)
+            out = dict(error=f"The twin could not compute this sample ({type(e).__name__}).")
+        self.set_header("Content-Type", "application/json")
+        self.finish(json.dumps(out))
+
+
 def handlers(server_url):
     """The handlers to put before Voila's own (container/voila_launch.py)."""
     j = lambda *p: url_path_join(server_url, *p)                       # noqa: E731
-    return [(j("twin", "builder"), Page),
+    return [(j("twin-class", "finder"), Finder),
+            (j("twin", "builder"), Page),
             (j("twin", "builder", "static", "(.*)"), Static, {"path": os.path.join(TWIN, "builder")}),
             (j("twin", "builder", "api", r"(\w+)"), Api)]
 

@@ -11,7 +11,7 @@ tab of the app, comes back to the catalogue, and submits each exercise at its en
 | `backend.js` | the server behind the app: Jupyter with the API of the app, started with the app (while the student signs in) |
 | `accounts.js` | accounts on this computer (`accounts.json` in the data folder of the app): name, email, salted scrypt hash of the password |
 | `preload.js` | what the shell may ask the main process |
-| `shell/` | the interface (sign in, catalogue, tabs): `index.html`, `style.css`, `app.js`; `classes.js` (Classes tab); `clean_view.js` (MSc *Without code*); `finder.js` (*Which instrument for my sample?*, below); copies of the shared `catalogue_view.js`, `catalogue.css`, `tour.js` (below) |
+| `shell/` | the interface (sign in, catalogue, tabs): `index.html`, `style.css`, `app.js`; `classes.js` (Classes tab); `clean_view.js` (MSc *Without code*); `finder.js` (*Which instrument for my sample?*, below); copies of the shared `catalogue_view.js`, `catalogue.css`, `tour.js`, `finder.js` (below) |
 | `../container/twin_app.py` | the API on the server side (`/twin/catalogue`, `user`, `open`, `reset`, `proposal`, `nicos`, `handin`, `classes`, `source_power`, `builder`: all listed in its docstring) |
 | `../container/app_data/voila/templates/twin/static/twin.css` | the look of the app on the Voilà pages |
 
@@ -173,9 +173,14 @@ cached), LoKI's dΣ/dΩ(Q) (`sample_library.loki_cross_section`) with its Q rang
 of ODIN, LoKI and DREAM; a card per instrument (best match / possible / not for this question, with the reason:
 scale, transmission, contrast); DREAM and BIFROST in one sentence (no model in the twin). *Free beamtime on …*
 opens a new free beamtime of that instrument (`act newfree`), with the sample on the sample changer when it is a
-library sample of that instrument; otherwise a message says to build it in the sample builder. **App only**: a class
-gives the teacher's pages and its students have no free beamtime of their own (the `sample=` address is ignored in a
-class), so the class page has no such button.
+library sample of that instrument; otherwise a message says to build it in the sample builder. **In a class**
+(2026-12-04): the teacher ticks *Which instrument for my sample?* in step 3 of *Prepare a class* (`settings.finder`;
+it can be switched on or off even once students have worked in the class); the start page of the class then has the
+same button (the same `finder.js`, copied in the class page's `static/`, with `window.FinderHost` set by
+`tree-lab.html`), computed by the server of the class (`container/class_builder.py`: `GET|POST /twin-class/finder`,
+only when the class has it, behind the class password, in the workers of the sample builder). *Free beamtime on …*
+shows only for an instrument whose free beamtime the class gives; it opens that page with `&sample=<name>` (a class
+keeps only the sample of the address: each student gets their own proposal from the user office).
 
 **The guided tour** (`static/tour.js`, also copied in `shell/`): Lena Dahl, of the user office, shows the top bar,
 the hall, the beam status, the choice of an instrument (she waits for the click), the clients, the scientists, the

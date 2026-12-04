@@ -1,14 +1,25 @@
-// "Which instrument for my sample?" (her decision of 2026-12-03): a button above the hall of the catalogue (app only:
-// a class gives the teacher's pages and its students have no free beamtime of their own). The student describes a
+// "Which instrument for my sample?" (her decision of 2026-12-03): a button above the hall of the catalogue, in the app
+// and (since 2026-12-04, when the teacher ticks it) on the start page of a class. The student describes a
 // sample (a piece of a material, or particles in a liquid) or takes one of the sample library, says what they want to
 // know; the server (instrument_finder.py, GET|POST /twin/finder) computes what ODIN and LoKI would see and ranks the
 // instruments; a click opens the free beamtime of the instrument chosen, with the sample when the library has it
 // (act({act: "newfree", sample}) of app.js).
+// The page that loads this file may set window.FinderHost before it: {api(method, path, body), enabled(),
+// canOpen(instrument), open(instrument, sample)}; the class page does (tree-lab.html: /twin-class/finder, the button
+// only when the teacher ticked it, "Free beamtime on ..." only for an instrument whose free beamtime the class has).
+// Without it: the app (twins.api, /twin/finder, act newfree of app.js).
 (function () {
   "use strict";
-  var T = window.twins, CV = window.CatalogueView;
+  var CV = window.CatalogueView;
+  var H = window.FinderHost || {
+    api: function (m, p, b) { return window.twins.api(m, p, b); },
+    path: "/twin/finder",
+    enabled: function () { return true; },
+    canOpen: function () { return true; },
+    open: appOpen
+  };
   var esc = CV.esc;
-  var opts = null, kind = "solid", question = "";
+  var opts = null, loading = false, kind = "solid", question = "";
 
   var CSS =
     "#hall-kick{display:flex;align-items:center;justify-content:space-between;gap:10px}" +
@@ -118,7 +129,7 @@
     var own = val("fd-own").trim();
     var cards = r.verdict.map(function (v) {
       var label = { best: "best match", possible: "possible", no: "not for this question" }[v.rank];
-      var btn = v.can_open && v.rank !== "no" ? '<button type="button" data-open="' + v.instrument + '" data-sample="' + esc(v.open) + '">' +
+      var btn = v.can_open && v.rank !== "no" && H.canOpen(v.instrument) ? '<button type="button" data-open="' + v.instrument + '" data-sample="' + esc(v.open) + '">' +
         (v.open ? "Free beamtime on " + esc(v.name) + " with this sample ›" : "Free beamtime on " + esc(v.name) + " ›") + "</button>" : "";
       return '<div class="fd-card ' + v.rank + '"><div class="fd-h"><b>' + esc(v.name) + '</b><span class="fd-chip ' + v.rank + '">' +
         label + "</span></div><p>" + esc(v.text) + "</p>" + btn + "</div>";
@@ -140,6 +151,9 @@
 
   function openFree(k, smp) {
     document.getElementById("fd").close();
+    H.open(k, smp);
+  }
+  function appOpen(k, smp) {
     // the catalogue of app.js (classic scripts share their top-level bindings): the instrument chosen, then a new
     // free beamtime of the user office (askProposal), its page opened with the sample on the sample changer
     try {
@@ -157,7 +171,7 @@
     b.disabled = true;
     msg(kind === "library" ? "The twin builds the sample and computes… (a rock of the library: up to 20 s the first time)" : "The twin computes…");
     try {
-      var r = await T.api("POST", "/twin/finder", { sample: sample(), question: question });
+      var r = await H.api("POST", H.path, { sample: sample(), question: question });
       if (r.error) { msg(r.error, true); return; }
       msg("");
       result(r);
@@ -168,8 +182,16 @@
 
   async function open() {
     var d = document.getElementById("fd");
-    if (!opts) {
-      try { opts = await T.api("GET", "/twin/finder"); } catch (e) { console.warn("finder", e); return; }
+    if (!d.open) d.showModal();                // at once: the list of samples may take some seconds the first time
+    if (!opts && !loading) {
+      loading = true;
+      var b = document.getElementById("fd-go");
+      b.disabled = true;
+      msg("Loading the samples of the twin… (some seconds the first time)");
+      try { opts = await H.api("GET", H.path); } catch (e) { console.warn("finder", e); msg(String(e.message || e), true); return; }
+      finally { b.disabled = false; loading = false; }
+      if (opts.error) { var err = opts.error; opts = null; msg(err, true); return; }
+      msg("");
       document.getElementById("fd-q").innerHTML = opts.questions.map(function (q) {
         return '<button type="button" data-q="' + q.id + '"><b>' + esc(q.label) + "</b><span>" + esc(q.hint) + "</span></button>";
       }).join("");
@@ -181,12 +203,11 @@
       });
       form();
     }
-    d.showModal();
   }
 
   function addButton() {               // above the hall, next to "Choose an instrument" (redrawn by the catalogue)
     var k = document.getElementById("hall-kick");
-    if (!k || k.querySelector(".fd-btn")) return;
+    if (!k || k.querySelector(".fd-btn") || !H.enabled()) return;
     var b = document.createElement("button");
     b.type = "button";
     b.className = "fd-btn";
@@ -208,5 +229,5 @@
   });
   addButton();
   new MutationObserver(addButton).observe(document.getElementById("pane-cat") || document.body, { childList: true, subtree: true });
-  window.InstrumentFinder = { open: open };
+  window.InstrumentFinder = { open: open, refresh: addButton };
 })();
