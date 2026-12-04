@@ -1,8 +1,8 @@
 # The introduction to LoKI in the modular format (experiments/README.md): a presentation, with no proposal, no
-# sample and nothing measured (module_page: no "samples", no "proposal"). Made from loki/gen_intro_page.py (her
-# decision of 2026-12-02: "on traite la présentation de l'instrument LoKI en modules maintenant"); the one-page version
-# loki/LoKI_intro.ipynb stays for the classes already given it. The app opens it from the introduction bar of LoKI,
-# all modules ticked (exercise: below). Texts shared with the one-page version: loki_intro_texts.py.
+# sample and nothing measured (module_page: no "samples", no "proposal"). Made from the former one-page introduction (deleted on
+# 2026-12-04; her decision of 2026-12-02: "on traite la présentation de l'instrument LoKI en modules maintenant").
+# The app opens it from the introduction bar of LoKI, all modules ticked (exercise: below). Texts:
+# loki_intro_texts.py.
 id: introduction
 kind: presentation
 instrument: loki

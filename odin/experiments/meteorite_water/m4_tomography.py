@@ -28,6 +28,23 @@ plt.xlim(-4.6, 4.6); plt.ylim(-1.6, 1.6); plt.colorbar(label="Σ (cm⁻¹)"); pl
 """
 
 
+# code level 3: "Write your own analysis"
+OWN_SLICE_GIVEN = r"""
+import numpy as np, matplotlib.pyplot as plt
+rec = M.kit.reconstruction(M)                        # your tomogram: rec.horizontal(y_mm) -> the slice Σ(z, x), cm⁻¹
+y_mm = M.truth["y1"]                                 # the height of the largest clasts of this piece
+sigma_max = None
+"""
+OWN_SLICE_SOLUTION = r"""
+sl = rec.horizontal(y_mm)
+plt.imshow(sl, origin="lower", cmap="magma", vmin=0, vmax=2)
+plt.colorbar(label="Σ (cm⁻¹)")
+plt.show()
+sigma_max = float(np.nanmax(sl))
+print(f"the largest Σ in this slice: {sigma_max:.2f} cm⁻¹ (the matrix: about {np.nanmedian(sl[sl > 0.2]):.2f})")
+"""
+
+
 def make(P):
     P.md(r"""
 ## Why a tomography?
@@ -154,6 +171,11 @@ display(w.VBox([w.HBox([btn_sino, ysino]), txt_sino, img_sino]))
 show_sino()
 """)
     P.python("the sinogram and one slice", PY_SINOGRAM)
+    P.own(r"""
+Your tomogram is loaded below (`rec`). Take the horizontal slice at the height `y_mm` of the largest clasts, show it,
+and put in `sigma_max` the largest $\Sigma$ in it (cm⁻¹). Then run the test.
+""", OWN_SLICE_GIVEN, "M.check('sigma_max', sigma_max, float(np.nanmax(rec.horizontal(y_mm))), 0.01, rel=True)",
+          OWN_SLICE_SOLUTION, name="slice", timeout=120)
     P.md(r"""
 **Reading the sinogram.** Bright means more attenuation along that line. At 0° and near 180° the beam crosses the 2 mm
 thickness of the piece: the band is wide (the 8 mm of its face) and faint. At 90° the beam crosses its 8 mm width: the

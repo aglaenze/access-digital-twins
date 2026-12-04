@@ -111,14 +111,14 @@ class Page:
             self.md(panel_md)
             self.code("M.kit.panel(M)")
 
-    def own(self, task_md, given, check, solution):
+    def own(self, task_md, given, check, solution, name=None, title="Write your own analysis", timeout=None):
         """Code level 3: the task, then the editor of the page where the student writes the analysis (M.own,
         code_editor.py: the given lines already run, Run, the test of the result, the solution folded); below level 3,
-        nothing."""
+        nothing. name: required when a module has more than one block (each keeps its own code)."""
         if int(self.opt["code"]) < 3:
             return
-        self.md("### Write your own analysis\n\n" + task_md)
-        self.code(f"M.own({given.strip()!r}, {check.strip()!r}, {solution.strip()!r})")
+        self.md(f"### {title}\n\n" + task_md)
+        self.code(f"M.own({given.strip()!r}, {check.strip()!r}, {solution.strip()!r}, name={name!r}, timeout={timeout!r})")
 
 
 def _load_generator(exp, mod):
@@ -226,9 +226,11 @@ def _tail(P):
     P.mod, P.section = None, False
     P.md("## Your results\n\nYour score on the questions of each module of this page, and a report to download.")
     P.raw("X.results()")
+    if int(P.opt["code"]) >= 3:          # code level 3: the free block "My own analysis" (when the experiment has data)
+        P.raw("X.free_analysis();")
     P.md("## Submit\n\nWhen you are done, tell what you thought of these modules and submit your work: one file for "
          "the whole page.")
-    P.raw("X.submit()")
+    P.raw("X.submit();")
 
 
 def normalize(exp, modules=None, options=None):

@@ -1,5 +1,5 @@
-"""Texts of the introduction to LoKI shared by its module page (m*.py) and the former one-page version
-(loki/gen_intro_page.py, kept for the classes already given it): one place for each explanation.
+"""Texts of the introduction to LoKI used by its module page (m*.py) (the former one-page version,
+loki/gen_intro_page.py, was deleted on 2026-12-04): one place for each explanation.
 
 Numbers (checked 2026-12-03):
   * sphere curve P(QR) = [3 (sin x − x cos x) / x³]²: 0.82 at QR = 1, 0.43 at QR = 2, first zero at QR = 4.493; minima
@@ -53,7 +53,7 @@ banks behind (figure below, from the official McStas model of LoKI).
 - **(d) What each bank covers**: the range of angles (bars) and of $Q$ (numbers, with the shortest and longest
   wavelengths of part 5). The ranges overlap: one measurement covers $Q$ from 0.004 to 1.7 Å⁻¹, a factor 400 in
   size. These are the limits of the geometry: in a measured curve the first useful points of the rear bank come a
-  little higher (0.0115 Å⁻¹ at 5 m, 0.0082 Å⁻¹ at 10 m in the twin), because few neutrons of the longest wavelengths
+  little higher (0.0057 Å⁻¹ at 5 m, 0.0032 Å⁻¹ at 10 m in the twin), because few neutrons of the longest wavelengths
   reach the edge of the beam stop.
 """
 

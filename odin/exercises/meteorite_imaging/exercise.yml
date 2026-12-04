@@ -21,19 +21,7 @@ samples:
   meteorite_nwa7034: {hidden: [inclusions]}
 # Since 2026-12-04 this request is given in modules only (odin/experiments/meteorite_water: every part of the former
 # pages is there, her decision "no loss of content, then delete the old pages"): the catalogue and the class wizard offer
-# the modules (modules_only). The former MSc notebook, beamtime notebook and course page are deleted; the former guided
-# page stays, retired (retired: not offered any more), only because a class already given it (the demo of 2026-11-30)
-# still points to it.
+# the modules (modules_only). All its former pages are deleted (the guided page last, on 2026-12-04, when no class used
+# it any more).
 modules_only: true
 proposal_sheet: odin/exercises/meteorite_imaging/beamtime.md   # the NNSP proposal of the beamtime grade
-modes:
-  bsc:
-    label: Guided web page (former, one page)
-    what: The former guided page, before the modules.
-    mission: >-
-      The Mars team wants to drill the richest clast out of NWA 7034 without cutting it. Maja has set up ODIN: images
-      and a tomography, find the clasts and their water.
-    duration: 2 hours
-    open: voila
-    file: odin/exercises/meteorite_imaging/ODIN_meteorite.ipynb
-    retired: true

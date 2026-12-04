@@ -742,8 +742,10 @@ check(f"experiment {free['id']}, mounted none" in out and f"proposal {free['id']
 if f"experiment {free['id']}" not in out:
     show_logs()
 
-step("The introductions to the instruments (ODIN_intro, LoKI_intro): every cell runs, the pictures to try are drawn")
-for page in ("odin/ODIN_intro.ipynb", "loki/LoKI_intro.ipynb"):
+step("The introductions to the instruments, in modules: every cell runs, the pictures to try are drawn")
+os.environ["TWIN_MODULES_SYNC"] = "1"            # every section open and run before the next cell (as nbclient needs)
+for page in ("odin/experiments/introduction/pages/default/experiment.ipynb",
+             "loki/experiments/introduction/pages/default/experiment.ipynb"):
     try:
         import nbformat
         from nbclient import NotebookClient

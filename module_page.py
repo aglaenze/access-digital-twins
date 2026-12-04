@@ -495,13 +495,15 @@ class Module:
                        f"</summary><button onclick=\"navigator.clipboard.writeText({js})\">Copy</button>"
                        f"<pre>{esc}</pre></details></div>"))
 
-    def own(self, given, check, solution):
+    def own(self, given, check, solution, name=None, timeout=None):
         """Code level 3: "Write your own analysis" in the page (code_editor.py): the given lines (the data loaded), an
-        editor, Run, the test of the result (check: an expression, e.g. M.check(...)) and the solution, folded."""
+        editor, Run, the test of the result (check: an expression, e.g. M.check(...)) and the solution, folded.
+        name: when a module has several blocks; check="" / solution="": a free block (X.own at the end of a page)."""
         if int(self.opt["code"]) < 3:
             return None
         import code_editor
-        return code_editor.own(self, sys._getframe(1).f_globals, given, check, solution)
+        return code_editor.own(self, sys._getframe(1).f_globals, given, check, solution,
+                               timeout=timeout or code_editor.TIMEOUT, name=name)
 
     def check(self, name, value, target, tol=None, unit="", rel=False, accept=None):
         """Code level 3: checks the result of a "write your own analysis" block against the value of the page.
@@ -660,6 +662,30 @@ class Experiment(Module):
 
         btn.on_click(on_click)
         display(w.VBox([btn, out]))
+
+    def free_analysis(self):
+        """Code level 3: the free block "My own analysis" at the end of the page (no task, no test): the files of the
+        proposal listed and the useful functions of the experiment recalled (kit.FREE_GIVEN, kit.FREE_HELP); its code
+        goes with the file of Submit, as the other blocks (key "<first module>:free")."""
+        if int(self.opt["code"]) < 3:
+            return None
+        import sys as _sys
+        from IPython.display import display, Markdown
+        import code_editor
+        if not getattr(self.kit, "FREE_GIVEN", None) or not getattr(self, "folder", None):
+            return None                              # a presentation (no data): no free block
+        display(Markdown("## My own analysis\n\nYour own analysis of your data, with no task set: whatever you want to "
+                         "check, plot or fit. The data of your proposal are loaded for you; the table recalls the "
+                         "functions of the twin that help. Your code goes with the file of Submit.\n\n"
+                         + getattr(self.kit, "FREE_HELP", "")))
+        given = getattr(self.kit, "FREE_GIVEN", "import os, glob\nfiles = sorted(glob.glob(os.path.join(M.folder, '*')))\n"
+                                                 "print(len(files), 'files in the folder of your proposal')")
+        ns = dict(_sys._getframe(1).f_globals, M=self)
+        try:
+            return code_editor.own(self, ns, given, "", "", timeout=300, name="free")
+        except Exception as e:                       # noqa: BLE001 (no data yet)
+            display(Markdown(f"*Your own analysis needs your data first ({type(e).__name__}: {e}).*"))
+            return None
 
     def submit(self):
         """One Submit for the whole page (submit.PageSubmit): each module keeps its own record (mode = its id)."""

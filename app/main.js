@@ -302,7 +302,7 @@ async function selftest(out) {
   // modules only since 2026-12-04: no page button), opened if the one open has none
   async function pagedRequest(lvl) {
     await js(`(() => { if (document.querySelector('.r-detail [data-act="open"][data-mode="${lvl}"]')) return true;
-      const ok = (x) => x.instrument === instr && x.status !== "planned" && x.modes && x.modes["${lvl}"] && !x.modes["${lvl}"].modular && !x.modes["${lvl}"].retired;
+      const ok = (x) => x.instrument === instr && x.status !== "planned" && x.modes && x.modes["${lvl}"] && !x.modes["${lvl}"].modular;
       const e = catalogue.exercises.find((x) => ok(x) && x.dir === "odin/exercises/iron_bragg_edges") || catalogue.exercises.find(ok);
       const r = e && document.querySelector('#requests .r-row[data-key="' + e.dir + '"]'); if (r) r.click(); return !!r; })()`);
     await wait(`!!document.querySelector('.r-detail [data-act="open"][data-mode="${lvl}"]')`, 20);

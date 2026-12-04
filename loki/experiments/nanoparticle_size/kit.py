@@ -165,6 +165,48 @@ def accept(M, key, k=2.5, floor=0.02):
     return lo, hi
 
 
+def accept_own(M):
+    """(lo, hi) for a radius fitted by the student's own code (code level 3, module 4): the range of accept(M,
+    "radius"), widened to +-5 % of the true radius, since a model written by hand ignores the resolution of LoKI."""
+    lo, hi = accept(M, "radius")
+    R = truth(M)["radius"]
+    return min(lo, 0.95 * R), max(hi, 1.05 * R)
+
+
+def accept_bank(M, banks, k=3.0):
+    """(lo, hi) for the radius fitted to one group of banks alone (code level 3, module 5): the true radius and the
+    page's fit of that group (bank_fits), widened by k of its standard errors and at least accept(M, "radius")."""
+    lo, hi = accept(M, "radius")
+    f = next((x for x in bank_fits(M) if x["banks"] == banks), None)
+    if f is None:
+        return lo, hi
+    return min(lo, f["radius"] - k * f["dradius"]), max(hi, f["radius"] + k * f["dradius"])
+
+
+# code level 3: the free block "My own analysis" at the end of the page (module_page.Experiment.free_analysis)
+FREE_GIVEN = r"""
+import os, glob
+import numpy as np, matplotlib.pyplot as plt
+import loki_analysis as la
+files = sorted(glob.glob(os.path.join(M.folder, "*.nxs")))
+print(len(files), "files in the folder of your proposal:")
+for path in files:
+    print("  ", os.path.basename(path), M.kit.rate(M, path) or "", "n/s")
+"""
+FREE_HELP = r"""
+Already loaded: `files` (your NeXus files), `np`, `plt`, `la` (the analysis functions of the twin). Useful:
+
+| Call | Gives |
+|---|---|
+| `M.kit.triple(M)` | `{"sample", "solvent", "empty beam"}`: the paths of your three files with Tomas's settings |
+| `cfg8 = M.kit.cfg_key(M.kit.CFG["sans_8m"][0])`, then `M.kit.triple(M, cfg8)` | the files of the 8 m collimation, detector at 10 m (module 5) |
+| `M.kit.iq(M)` / `M.kit.iq(M, cfg=cfg8)` | `(q, I, dI, groups, files)`: your reduced curve (esssans, solvent subtracted, cm⁻¹ sr⁻¹) |
+| `la.guinier(q, I, dI)` | `dict(rg, drg, q_max, mask, ...)`: the Guinier fit (Q·Rg < 1.3) |
+| `la.sphere_fit(q, I, dI, radius0=50)` | `dict(radius, dradius, phi, dphi, background, chi2)`: the sphere model, resolution included |
+| `M.kit.rate(M, path)` | neutrons detected per second in the count of a file |
+"""
+
+
 # --------------------------------------------------------------------------- truth
 def truth(M):
     """The true values of the batch mounted (the right answers; never written in the pages)."""

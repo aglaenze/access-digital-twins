@@ -337,6 +337,45 @@ def central_t(T, half_mm=1.0):
     return float(np.nanmean(T[c - h:c + h, c - h:c + h]))
 
 
+# code level 3: the free block "My own analysis" at the end of the page (module_page.Experiment.free_analysis)
+FREE_GIVEN = r"""
+import os
+import numpy as np, matplotlib.pyplot as plt
+import odin_reduction as red, odin_radiography as tomo
+rows = red.measurements(M.folder)                    # every file of your proposal, with what it is
+print(len(rows), "files in the folder of your proposal:")
+for r in rows:
+    print("  ", r["file"], r.get("detector"), r.get("pixels"), r["kind"], r["title"])
+"""
+FREE_HELP = r"""
+Already loaded: `rows` (your files: `file`, `kind`, `title`, `detector`, `pixels`...), `np`, `plt`, `red`, `tomo`.
+Useful:
+
+| Call | Gives |
+|---|---|
+| `M.kit.images(M, "standard")` / `M.kit.images(M, "high resolution")` | the paths of your last sample, open beam and dark images of a setup |
+| `tomo.transmission(S, O, D)` | the transmission T, pixel by pixel (dark subtracted, per proton charge) |
+| `tomo.beam_image(path, dark)` | the image of the beam alone; `tomo.pixel_mm(n)`: the size of a pixel (mm) |
+| `M.kit.tomography(M)` | the images of your last tomography, sorted by angle |
+| `tomo.sinogram(files, O, D)` | `(angles, P)`, P[angle, row, x'] = −ln T |
+| `rec = M.kit.reconstruction(M)` | your tomogram: `rec.horizontal(y_mm)`, `rec.vertical(z_mm)` (slices of Σ, cm⁻¹), `rec.value(x, y, z, r)` (mean Σ in a ball) |
+| `M.kit.event_files(M)` | the Timepix3 event files of module 3 |
+| `M.truth["sigma_water"]`, `M.truth["sigma_clast"]` | Σ of liquid water and of the dry clast in ODIN's beam (cm⁻¹) |
+"""
+
+
+def noise_ratio(T_std, T_hr, half_mm=1.0):
+    """The noise of the high-resolution transmission divided by that of the standard one: the spread (standard
+    deviation) of T in a square of 2 half_mm of matrix at the center (code level 3 of module 2)."""
+    import odin_radiography as tomo
+
+    def noise(T):
+        n = T.shape[0]
+        c, h = n // 2, max(1, int(round(half_mm / tomo.pixel_mm(n))))
+        return float(np.nanstd(T[c - h:c + h, c - h:c + h]))
+    return noise(T_hr) / noise(T_std)
+
+
 def radiograph_box(M, setup, y0=0.0, result=None):
     """Button "Show the transmission": T = (S − D)/(O − D) of the last images of a setup, its profile along a line
     (slider), and the mean T in the 2 × 2 mm at the center (kept in result["T"] if a dict is given)."""

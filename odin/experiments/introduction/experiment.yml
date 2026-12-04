@@ -1,8 +1,8 @@
 # The introduction to ODIN in the modular format (experiments/README.md): a presentation, with no proposal, no
-# sample and nothing measured (module_page: no "samples", no "proposal"). Made from odin/gen_intro_page.py, as the
-# introduction to LoKI (loki/experiments/introduction, her decision of 2026-12-02); the one-page version
-# odin/ODIN_intro.ipynb stays for the classes already given it. The app opens it from the introduction bar of ODIN,
-# all modules ticked (exercise: below). Texts shared with the one-page version: odin_intro_texts.py.
+# sample and nothing measured (module_page: no "samples", no "proposal"). Made from the former one-page
+# introduction (deleted on 2026-12-04), as the introduction to LoKI (loki/experiments/introduction, her decision of
+# 2026-12-02). The app opens it from the introduction bar of ODIN, all modules ticked (exercise: below). Texts:
+# odin_intro_texts.py.
 id: introduction
 kind: presentation
 instrument: odin

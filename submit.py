@@ -338,11 +338,26 @@ class PageSubmit:
                         w.HTML("<b>Your comments</b>"), self.comment, w.HBox([btn]), out]).add_class("twq"))
 
     def code(self):
-        """{module id: {code, test}} of the modules of this page where the student wrote code."""
+        """{module id: {code, test}} of the modules of this page where the student wrote code. A module may have
+        several blocks ("<module>:<name>" in the state): their code is joined, one heading per block; the test is
+        passed when every block with a test passed. The free block of the end of the page ("page:free") goes with the
+        first module of the page (as the comment and the measurements do)."""
         st = self.state() or {}
         code, res = st.get("own_code") or {}, st.get("own_result") or {}
-        return {p["mode"]: dict(code=code[p["mode"]], test=res.get(p["mode"]))
-                for p in self.parts if p["mode"] in code}
+        first = self.parts[0]["mode"] if self.parts else None
+        out = {}
+        for key, text in code.items():
+            mid = key.split(":")[0]
+            mid = first if mid == "page" else mid
+            if mid not in {p["mode"] for p in self.parts} or not str(text).strip():
+                continue
+            o = out.setdefault(mid, dict(code="", oks=[]))
+            label = key.split(":", 1)[1] if ":" in key else "main"
+            o["code"] += f"# ---- block {label} ----\n{text.rstrip()}\n\n"
+            ok = (res.get(key) or {}).get("ok")
+            if ok is not None:
+                o["oks"].append(bool(ok))
+        return {m: dict(code=o["code"], test=(dict(ok=all(o["oks"])) if o["oks"] else None)) for m, o in out.items()}
 
     def make(self):
         uid, name, email = _who()

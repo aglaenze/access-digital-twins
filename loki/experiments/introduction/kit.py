@@ -1,5 +1,5 @@
 """The kit of the introduction to LoKI (module_page.Module.kit): a presentation, with no sample, no measurement and no
-catch-up, so almost nothing; the texts shared with the one-page version are in loki_intro_texts.py."""
+catch-up, so almost nothing; the texts are in loki_intro_texts.py."""
 import os
 import sys
 

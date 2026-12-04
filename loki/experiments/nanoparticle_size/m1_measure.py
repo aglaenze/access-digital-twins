@@ -4,6 +4,21 @@ part 0); the questions come right after what they are about (her rule of 2026-12
 from page_texts import measurement_table
 
 
+# code level 3: "Write your own analysis" (the given lines, then a solution)
+OWN_RATES_GIVEN = r"""
+import os
+f = M.kit.triple(M)                                  # the files of your batch, the solvent and the empty beam
+rate = lambda path: M.kit.rate(M, path)              # neutrons detected per second in the count of a file
+for kind, path in f.items():
+    print(kind, os.path.basename(path) if path else None, rate(path) if path else "")
+ratio = None
+"""
+OWN_RATES_SOLUTION = r"""
+ratio = rate(f['sample']) / rate(f['solvent'])
+print(f"{ratio:.3f}: your batch scatters {100 * (ratio - 1):.0f} % more neutrons than the solvent alone")
+"""
+
+
 def make(P):
     P.md(r"""
 ## What LoKI measures
@@ -112,6 +127,12 @@ with nexusfile_open('batch 3m'): count(t=300)
 `nexusfile_open` is the ESS command that records everything measured inside it in one NeXus file, in the folder of
 your proposal. Your files appear below (click *Refresh my files*).
 """)
+    P.own(r"""
+Your three files are in the cell below: the **count rate** of a file (neutrons detected per second, from the logbook of
+the instrument) is `rate(path)`. Compute `ratio`, the count rate of your batch divided by that of the solvent: how
+much do the particles add to what the D₂O alone scatters? Then run the test.
+""", OWN_RATES_GIVEN, "M.check('ratio', ratio, rate(f['sample']) / rate(f['solvent']), 0.01, rel=True)",
+          OWN_RATES_SOLUTION, name="rates")
     P.md(r"""
 **Reading the detector image** (shown by the panel after each count): the direct beam is stopped by the **beam stop**
 (the dark rectangle in the middle): it would blind the detector. Around it, the scattered neutrons: the closer to the

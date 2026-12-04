@@ -328,10 +328,8 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
   let editing = null, step = 1, tryTimer = null, ticked = new Set();     // ticked: the pages ticked now
   const fmtMin = (m) => !m ? "–" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? " " + String(m % 60).padStart(2, "0") : ""}`;
   const offerIndex = () => Object.fromEntries(data.offer.map((p, k) => [p.id, k]));
-  // a page retired (retired: in exercise.yml, its request given in modules since): only in a class that has it
-  const shownCell = (x) => !x.retired || !!(editing && editing.pages.includes(x.id));
   function cellsHtml(cells, locked) {
-    cells = (cells || []).filter(shownCell);
+    cells = cells || [];
     if (!cells.length) return '<span class="nc-none">–</span>';
     return cells.map((x) => {
       const has = ticked.has(x.id);
@@ -365,16 +363,13 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
     const box = $("#nc-pages"), aud = (document.querySelector('input[name="nc-aud"]:checked') || {}).value;
     box.innerHTML = (data.grid || []).map((g) => {
       const cols = g.columns;
-      // the introduction in modules (classes.grid: intro_experiment) is THE introduction row; the one-page version only
-      // stays for a class that was already given it
-      const oldIntro = g.intros.filter((x) => locked && editing.pages.includes(x.id));
-      const intro = g.intro_experiment ? (oldIntro.length ? `<tr class="nc-intro"><th>Introduction<small>one page, given before</small></th>
-          <td colspan="${cols.length}">${oldIntro.map((x) => cellsHtml([Object.assign({}, x, { variant: x.title })], locked)).join("")}</td></tr>` : "") +
-          modulesRow({ experiment: g.intro_experiment }, cols.length, locked, "Introduction")
+      // the introduction in modules (classes.grid: intro_experiment) is THE introduction row (its one-page version was
+      // deleted on 2026-12-04)
+      const intro = g.intro_experiment ? modulesRow({ experiment: g.intro_experiment }, cols.length, locked, "Introduction")
         : g.intros.length ? `<tr class="nc-intro"><th>Introduction<small>before the requests</small></th>
           <td colspan="${cols.length}">${g.intros.map((x) => cellsHtml([Object.assign({}, x, { variant: x.title })], locked)).join("")}</td></tr>` : "";
       // a request in modules only (classes.grid: modules_only): its modules row alone, under its title
-      const rows = g.rows.map((r) => r.modules_only && r.experiment && !Object.values(r.cells).flat().some(shownCell)
+      const rows = g.rows.map((r) => r.modules_only && r.experiment && !Object.values(r.cells).flat().length
         ? modulesRow(r, cols.length, locked, `${esc(r.title)}<small>${esc(r.client || "")}</small>`) : `<tr${r.free ? ' class="nc-free"' : ""}><th>${esc(r.title)}<small>${esc(r.client || "")}</small></th>
           ${cols.map((c) => `<td class="${c.key === aud ? "nc-sugg" : ""}">${cellsHtml(r.cells[c.key], locked)}</td>`).join("")}</tr>` +
           (r.experiment ? modulesRow(r, cols.length, locked) : "")).join("");

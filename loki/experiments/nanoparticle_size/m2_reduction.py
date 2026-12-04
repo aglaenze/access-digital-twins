@@ -17,6 +17,27 @@ plt.xscale("log"); plt.yscale("log"); plt.xlabel("Q (Å⁻¹)"); plt.ylabel("I (
 """
 
 
+# code level 3: "Write your own analysis"
+OWN_RANGE_GIVEN = r"""
+import numpy as np, matplotlib.pyplot as plt
+q, I, dI, groups, files = M.kit.iq(M)                # your reduced curve; groups: {"rear": (Q, I, dI), ...}
+for name, (qb, Ib, dIb) in groups.items():
+    print(name, len(qb), "points")
+span = None
+"""
+OWN_RANGE_SOLUTION = r"""
+fig, ax = plt.subplots(figsize=(7, 4.5))
+for name, (qb, Ib, dIb) in groups.items():
+    print(f"{name}: Q from {qb.min():.4f} to {qb.max():.3f} 1/Å")
+    ax.errorbar(qb, Ib, dIb, fmt="o", ms=3, label=name)
+ax.set(xscale="log", yscale="log", xlabel="Q (1/Å)", ylabel="I (1/cm/sr)")
+ax.legend()
+plt.show()
+span = q.max() / q.min()
+print(f"one count covers a factor {span:.0f} in Q, so in length scale 2π/Q")
+"""
+
+
 def make(P):
     P.md(r"""
 ## The scattering vector Q
@@ -87,6 +108,12 @@ display(w.VBox([btn_r, txt_r, img_r]))
 reduce_()
 """)
     P.python("the reduction with esssans", PY_REDUCE)
+    P.own(r"""
+Your reduced curve is loaded below, bank group by bank group (`groups`: rear, middle, front). Plot each group on
+log-log axes and print the range of $Q$ it covers. Then compute `span`, the largest $Q$ of the whole curve divided by
+the smallest: the factor in length scale ($2\pi/Q$) that one count of LoKI covers. Then run the test.
+""", OWN_RANGE_GIVEN, "M.check('span', span, q.max() / q.min(), 0.01, rel=True)", OWN_RANGE_SOLUTION,
+          name="range", timeout=120)
     P.md(r"""
 **Reading the curve.** Both axes are logarithmic: each step is a factor of 10. The three colors are the three detector
 banks: the rear bank (far, small angles) gives the lowest $Q$, the front banks (close, large angles) the highest; they

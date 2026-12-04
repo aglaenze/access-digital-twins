@@ -35,8 +35,8 @@ q.number("Around which Q do objects of 10 nm (100 Å) scatter? Use Q ≈ 2π / d
          mistakes=[(0.628, "you used d = 10 (nm): Q is in Å⁻¹, so d must be in Å (100 Å)"),
                    (0.01, "1/d; do not forget the factor 2π")],
          hints=["Q is in Å⁻¹: d must be in Å.", "Then divide 2π by d."],
-         explanation="2π / 100 Å = 0.063 Å⁻¹. In one setting LoKI measures from about 0.01 to 1 Å⁻¹ (module 3): sizes "
-                     "from about 55 nm down to below 1 nm.", title="Q1. From a size to Q")
+         explanation="2π / 100 Å = 0.063 Å⁻¹. In one setting LoKI measures from about 0.006 to 1 Å⁻¹ (module 3): sizes "
+                     "from about 110 nm down to below 1 nm.", title="Q1. From a size to Q")
 q.choice("With the picture above: the neutron lands 10 cm from the axis on the detector at 5 m. You then move the "
          "detector to 10 m and look at the neutrons landing at the same 10 cm. What happens to Q?",
          ["Q is halved: the same place is seen under half the angle, so larger objects are measured.",

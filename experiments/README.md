@@ -19,8 +19,8 @@ Four experiments are converted so far (two of them presentations):
 
 They come from the exercises `odin/exercises/meteorite_imaging` and `loki/exercises/silica_spheres` (same texts where
 they fit). The meteorite is given in modules only since 2026-12-04 (`modules_only: true` in its exercise.yml): every
-part of its former pages is in the modules, its MSc notebook, beamtime notebook and course page are deleted, and its
-former guided page stays, retired (`retired: true`: no longer offered), only for the class that was already given it.
+part of its former pages is in the modules, and all of them are deleted (the guided page last, when no class used it
+any more). The introductions too: their one-page versions were deleted on 2026-12-04.
 The silica (LoKI) too, since the same day: every part of its former BSc page (`loki/LoKI_virtual.ipynb`), MSc
 notebook and beamtime starter is in the modules (the second configuration, 8 m collimation and detector at 10 m, and
 the fits bank by bank in module 5; the Guinier builder in the Going further of module 3), and those pages are deleted

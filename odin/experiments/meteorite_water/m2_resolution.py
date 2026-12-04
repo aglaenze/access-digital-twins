@@ -1,5 +1,5 @@
 """Module 2 of the meteorite: the high-resolution setup (blur l·D/L, pixels, neutrons per pixel), its dark, open beam
-and radiograph. Texts from odin/exercises/meteorite_imaging/gen_page.py (parts 1, 3, Going further X7)."""
+and radiograph. Texts from odin/exercises/meteorite_imaging/gen_page.py, deleted on 2026-12-04 (parts 1, 3, Going further X7)."""
 from page_texts import measurement_table
 
 PY_BLUR = r"""
@@ -17,6 +17,25 @@ last = lambda kind: FOLDER + "/" + [r for r in rows if r["kind"] == kind][-1]["f
 T = tomo.transmission(last("sample"), last("open beam"), last("dark"))
 plt.imshow(T, origin="lower", extent=tomo.extent(), cmap="gray", vmin=0.8, vmax=1.0)
 plt.colorbar(label="transmission T"); plt.xlabel("x (mm)"); plt.ylabel("y (mm)"); plt.show()
+"""
+
+
+# code level 3: "Write your own analysis"
+OWN_NOISE_GIVEN = r"""
+import numpy as np
+import odin_radiography as tomo
+T_std = tomo.transmission(*M.kit.images(M, "standard"))           # the transmission of module 1 (128 x 128 pixels)
+T_hr = tomo.transmission(*M.kit.images(M, "high resolution"))     # the high-resolution one (512 x 512 pixels)
+noise_ratio = None
+"""
+OWN_NOISE_SOLUTION = r"""
+def noise(T, half_mm=1.0):                            # the spread of T in a 2 mm square of matrix at the center
+    n = T.shape[0]
+    c, h = n // 2, max(1, int(round(half_mm / tomo.pixel_mm(n))))
+    return float(np.nanstd(T[c - h:c + h, c - h:c + h]))
+
+noise_ratio = noise(T_hr) / noise(T_std)
+print(f"noise: standard {noise(T_std):.4f}, high resolution {noise(T_hr):.4f}, ratio {noise_ratio:.2f}")
 """
 
 
@@ -142,6 +161,13 @@ the profile starts at the height where the largest clasts of this piece are (the
 """)
     P.code("R2 = {}\nM.kit.radiograph_box(M, 'high resolution', round(M.truth['y1'] / 0.05) * 0.05, R2)")
     P.python("the high-resolution radiograph", PY_RADIOGRAPH)
+    P.own(r"""
+Both transmissions are loaded below. The **noise** of an image is the spread of $T$ over a uniform region: compute
+the standard deviation of $T$ in a 2 mm × 2 mm square of matrix at the center, for each setup, and put in
+`noise_ratio` the noise of the high-resolution image divided by that of the standard one. Is the sharper image also
+noisier? Then run the test.
+""", OWN_NOISE_GIVEN, "M.check('noise_ratio', noise_ratio, M.kit.noise_ratio(T_std, T_hr), 0.02, rel=True)",
+          OWN_NOISE_SOLUTION, name="noise", timeout=120)
     P.md(r"""
 **Reading the radiograph.** The mean transmission is the same as with the standard setup (the same rock), but small
 darker and brighter specks appear, a few pixels wide: denser or lighter grains, and perhaps the clasts with hydrogen.

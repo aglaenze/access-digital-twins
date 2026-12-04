@@ -534,7 +534,10 @@ function renderMentor(intro, lvl) {
   const S = CV.SCIENTIST[instr];
   if (!S) { $("#mentor").innerHTML = ""; return; }
   const I = catalogue.instruments[instr];
-  const ip = intro ? (((intro.modes || {}).all || {}).progress || { status: "new" }) : { status: "done" };
+  // the progress of the introduction: of its modules (given in modules since 2026-12-04), else of its page
+  const ip = !intro ? { status: "done" } : intro.modular
+    ? (intro.modular.modules.some((x) => (x.progress || {}).status && x.progress.status !== "new") ? { status: "started" } : { status: "new" })
+    : (((intro.modes || {}).all || {}).progress || { status: "new" });
   const next = cards.find((x) => x.next), live = cards.filter((x) => x.live);
   let msg;
   if (lvl === "all") msg = `Teacher view: every request on ${I.name}, at every level. Click a row for its ways in; the chips above the table choose the levels shown.`;

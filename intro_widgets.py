@@ -1,4 +1,4 @@
-"""Interactive pictures of the introductions to the instruments (ODIN_intro, LoKI_intro): sliders and buttons that
+"""Interactive pictures of the introductions to the instruments (odin/experiments/introduction, loki/experiments/introduction): sliders and buttons that
 redraw a small figure, to let the student try the relations instead of reading them.
 
     import intro_widgets as iw
@@ -456,23 +456,24 @@ def loki_collimation():
 
 # --------------------------------------------------------------------------------------------- LoKI: the game
 # The settings of the game: (label, smallest Q of the measured curve [Å⁻¹], neutrons per second on the sample).
-# Smallest Q: where the I(Q) of the rear bank starts in the twin (validation of 2026-11-04, loki/README.md); neutrons:
+# Smallest Q: where the I(Q) of the rear bank starts in the twin, reduced by esssans (0.0057 at 5 m, 0.0032 Å⁻¹ at 10 m:
+# the silica module 5 and loki/README.md, 2026-12-04); neutrons:
 # the recorded beams of the twin (LOKI_BEAMS). The time of one sample (sample + solvent + empty beam, with the same
 # noise) is 30 min with the 3 m collimation, longer in proportion to the neutrons lost.
 LOKI_GAME_SETTINGS = {
-    "A": ("3 m collimation, rear bank at 5 m", 0.0115, LOKI_BEAMS["3 m"][0]),
-    "B": ("5 m collimation, rear bank at 5 m", 0.0115, LOKI_BEAMS["5 m"][0]),
-    "C": ("8 m collimation, rear bank at 10 m", 0.0082, LOKI_BEAMS["8 m"][0]),
+    "A": ("3 m collimation, rear bank at 5 m", 0.0057, LOKI_BEAMS["3 m"][0]),
+    "B": ("5 m collimation, rear bank at 5 m", 0.0057, LOKI_BEAMS["5 m"][0]),
+    "C": ("8 m collimation, rear bank at 10 m", 0.0032, LOKI_BEAMS["8 m"][0]),
 }
 LOKI_GAME_HOURS = {k: 0.5 * LOKI_BEAMS["3 m"][0] / v[2] for k, v in LOKI_GAME_SETTINGS.items()}
 # The samples of the queue: (client, sample, Rg [Å]); a size is measured by Guinier: Q·Rg < 1.3 below the smallest Q.
 LOKI_GAME_QUEUE = (
     ("Fyr · Structures", "silica nanoparticles for the blade resin", 39),
     ("a hospital lab", "an enzyme in solution, to check it is not clumping", 25),
-    ("a cosmetics company", "vesicles of a skin cream", 140),
+    ("a cosmetics company", "vesicles of a skin cream", 300),
     ("a polymer group", "polymer chains in a solvent", 60),
-    ("a battery maker", "the pores of a carbon electrode", 115),
-    ("a dairy", "casein micelles of milk", 90),
+    ("a battery maker", "the pores of a carbon electrode", 260),
+    ("a dairy", "whey protein aggregates of a yogurt", 150),
 )
 LOKI_GAME_BUDGET = 16.0        # hours: two shifts of 8 h
 
@@ -557,7 +558,7 @@ def loki_game(q=None):
         card.value = (bar() + f"<div class='twq-q'>End of the beam time</div><p><b>Your score: {state['score']}</b> "
                       f"(of {top} at best), including {bonus} points for the {int(state['left'] + 1e-9)} full hours "
                       f"left. The best plan: setting C for the two largest objects (vesicles and pores: their Q is "
-                      f"below 0.0115 Å⁻¹), setting A for the four others ({hours:.1f} h in all). Setting B is never "
+                      f"below 0.0057 Å⁻¹), setting A for the four others ({hours:.1f} h in all). Setting B is never "
                       f"needed here: it is more parallel than A, but it reaches no smaller Q at 5 m, and 5 times "
                       f"fewer neutrons make it 5 times slower.</p>")
         for b in btns:

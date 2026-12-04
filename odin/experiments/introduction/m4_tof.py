@@ -1,5 +1,5 @@
 """Module 4 of the introduction to ODIN: time of flight, the clock that measures the wavelength.
-The texts are in odin_intro_texts.py, shared with the one-page version odin/ODIN_intro.ipynb."""
+The texts are in odin_intro_texts.py."""
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

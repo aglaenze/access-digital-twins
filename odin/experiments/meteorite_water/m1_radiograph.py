@@ -1,5 +1,5 @@
 """Module 1 of the meteorite: mount the sample, take a first radiograph (dark, open beam, sample), read T.
-Texts from odin/exercises/meteorite_imaging/gen_page.py (parts 0, 1, 3) and page_texts.py."""
+Texts from odin/exercises/meteorite_imaging/gen_page.py, deleted on 2026-12-04 (parts 0, 1, 3) and page_texts.py."""
 from page_texts import BEAM_NATURAL, measurement_table, transmission_md
 
 PY_RADIOGRAPH = r"""
@@ -15,6 +15,27 @@ c, h = n // 2, int(round(1.0 / tomo.pixel_mm(n)))                          # the
 print("mean T at the center:", round(float(np.nanmean(T[c - h:c + h, c - h:c + h])), 3))
 plt.imshow(T, origin="lower", extent=tomo.extent(), cmap="gray", vmin=0.8, vmax=1.0)
 plt.colorbar(label="transmission T"); plt.xlabel("x (mm)"); plt.ylabel("y (mm)"); plt.show()
+"""
+
+
+# code level 3: "Write your own analysis"
+OWN_T_GIVEN = r"""
+import numpy as np, matplotlib.pyplot as plt
+import odin_radiography as tomo
+S, O, D = M.kit.images(M, "standard")                # your sample, open beam and dark images (paths)
+# tomo.beam_image(path, dark): the image of the beam alone (dark subtracted, per proton charge)
+# tomo.pixel_mm(n): the size of a pixel (mm) of an image of n x n pixels
+T_center = None
+"""
+OWN_T_SOLUTION = r"""
+T = tomo.beam_image(S, D) / tomo.beam_image(O, D)   # the transmission, pixel by pixel
+n = T.shape[0]
+c, h = n // 2, int(round(1.0 / tomo.pixel_mm(n)))     # a 2 mm x 2 mm square at the center
+T_center = float(np.nanmean(T[c - h:c + h, c - h:c + h]))
+print(f"T at the center: {T_center:.3f}")
+plt.imshow(T, origin="lower", cmap="gray", vmin=0.8, vmax=1.0)
+plt.colorbar(label="T")
+plt.show()
 """
 
 
@@ -186,6 +207,12 @@ is where the mean transmission is computed.
 """)
     P.code("R1 = {}\nM.kit.radiograph_box(M, 'standard', 0.0, R1)")
     P.python("the radiograph and its mean transmission", PY_RADIOGRAPH)
+    P.own(r"""
+Compute the transmission yourself from your three images: the image of the beam alone (dark subtracted, per proton
+charge) of the sample, divided by that of the open beam, pixel by pixel. Put in `T_center` its mean in a 2 mm × 2 mm
+square at the center of the image (mostly matrix), and show the image. Then run the test.
+""", OWN_T_GIVEN, "M.check('T_center', T_center, M.kit.central_t(tomo.transmission(S, O, D)), 0.002)",
+          OWN_T_SOLUTION, name="transmission")
     P.md(r"""
 **Reading the radiograph.** Outside the piece $T$ = 1. Through the 2 mm of rock, about nine neutrons in ten come out:
 rocks are almost transparent to neutrons (a piece of iron of the same thickness would stop about 20 %). The piece looks

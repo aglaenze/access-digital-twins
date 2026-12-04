@@ -3,6 +3,22 @@
 student's data. Texts from the former loki/gen_student_page.py (deleted 2026-12-04) (Q4, Q6-Q8) and the MSc notebook (verdict, part 7)."""
 
 
+# code level 3: "Write your own analysis"
+OWN_BANKS_GIVEN = r"""
+import numpy as np
+import loki_analysis as la
+groups = M.kit.iq(M)[3]                              # {"rear": (Q, I, dI), "middle": ..., "front": ...}
+# la.sphere_fit(q, I, dI, radius0=50.0) -> dict(radius, dradius, phi, dphi, background, chi2)
+R_rear = R_middle = None
+"""
+OWN_BANKS_SOLUTION = r"""
+fits = {name: la.sphere_fit(*groups[name], radius0=50.0) for name in ("rear", "middle")}
+for name, f in fits.items():
+    print(f"{name}: R = {f['radius']:.2f} ± {f['dradius']:.2f} Å, reduced chi2 = {f['chi2']:.2f}")
+R_rear, R_middle = fits["rear"]["radius"], fits["middle"]["radius"]
+"""
+
+
 def make(P):
     P.md(r"""
 ## Released or not?
@@ -251,6 +267,13 @@ import model_builder as mb
 q_rear, I_rear, dI_rear = M.kit.iq(M)[3]["rear"]
 shape_rear = mb.ShapeBuilder(q_rear, I_rear, dI_rear, start_radius=50)
 """)
+    P.own(r"""
+Fit the sphere model to the **rear** bank alone and to the **middle** bank alone (`la.sphere_fit`, the function the
+page uses, resolution included), and put the radii in `R_rear` and `R_middle` (Å). Print their uncertainties too:
+which range of $Q$ pins down the size? Then run the test.
+""", OWN_BANKS_GIVEN, "all([M.check('R_rear', R_rear, M.truth['radius'], unit='Å', accept=M.kit.accept_bank(M, 'rear')), "
+                      "M.check('R_middle', R_middle, M.truth['radius'], unit='Å', "
+                      "accept=M.kit.accept_bank(M, 'middle'))])", OWN_BANKS_SOLUTION, name="banks", timeout=120)
     P.code(r"""
 q.choice("What does the table show?",
          ["The rear bank alone gives R and φ almost as precisely as all the banks together; the front banks alone give "

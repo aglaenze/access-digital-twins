@@ -18,6 +18,31 @@ print(f"R = {fit['radius']:.1f} ± {fit['dradius']:.1f} Å, φ = {100 * fit['phi
 
 
 
+# code level 3: "Write your own analysis"
+OWN_FIT_GIVEN = r"""
+import numpy as np, matplotlib.pyplot as plt
+from scipy.optimize import curve_fit
+q, I, dI = M.kit.iq(M)[:3]                           # your reduced curve
+use = (q < 0.15) & (dI > 0) & np.isfinite(I)         # the range of Q where the particles dominate
+R = None
+"""
+OWN_FIT_SOLUTION = r"""
+def model(q, A, R, B):
+    x = q * R
+    return A * (3 * (np.sin(x) - x * np.cos(x)) / x ** 3) ** 2 + B
+
+p, cov = curve_fit(model, q[use], I[use], p0=[I[use][:5].mean(), 50.0, 0.0], sigma=dI[use], absolute_sigma=True)
+A, R, B = p
+print(f"R = {R:.2f} ± {np.sqrt(cov[1, 1]):.2f} Å, background B = {B:.4f} 1/cm/sr")
+fig, ax = plt.subplots(figsize=(7, 4.5))
+ax.errorbar(q[use], I[use], dI[use], fmt="o", ms=3, label="your data")
+ax.plot(q[use], model(q[use], *p), "-", label=f"sphere, R = {R:.1f} Å")
+ax.set(xscale="log", yscale="log", xlabel="Q (1/Å)", ylabel="I (1/cm/sr)")
+ax.legend()
+plt.show()
+"""
+
+
 def make(P):
     P.md(r"""
 ## The scattering of a sphere
@@ -73,6 +98,15 @@ except Exception as e:
     print("Your scattering curve is not there yet:", e)
 """)
     P.python("the fit of the sphere model", PY_SPHERE)
+    P.own(r"""
+Fit the sphere model yourself, with `curve_fit` of scipy. Write the model
+$I(Q) = A\,\left[3\,\frac{\sin(QR) - QR\cos(QR)}{(QR)^3}\right]^2 + B$ (the form factor of a full sphere, scaled by $A$,
+plus a flat background $B$), fit it to the points `use` with their error bars `dI` as `sigma`, and put the radius in
+`R` (in Å). Start from the radius your Guinier analysis gave. Your model ignores the resolution of LoKI: it may land a
+little away from the fit of the page (the test accepts what a correct fit of your data can give). Plot the fit over
+the data.
+""", OWN_FIT_GIVEN, "M.check('R', R, M.truth['radius'], unit='Å', accept=M.kit.accept_own(M))", OWN_FIT_SOLUTION,
+          name="sphere", timeout=120)
     P.code(r"""
 q.choice("The ellipsoid gives a slightly lower χ² than the sphere, with two radii close to each other. What do you "
          "conclude?",

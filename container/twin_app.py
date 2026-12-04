@@ -94,8 +94,6 @@ THREADS = {
                        text="What an instrument scientist does every day: new equipment, faults to find"),
 }
 QUIZ = {  # the quiz (quiz.Quiz name) of each way into an exercise, for the progress shown in the catalogue
-    ("odin/exercises/introduction", "all"): "odin_intro",
-    ("loki/exercises/introduction", "all"): "loki_intro",
     ("odin/exercises/iron_bragg_edges", "bsc"): "odin_iron_bsc",
     ("odin/exercises/iron_bragg_edges", "msc"): "odin_iron_msc",
     ("odin/exercises/steel_strain", "bsc"): "odin_steel_bsc",

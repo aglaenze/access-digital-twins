@@ -1,5 +1,5 @@
 """Module 6 of the introduction to ODIN: detecting the neutrons (screen, lens, cameras, sharpness).
-The texts are in odin_intro_texts.py, shared with the one-page version odin/ODIN_intro.ipynb."""
+The texts are in odin_intro_texts.py."""
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

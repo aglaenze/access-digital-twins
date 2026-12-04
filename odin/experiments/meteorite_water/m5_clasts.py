@@ -25,6 +25,25 @@ print(f"spot {spot:.2f} cm⁻¹, matrix {matrix:.2f} cm⁻¹, ratio {spot / matr
 """
 
 
+# code level 3: "Write your own analysis"
+OWN_SPOT_GIVEN = r"""
+import numpy as np
+rec = M.kit.reconstruction(M)                        # rec.value(x, y, z, r): mean Σ (cm⁻¹) in a ball of radius r (mm)
+s = M.kit.spot(M) or {}                              # the cross you placed with *Measure Σ*
+x, y, z = s.get("x"), s.get("y"), s.get("z")
+print("your spot (mm):", x, y, z)
+ratio = None
+"""
+OWN_SPOT_SOLUTION = r"""
+spot = rec.value(x, y, z, 0.06)
+ring = [rec.value(x + d * np.cos(a), y, float(np.clip(z + d * np.sin(a), -0.85, 0.85)), 0.04)
+        for d in (0.4, 0.6) for a in np.linspace(0, 2 * np.pi, 12, endpoint=False)]
+matrix = float(np.median(ring))                      # the matrix 0.4 to 0.6 mm around: the median ignores other grains
+ratio = spot / matrix
+print(f"spot {spot:.2f} cm⁻¹, matrix {matrix:.2f} cm⁻¹, ratio {ratio:.2f}")
+"""
+
+
 def make(P):
     P.md(r"""
 ## Look for the bright spots
@@ -38,6 +57,12 @@ largest clasts of this piece; there are others.
 """)
     P.code("XYZ = M.kit.explorer(M, measure=True)")
     P.python("Σ at a point and in the matrix around it", PY_SPOT)
+    P.own(r"""
+Measure your spot yourself in the tomogram: the mean $\Sigma$ in a ball of 0.06 mm radius around the cross you
+placed, and the $\Sigma$ of the matrix around it (balls 0.4 to 0.6 mm away, in the same slice; take the median, which
+ignores the other grains). Put the ratio spot / matrix in `ratio`. Then run the test.
+""", OWN_SPOT_GIVEN, "M.check('ratio', ratio, M.truth['ratio_true'], accept=(2.5, 1.05 * M.truth['ratio_true']))",
+          OWN_SPOT_SOLUTION, name="spot", timeout=120)
     P.md(r"""
 **Reading the slices.** The matrix is a uniform orange-brown ($\Sigma$ of module 3). Darker grains have a smaller
 $\Sigma$: plagioclase (a feldspar), the pores and the crack (empty). A few small grains are a little brighter: the

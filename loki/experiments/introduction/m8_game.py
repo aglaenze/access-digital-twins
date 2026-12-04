@@ -9,10 +9,10 @@ def make(P):
 
 Tomas trusts you with the next two shifts of LoKI: **16 hours of beam time**, and **six samples** waiting in the
 queue. For each sample, choose the setting:
-- **A**: 3 m collimation, rear bank at 5 m: the most neutrons; the curve starts at Q = 0.0115 Å⁻¹;
+- **A**: 3 m collimation, rear bank at 5 m: the most neutrons; the curve starts at Q = 0.0057 Å⁻¹;
 - **B**: 5 m collimation, rear bank at 5 m: a beam twice as parallel, 5 times fewer neutrons; it also starts at
-  0.0115 Å⁻¹;
-- **C**: 8 m collimation, rear bank at 10 m: 12 times fewer neutrons; the curve starts at 0.0082 Å⁻¹.
+  0.0057 Å⁻¹;
+- **C**: 8 m collimation, rear bank at 10 m: 12 times fewer neutrons; the curve starts at 0.0032 Å⁻¹.
 
 Each client wants the size of its objects by the Guinier method (the first request of LoKI does it): it needs
 points of the curve where $Q \times R_g < 1.3$, $R_g$ being the radius of gyration of the objects, given by Tomas.

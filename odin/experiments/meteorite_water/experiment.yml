@@ -109,7 +109,7 @@ presets:                    # ready-made selections (the former BSc and MSc vers
 grades:
   bsc: {preset: bsc, samples: [meteorite_nwa7034, meteorite_nwa7034_b]}
   msc: {preset: full, further: true, samples: [meteorite_nwa7034, meteorite_nwa7034_b]}
-  beamtime: {preset: full, further: true, measure: nicos, samples: [meteorite_nwa7034, meteorite_nwa7034_b]}
+  beamtime: {preset: full, further: true, measure: nicos, code: 3, samples: [meteorite_nwa7034, meteorite_nwa7034_b]}
 modules:
   - id: m1_radiograph
     title: Mount the sample and take a first radiograph

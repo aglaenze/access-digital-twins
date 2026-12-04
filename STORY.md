@@ -158,7 +158,7 @@ electrolysers, contrast variation in H₂O/D₂O.
 | MSc notebook | `<instr>/exercises/<name>/gen_notebooks.py` |
 | Beamtime sheet | `<instr>/exercises/<name>/beamtime.md` ("Your role") |
 | Proposal title | `exercise.yml` (`modes.beamtime.proposal.title`) and the sheet |
-| Introductions | `odin/gen_intro_page.py`, `loki/gen_intro_page.py` (first paragraph) |
+| Introductions | `odin/experiments/introduction/odin_intro_texts.py`, `loki/experiments/introduction/loki_intro_texts.py` (first paragraph) |
 | Mission of the card at each level | `exercise.yml` (`modes.<level>.mission`; for a choice of samples, `story[].mission`) |
 | Thread on the card | `exercise.yml` (`story: {thread, client}`), read by the catalogue |
 | Online class start page | `container/app_data/voila/templates/twin/tree-lab.html` |

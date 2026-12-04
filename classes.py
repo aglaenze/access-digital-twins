@@ -258,9 +258,7 @@ def grid():
                 cells.append(dict(id=p["id"] if p else None, offered=bool(p), label=m.get("label", ""),
                                   variant=v.get("label", ""), duration=m.get("duration", ""),
                                   minutes=minutes(m.get("duration")), what=m.get("what", ""), why=why,
-                                  title=p["title"] if p else row["title"],
-                                  # a page no longer offered (retired: true): kept only for the classes given it
-                                  retired=bool(m.get("retired"))))
+                                  title=p["title"] if p else row["title"]))
             row["cells"][level] = cells
         if d.get("kind") == "introduction":
             g["intros"] += [dict(c, title=row["title"]) for c in row["cells"].get("all", [])]

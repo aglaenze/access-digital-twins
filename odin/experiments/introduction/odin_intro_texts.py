@@ -1,10 +1,10 @@
-"""Texts of the introduction to ODIN shared by its module page (m*.py) and the former one-page version
-(odin/gen_intro_page.py, kept for the classes already given it): one place for each explanation (2026-12-04, as
+"""Texts of the introduction to ODIN used by its module page (m*.py) (the former one-page version,
+odin/gen_intro_page.py, was deleted on 2026-12-04): one place for each explanation (2026-12-04, as
 loki_intro_texts.py for LoKI).
 
 SECTIONS: one per part of the page, (module id, number, heading, blocks); a block is ("md", text), ("fig", file,
 caption) or ("code", source). In the titles of the questions "Q#" is numbered when the page is written (from 1 in each
-module; along the whole one-page version). In a module page, "part N" reads "module N" (part N is module N).
+module). In a module page, "part N" reads "module N" (part N is module N).
 
 Numbers (checked 2026-12-04):
   * contrast (gen_intro_figures.CONTRAST): 1 cm of iron lets through 5.3 % of 100 keV X-rays and 30 % of 1.8 Å
@@ -708,22 +708,3 @@ def emit_module(P, mid):
             P.figure(b[1], _for_module(b[2]))
         else:
             P.code(_numbered(_for_module(b[1]), counter))
-
-
-def emit_page(md, fig, code):
-    """Writes all the parts into the one-page version (functions of gen_intro_page.py)."""
-    counter = [0]
-    for _, n, heading, blocks in SECTIONS:
-        first = True
-        for b in blocks:
-            if b[0] == "md":
-                md((f"## {n}. {heading}\n\n" if first else "") + b[1].strip().replace("## Summary:", "## 8. Summary:"))
-            elif b[0] == "fig":
-                if first:
-                    md(f"## {n}. {heading}")
-                fig(b[1], b[2])
-            else:
-                if first:
-                    md(f"## {n}. {heading}")
-                code(_numbered(b[1].replace(IW, ""), counter))
-            first = False

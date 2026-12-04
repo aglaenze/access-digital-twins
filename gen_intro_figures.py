@@ -1,5 +1,5 @@
-"""Explanatory figures of the introductions to the instruments (twin/figures/), embedded in ODIN_intro and LoKI_intro
-by their generators (odin/gen_intro_page.py, loki/gen_intro_page.py).
+"""Explanatory figures of the introductions to the instruments (twin/figures/), embedded in the
+introductions in modules (odin/experiments/introduction, loki/experiments/introduction).
 
     python gen_intro_figures.py
 

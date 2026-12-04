@@ -33,21 +33,21 @@ q.choice("Why does a SANS measurement of particles in a liquid also need a measu
          hints=["What else than the particles is in the beam?"], title="Q1. Why the solvent?")
 """)
     P.md(r"""
-**Which setting for which size?** In a measured curve the rear bank starts at $Q$ = 0.0115 Å⁻¹ with the rear bank at
-5 m, and at 0.0082 Å⁻¹ with the rear bank at 10 m and the 8 m collimation (measurements of the twin). An object of
+**Which setting for which size?** In a measured curve the rear bank starts at $Q$ = 0.0057 Å⁻¹ with the rear bank at
+5 m, and at 0.0032 Å⁻¹ with the rear bank at 10 m and the 8 m collimation (measurements of the twin). An object of
 size $d$ needs points around $Q = 2\pi/d$, and a little below.
 """)
     P.code(r"""
-q.choice("You want to measure the large pores (60 nm) of an electrode. Which setting do you choose?",
+q.choice("You want to measure the large pores (150 nm) of an electrode. Which setting do you choose?",
          ["Rear bank at 10 m with the 8 m collimation: the smallest Q, and you count longer.",
           "Rear bank at 5 m with the 3 m collimation: the most neutrons.",
           "Only the front banks.",
           "Any: all settings cover all sizes."],
-         answer=0, why={1: "The most neutrons, but its smallest Q (0.0115 Å⁻¹) is too large for 60 nm objects.",
+         answer=0, why={1: "The most neutrons, but its smallest Q (0.0057 Å⁻¹) is too large for 150 nm objects.",
                         2: "The front banks cover large angles: small objects.",
                         3: "Each setting has a smallest Q, set by the distance of the rear bank."},
-         explanation="60 nm = 600 Å scatters around Q = 2π/600 = 0.0105 Å⁻¹. With the rear bank at 5 m the curve starts "
-                     "at 0.0115 Å⁻¹; at 10 m it starts at 0.0082 Å⁻¹. The beam has 12 times fewer neutrons: a longer "
+         explanation="150 nm = 1500 Å scatters around Q = 2π/1500 = 0.0042 Å⁻¹. With the rear bank at 5 m the curve starts "
+                     "at 0.0057 Å⁻¹; at 10 m it starts at 0.0032 Å⁻¹. The beam has 12 times fewer neutrons: a longer "
                      "count.", hints=["Large objects: which Q? (module 2)", "What did moving the detector do? (module 2)"],
          title="Q2. Which setting?")
 """)

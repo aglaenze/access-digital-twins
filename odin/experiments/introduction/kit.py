@@ -1,5 +1,5 @@
 """The kit of the introduction to ODIN (module_page.Module.kit): a presentation, with no sample, no measurement and no
-catch-up, so almost nothing; the texts shared with the one-page version are in odin_intro_texts.py."""
+catch-up, so almost nothing; the texts are in odin_intro_texts.py."""
 import os
 import sys
 

@@ -28,6 +28,7 @@ import time
 import traceback
 
 TIMEOUT = 20.0                    # seconds: the longest run of a student's code
+BLOCKS = []                        # the blocks displayed in this kernel (code_editor.own)
 SOURCE = "<your code>"            # the file name of the student's code in the tracebacks
 START = "# Your code here. The lines above have run: their variables are yours.\n"
 
@@ -221,14 +222,33 @@ def _short_traceback(e):
     return "\n".join(lines) + "\n"
 
 
+def _without_prints(code):
+    """The lines of `code` shown under "Already done for you": without the print lines (what they print is shown
+    below), nor a loop or condition whose body would be only print lines."""
+    lines = code.splitlines()
+    ind = lambda l: len(l) - len(l.lstrip())
+    keep = [not l.lstrip().startswith("print(") for l in lines]
+    for i in range(len(lines) - 1, -1, -1):             # from the end: inner blocks first
+        if keep[i] and lines[i].split("#")[0].rstrip().endswith(":"):
+            body = [j for j in range(i + 1, len(lines)) if lines[j].strip()]
+            body = body[:next((k for k, j in enumerate(body) if ind(lines[j]) <= ind(lines[i])), len(body))]
+            if body and not any(keep[j] for j in body):
+                keep[i] = False
+    return [l for l, k in zip(lines, keep) if k]
+
+
 class OwnAnalysis:
     """The block "Write your own analysis" of a module (see the docstring of the file)."""
 
-    def __init__(self, M, ns, given, check, solution, timeout=TIMEOUT):
+    def __init__(self, M, ns, given, check, solution, timeout=TIMEOUT, name=None):
         import ipywidgets as w
-        self.M, self.ns, self.given, self.check, self.solution = M, ns, given.strip(), check.strip(), solution.strip()
+        self.M, self.ns, self.given = M, ns, given.strip()
+        self.check, self.solution = (check or "").strip(), (solution or "").strip()
         self.timeout = timeout
-        self.key = M.mod["id"]
+        # the key of the block in the state of the proposal (own_code, own_result): the module, and a name when the
+        # module has several blocks ("m2_reduction:background"); "page:free" for the free block at the end of a page
+        mid = M.mod["id"] if getattr(M, "mod", None) else "page"
+        self.key = f"{mid}:{name}" if name else mid
         saved = (M._state().get("own_code") or {}).get(self.key)
         self.ed = editor(saved or START)
         self.given_out = w.Output()
@@ -249,7 +269,7 @@ class OwnAnalysis:
         self._stop = threading.Event()
         self.running = False
         self.runs = 0
-        shown = "\n".join(l for l in self.given.splitlines() if not l.lstrip().startswith("print("))
+        shown = "\n".join(_without_prints(self.given))
         self.head = w.HTML(PAGE_CSS + "<div class='own-given'><span class='t'>Already done for you</span>"
                            f"<pre>{html.escape(shown)}</pre></div>")
         self._load()                                   # what the given lines print now (the values of the page)
@@ -360,27 +380,30 @@ class OwnAnalysis:
         if error is None:
             self.status.value = f"<span class='own-status'>Done in {dt:.1f} s.</span>"
             ok = None
-            try:
-                with into(self.test):
-                    ok = eval(compile(self.check, "<test>", "eval"), env)
-            except Exception as e:                   # noqa: BLE001
-                self.test.append_stderr(f"The test could not run: {type(e).__name__}: {e}\n")
+            if self.check:                           # a free block (no task) has no test
+                try:
+                    with into(self.test):
+                        ok = eval(compile(self.check, "<test>", "eval"), env)
+                except Exception as e:               # noqa: BLE001
+                    self.test.append_stderr(f"The test could not run: {type(e).__name__}: {e}\n")
             try:                                     # the result of the test, for the file of Submit
                 st = dict(self.M._state().get("own_result") or {})
-                st[self.key] = dict(ok=bool(ok), time=time.strftime("%Y-%m-%d %H:%M:%S"))
+                st[self.key] = dict(ok=bool(ok) if self.check else None, time=time.strftime("%Y-%m-%d %H:%M:%S"))
                 self.M._save_state(own_result=st)
             except OSError:
                 pass
         else:
             self.status.value = "<span class='own-status'>Not finished: read the message below.</span>"
-        if self.runs == 1:
+        if self.runs == 1 and self.solution:
             self.sol.value = (PAGE_CSS + "<details class='own-sol'><summary>A solution (open it once you have tried)"
                               f"</summary><pre>{html.escape(self.solution)}</pre></details>")
 
 
-def own(M, ns, given, check, solution, timeout=TIMEOUT):
-    """Displays the block "Write your own analysis" of module M (ns: the namespace of the module)."""
+def own(M, ns, given, check, solution, timeout=TIMEOUT, name=None):
+    """Displays the block "Write your own analysis" of module M (ns: the namespace of the module). name: to tell
+    apart several blocks of one module; check="" and solution="": a free block (no test, no solution)."""
     from IPython.display import display
-    block = OwnAnalysis(M, ns, given, check, solution, timeout)
+    block = OwnAnalysis(M, ns, given, check, solution, timeout, name=name)
+    BLOCKS.append(block)                             # (the checks of the pages run each solution through its block)
     display(block.widget())
     return block
