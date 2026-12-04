@@ -53,6 +53,10 @@ metadata:
   name: twin-web
 spec:
   replicas: 1
+  # the first start of a new volume downloads the upstream parts of the beams (ODIN and LoKI, several hundred MB) before
+  # the server answers: more than the 10 min Kubernetes allows by default (CI 2026-12-04, "exceeded its progress
+  # deadline"); later starts take seconds
+  progressDeadlineSeconds: 3600
   strategy:
     type: Recreate                   # one pod at a time: the volume is ReadWriteOnce
   selector:
