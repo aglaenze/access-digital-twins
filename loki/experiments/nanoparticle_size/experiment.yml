@@ -1,5 +1,5 @@
 # An experiment of the modular format (experiments/README.md): "How big are these nanoparticles?" (LoKI, SANS) cut
-# into modules. Built from the exercise loki/exercises/silica_spheres (BSc page loki/gen_student_page.py, MSc notebook
+# into modules. Built from the exercise loki/exercises/silica_spheres (former BSc page loki/gen_student_page.py, MSc notebook
 # gen_notebooks.py). The batches B and C (samples/) let a teacher give different batches to different students.
 id: nanoparticle_size
 instrument: loki
@@ -105,9 +105,9 @@ mounting:
 catch_up:
   who: Tomas
 presets:
-  full: {label: "Whole experiment (about 2 h 55)", modules: [m1_measure, m2_reduction, m3_guinier, m4_sphere, m5_verdict, m6_game]}
+  full: {label: "Whole experiment (about 3 h 15)", modules: [m1_measure, m2_reduction, m3_guinier, m4_sphere, m5_verdict, m6_game]}
   bsc_100: {label: "Bachelor, about 1 h 55 (measure, reduce, Guinier, the night shift)", modules: [m1_measure, m2_reduction, m3_guinier, m6_game]}
-  analysis_60: {label: "Analysis only, about 1 h 25 (data measured by Tomas)", modules: [m3_guinier, m4_sphere, m5_verdict]}
+  analysis_60: {label: "Analysis only, about 1 h 45 (data measured by Tomas)", modules: [m3_guinier, m4_sphere, m5_verdict]}
   game_30: {label: "The night shift only, 30 min", modules: [m6_game]}
 grades:                     # what a student of each grade gets in the catalogue of the app (outside a class)
   bsc: {preset: bsc_100}        # the last modules (4-5) are of MSc level (her rule of 2026-12-02)
@@ -164,7 +164,7 @@ modules:
       - what the radius of gyration is, and R = √(5/3) Rg for a full sphere;
       - why the fit is limited to Q·Rg < 1.3.
     questions: [the Guinier plot, Rg, the radius, which analysis assumes a shape]
-    further: []
+    further: [the Guinier range yourself, with the model builder]
     needs: [sans_3m]
   - id: m4_sphere
     title: "The shape of the particles: a model builder and the whole curve"
@@ -189,20 +189,24 @@ modules:
   - id: m5_verdict
     title: The verdict for Fyr, and the method for the next batches
     level: MSc
-    minutes: 25
+    minutes: 45
     generator: m5_verdict.py
+    measures: true
     so_far: >-
       The batch was measured (module 1), reduced to I(Q) (module 2) and analyzed twice: Guinier (module 3) and a sphere
       model fitted to the whole curve (module 4). The figure is the curve with the sphere model.
     goal: >-
       Decide whether the batch can be released, with the uncertainty of the radius and what it does not include; then
-      choose the configuration of LoKI for Fyr's next, larger particles.
+      choose the configuration of LoKI for Fyr's next, larger particles, check it by measuring with the 8 m
+      collimation, and see which detector banks carry the result.
     learn:
       - how to compare a measured value, with its uncertainty, with a specification;
       - statistical and systematic uncertainties (the model), and how two analyses check each other;
       - why SANS answers this question better than an electron microscope;
-      - how the size of the particles sets the configuration (Guinier range, collimation, flux).
-    questions: [the radius in nm, the verdict, beyond the error bar, the microscope, the Guinier range, larger particles]
+      - how the size of the particles sets the configuration (Guinier range, collimation, flux), checked on LoKI;
+      - which detector banks pin down the radius and the volume fraction, and why LoKI has nine.
+    questions: [the radius in nm, the verdict, beyond the error bar, the microscope, the Guinier range, larger particles,
+                the price of the low Q, which configuration for this batch, which banks, nine banks]
     further: [pulse skipping]
     needs: [sans_3m]
   - id: m6_game

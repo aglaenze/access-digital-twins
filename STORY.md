@@ -154,7 +154,7 @@ electrolysers, contrast variation in H₂O/D₂O.
 | Text | File |
 |---|---|
 | card mission | `<instr>/exercises/<name>/exercise.yml` (`mission`) |
-| BSc page | `odin/gen_student_page.py` (0), `odin/gen_mission_page.py` (0 bis), `odin/exercises/<name>/gen_page.py`, `loki/gen_student_page.py` |
+| BSc page | `odin/gen_student_page.py` (0), `odin/gen_mission_page.py` (0 bis), `odin/exercises/<name>/gen_page.py` |
 | MSc notebook | `<instr>/exercises/<name>/gen_notebooks.py` |
 | Beamtime sheet | `<instr>/exercises/<name>/beamtime.md` ("Your role") |
 | Proposal title | `exercise.yml` (`modes.beamtime.proposal.title`) and the sheet |

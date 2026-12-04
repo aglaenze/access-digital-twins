@@ -100,8 +100,6 @@ QUIZ = {  # the quiz (quiz.Quiz name) of each way into an exercise, for the prog
     ("odin/exercises/iron_bragg_edges", "msc"): "odin_iron_msc",
     ("odin/exercises/steel_strain", "bsc"): "odin_steel_bsc",
     ("odin/exercises/steel_strain", "msc"): "odin_steel_msc",
-    ("odin/exercises/meteorite_imaging", "bsc"): "odin_meteorite_bsc",
-    ("odin/exercises/meteorite_imaging", "msc"): "odin_meteorite_msc",
     # an exercise with a choice of samples (variants on its card): one quiz per sample, the furthest one is shown
     ("odin/exercises/battery_operando", "bsc"): "odin_battery_bsc",
     ("odin/exercises/battery_operando", "msc"): "odin_battery_msc",
@@ -109,8 +107,6 @@ QUIZ = {  # the quiz (quiz.Quiz name) of each way into an exercise, for the prog
     ("odin/exercises/anode_reduction", "msc"): "odin_anode_msc",
     ("odin/exercises/magnet_imaging", "bsc"): ("odin_magnet_bsc_solenoid", "odin_magnet_bsc_meteorite"),
     ("odin/exercises/magnet_imaging", "msc"): ("odin_magnet_msc_solenoid", "odin_magnet_msc_meteorite"),
-    ("loki/exercises/silica_spheres", "bsc"): "loki_silica_bsc",
-    ("loki/exercises/silica_spheres", "msc"): "loki_silica_msc",
 }
 SESSION_VARS = ("ODIN_SESSION", "LOKI_SESSION")
 
@@ -183,6 +179,8 @@ class Catalogue(Base):
                             story=m.get("story"), modes={})
                 ex.append(host)
             host["modular"] = m
+            if host.get("modules_only"):          # the former pages removed: each grade gets its modules
+                host["modes"] = self.modular_modes(host, m)
         planned = os.path.join(self.root, "catalogue_planned.yml")
         if os.path.isfile(planned):
             with open(planned, encoding="utf-8") as fh:
@@ -201,6 +199,41 @@ class Catalogue(Base):
                     mine.setdefault(p["instrument"], []).append(p)
         self.finish(json.dumps(dict(instruments=INSTRUMENTS, threads=THREADS, exercises=ex, free=free, free_page=free_page, proposals=mine, user=user(),
                                     local=bool(os.environ.get("TWIN_APP_LOCAL")))))
+
+    def modular_modes(self, e, X):
+        """The levels of an exercise offered in modules only (modules_only: true in its exercise.yml, since 2026-12-04:
+        its former pages are removed): one mode per grade (bsc, msc, beamtime) with the modules of that grade
+        (experiment.yml grades:), its minutes and the progress of those modules; the proposal sheet (proposal_sheet:
+        of exercise.yml, the NNSP proposal of the beamtime) for the beamtime grade. app.js shows its modules."""
+        out = {}
+        for g in ("bsc", "msc", "beamtime"):
+            ids = (X.get("grades", {}).get(g) or {}).get("modules") or []
+            mods = [m for m in X["modules"] if m["id"] in ids]
+            if not mods:
+                continue
+            mins = sum(m["minutes"] for m in mods)
+            ps = [m.get("progress") or {} for m in mods]
+            n_done = sum(1 for p in ps if p.get("submitted") or p.get("status") == "done")
+            subs = [p["submitted"] for p in ps if p.get("submitted")]
+            started = any(p.get("status") not in (None, "new") for p in ps)
+            prog = dict(status="done" if n_done == len(ps) else "started" if started else "new",
+                        pct=round(sum(100 if (p.get("submitted") or p.get("status") == "done") else p.get("pct", 0)
+                                      for p in ps) / len(ps)),
+                        text=f"{n_done} of {len(ps)} modules done" if started else "Not started")
+            if subs and n_done == len(ps):
+                prog["submitted"] = max(subs)
+            mode = dict(label=f"{len(mods)} modules", modular=True, progress=prog,
+                        duration=f"{mins // 60} h {mins % 60:02d} min" if mins >= 60 else f"{mins} min",
+                        what=", ".join(m["title"] for m in mods))
+            if g == "beamtime" and e.get("proposal_sheet"):
+                try:
+                    import mistune
+                    with open(os.path.join(self.root, e["proposal_sheet"]), encoding="utf-8") as fh:
+                        mode["sheet"] = mistune.html(fh.read())
+                except Exception:                  # noqa: BLE001
+                    mode["sheet"] = ""
+            out[g] = mode
+        return out
 
     def modular(self):
         """The modular experiments (modules.offer_modules), each module with the progress of the student."""

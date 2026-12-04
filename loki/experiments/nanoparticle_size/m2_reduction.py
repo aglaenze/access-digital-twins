@@ -1,5 +1,5 @@
 """Module 2 of the nanoparticles: the reduction of the three files into I(Q) (esssans), Q, reading the curve. Texts from
-loki/gen_student_page.py (part 3, Q7) and the MSc notebook."""
+the former loki/gen_student_page.py (part 3, Q7) and the MSc notebook."""
 
 PY_REDUCE = r"""
 import numpy as np, matplotlib.pyplot as plt

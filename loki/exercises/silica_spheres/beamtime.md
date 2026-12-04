@@ -65,14 +65,14 @@ readable with their captions; others' data and values are cited. Be brief and cl
 - Mistakes are allowed, as at a real instrument. Some combinations are refused by the instrument: find out why.
 
 **Samples**: `sample_info()` describes the sample mounted. To go further (another particle size, a contrast with
-H₂O/D₂O), design your own sample with the **sample builder** (button *Sample builder* at the top of your starter notebook): it is saved with
+H₂O/D₂O), design your own sample with the **sample builder** (the *Sample builder* of the app): it is saved with
 your proposal and appears on the sample changer.
 
 ## How to
 
-1. Click **Open NICOS** (at the top of your starter notebook): the NICOS window of LoKI opens, ready.
+1. Open the modules of this request and click **Open NICOS** in a measuring step: the NICOS window of LoKI opens, ready.
 2. Tab *Experiment*: **Find my proposal**, choose proposal **3001**, then **Apply**. As at ESS, its number, title, users and
    samples are filled in; nothing is in the beam yet: mount each sample in turn, `move(sample_holder, 'silica_spheres')`.
 3. Record data with `nexusfile_open`, e.g. `with nexusfile_open('silica 3m'): count(t=600)`.
    Your files go to `data/loki/3001/raw`.
-4. Analyze them with the **starter notebook** (button *Starter notebook* of the catalogue).
+4. Analyze them in the modules (reduction, Guinier, sphere model, verdict): they read the files of your proposal.

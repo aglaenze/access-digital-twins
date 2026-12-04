@@ -21,36 +21,9 @@ samples:
   silica_spheres: {hidden: [radius, volume_fraction]}
   d2o: {}
   empty_beam: {}
-modes:
-  bsc:
-    label: Guided web page
-    what: Settings given, the three measurements of a SANS experiment, I(Q) and the size.
-    mission: >-
-      Fyr toughens the epoxy of its turbine blades with silica nanoparticles. Tomas has set up LoKI: measure a new
-      batch and decide whether it can be released.
-    duration: 2 hours
-    open: voila
-    file: loki/LoKI_virtual.ipynb
-  msc:
-    label: Notebook with a model builder
-    what: Measure in NICOS, then fit I(Q) with a Guinier law and a shape in model builders.
-    mission: >-
-      Fyr will check every batch of nanoparticles for its blades: build the analysis, from the files to the radius
-      with its uncertainty.
-    duration: 3 hours
-    open: lab
-    file: loki/exercises/silica_spheres/LoKI_silica_msc.ipynb
-  beamtime:
-    label: Beamtime with NICOS
-    what: Drive LoKI in NICOS, choose your own measurements, analyze your files.
-    mission: >-
-      Your proposal was accepted: plan and run the SANS beamtime yourself, and give Fyr the size of the particles
-      with its uncertainty.
-    duration: 1 day
-    open: lab
-    file: loki/exercises/silica_spheres/beamtime.md
-    nicos: loki
-    analysis: loki/exercises/silica_spheres/LoKI_silica_beamtime.ipynb
-    # the proposal of this beamtime, in the user office of the twin (user_office.py): Find my proposal in the Experiment tab
-    # of NICOS; its samples are those of the exercise, the first one mounted by default
-    proposal: {id: "3001", title: "Size of silica nanoparticles for toughened turbine-blade epoxy"}
+# Since 2026-12-04 the request is offered in modules only (loki/experiments/nanoparticle_size, experiment.yml: its
+# grades give each level its modules): the former BSc page (loki/LoKI_virtual.ipynb), MSc notebook and beamtime
+# starter are removed, their content taken into the modules (container/twin_app.py, Catalogue.modular_modes).
+modules_only: true
+# the proposal of the beamtime grade (NNSP structure), shown by "Your proposal"; its id in the user office of the twin
+proposal_sheet: loki/exercises/silica_spheres/beamtime.md

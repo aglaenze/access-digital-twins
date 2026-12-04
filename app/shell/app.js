@@ -639,6 +639,13 @@ function detail(x, lvl) {
       <div class="b-acts"><button class="btn go" data-act="open" data-dir="${esc(e.dir)}" data-mode="${other}" data-label="${esc(label)}">Open ›</button></div></div>`;
   }
   const p = x.p;
+  if (m.modular) {   // a request offered in modules only (modules_only in exercise.yml, twin_app.py): its modules
+    const where = p.submitted ? `Submitted on ${esc(p.submitted)}` : p.status === "new" ? "" :
+      esc(String(p.text || "").replace(/^Started /, "Started on "));
+    const sheet = m.sheet ? `<button class="btn" data-act="sheet" data-dir="${esc(e.dir)}" data-k="${lvl}">Your proposal</button>` : "";
+    return `<div class="b-row"><div class="b-text"><p class="b-mission">${esc(mission)}</p>${durSpan(m) ? `<div class="b-intel">${durSpan(m)}</div>` : ""}
+      ${where ? `<span class="b-where">${where}</span>` : ""}</div>${sheet ? `<div class="b-acts">${sheet}</div>` : ""}</div>${modularBlock(e, lvl)}`;
+  }
   const vlabel = s.variant !== undefined && m.variants ? (m.variants[s.variant] || {}).label : "";
   const short2 = vlabel ? " · " + vlabel.split(" (")[0].replace(/^The /, "") : "";
   const label = `${catalogue.instruments[e.instrument].name} · ${short(e.title)}${short2} · ${LEVEL[lvl] || lvl}`;
@@ -786,7 +793,7 @@ function renderTeacher(rest) {
   };
   const html = rows.map((r) => {
     const { e } = r, planned = e.status === "planned";
-    const modes = Object.entries(e.modes || {}).filter(([k]) => shown(k));
+    const modes = Object.entries(e.modes || {}).filter(([k, m]) => shown(k) && !m.modular);   // (modules only: the chip below)
     const X = shown("modules") && e.modular;          // the modular version (modules.py): one chip, its modules
     const modChip = X ? (() => {
       const ps = X.modules.map((m) => m.progress || {}), done = ps.filter((p) => p.submitted || p.status === "done").length;

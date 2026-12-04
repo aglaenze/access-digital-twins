@@ -12,13 +12,21 @@ Four experiments are converted so far (two of them presentations):
 
 | Experiment | Folder | Modules (minutes) |
 |---|---|---|
-| ODIN · What is hidden inside a Martian meteorite? | `odin/experiments/meteorite_water/` | 1 radiograph (25) · 2 high resolution (25) · 3 Σ from a radiograph (20) · 4 tomography (30) · 5 the clasts (25) · 6 how much water, MSc (30) · 7 verdict and drilling plan, MSc (20) · 8 game: a second piece, 4 h of beam (30); two pieces of the stone to choose from (`meteorite_nwa7034`, `meteorite_nwa7034_b`) |
-| LoKI · How big are these nanoparticles? | `loki/experiments/nanoparticle_size/` | 1 three measurements (30) · 2 reduction to I(Q) (30) · 3 Guinier (25) · 4 shape, model builder (35, MSc) · 5 verdict and method (25, MSc) · 6 game: the night shift (30, `loki/loki_games.py`) |
+| ODIN · What is hidden inside a Martian meteorite? | `odin/experiments/meteorite_water/` | 1 radiograph (30) · 2 high resolution (25) · 3 Σ from a radiograph, then neutron by neutron with the Timepix3 and the reduction of ESS (35) · 4 tomography (30) · 5 the clasts (25) · 6 how much water, MSc (30) · 7 verdict and drilling plan, MSc (20) · 8 game: a second piece, 4 h of beam (30); two pieces of the stone to choose from (`meteorite_nwa7034`, `meteorite_nwa7034_b`) |
+| LoKI · How big are these nanoparticles? | `loki/experiments/nanoparticle_size/` | 1 three measurements (30) · 2 reduction to I(Q) (30) · 3 Guinier (25) · 4 shape, model builder (35, MSc) · 5 verdict and method, the 8 m configuration and the banks (45, MSc) · 6 game: the night shift (30, `loki/loki_games.py`) |
 | LoKI · Introduction to LoKI (a **presentation**, 2026-12-03) | `loki/experiments/introduction/` | 1 small angles (8) · 2 Q (8) · 3 beamline and the nine banks (10) · 4 collimation and beam size (8) · 5 time of flight (8) · 6 detection (8) · 7 uses and summary (8) · 8 game: two shifts on LoKI (8) |
 | ODIN · Introduction to ODIN (a **presentation**, 2026-12-04) | `odin/experiments/introduction/` | 1 neutrons against X-rays (7) · 2 beamline and beam size (10) · 3 pinhole (8) · 4 time of flight (7) · 5 choppers (10) · 6 detection (12) · 7 uses and summary (8) · 8 game: two shifts on ODIN (8) |
 
 They come from the exercises `odin/exercises/meteorite_imaging` and `loki/exercises/silica_spheres` (same texts where
-they fit), which are unchanged.
+they fit). The meteorite is given in modules only since 2026-12-04 (`modules_only: true` in its exercise.yml): every
+part of its former pages is in the modules, its MSc notebook, beamtime notebook and course page are deleted, and its
+former guided page stays, retired (`retired: true`: no longer offered), only for the class that was already given it.
+The silica (LoKI) too, since the same day: every part of its former BSc page (`loki/LoKI_virtual.ipynb`), MSc
+notebook and beamtime starter is in the modules (the second configuration, 8 m collimation and detector at 10 m, and
+the fits bank by bank in module 5; the Guinier builder in the Going further of module 3), and those pages are deleted
+(no class had been given them); its beamtime sheet stays, as the proposal of the beamtime grade (`proposal_sheet`).
+The catalogue gives each grade its modules (`grades:` of experiment.yml; `container/twin_app.py`,
+`Catalogue.modular_modes`).
 
 ## Files
 

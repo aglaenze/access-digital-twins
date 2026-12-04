@@ -1,5 +1,5 @@
 """Module 1 of the nanoparticles: what SANS measures, the three measurements (empty beam, solvent, sample) with Tomas's
-settings. Texts from loki/gen_student_page.py (introduction, parts 1-2) and the MSc notebook (before you measure,
+settings. Texts from the former loki/gen_student_page.py (deleted 2026-12-04) (introduction, parts 1-2) and the MSc notebook (before you measure,
 part 0); the questions come right after what they are about (her rule of 2026-12-02)."""
 from page_texts import measurement_table
 
@@ -62,7 +62,9 @@ q.choice("Why measure the **solvent** alone (D₂O in the same cell)?",
     P.md(r"""
 Tomas chose the **3 m collimation** with the detector at **5 m** (the most neutrons, a $Q$ range that suits particles
 of a few nm), no pulse skipping, and both shutters open (the main shutter far upstream, the fast shutter just before
-the sample):
+the sample). The **power of the source** (2 or 5 MW, at the top of the app) is not yours to set, as at ESS: your
+teacher or the app sets it. The neutrons made, and so the counts, are proportional to it (5 MW for 60 s gives the
+neutrons of 2 MW for 150 s); the monitors count more too, so the reduced curve is the same, as for a longer count.
 
 """ + measurement_table([
         ("1", "empty beam", "60"), ("2", "D2O (the solvent)", "300"), ("3", "your batch", "300")],

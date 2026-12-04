@@ -1,5 +1,5 @@
 """Module 4 of the nanoparticles (MSc): the shape of the particles tested with a model builder (sasmodels, no code), the
-sphere fit, its minima and the resolution. Texts from loki/gen_student_page.py (part 3) and the MSc notebook (part 6)."""
+sphere fit, its minima and the resolution. Texts from the former loki/gen_student_page.py (deleted 2026-12-04) (part 3) and the MSc notebook (part 6)."""
 
 PY_SPHERE = r"""
 import numpy as np

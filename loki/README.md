@@ -12,7 +12,8 @@ analyzed with `sasmodels` (the engine of SasView).** Three collimations, two det
 (below); three samples: `silica_spheres` (in D₂O), `d2o` (the solvent, background) and `empty_beam` (transmission
 reference). Driven from Python, from the console (`twin_server.py --instrument loki` + `twin_console.py`) or from
 NICOS (`../nicos/start_nicos.py --instrument loki`, ESS GUI and device names `heavy_shutter`, `fast_shutter`,
-`sample_holder`); data analyzed in `LoKI_analysis.ipynb`; exercise of the catalogue in `exercises/silica_spheres/`.
+`sample_holder`); data analyzed in `LoKI_analysis.ipynb`; exercise of the catalogue in `exercises/silica_spheres/`, given in modules
+(`experiments/nanoparticle_size/`, since 2026-12-04 the only version).
 Not yet: empty cell measured separately, dark, a movable transmission monitor, the resolution function for the fits.
 
 ## NeXus files and the ESS reduction (2026-11-05)
@@ -130,7 +131,9 @@ spheres of the easy case, 10 min, Guinier fit Q Rg < 1.3 on all banks; exact Rg 
 | 3 m, pulse skipping / 5 m | 0.0106–0.258 | 39.9 ± 0.2 | 4.357 | 0.987 |
 | 3 m, pulse skipping / 10 m (now refused: frame overlap) | 0.0075–0.176 | 39.1 ± 0.2 | 4.285 | 0.981 |
 
-All within 5 % of the exact values. Pulse skipping, checked neutron by neutron: the wavelength rebuilt from the
+All within 5 % of the exact values. (Since the files are reduced by esssans, the curves start lower, at the first
+bins next to the beam stop, with large error bars: 0.0057 Å⁻¹ with 3 m / 5 m and 0.0032 Å⁻¹ with 8 m / 10 m, silica
+batch A, 2026-12-04; the 8 m beam has 12.5 times fewer neutrons from the sample.) Pulse skipping, checked neutron by neutron: the wavelength rebuilt from the
 arrival time (period 2/14 s) differs from the true one by +3 % (median), as without pulse skipping (+4 %: the long
 ESS pulse, the reduction assumes the mean emission time), with no frame error; the incident flux is halved
 (7.8·10⁸ → 4.0·10⁸ n/s on the sample, 3 m). The longest wavelengths are few, so the rear bank gains little at low Q
@@ -170,10 +173,11 @@ configuration already simulated, ~1 min for a new one; peak memory 4.4–5.6 GB 
 | `loki_nexus.py` | NeXus event files from the real LoKI template; real pixel geometry, masks |
 | `loki_reduction.py` | reduction with esssans: lookup tables, masks, direct-beam calibration, `reduce`, `combine` |
 | `loki_analysis.py` | Guinier, sasmodels sphere fit (used by the web page) |
-| `loki_exercises.py` | automatic checks of the MSc notebook |
-| `exercises/silica_spheres/` | exercise of the catalogue: `exercise.yml`, MSc notebook, beamtime sheet and starter notebook (`gen_notebooks.py`) |
+| `loki_exercises.py` | automatic checks of a result against the true sample (`check_guinier`, `check_sphere`) |
+| `exercises/silica_spheres/` | exercise of the catalogue: `exercise.yml` (modules only) and the beamtime sheet (`beamtime.md`, the NNSP proposal) |
+| `experiments/nanoparticle_size/` | the exercise in modules (`../experiments/README.md`): measure, reduce, Guinier, sphere model and the builders, verdict with the 8 m configuration and the banks, the game |
+| `exercises/free_beamtime/` | the free beamtime: page (Voila) and starter notebook (`../../gen_free_beamtime.py`, from `LoKI_starter_source.ipynb`, `gen_starter_source.py`) |
 | `easy_case.py` | the test case above and its figure |
-| `gen_student_page.py` → `LoKI_virtual.ipynb` | BSc page (Voilà): settings table (empty beam, solvent, sample, two configurations), operate (sample, collimation, pulse skipping, detector distance, shutters; refusals explained), image of the rear panel, logbook, analysis (esssans, Guinier, sasmodels), questions |
 | `gen_analysis_notebook.py` → `LoKI_analysis.ipynb` | analysis notebook (JupyterLab): logbook (kind of each file), inside a NeXus file, reduction with esssans (9 banks, solvent subtracted, transmission), Guinier fit, sasmodels sphere fit (R, φ); on any session or proposal folder |
 | `components/SANS_Iq_table.comp` | McStas sample component (isotropic SANS from a table, absolute units) |
 
@@ -203,7 +207,7 @@ processes: the easy case takes 2 min (compilation + downstream part), Rg = 39.3 
    The 4 % low level with a short collimation and the detector at 10 m was frame overlap: refused since.
 4. Done on 2026-11-04: twin server, console and NICOS (`../nicos/nicos_twin/loki/`, ESS GUI of LoKI), analysis
    notebook, container image, live data with Kafka and just-bin-it (rear panel, sample of the neutrons;
-   `../nicos/README.md`, "Live data"), web page `LoKI_virtual.ipynb`.
+   `../nicos/README.md`, "Live data"), web page (since 2026-12-04: the modules of `experiments/nanoparticle_size/`).
 
 ## Proposal coach (beam time estimator and strategy advisor)
 *2026-11-27.* `../proposal_coach.py` (`LokiPlanner`, `LokiEstimator`, `LokiStrategy`), in the free beamtime starter

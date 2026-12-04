@@ -1,4 +1,4 @@
-"""Module 3 of the nanoparticles: the Guinier analysis, Rg, the radius of a sphere. Texts from loki/gen_student_page.py
+"""Module 3 of the nanoparticles: the Guinier analysis, Rg, the radius of a sphere. Texts from the former loki/gen_student_page.py (deleted 2026-12-04)
 (part 3, Q1-Q3)."""
 
 PY_GUINIER = r"""
@@ -117,4 +117,25 @@ q.choice("Which analysis needs an assumption on the **shape** of the particles: 
          explanation="Rg is a size for any shape; a radius needs a model of the shape. Module 4 fits the whole curve "
                      "with that model.", hints=["Would the formula R = √(5/3)·Rg hold for rods?"],
          title="Q4. Which one assumes a shape?")
+""")
+    P.further("Find the Guinier range yourself, with the model builder (no code to write; it was part 5 of the former "
+              "MSc notebook). The fit above chose the range of Q for you. In the builder below: (1) choose the plot "
+              "that turns the Guinier law into a straight line; (2) choose the range of Q and press **Fit**: the builder "
+              "gives Q_max·Rg after each fit. Above 1.3, lower the upper limit and fit again, until Rg no longer "
+              "changes.", r"""
+import model_builder as mb
+q_b, I_b, dI_b = M.kit.iq(M)[:3]
+guinier_b = mb.GuinierBuilder(q_b, I_b, dI_b)
+q.choice("Which plot turns the Guinier law I = I(0)·exp(−Q²Rg²/3) into a straight line, and what gives Rg?",
+         ["ln I against Q²: a straight line of slope −Rg²/3.",
+          "I against Q: a straight line of slope −Rg.",
+          "log I against log Q: a straight line of slope −4.",
+          "ln I against Q: a straight line of slope −Rg/3."],
+         answer=0, why={1: "I falls as an exponential of Q², not as a line in Q.",
+                        2: "A slope of −4 in log-log is Porod's law, at large Q, not the Guinier law.",
+                        3: "The exponent contains Q², not Q."},
+         explanation="Take the logarithm: ln I = ln I(0) − (Rg²/3)·Q². Against Q² it is a straight line; its slope gives "
+                     "Rg = √(−3 × slope), its intercept I(0).",
+         hints=["Take the logarithm of both sides of the law: what is ln I a linear function of?"],
+         title="X1. The straight line")
 """)

@@ -2,7 +2,8 @@
 instrument, from the beamtime starter of an exercise of that instrument (one source: the tools stay the same):
 
     odin/exercises/free_beamtime/ODIN_free_beamtime.ipynb   (from odin/exercises/iron_bragg_edges/ODIN_iron_beamtime.ipynb)
-    loki/exercises/free_beamtime/LoKI_free_beamtime.ipynb   (from loki/exercises/silica_spheres/LoKI_silica_beamtime.ipynb)
+    loki/exercises/free_beamtime/LoKI_free_beamtime.ipynb   (from loki/exercises/free_beamtime/LoKI_starter_source.ipynb,
+                                                            gen_starter_source.py there)
 
 Before the measurements in NICOS, a section "Plan your beamtime: the proposal coach" (proposal_coach.py): how long
 the student's measurements would take at ESS, and what to measure first.
@@ -27,7 +28,7 @@ sys.path.insert(0, ROOT)
 import free_beamtime_page as fbp          # noqa: E402  (the instructions of the proposal: one source)
 import nb_tools                           # noqa: E402
 SOURCES = {"odin": ("ODIN", "odin/exercises/iron_bragg_edges/ODIN_iron_beamtime.ipynb", "1234"),
-           "loki": ("LoKI", "loki/exercises/silica_spheres/LoKI_silica_beamtime.ipynb", "3001")}
+           "loki": ("LoKI", "loki/exercises/free_beamtime/LoKI_starter_source.ipynb", "3001")}
 
 INTRO = r"""# Free beamtime on {name}: starter notebook
 

@@ -332,8 +332,9 @@ python easy_case.py
 ```
 It measures a test sample, reduces it and saves the figure `figures/easy_case.png`.
 
-**Web page**: as in part 2, with `loki/LoKI_virtual.ipynb` (route A: open it in JupyterLab, then "Render with
-Voilà"; route B: `voila LoKI_virtual.ipynb` in the folder `loki`).
+**Web page**: the modules of the exercise, `python modules.py build loki/experiments/nanoparticle_size` writes
+`loki/experiments/nanoparticle_size/pages/default/experiment.ipynb` (route A: open it in JupyterLab, then "Render
+with Voilà"; route B: `voila experiment.ipynb` in its folder).
 
 **Console**: as in part 3, with `python twin_server.py --instrument loki --session my_first_sans` in terminal 1;
 devices `heavy_shutter`, `shutter`, `collimation`, `pulse_skipping`, `detector_distance`, `sample`; `status()`
