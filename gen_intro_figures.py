@@ -6,9 +6,8 @@ by their generators (odin/gen_intro_page.py, loki/gen_intro_page.py).
 odin_beam_size.png  The beam on the sample at positions 1 and 2 (recorded runs of the twin), with the fields of the camera.
 odin_beamline.png   ODIN from the source to the camera: moderator, choppers, guide, pinhole, sample, detector
                     (distances of the official McStas model and of the ODIN NeXus file).
-odin_beamline_line.png  ODIN on one line, for the class page (natural mode, camera 6 mm behind the sample).
+odin_beamline_line.png  ODIN on one line (natural mode, the camera 5 cm behind the sample, as in the twin).
 contrast_xray_neutron.png  Attenuation coefficients of a few materials, X-rays (100 keV) and neutrons (1.8 Å).
-odin_detector_6mm.png  odin_detector.png with the camera 6 mm behind the sample (class page).
 odin_tof.png        Time of flight: distance against time for neutrons of several wavelengths leaving in one ESS
                     pulse; the arrival time at the detector gives the wavelength; the next pulse and frame overlap.
 odin_pinhole.png    The pinhole camera: collimation ratio L/D and the blur l·D/L of a point of the sample.
@@ -330,7 +329,8 @@ def odin_pinhole_shape():
 
 
 def odin_beamline_line():
-    """ODIN on one line, for the class page: source, choppers (natural mode: band-pass and T0 turning), guide, pinhole, the sample and\n    the camera 6 mm behind it (position 1)."""
+    """ODIN on one line (meteorite, module 1): source, choppers (natural mode: band-pass and T0 turning), guide, pinhole,
+    the sample and the camera 5 cm behind it (the twin's default, as in the examples of the official model)."""
     fig, ax = plt.subplots(figsize=(13, 3.3))
     ax.plot([0, ODIN_GUIDE_END], [0, 0], color="#E8C9A0", lw=12, solid_capstyle="butt", zorder=1)
     ax.plot([ODIN_PINHOLE, ODIN_SAMPLE + 0.4], [0, 0], color="#F3E2C6", lw=12, solid_capstyle="butt", zorder=1)
@@ -348,7 +348,7 @@ def odin_beamline_line():
     ax.text(ODIN_PINHOLE, 1.05, "pinhole D\n50 m", ha="center", va="bottom", fontsize=10.5, color=INK)
     ax.add_patch(Rectangle((ODIN_SAMPLE - 0.45, -0.35), 0.35, 0.7, color=GREY, ec=INK, zorder=3))
     ax.add_patch(Rectangle((ODIN_SAMPLE + 0.05, -0.7), 0.25, 1.4, color=GREEN, zorder=3))
-    ax.text(ODIN_SAMPLE + 0.9, 0.0, "sample (60.5 m)\nand the camera,\n6 mm behind it", ha="left", va="center",
+    ax.text(ODIN_SAMPLE + 0.9, 0.0, "sample (60.5 m)\nand the camera,\n5 cm behind it", ha="left", va="center",
             fontsize=10.5, color=GREEN)
     ax.annotate("", (ODIN_SAMPLE - 0.3, -1.25), (ODIN_PINHOLE, -1.25), arrowprops=dict(arrowstyle="<->", color=INK))
     ax.text((ODIN_PINHOLE + ODIN_SAMPLE) / 2, -1.35, "L = 10.5 m", ha="center", va="top", fontsize=10.5, color=INK)
@@ -1132,7 +1132,7 @@ if __name__ == "__main__":
         print(f"ODIN: {lam} Å reaches the camera ({ODIN_DET} m) after {lam * ODIN_DET / H_OVER_M * 1e3:.1f} ms")
     print(f"ODIN: band between two pulses {H_OVER_M * PERIOD / ODIN_DET:.2f} Å; with one pulse in two "
           f"{2 * H_OVER_M * PERIOD / ODIN_DET:.2f} Å; natural resolution {H_OVER_M * TAU / ODIN_DET:.3f} Å")
-    odin_beamline(); odin_beamline_line(); contrast_xray_neutron(); odin_detector("6 mm (not to scale)", "odin_detector_6mm.png")
+    odin_beamline(); odin_beamline_line(); contrast_xray_neutron()
     odin_tof(); odin_choppers(); odin_pinhole(); odin_pinhole_shape(); odin_detector(); odin_scintillator(); odin_lens(); odin_fields(); odin_cameras(); odin_beam_size()
     loki_beamline(); loki_q(); loki_tof(); loki_banks(); loki_beam_size(); loki_detection()
     print("written", OUT)

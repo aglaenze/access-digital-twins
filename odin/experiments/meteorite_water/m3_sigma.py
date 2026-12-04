@@ -1,5 +1,8 @@
 """Module 3 of the meteorite: Σ of the matrix from the high-resolution radiograph, the spectrum of the beam, the
-contrast of a clast in a radiograph. Texts from gen_page.py (parts 3, 5, bonus X2, X4) and gen_notebooks.py (part 3)."""
+contrast of a clast in a radiograph; then the same radiograph neutron by neutron with the Timepix3 and the reduction of
+ESS, and the raw data of both detectors. Texts from the former pages of odin/exercises/meteorite_imaging (BSc parts 3, 5,
+bonus; MSc part 3; the course page of 2026-11-23: the Timepix3, Reduce and the raw data)."""
+from page_texts import measurement_table, transmission_md
 
 PY_SIGMA = r"""
 import numpy as np
@@ -130,6 +133,112 @@ q.choice("A dark speck in your high-resolution radiograph: what can't the radiog
                      "in depth, and to get its own Σ, the sample must be imaged from many angles: a tomography "
                      "(module 4).", hints=["What does the beam add up?"], title="Q4. A projection")
 """)
+    P.md(r"""
+## Neutron by neutron: the other detector of ODIN, and the reduction of ESS
+
+Your camera images add up the light of all the neutrons of the exposure. ODIN has a second detector, the
+**Timepix3** camera, which records **each neutron** as one *event*: the pixel it arrived in, and its arrival time
+after the pulse (its time of flight, so its wavelength: module 1). A file of the Timepix3 is therefore not an image
+but a list of millions of events. Here you take the same three measurements with it, then turn the events into a
+transmission with the **data-reduction software of ESS**, the open-source Python packages that will reduce the real
+data of ODIN.
+
+**Why the camera for the rest of this experiment?** The Timepix3 records at most a few million neutrons per second
+(each neutron lights a cluster of pixels, and the chip reads a limited number of pixel hits per second), and each
+neutron is a line of the file. The integrating camera has no such limit and finer pixels; it loses the time of each
+neutron, which a radiograph of the whole beam does not need. The Timepix3 is the detector of the measurements that
+need the wavelength (Bragg edges, strain: other requests of ODIN).
+""" + transmission_md("sample out: stage at 500 mm") + r"""
+**The counts to take** with the Timepix3 (natural mode, pinhole 1 cm):
+
+""" + measurement_table([
+        ("C1", "dark", "closed", "0 (in)", "4"),
+        ("C2", "open beam", "open", "500 (out)", "4"),
+        ("C3", "meteorite at 0°", "open", "0 (in)", "4"),
+    ], ("Step", "Count", "Shutter", "Stage x (mm)", "Time (s)")) + r"""
+
+Four seconds are enough: millions of neutrons reach the detector (the panel prints how many). A count takes longer
+than 4 s here: the twin draws the neutrons one by one and writes each of them to the file. During the count, watch
+the detector image fill up, and the **histogram of the arrival times** after each pulse: the slow neutrons, of long
+wavelength, arrive late.
+""")
+    if P.opt["measure"] == "nicos":
+        P.md(r"""
+### Your counts, in NICOS
+
+Tab **Instrument interaction**, one command at a time (`count(t, title=...)` counts with the Timepix3 and writes the
+events to a file of your proposal):
+
+```
+move(choppers, 'natural', pinhole, 0.01, diffuser, 'in', stage_rot, 0)
+move(shutter, 'closed', stage_x, 0)
+count(4, title='dark (Timepix3)')
+move(shutter, 'open', stage_x, 500)
+count(4, title='open beam (Timepix3)')
+move(stage_x, 0)
+count(4, title='meteorite 0 deg (Timepix3)')
+```
+""")
+        P.code("M.kit.nicos_box(M)")
+    else:
+        P.md(r"""
+### Your counts, with the panel
+
+The panel below shows the Timepix3 only. Card **Beam**: *Choppers* **natural (band-pass + T0)**, *Pinhole*
+**0.01**; card **Each measurement**: *Time* **4** s and a title. Then for each line of the table: set the *Shutter*
+and the *Stage x*, and click **Count** (card **Detector A · Timepix3**).
+""")
+        P.code("M.kit.panel(M, detectors=('timepix',))")
+    P.md(r"""
+### The reduction, in five steps
+
+*Reduce* processes your three event files with the reduction of ESS:
+
+1. **read** the events of each file (`scippnexus`, into `scipp` arrays with units and uncertainties);
+2. **time of flight to wavelength** for each neutron (`essreduce`, in the ESS imaging package `essimaging`), from the
+   chopper settings and the distances read in the file;
+3. **histogram** the neutrons in 128 × 128 pixels (here all the wavelengths together);
+4. **normalize** each run by its **proton charge** (the number of protons that hit the target during the count,
+   written in the file: it sets how many neutrons were made) and subtract the dark, scaled to its duration;
+5. **divide** by the open beam: $T = (S - D)/(O - D)$, with its uncertainty from the counting noise.
+""")
+    P.code("R3E = {}\nM.kit.reduce_box(M, R3E)")
+    P.code(r"""
+t = M.truth
+q.choice("Step 4 divides each run by its **proton charge**, not by its duration. Why?",
+         ["The neutrons made are proportional to the protons on the target, and the beam varies from pulse to pulse "
+          "and can stop for a moment: the charge counts the protons really delivered, the duration does not.",
+          "To correct a change of the power of the source between two runs.",
+          "Because the Timepix3 does not know how long it counted.",
+          "To convert the counts into neutrons per second."],
+         answer=0, why={1: "At ESS every pulse carries the same protons; the power sets their energy. A run at 5 MW "
+                           "and one at 2 MW with the same charge do not have the same neutrons: the charge does not "
+                           "correct that (module 1, Going further).",
+                        2: "The file holds the start and end of the run, and the time of every pulse.",
+                        3: "Dividing by the duration would do that; the charge gives neutrons per proton."},
+         explanation="A short stop of the beam during the open beam would make it too weak, and every T too large, if "
+                     "the runs were divided by their durations. Divided by the charge, each run counts per proton "
+                     "delivered: the stop is corrected. The dark has no neutrons: it is scaled to its duration (the "
+                     "noise of the detector grows with time, not with protons).",
+         hints=["What happens to the neutrons when the beam stops for one second?"], title="Q5. Per proton")
+q.number("**The same rock, another detector.** The reduction prints the mean T in the cyan square. Which Σ of the "
+         "matrix does it give (cm⁻¹, two decimals)?",
+         value=t["sigma_matrix"], accept=(0.85 * t["sigma_matrix"], 1.15 * t["sigma_matrix"]), unit="cm⁻¹",
+         hints=["Σ = −ln T / L with L = 0.2 cm, as above."],
+         explanation=f"About {t['sigma_matrix']:.2f} cm⁻¹, as with the camera: Σ belongs to the rock (for the same "
+                     "spectrum of neutrons), not to the detector. With 4 s and 110 µm pixels the clasts are lost in "
+                     "the noise and the blur: the tomography (module 4) uses the camera.",
+         title="Q6. Σ from the events")
+""")
+    P.md(r"""
+**Curious about what your files contain?** The two sections below show the raw data of each detector and the chain
+of analysis from them to the results of this page, with the software used at each step, and a viewer of your own
+files.
+""")
+    P.code("import analysis_chain\nanalysis_chain.section('odin_events', M.instrument, "
+           "title='The raw data of the Timepix3 and its analysis chain (click to open)')")
+    P.code("import analysis_chain\nanalysis_chain.section('odin_camera', M.instrument, "
+           "title='The raw data of the camera and its analysis chain (click to open)')")
     P.further("Beam hardening, for neutrons (for X-ray users).", r"""
 q.choice("For X-rays in a white beam, a thick sample **hardens** the beam (the soft photons are absorbed first), which "
          "biases the reconstruction. What happens to ODIN's neutron beam (natural mode: all the wavelengths from 1 to "

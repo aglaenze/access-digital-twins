@@ -157,6 +157,19 @@ def exercise_proposals(instrument=None):
         out[pid] = dict(id=pid, title=p["title"], instrument=e["instrument"], kind="exercise", owner="",
                         exercise=os.path.relpath(os.path.dirname(f), HERE).replace(os.sep, "/"),
                         samples=[dict(name=k) for k in (e.get("samples") or {})])
+    # the modular experiments (experiment.yml: proposal), e.g. the meteorite since its former pages were retired
+    # (2026-12-04): their samples are those a teacher may offer (samples.library)
+    for f in sorted(glob.glob(os.path.join(HERE, "*", "experiments", "*", "experiment.yml"))):
+        with open(f, encoding="utf-8") as fh:
+            e = yaml.safe_load(fh) or {}
+        p = e.get("proposal")
+        if not p or str(p.get("id")) in out or (instrument and e.get("instrument") != instrument):
+            continue
+        pid = str(p["id"])
+        lib = (e.get("samples") or {}).get("library") or {}
+        out[pid] = dict(id=pid, title=p["title"], instrument=e["instrument"], kind="exercise", owner="",
+                        exercise=os.path.relpath(os.path.dirname(f), HERE).replace(os.sep, "/"),
+                        samples=[dict(name=k) for k in lib])
     return out
 
 

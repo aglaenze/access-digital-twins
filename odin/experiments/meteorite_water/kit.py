@@ -208,13 +208,14 @@ def truth(M):
 
 
 # --------------------------------------------------------------------------- the measuring step, the logbook
-def panel(M):
-    """The panel of the instrument (measure_panel.py), writing in the student's proposal folder: the camera only (every
-    image of this experiment is a camera image), and its tomography only in the module of the tomography (her remark
-    of 2026-11-27: "Run the tomography" in module 1 confuses a student)."""
+def panel(M, detectors=("camera",)):
+    """The panel of the instrument (measure_panel.py), writing in the student's proposal folder: the camera only (the
+    images of this experiment are camera images; module 3 asks for the Timepix3 alone, detectors=("timepix",), for its
+    counts neutron by neutron), and its tomography only in the module of the tomography (her remark of 2026-11-27:
+    "Run the tomography" in module 1 confuses a student)."""
     import measure_panel
     measure_panel.Panel("odin", M.proposal, samples=[M.sample], folder=M.folder, how="panel", device=M.instrument,
-                        detectors=("camera",), tomography=M.mod["id"] in TOMOGRAPHY_MODULES)
+                        detectors=tuple(detectors), tomography=M.mod["id"] in TOMOGRAPHY_MODULES)
     files_box(M)
 
 
@@ -383,6 +384,69 @@ def radiograph_box(M, setup, y0=0.0, result=None):
     height.observe(live_view.throttled(lambda: show() if img.value else None), "value")
     display(w.VBox([w.HBox([btn]), height, txt, img]))      # the slider under the button (her remark of 2026-11-27)
     show()
+
+
+T_TPX = 4.0                         # s: each count of the Timepix3 in module 3 (dark, open beam, sample)
+PINHOLE_TPX = 0.01                  # m: the pinhole of those counts (as the course page of 2026-11-23)
+
+
+def event_files(M):
+    """(sample, open beam, dark): the last event files of the Timepix3 (module 3) in the proposal folder, natural
+    mode, pinhole 1 cm (None when missing)."""
+    import odin_reduction as red
+    rs = [r for r in red.measurements(M.folder) if "detector" not in r and r.get("kind") in ("dark", "open beam", "sample")
+          and r.get("choppers") == CHOPPERS and abs(r.get("pinhole_m", 0) - PINHOLE_TPX) < 1e-6
+          and abs(r.get("stage_rot_deg", 0)) < 0.01]
+    last = lambda kind: next((os.path.join(M.folder, r["file"]) for r in reversed(rs) if r["kind"] == kind), None)
+    return last("sample"), last("open beam"), last("dark")
+
+
+def reduce_box(M, result=None):
+    """Button "Reduce": the three event files of the Timepix3 through the reduction of ESS (odin_reduction: scippnexus,
+    essreduce/essimaging, proton charge, dark, open beam), the transmission image and the proton charges; the mean T in
+    the 2 × 2 mm at the center goes in result["T"]. Runs in a thread (measure_control: Stop, the page stays usable)."""
+    import ipywidgets as w
+    import matplotlib.pyplot as plt
+    import live_view
+    import measure_control as mc
+    import odin_radiography as tomo
+    from IPython.display import display
+    btn = w.Button(description="Reduce", button_style="success", icon="cogs", layout=w.Layout(width="auto"))
+    img = live_view.FigureImage()
+    txt = w.HTML()
+
+    def run(_):
+        S, O, D = event_files(M)
+        if not (S and O):
+            print("Take first the three counts of the Timepix3 (the table above): " + ", ".join(
+                k for k, f in (("dark", D), ("open beam", O), ("sample", S)) if not f) + " missing.")
+            return
+        import odin_reduction as red
+        print("Reducing the three files with the workflow of ESS (about a minute: millions of neutrons, one by one)...")
+        r = red.reduce(S, O, D, n_pixels=128)
+        T = np.asarray(r["image"].values, dtype=float)
+        tc = central_t(T)
+        if result is not None:
+            result["T"] = tc
+        with img:
+            fig, ax = plt.subplots(figsize=(6, 4.6))
+            im = ax.imshow(T, origin="lower", extent=tomo.extent(), cmap="gray", vmin=0.75, vmax=1.05)
+            fig.colorbar(im, ax=ax, label="transmission T")
+            ax.add_patch(plt.Rectangle((-1, -1), 2, 2, fill=False, ec="tab:cyan", lw=1))
+            ax.set(xlabel="x (mm)", ylabel="y (mm)", xlim=(-5, 5),
+                   title="Transmission from the events (128 × 128 pixels, all λ)")
+            plt.tight_layout()
+        nm = r["normalization"]
+        mc_ = lambda k: nm[k]["charge_uC"] / 1000 if k in nm else float("nan")
+        txt.value = (f"Files: sample {os.path.basename(S)}, open beam {os.path.basename(O)}, dark "
+                     f"{os.path.basename(D) if D else '(none)'}. Proton charge of each run: sample {mc_('E'):.1f} mC, "
+                     f"open beam {mc_('O'):.1f} mC, dark {mc_('N'):.1f} mC. Mean transmission in the cyan square: "
+                     f"<b>T = {tc:.3f}</b>, so Σ = −ln T / 0.2 cm = <b>{-np.log(tc) / 0.2:.2f} cm⁻¹</b>.")
+        ctl.clear()
+
+    ctl = mc.Control(M.instrument, btn, stopped=None)
+    ctl.on_click(run)
+    display(w.VBox([w.HBox([btn, ctl.stop]), ctl.status, txt, img]))
 
 
 def explorer(M, measure=True, start=None, rec=None, keep=True, extra=()):

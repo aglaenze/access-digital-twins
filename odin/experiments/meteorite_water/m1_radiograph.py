@@ -71,6 +71,17 @@ coefficient** of the material (in cm⁻¹: the $\mu$ of X-ray imaging). The came
 ODIN is set for imaging in the **natural mode**, with the camera that integrates the light of a scintillator screen
 (a screen that turns each neutron into a flash of light).
 """ + BEAM_NATURAL)
+    P.figure("odin_beamline_line.png", "ODIN from the source to the camera, 60 m long (distances of the official McStas "
+             "model of ODIN).")
+    P.md(r"""
+**Reading the figure.** From left to right, the path of a neutron. It leaves the **source** (the moderator next to the
+target of ESS, at 0 m), runs in the **neutron guide**, a tube of mirrors 49 m long that carries the beam without
+losing it, and crosses the **choppers** (blue, 7 to 33 m): spinning disks with windows, which let through only the
+neutrons that arrive at the right time, so only some wavelengths. Today two of them turn: the band-pass and T0
+choppers (the natural mode). At 50 m the beam goes through the **pinhole** of diameter $D$ (1 to 4 cm), the only
+opening the sample "sees": the beam then flies freely over $L$ = 10.5 m to the **sample** (60.5 m), and the camera
+sits 5 cm behind it. The ratio $L/D$ sets how sharp the images are (module 2).
+""")
     P.figure("odin_tof.png", "Distance from the source against time for neutrons of one pulse of ESS (ODIN: camera "
              "60.55 m from the source). Each line is one wavelength.")
     P.md(r"""
@@ -95,6 +106,20 @@ q.number("A neutron reaches the camera, 60.5 m from the source, **61.2 ms** afte
     P.md(r"""
 A first look uses the **standard setup**: a camera of 128 × 128 pixels of 110 µm and a pinhole of 3 cm (the opening
 the beam comes through, 10.5 m before the sample: the larger it is, the more neutrons, and the more blur).
+
+**How the camera sees neutrons.** A camera chip does not detect neutrons. The trick is the same as in many X-ray
+setups: an **indirect detector**.
+""")
+    P.figure("odin_detector.png", "Side view of the detection: the scintillator glows where a neutron is absorbed; a "
+             "mirror sends the light to the camera, out of the beam.")
+    P.md(r"""
+**Reading the figure.** The beam comes from the left through the sample and hits, 5 cm behind it, a thin
+**scintillator** screen holding lithium-6. A neutron absorbed by a ⁶Li nucleus breaks it into a triton and an alpha
+particle (1), which make the screen glow at that spot. The light (2) goes on to a **mirror** at 45°, which sends it up
+(3) to the camera; the neutrons go through the thin mirror and stop in the beam stop. The **lens** (4) forms a picture
+of the screen on the chip: it sets the field of view. The camera stays out of the beam, where the neutrons cannot
+damage it, and it adds up the light of all the neutrons during the exposure: one image, without the time of each
+neutron (module 3 shows the other detector of ODIN, which keeps it).
 """ + transmission_md("sample out: stage at 500 mm") + r"""
 **The measurements to take** (each a numbered file in the folder of your proposal):
 

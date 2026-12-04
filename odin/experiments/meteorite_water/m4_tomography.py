@@ -211,11 +211,26 @@ q.choice("What does the ramp filter do, and what does the window add?",
          explanation="Back-projection weights the low spatial frequencies too much (1/r blur); |k| restores the balance. "
                      "The highest frequencies are mostly noise: the Hamming window rolls them off.",
          hints=["Compare the noise and the sharpness of the three filters."], title="Q4. The filter")
+q.choice("Choose *1 in 4* (one projection in four: about 8 angles over 180°), with the ramp and the window. What "
+         "happens?",
+         ["Streaks: the slice is under-sampled in angle; the outline of the piece stays, the small clasts drown in the "
+          "artifacts.",
+          "Nothing: the slice is the same with fewer angles.",
+          "The slice gets brighter: fewer images, less attenuation.",
+          "The slice gets sharper, because each angle weighs more."],
+         answer=0, why={1: "Look at the straight lines that cross the slice and leave the piece.",
+                        2: "Σ in the matrix stays about the same (compare the mean printed); the artifacts grow.",
+                        3: "Sharpness comes from the pixels and the blur of the pinhole, not from the number of angles."},
+         explanation="Each projection back-projects a line across the slice; with few directions, the lines do not "
+                     "cancel between them and show as streaks. About (π/2) × (pixels across the object) angles are "
+                     "needed for a slice without streaks everywhere; fewer angles trade beam time against artifacts, "
+                     "worst at the edges and around the bright clasts.",
+         hints=["Compare *all angles* and *1 in 4* with the same filter."], title="Q5. The angles")
 """)
     P.md(r"""
 **Reading the slices.** Without a filter the slice is a blurred glow and its values are not $\Sigma$. With the ramp,
 the outline of the piece is sharp and the matrix has the $\Sigma$ of module 3, but the slice is grainy; the window
-lowers the grain (compare the noise printed) at the cost of a little sharpness. With 1 angle in 4 (15 angles), streaks
+lowers the grain (compare the noise printed) at the cost of a little sharpness. With 1 angle in 4 (about 8 angles), streaks
 cross the slice. The rings centered on the rotation axis are an artifact: the noise of the open beam, the same in every
 projection.
 
@@ -233,7 +248,7 @@ q.choice("Where do the **rings** centered on the rotation axis come from?",
          explanation="A pixel that is always a little too bright (the noise of the open beam that divides every image) "
                      "is at the same distance from the axis at every angle: back-projected, it draws a circle. Hence "
                      "the long open beam of module 2.", hints=["What is the same in all the projections?"],
-         title="Q5. The rings")
+         title="Q6. The rings")
 """)
     P.md(r"""
 ## Look inside
@@ -244,6 +259,21 @@ depth $z$ you choose. The color is $\Sigma$ in cm⁻¹. Move the sliders through
 bright spots.
 """)
     P.code("M.kit.explorer_when_ready(M, measure=False)")
+    if int(P.opt["code"]) >= 2:
+        P.md(r"""
+### Tools for your own analysis
+
+The pages show the code behind each figure (*Show this in Python*). The functions it uses, to go further on your own:
+
+- the files: `red.measurements(FOLDER)` (`odin_reduction`): the logbook of the proposal folder, read from the files;
+- camera images: `tomo.image(file)`, `tomo.transmission(sample, open, dark)`, `tomo.sinogram(files, open, dark)`,
+  `tomo.fbp(angles, sinogram_of_a_row, pixel_mm=tomo.pixel_mm(n), filter=...)` (the filters: `tomo.FILTERS`);
+- `rec = tomo.Reconstruction(files, open, dark)`: `rec.horizontal(y_mm)`, `rec.vertical(z_mm)`,
+  `rec.value(x_mm, y_mm, z_mm, r_mm)`; `tomo.extent()` for `imshow` (`odin_radiography` as `tomo`);
+- `tomo.effective_sigma(ncrystal_cfg, spectrum)` with `VirtualOdin(session="s").camera_spectrum()` (after `move` to
+  your chopper mode and pinhole): Σ of a material in ODIN's beam, to compare with Naver *et al.* (Table S1, 25 meV);
+- the events of the Timepix3: `odin_reduction.reduce(sample, open, dark)` (module 3).
+""")
     P.further("The number of angles of a tomography.", r"""
 N = 8 / 0.0275
 q.number("A rule of thumb: a tomography needs about (π/2) × N projections over 180°, N the number of pixels across the "

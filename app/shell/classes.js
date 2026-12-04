@@ -328,8 +328,11 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
   let editing = null, step = 1, tryTimer = null, ticked = new Set();     // ticked: the pages ticked now
   const fmtMin = (m) => !m ? "–" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? " " + String(m % 60).padStart(2, "0") : ""}`;
   const offerIndex = () => Object.fromEntries(data.offer.map((p, k) => [p.id, k]));
+  // a page retired (retired: in exercise.yml, its request given in modules since): only in a class that has it
+  const shownCell = (x) => !x.retired || !!(editing && editing.pages.includes(x.id));
   function cellsHtml(cells, locked) {
-    if (!cells || !cells.length) return '<span class="nc-none">–</span>';
+    cells = (cells || []).filter(shownCell);
+    if (!cells.length) return '<span class="nc-none">–</span>';
     return cells.map((x) => {
       const has = ticked.has(x.id);
       const sub = [x.label, x.duration].filter(Boolean).map(esc).join(" · ");
@@ -352,7 +355,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
         <span><b>M${m.number} · ${esc(m.title)}</b><small>${esc(m.level_name)} · ${m.minutes} min${m.needs.length ? " · its data measured for the students if missing" : ""}</small></span></label>`;
     }).join("");
     const presets = X.presets.map((p) => `<button type="button" class="btn nc-preset" data-exp="${esc(X.id)}" data-ids="${esc(p.ids.join(","))}" title="${esc(p.ids.length + " modules")}">${esc(p.label)}</button>`).join("");
-    return `<tr class="nc-mods${head ? " nc-intro" : ""}"><th>${head || '<span class="new-tag">New: modules</span>'}<small>${X.modules.length} modules, ${fmtMin(all)} in all: any of them${head ? "" : ", a page each"}</small></th>
+    return `<tr class="nc-mods${head && !r.modules_only ? " nc-intro" : ""}"><th>${head || '<span class="new-tag">New: modules</span>'}<small>${X.modules.length} modules, ${fmtMin(all)} in all: any of them${head ? "" : ", a page each"}</small></th>
       <td colspan="${ncols}"><details data-exp="${esc(X.id)}"${open ? " open" : ""}><summary>${n ? `<b>${n} module(s) ticked</b> · ${fmtMin(X.modules.filter((m) => ticked.has(m.id)).reduce((a, m) => a + m.minutes, 0))}` : "Open the modules"}
         <span class="hint">· a <b>So far</b> box on each page recalls the earlier modules; their data are measured for the students if missing</span></summary>
         <div class="nc-presets"><span>Ready-made:</span>${presets}${locked ? "" : `<button type="button" class="btn nc-preset" data-exp="${esc(X.id)}" data-ids="">None</button>`}</div>
@@ -370,7 +373,9 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
           modulesRow({ experiment: g.intro_experiment }, cols.length, locked, "Introduction")
         : g.intros.length ? `<tr class="nc-intro"><th>Introduction<small>before the requests</small></th>
           <td colspan="${cols.length}">${g.intros.map((x) => cellsHtml([Object.assign({}, x, { variant: x.title })], locked)).join("")}</td></tr>` : "";
-      const rows = g.rows.map((r) => `<tr${r.free ? ' class="nc-free"' : ""}><th>${esc(r.title)}<small>${esc(r.client || "")}</small></th>
+      // a request in modules only (classes.grid: modules_only): its modules row alone, under its title
+      const rows = g.rows.map((r) => r.modules_only && r.experiment && !Object.values(r.cells).flat().some(shownCell)
+        ? modulesRow(r, cols.length, locked, `${esc(r.title)}<small>${esc(r.client || "")}</small>`) : `<tr${r.free ? ' class="nc-free"' : ""}><th>${esc(r.title)}<small>${esc(r.client || "")}</small></th>
           ${cols.map((c) => `<td class="${c.key === aud ? "nc-sugg" : ""}">${cellsHtml(r.cells[c.key], locked)}</td>`).join("")}</tr>` +
           (r.experiment ? modulesRow(r, cols.length, locked) : "")).join("");
       return `<h4>${esc(g.instrument === "loki" ? "LoKI" : g.instrument.toUpperCase())}</h4>

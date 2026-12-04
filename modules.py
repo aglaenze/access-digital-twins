@@ -171,6 +171,11 @@ import quiz
 X = module_page.Experiment("{exp['rel']}", {chosen!r}, {quizzes!r}, {opts!r})
 X.start()
 """)
+    sheet = (exp.get("proposal") or {}).get("sheet")
+    if sheet and P.opt["measure"] == "nicos":
+        # a beamtime (measured in NICOS): the proposal accepted, in the format of the NNSP school (sections 0-7), folded,
+        # as the beamtime of the former pages showed it (experiment.yml: proposal.sheet)
+        P.raw(f"import nb_tools; nb_tools.proposal({sheet!r})")
 
 
 def _section_head(P, k, chosen):

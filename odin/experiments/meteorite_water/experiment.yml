@@ -1,6 +1,8 @@
 # An experiment of the modular format (experiments/README.md): "What is hidden inside a Martian meteorite?" cut into
-# modules of 15-30 min. Built from the exercise odin/exercises/meteorite_imaging (its BSc page gen_page.py, its MSc
-# notebook gen_notebooks.py): same sample, same client, same texts where they fit.
+# modules of 15-35 min. Built from the exercise odin/exercises/meteorite_imaging: its BSc page (gen_page.py), its MSc and
+# beamtime notebooks and its course page of 2026-11-23 (gen_notebooks.py, gen_class_page.py: deleted on 2026-12-04, once
+# everything they held was in the modules; see git history), same sample, same client, same texts where they fit. Since
+# 2026-12-04 the modules are the only version of this request offered (exercise.yml: modules_only).
 id: meteorite_water
 instrument: odin
 instrument_title: ODIN
@@ -16,7 +18,7 @@ role: >-
 mission: >-
   The Martian meteorite NWA 7034 holds water from early Mars. Where is it, and how much? Find the richest clast without
   cutting the meteorite, so that the Mars team can drill it out.
-proposal: {id: "1250", title: "Water in a Martian meteorite by neutron tomography"}
+proposal: {id: "1250", title: "Water in a Martian meteorite by neutron tomography", sheet: odin/exercises/meteorite_imaging/beamtime.md}
 # the scientific context of the request and its references: once at the top of the page (modules._page_head)
 context: >-
   **Where did the water of Mars go?** About 4 billion years ago Mars had rivers and lakes; today its surface is a frozen
@@ -96,10 +98,10 @@ mounting:
 catch_up:
   who: Maja
 presets:                    # ready-made selections (the former BSc and MSc versions become presets)
-  full: {label: "Whole experiment (about 3 h)", modules: [m1_radiograph, m2_resolution, m3_sigma, m4_tomography, m5_clasts, m6_water, m7_verdict, m8_game]}
-  bsc: {label: "Bachelor, about 2 h 30 (modules 1-5 and the game)", modules: [m1_radiograph, m2_resolution, m3_sigma, m4_tomography, m5_clasts, m8_game]}
+  full: {label: "Whole experiment (about 3 h 45)", modules: [m1_radiograph, m2_resolution, m3_sigma, m4_tomography, m5_clasts, m6_water, m7_verdict, m8_game]}
+  bsc: {label: "Bachelor, about 2 h 55 (modules 1-5 and the game)", modules: [m1_radiograph, m2_resolution, m3_sigma, m4_tomography, m5_clasts, m8_game]}
   bsc_90: {label: "Inside the rock, 90 min (from the tomography on, and the game)", modules: [m4_tomography, m5_clasts, m8_game]}
-  hs_60: {label: "High school, 75 min", modules: [m1_radiograph, m5_clasts, m8_game]}
+  hs_60: {label: "High school, 85 min", modules: [m1_radiograph, m5_clasts, m8_game]}
 # what a student of each grade gets in the catalogue of the app, outside a class (a teacher chooses for a class): the
 # preset of modules and the options (modules.OPTIONS: measure, further, code, samples). Modules 6 and 7 are of Master
 # level (her remark of 2026-11-27: harder end modules, no new ones): a Bachelor student does 1-5 and the game; the two
@@ -112,7 +114,7 @@ modules:
   - id: m1_radiograph
     title: Mount the sample and take a first radiograph
     level: HS
-    minutes: 25
+    minutes: 30
     generator: m1_radiograph.py
     measures: true
     goal: >-
@@ -150,20 +152,26 @@ modules:
   - id: m3_sigma
     title: "What the rock is made of: Σ from a radiograph"
     level: BSc
-    minutes: 20
+    minutes: 35
     generator: m3_sigma.py
+    measures: true
     so_far: >-
       Module 1 took a first radiograph (standard setup, {t_matrix_pct:.0f} % transmission, uniform). Module 2 took the same with the
       high-resolution setup (27.5 µm pixels, 48 µm blur): small specks appear, but each pixel adds up the whole 2 mm
       of rock along the beam.
     goal: >-
       Turn the transmission into the attenuation coefficient Σ of the matrix, and see why one radiograph cannot tell
-      what the specks are.
+      what the specks are; then take the same radiograph neutron by neutron with the Timepix3 and reduce it with the
+      software of ESS.
     learn:
       - "the law of attenuation T = exp(−Σ L), and how to get Σ from T;"
       - why Σ measured on ODIN differs from the value measured at ICON (the spectrum of the beam);
-      - why a small clast gives only a few % of contrast in a radiograph.
-    questions: [Σ of the matrix, why not 0.45, the contrast of a clast, what a radiograph cannot tell]
+      - why a small clast gives only a few % of contrast in a radiograph;
+      - "what an event file holds, and the five steps of the reduction of ESS (read, wavelength, histogram, proton
+        charge, open beam);"
+      - what the raw data of each detector look like.
+    questions: [Σ of the matrix, why not 0.45, the contrast of a clast, what a radiograph cannot tell, per proton,
+                Σ from the events]
     further: [beam hardening for neutrons]
     needs: [radio_hr]
   - id: m4_tomography
@@ -182,7 +190,8 @@ modules:
       - what a sinogram is, and why 180° are enough with a parallel beam;
       - "how filtered back-projection gives Σ at every point of a slice;"
       - where the rings of a tomography come from.
-    questions: [why 180°, the rings, what the filter does]
+    questions: [the price of a tomography, why 180°, a point on the camera, what the filter does, too few angles,
+                the rings]
     further: [how many angles]
     needs: [radio_hr]
     makes: [tomography]

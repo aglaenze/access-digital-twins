@@ -225,6 +225,15 @@ async function selftest(out) {
     check(`${tag}: the measurement panel shown, its Title field found`, !!pos, t);
     if (!pos) return;
     await new Promise((r) => setTimeout(r, 800));
+    // (the clean view may still bring the notebook back to its top just after opening: the field put in view again
+    // until it stays there, under the pointer)
+    for (let i = 0; i < 15; i++) {
+      const there = await inView(`(() => { const f = document.querySelector('input[placeholder="e.g. open beam"]'), r = f.getBoundingClientRect();
+        if (r.top > 0 && r.bottom < window.innerHeight && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === f) return true;
+        f.scrollIntoView({ block: "center" }); return false; })()`).catch(() => false);
+      if (there) break;
+      await new Promise((r) => setTimeout(r, 700));
+    }
     pos = await inView(`(() => { const r = document.querySelector('input[placeholder="e.g. open beam"]').getBoundingClientRect();
       const x = Math.round(r.left + r.width / 2), y = Math.round(r.top + r.height / 2), e = document.elementFromPoint(x, y);
       const o = document.querySelector(".jp-WindowedPanel-outer");
@@ -287,10 +296,20 @@ async function selftest(out) {
       return q + " " + Math.round(r.left) + "," + Math.round(r.top) + " " + Math.round(r.width) + "x" + Math.round(r.height) + " bg " + c.backgroundColor + " pad " + c.padding + " " + c.display; }).join(" | "))()`).catch(() => "?"));
     await inView(`(() => { const o = document.querySelector(".jp-WindowedPanel-outer") || document.scrollingElement; o.scrollTop = 0; return true; })()`).catch(() => {});
   }
-  // the meteorite MSc notebook opened from the catalogue in one view ("clean": without code, or "code")
+  // an MSc notebook (the iron's: the meteorite is given in modules only since 2026-12-04) opened from the catalogue
+  // in one view ("clean": without code, or "code")
+  // the briefing of a request that still has a page of this level (the first request, the meteorite, is given in
+  // modules only since 2026-12-04: no page button), opened if the one open has none
+  async function pagedRequest(lvl) {
+    await js(`(() => { if (document.querySelector('.r-detail [data-act="open"][data-mode="${lvl}"]')) return true;
+      const ok = (x) => x.instrument === instr && x.status !== "planned" && x.modes && x.modes["${lvl}"] && !x.modes["${lvl}"].modular && !x.modes["${lvl}"].retired;
+      const e = catalogue.exercises.find((x) => ok(x) && x.dir === "odin/exercises/iron_bragg_edges") || catalogue.exercises.find(ok);
+      const r = e && document.querySelector('#requests .r-row[data-key="' + e.dir + '"]'); if (r) r.click(); return !!r; })()`);
+    await wait(`!!document.querySelector('.r-detail [data-act="open"][data-mode="${lvl}"]')`, 20);
+  }
   async function openMsc(view) {
     const t = Date.now();
-    await js(`act({ act: "open", dir: "odin/exercises/meteorite_imaging", mode: "msc", view: ${JSON.stringify(view)}, label: "ODIN · Meteorite · MSc" }); true`);
+    await js(`act({ act: "open", dir: "odin/exercises/iron_bragg_edges", mode: "msc", view: ${JSON.stringify(view)}, label: "ODIN · Iron · MSc" }); true`);
     check(`MSc notebook (${view}) loaded and run`, await wait(`document.querySelectorAll(".pane.on .cover").length === 0 && !!document.querySelector(".pane.on webview")`, 300)
       && await (async () => { for (let i = 0; i < 300; i++) { if (await js(`document.querySelector(".pane.on webview").executeJavaScript("!!window.__twinReady")`).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; })(), t);
     await new Promise((r) => setTimeout(r, 9000));     // (the loop that keeps the notebook at its top)
@@ -540,6 +559,7 @@ async function selftest(out) {
     }
     if (process.env.TWIN_APP_SELFTEST_ONLY === "catalogue") throw { stack: "TWIN_APP_SELFTEST_ONLY=catalogue: the catalogue only", resume: true };
     const t1 = Date.now();
+    await pagedRequest("bsc");
     await js(`document.querySelector('[data-act="open"][data-mode="bsc"]').click(); true`);
     check("page loaded", await wait(`document.querySelectorAll(".pane .cover").length === 0 && document.querySelectorAll(".pane webview").length === 1`, 300), t1);
     await new Promise((r) => setTimeout(r, 4000));
@@ -576,6 +596,7 @@ async function selftest(out) {
     await js(`document.querySelector('#menu-grades [data-level="msc"]').click(); true`);
     await wait(`document.querySelectorAll("#requests .r-row").length > 0`, 20);
     await js(`if (!document.querySelector(".r-detail")) { const n = document.querySelector("#requests .r-st.next"); const r = n ? n.closest(".r-row") : document.querySelector("#requests .r-row:not(.dim)"); if (r) r.click(); } true`);
+    await pagedRequest("msc");
     await wait(`!!document.querySelector('[data-act="open"][data-mode="msc"]')`, 20);
     const t2 = Date.now();
     await js(`document.querySelector('[data-act="open"][data-mode="msc"]').click(); true`);
@@ -672,6 +693,7 @@ async function selftest(out) {
       await wait(`document.querySelectorAll("#requests .r-row").length > 0`, 20);
       await js(`if (!document.querySelector(".r-detail")) { const n = document.querySelector("#requests .r-st.next"); const r = n ? n.closest(".r-row") : document.querySelector("#requests .r-row:not(.dim)"); if (r) r.click(); } true`);
       await wait(`!!document.querySelector(".r-detail [data-act]")`, 20);
+      await pagedRequest(mode);
       const ok = await js(`(() => { const b = document.querySelector('.r-detail [data-act="reset"][data-mode="${mode}"]'); if (b) b.click(); return !!b; })()`);
       await new Promise((r) => setTimeout(r, 4000));
       log(`start again ${mode}: button ${ok}`);

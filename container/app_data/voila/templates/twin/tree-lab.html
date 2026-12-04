@@ -159,9 +159,9 @@
   // without a class (the online version alone): the introduction and the class page of ODIN
   var CLASS = { code: "", title: "Today's session", identity: "anonymous", power_mw: 2, cards: [
     { instrument: "odin", level: "all", introduction: true, title: "Introduction to ODIN", page: "odin/ODIN_intro.ipynb", what: "how the instrument works" },
-    { instrument: "odin", level: "class", level_name: "Class session", thread: "planets", client: "The Mars team",
-      title: "What is hidden inside a Martian meteorite?", page: "odin/exercises/meteorite_imaging/ODIN_meteorite_class.ipynb",
-      mission: "ODIN in five points for those who know X-ray imaging, then the piece of NWA 7034 of Naver et al. (2026): a radiograph, a tomography, the clasts that hold hydrogen and their water." }] };
+    { instrument: "odin", level: "module", level_name: "Modules", thread: "planets", client: "The Mars team",
+      title: "What is hidden inside a Martian meteorite?", page: "odin/experiments/meteorite_water/pages/default/experiment.ipynb",
+      mission: "The piece of NWA 7034 of Naver et al. (2026), in modules: a radiograph, the resolution, the attenuation, a tomography, the clasts that hold hydrogen and their water, then a second piece to plan alone." }] };
   // no instrument chosen when the page is opened (her choice, 2026-11-26); the one chosen stays while the tab lives
   var instr = null, openKey = null, activeKey = "cat", tabs = {};
   try { instr = sessionStorage.getItem("twin-instr") || null; } catch (e) { /* no storage */ }

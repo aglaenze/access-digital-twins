@@ -245,7 +245,8 @@ def grid():
                    client=(" + ".join(dict.fromkeys(x.get("client", "").split(" · ")[0] for x in st))
                            if d.get("one_request") else (st[0] if st else {}).get("client", "")),
                    thread=(st[0] if st else {}).get("thread", ""),
-                   cells={})
+                   # a request given in modules only (modules_only: true, its former pages removed): its modules row
+                   cells={}, modules_only=bool(d.get("modules_only")))
         for level, m in modes.items():
             m = m or {}
             variants = m.get("variants") or [dict(label="", file=m.get("file", ""))]
@@ -257,7 +258,9 @@ def grid():
                 cells.append(dict(id=p["id"] if p else None, offered=bool(p), label=m.get("label", ""),
                                   variant=v.get("label", ""), duration=m.get("duration", ""),
                                   minutes=minutes(m.get("duration")), what=m.get("what", ""), why=why,
-                                  title=p["title"] if p else row["title"]))
+                                  title=p["title"] if p else row["title"],
+                                  # a page no longer offered (retired: true): kept only for the classes given it
+                                  retired=bool(m.get("retired"))))
             row["cells"][level] = cells
         if d.get("kind") == "introduction":
             g["intros"] += [dict(c, title=row["title"]) for c in row["cells"].get("all", [])]

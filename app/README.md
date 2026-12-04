@@ -108,7 +108,7 @@ the tour is offered and can be declined (then runs it to its end), that the huts
 at four window sizes, the teacher view (with `TWIN_TEACHER_CODE=<code>`: the level chips, the lines of a row, the
 filter; the modules of the meteorite, module 1 opened in Voila; the class wizard with a ready-made selection of modules, the settings of step 3, the class created with its pages), the modules a Trainee gets, and types a title into the measurement panel of the MSc notebook in both views (*With code*, *Without code*).
 `TWIN_APP_SELFTEST_ONLY=catalogue` stops after the catalogue (about 30 s); `TWIN_APP_SELFTEST_ONLY=msc` only opens the
-MSc notebook of the meteorite in both views and types in its panel.
+MSc notebook of the iron in both views and types in its panel.
 
 ## The window
 

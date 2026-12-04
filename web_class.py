@@ -4,7 +4,7 @@ address (a Cloudflare "quick tunnel": no account, the address changes at each st
     python web_class.py --class <code>                               # a class prepared by the teacher (classes.py)
     python web_class.py --password <class password>                  # in the "mcstas" environment
     python web_class.py --password <class password> --no-tunnel      # this computer / local network only
-    python web_class.py --password <class password> --preheat odin/exercises/meteorite_imaging/ODIN_meteorite.ipynb                         odin/exercises/steel_strain/ODIN_steel_strain.ipynb --pool 3
+    python web_class.py --password <class password> --preheat odin/experiments/meteorite_water/pages/default/experiment.ipynb                         odin/exercises/steel_strain/ODIN_steel_strain.ipynb --pool 3
                         # pages of the class opened faster: kernels kept ready, their modules already loaded
 
 With --class, the start page shows only the pages of that class (classes.py: chosen by the teacher, anonymous or
