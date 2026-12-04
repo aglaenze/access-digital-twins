@@ -52,20 +52,12 @@ The clasts the Mars team is after are 0.1 to 0.4 mm. To see them, two things mus
 
 $$\text{blur} = \frac{l \cdot D}{L}$$
 
-  (part 3 of the introduction to ODIN). The scintillator adds its own blur (0.1 mm for the thick bright one, 0.02 mm
-  for the thin one).
+  (why: *The pinhole: sharp or bright?*, in "Introduction to ODIN"). The scintillator adds its own blur (0.1 mm
+  for the thick bright one, 0.02 mm for the thin one).
 
 A smaller pinhole and a thinner scintillator with smaller pixels give a sharper image, but fewer neutrons reach each
 pixel: a smaller pinhole lets fewer through, a smaller pixel collects fewer of them, and a thin scintillator stops
 fewer of them. The exposures must then be longer.
-""")
-    P.figure("odin_pinhole.png", "The pinhole camera, seen from the side (not to scale: the blur is exaggerated).")
-    P.md(r"""
-**Reading the figure.** Follow the two orange lines: they leave the two edges of the pinhole (left, opening $D$),
-cross at one point of the sample (middle) and go on to the camera (right). Neutrons from every part of the pinhole
-pass through that point, so on the camera the point becomes a spot, the **blur**, between the two lines. The two
-triangles have the same angles: the spot is to $l$ what $D$ is to $L$, hence $\text{blur} = l \cdot D / L$. A smaller
-pinhole or a camera closer to the sample makes the spot smaller; a longer $L$ too, but ODIN's is fixed.
 """)
     P.python("the blur", PY_BLUR)
     P.code(r"""

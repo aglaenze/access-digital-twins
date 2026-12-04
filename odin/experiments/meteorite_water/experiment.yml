@@ -98,10 +98,10 @@ mounting:
 catch_up:
   who: Maja
 presets:                    # ready-made selections (the former BSc and MSc versions become presets)
-  full: {label: "Whole experiment (about 3 h 45)", modules: [m1_radiograph, m2_resolution, m3_sigma, m4_tomography, m5_clasts, m6_water, m7_verdict, m8_game]}
-  bsc: {label: "Bachelor, about 2 h 55 (modules 1-5 and the game)", modules: [m1_radiograph, m2_resolution, m3_sigma, m4_tomography, m5_clasts, m8_game]}
+  full: {label: "Whole experiment (about 3 h 35)", modules: [m1_radiograph, m2_resolution, m3_sigma, m4_tomography, m5_clasts, m6_water, m7_verdict, m8_game]}
+  bsc: {label: "Bachelor, about 2 h 45 (modules 1-5 and the game)", modules: [m1_radiograph, m2_resolution, m3_sigma, m4_tomography, m5_clasts, m8_game]}
   bsc_90: {label: "Inside the rock, 90 min (from the tomography on, and the game)", modules: [m4_tomography, m5_clasts, m8_game]}
-  hs_60: {label: "High school, 85 min", modules: [m1_radiograph, m5_clasts, m8_game]}
+  hs_60: {label: "High school, 75 min", modules: [m1_radiograph, m5_clasts, m8_game]}
 # what a student of each grade gets in the catalogue of the app, outside a class (a teacher chooses for a class): the
 # preset of modules and the options (modules.OPTIONS: measure, further, code, samples). Modules 6 and 7 are of Master
 # level (her remark of 2026-11-27: harder end modules, no new ones): a Bachelor student does 1-5 and the game; the two
@@ -114,18 +114,17 @@ modules:
   - id: m1_radiograph
     title: Mount the sample and take a first radiograph
     level: HS
-    minutes: 30
+    minutes: 20
     generator: m1_radiograph.py
     measures: true
     goal: >-
       Mount the meteorite, take the three images of every radiograph (dark, open beam, sample) and read the
       transmission T = I/I₀ of the rock.
     learn:
-      - why neutrons see the water in a rock, which X-rays hardly see;
       - what a radiograph is, and why it needs a dark image and an open beam;
       - "how much of the beam 2 mm of rock let through: the transmission T."
     questions: [the transmission of the rock, what the dark image is for, can the standard setup show the clasts]
-    further: [water seen by neutrons and by X-rays, per second or per proton]
+    further: [per second or per proton]
     needs: []
     makes: [radio_standard]
   - id: m2_resolution

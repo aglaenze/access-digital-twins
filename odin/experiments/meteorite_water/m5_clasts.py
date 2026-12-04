@@ -31,16 +31,22 @@ import numpy as np
 rec = M.kit.reconstruction(M)                        # rec.value(x, y, z, r): mean Σ (cm⁻¹) in a ball of radius r (mm)
 s = M.kit.spot(M) or {}                              # the cross you placed with *Measure Σ*
 x, y, z = s.get("x"), s.get("y"), s.get("z")
-print("your spot (mm):", x, y, z)
+if x is None:
+    print("Place your measuring point on a clast in module 5 first (the cross on a bright spot, then *Measure Σ*), then run again.")
+else:
+    print("your spot (mm):", x, y, z)
 ratio = None
 """
 OWN_SPOT_SOLUTION = r"""
-spot = rec.value(x, y, z, 0.06)
-ring = [rec.value(x + d * np.cos(a), y, float(np.clip(z + d * np.sin(a), -0.85, 0.85)), 0.04)
-        for d in (0.4, 0.6) for a in np.linspace(0, 2 * np.pi, 12, endpoint=False)]
-matrix = float(np.median(ring))                      # the matrix 0.4 to 0.6 mm around: the median ignores other grains
-ratio = spot / matrix
-print(f"spot {spot:.2f} cm⁻¹, matrix {matrix:.2f} cm⁻¹, ratio {ratio:.2f}")
+if x is None:
+    print("Place your measuring point on a clast in module 5 first (the cross on a bright spot, then *Measure Σ*), then run again.")
+else:
+    spot = rec.value(x, y, z, 0.06)
+    ring = [rec.value(x + d * np.cos(a), y, float(np.clip(z + d * np.sin(a), -0.85, 0.85)), 0.04)
+            for d in (0.4, 0.6) for a in np.linspace(0, 2 * np.pi, 12, endpoint=False)]
+    matrix = float(np.median(ring))                  # the matrix 0.4 to 0.6 mm around: the median ignores other grains
+    ratio = spot / matrix
+    print(f"spot {spot:.2f} cm⁻¹, matrix {matrix:.2f} cm⁻¹, ratio {ratio:.2f}")
 """
 
 

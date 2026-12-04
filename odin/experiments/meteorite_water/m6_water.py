@@ -15,13 +15,19 @@ OWN_WATER_GIVEN = r"""
 t = M.truth
 sigma_spot = (M.kit.spot(M) or {}).get("sigma")      # cm⁻¹: Σ at your spot (module 5)
 sigma_clast, sigma_water = t["sigma_clast"], t["sigma_water"]   # cm⁻¹ in ODIN's beam: the dry clast, liquid water
-print(f"spot {sigma_spot}, dry clast {sigma_clast:.2f}, water {sigma_water:.2f} cm⁻¹")
+if sigma_spot is None:
+    print("Place your measuring point on a clast in module 5 first (the cross on a bright spot, then *Measure Σ*), then run again.")
+else:
+    print(f"spot {sigma_spot:.2f}, dry clast {sigma_clast:.2f}, water {sigma_water:.2f} cm⁻¹")
 water_pct = None
 """
 OWN_WATER_SOLUTION = r"""
-f = (sigma_spot - sigma_clast) / sigma_water         # the fraction of the volume that water would fill
-water_pct = 100 * f * 1.0 / 3.0                      # by mass: water 1.0 g/cm³ in a region of 3.0 g/cm³
-print(f"volume fraction {f:.3f}, water {water_pct:.1f} % by mass")
+if sigma_spot is None:
+    print("Place your measuring point on a clast in module 5 first (the cross on a bright spot, then *Measure Σ*), then run again.")
+else:
+    f = (sigma_spot - sigma_clast) / sigma_water     # the fraction of the volume that water would fill
+    water_pct = 100 * f * 1.0 / 3.0                  # by mass: water 1.0 g/cm³ in a region of 3.0 g/cm³
+    print(f"volume fraction {f:.3f}, water {water_pct:.1f} % by mass")
 """
 
 
@@ -76,8 +82,8 @@ if s:
 From the $\Sigma$ of your spot, compute how much water it holds: the excess attenuation over the dry clast, divided
 by that of liquid water, is the fraction $f$ of the volume that water would fill; by mass, water (1.0 g/cm³) in a
 region of 3.0 g/cm³ is $f/3$. Put the percentage by mass in `water_pct`. Then run the test.
-""", OWN_WATER_GIVEN, "M.check('water_pct', water_pct, 100 * (sigma_spot - sigma_clast) / sigma_water / 3.0, 0.01, "
-                      "rel=True)", OWN_WATER_SOLUTION, name="water")
+""", OWN_WATER_GIVEN, "M.check('water_pct', water_pct, 100 * (sigma_spot - sigma_clast) / sigma_water / 3.0 "
+                      "if sigma_spot is not None else 0.0, 0.01, rel=True)", OWN_WATER_SOLUTION, name="water")
     P.md(r"""
 **Limits of the estimate.** It assumes that all the excess is hydrogen, and that the rest of the region is the clast
 without hydrogen. And the blur lowers $\Sigma$ in the middle of a small region (module 5): the estimate is lower than

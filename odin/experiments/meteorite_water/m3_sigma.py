@@ -138,8 +138,9 @@ q.choice("A dark speck in your high-resolution radiograph: what can't the radiog
 
 Your camera images add up the light of all the neutrons of the exposure. ODIN has a second detector, the
 **Timepix3** camera, which records **each neutron** as one *event*: the pixel it arrived in, and its arrival time
-after the pulse (its time of flight, so its wavelength: module 1). A file of the Timepix3 is therefore not an image
-but a list of millions of events. Here you take the same three measurements with it, then turn the events into a
+after the pulse (its time of flight, so its wavelength: *Time of flight: the clock that measures the
+wavelength*, in "Introduction to ODIN"). A file of the Timepix3 is therefore not an image but a list of millions of
+events. Here you take the same three measurements with it, then turn the events into a
 transmission with the **data-reduction software of ESS**, the open-source Python packages that will reduce the real
 data of ODIN.
 
