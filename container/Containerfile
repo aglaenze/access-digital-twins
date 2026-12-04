@@ -93,10 +93,13 @@ ARG YUOS_QUERY_VERSION=0.2.0
 # p4p 4.2.2): pip builds them from their sources, each in its own isolated build environment that takes the newest
 # epicscorelibs (7.0.10.99.0.2), so pvxslibs and p4p then ask for epicscorelibs >= 7.0.10.99.0.2, against the pin
 # (ResolutionImpossible, CI since 2026-11-30). So: the pinned epicscorelibs first, then pvxslibs and p4p built against
-# it (--no-build-isolation): the same versions as the fork, and the requirements below find them installed.
+# it (--no-build-isolation): the same versions as the fork, and the requirements below find them installed. The
+# EPICS base inside epicscorelibs 7.0.10 is older C: the C compiler of the image defaults to C23, where it no longer
+# compiles (f() means f(void)); built as C17 (gnu17).
 ARG TARGETARCH
 RUN if [ "$TARGETARCH" = "arm64" ]; then \
-      micromamba run -n nicos pip install --no-cache-dir setuptools wheel "setuptools-dso==2.12.3" "numpy==1.26.4" \
+      export CFLAGS="-std=gnu17" \
+   && micromamba run -n nicos pip install --no-cache-dir setuptools wheel "setuptools-dso==2.12.3" "numpy==1.26.4" \
           "Cython>0.29.32" "epicscorelibs==7.0.10.99.0.1" \
    && micromamba run -n nicos pip install --no-cache-dir --no-build-isolation "pvxslibs==1.5.1" \
    && micromamba run -n nicos pip install --no-cache-dir --no-build-isolation "p4p==4.2.2"; \

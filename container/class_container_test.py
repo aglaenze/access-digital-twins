@@ -91,7 +91,9 @@ def main():
     check(all(m.get("Type") == "volume" for m in mounts) and len(mounts) == 1,
           f"the class container sees only its volume ({[(m.get('Type'), m.get('Destination')) for m in mounts]})")
     rc, ports = engine("port", server)
-    check("127.0.0.1" in ports and "0.0.0.0" not in ports, f"its port is published on 127.0.0.1 only ({ports})")
+    # opened without a tunnel (no cloudflared here): a class for the local network, published on every interface
+    # (class_container.start); with a tunnel, on 127.0.0.1 only
+    check(f":{PORT}" in ports and "7860/tcp" in ports, f"its port is published, as for a class on the local network ({ports})")
     rc, out = engine("exec", server, "sh", "-c", "ls /home/mambauser/twin/work 2>/dev/null | wc -l")
     check(out.strip() == "0", "the notebooks of the accounts of this computer (work/) are not copied in")
 

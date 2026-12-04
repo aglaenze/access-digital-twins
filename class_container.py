@@ -108,11 +108,13 @@ def _code_tar(code):
 
 
 def server_command(code, port_inside=7860):
-    """What the class container runs (through start.sh: any command, in the activated environment)."""
+    """What the class container runs (through start.sh: any command, in the activated environment). Unbuffered (-u):
+    its line "Server ready on this computer" must reach `logs -f` at once, or web_class.in_container never starts the
+    follow-up loop (files of the students, NICOS requests): CI of 2026-12-03."""
     return ["bash", "-c",
             "set -e; cp -r /tmp/twin_src/. \"$HOME/twin/\"; cd \"$HOME/twin\"; "
             "python container/fetch_fronts.py || echo 'WARNING: upstream parts not downloaded'; "
-            f"exec python web_class.py --class {code} --port {port_inside} --no-tunnel"]
+            f"exec python -u web_class.py --class {code} --port {port_inside} --no-tunnel"]
 
 
 def start(engine, code, port, tunnel=True, log=print):
@@ -129,7 +131,7 @@ def start(engine, code, port, tunnel=True, log=print):
     publish = f"127.0.0.1:{port}:7860" if tunnel else f"{port}:7860"
     r = _run([engine, "create", "--name", n["server"], "--label", f"twin-class={code}", "--network", n["network"],
               "-p", publish, "-v", f"{VOLUME}:/data",
-              "-e", "TWIN_CLASS_CONTAINER=1", "-e", "TWIN_CLASS_FILE=/tmp/twin_class.json",
+              "-e", "TWIN_CLASS_CONTAINER=1", "-e", "PYTHONUNBUFFERED=1", "-e", "TWIN_CLASS_FILE=/tmp/twin_class.json",
               "-e", f"TWIN_DESK_REQUESTS={DESKS}",
               "-e", f"TWIN_HEAVY_SLOTS={os.environ.get('TWIN_HEAVY_SLOTS', '2')}",
               # (GitHub Actions: the token of the run, for the download of the upstream parts; never set otherwise)
