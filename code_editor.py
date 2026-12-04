@@ -359,11 +359,18 @@ class OwnAnalysis:
         self.go.disabled, self.stop_btn.disabled = False, True
         if error is None:
             self.status.value = f"<span class='own-status'>Done in {dt:.1f} s.</span>"
+            ok = None
             try:
                 with into(self.test):
-                    eval(compile(self.check, "<test>", "eval"), env)
+                    ok = eval(compile(self.check, "<test>", "eval"), env)
             except Exception as e:                   # noqa: BLE001
                 self.test.append_stderr(f"The test could not run: {type(e).__name__}: {e}\n")
+            try:                                     # the result of the test, for the file of Submit
+                st = dict(self.M._state().get("own_result") or {})
+                st[self.key] = dict(ok=bool(ok), time=time.strftime("%Y-%m-%d %H:%M:%S"))
+                self.M._save_state(own_result=st)
+            except OSError:
+                pass
         else:
             self.status.value = "<span class='own-status'>Not finished: read the message below.</span>"
         if self.runs == 1:

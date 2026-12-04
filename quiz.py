@@ -54,8 +54,8 @@ _css_shown = [False]
 
 
 def teacher_view():
-    """The teacher view of the app (twin_app.py sets TWIN_TEACHER): the answers are shown at once, nothing is recorded
-    as revealed. Never in the online version of the students (TWIN_WEB)."""
+    """The teacher view of the app (twin_app.py sets TWIN_TEACHER): every answer one click away ("Show the answer
+    (teacher)", shown from the start; until 2026-12-03 the answers were shown at once), nothing recorded as revealed. Never in the online version of the students (TWIN_WEB)."""
     return os.environ.get("TWIN_TEACHER") == "1" and os.environ.get("TWIN_WEB") != "1"
 
 
@@ -204,7 +204,12 @@ class Quiz:
                 pass
 
     def _new(self, kind, text):
-        item = dict(id=f"Q{len(self.items) + 1}", kind=kind, text=text, state="open", tries=0, answers=[])
+        # the "Going further" questions (prefix "X", set by the cell of modules.Page.further) are numbered apart: X1,
+        # X2... Switching them on or off never renumbers the base questions, whose logbook (earlier answers, answers
+        # shown) would otherwise land on the wrong question (2026-12-03)
+        pre = getattr(self, "prefix", "Q")
+        n = 1 + sum(1 for i in self.items if (i["id"][:1] == "X") == (pre == "X"))
+        item = dict(id=f"{pre}{n}", kind=kind, text=text, state="open", tries=0, answers=[])
         self.items.append(item)
         if kind != "solution":          # the number of questions, for the progress shown in the catalogue of the app
             n = sum(i["kind"] != "solution" for i in self.items)
@@ -286,7 +291,7 @@ class Quiz:
                 parts.append("At least one of the ticked answers is wrong.")
             fb.value = _box("no", "**Not quite.** " + " ".join(parts or ["Think again, and try another answer."])
                             + _hint(item, hints, THINK_CHOICE))
-            reveal.layout.display = "" if _can_reveal(item) else "none"
+            reveal.layout.display = "" if _can_reveal(item) or teacher_view() else "none"
 
         def show_answer():
             good = "; ".join(f"**{options[k].rstrip('.')}**" for k in sorted(right))     # (". " follows)
@@ -294,7 +299,8 @@ class Quiz:
             reveal.layout.display = "none"
 
         def on_reveal(_):
-            self._revealed(item)
+            if not teacher_view():           # (the teacher's look at an answer is not the student's "answer shown")
+                self._revealed(item)
             show_answer()
 
         check.on_click(on_check)
@@ -308,24 +314,40 @@ class Quiz:
             elif given and given[0] in options:
                 picker.value = given[0]
             fb.value = _box("ok", "**Right** (answered earlier). " + explanation)
-        elif item["state"] == "revealed" or teacher_view():
+        elif item["state"] == "revealed":
             show_answer()
+        elif teacher_view():
+            # the teacher view: the answer one click away, never shown in advance (her remark of 2026-12-02: "you
+            # show the answers!"); Check works as for a student
+            reveal.description = "Show the answer (teacher)"
+            reveal.layout.display = ""
         elif b and b["tries"] >= REVEAL_AFTER:
             reveal.layout.display = ""
         display(w.VBox([head, picker, w.HBox([check, reveal]), fb]).add_class("twq"))
 
-    def number(self, text, value, tol, unit="", mistakes=(), hints=(), explanation="", rel=False, title=None,
-               sig=None):
+    def number(self, text, value, tol=None, unit="", mistakes=(), hints=(), explanation="", rel=False, title=None,
+               sig=None, accept=None):
         """A value to compute. tol: accepted distance to value (relative if rel). mistakes: [(value of a typical
         wrong answer, what went wrong)], recognized within the same tolerance. hints: given one by one, try after try.
         The question says how many significant figures to give (sig; by default those down to the digit of the
-        tolerance) and the tolerance accepted, without giving the value; the right answer is shown with them too."""
+        tolerance) and the tolerance accepted, without giving the value; the right answer is shown with them too.
+        accept=(lo, hi): a value MEASURED by the student (her decision, 2026-12-02): every value a correct measurement
+        can give is right, e.g. a ratio lowered by the blur, from 2.5 up to the true ratio. value stays the true value
+        (shown with the answer); tol then only recognizes the typical mistakes (default: half the width of the range)."""
         _css()
         item = self._new("number", text)
+        if accept is not None:
+            lo, hi = sorted(float(x) for x in accept)
+            if tol is None:
+                tol = (hi - lo) / 2 if hi > lo else 0.05 * abs(value)
+                rel = False
+        elif tol is None:
+            raise TypeError("number(): give tol, or accept=(lo, hi)")
         sig = sig or _sig_figures(value, tol * abs(value) if rel else tol)
         u = f" {unit}" if unit else ""
         rule = (f'<div class="twq-fmt">Give your answer with <b>{sig} significant figure{"s" if sig > 1 else ""}</b>'
-                + (f" (accepted within ±{tol * 100:g} %)." if rel
+                + (" (every value that a correct measurement can give is accepted)." if accept is not None
+                   else f" (accepted within ±{tol * 100:g} %)." if rel
                    # an answer in % with an absolute tolerance: "±6 %" would read as relative
                    else f" (accepted within ±{tol:g} percentage point{'s' if tol != 1 else ''})." if unit.strip() == "%"
                    else f" (accepted within ±{tol:g}{u}).") + "</div>")
@@ -335,6 +357,11 @@ class Quiz:
         reveal = w.Button(description="Show the answer", icon="eye", layout=w.Layout(display="none"))
         fb = w.HTMLMath()
         close = lambda x, v: abs(x - v) <= (tol * abs(v) if rel else tol)
+        good = (lambda x: lo - 1e-12 <= x <= hi + 1e-12) if accept is not None else (lambda x: close(x, value))
+        if accept is not None:              # "too large / too small": with respect to the range, not to the true value
+            ref_hi, ref_lo = hi, lo
+        else:
+            ref_hi = ref_lo = value
 
         def on_check(_):
             try:
@@ -342,24 +369,32 @@ class Quiz:
             except ValueError:
                 fb.value = _box("no", "Type a number first (for example 4.05).")
                 return
-            ok = close(x, value)
+            ok = good(x)
             self._record(item, x, ok)
             if ok:
-                fb.value = _box("ok", f"**Right** ({_round(value, sig)} {unit}). " + explanation)
+                fb.value = _box("ok", (f"**Right**: {x:g} {unit} is a value a correct measurement can give (true "
+                                       f"value {_round(value, sig)} {unit}). " if accept is not None else
+                                       f"**Right** ({_round(value, sig)} {unit}). ") + explanation)
                 reveal.layout.display = "none"
                 return
             known = next((txt for v, txt in mistakes if close(x, v)), None)
-            msg = known or ("too large." if x > value else "too small.")
+            msg = known or ("too large." if x > ref_hi else "too small.")
             msg = msg if msg.rstrip()[-1:] in ".!?" else msg + "."
             fb.value = _box("no", f"**Not quite**: {x:g} {unit} is {msg}" + _hint(item, hints, THINK_NUMBER))
-            reveal.layout.display = "" if _can_reveal(item) else "none"
+            reveal.layout.display = "" if _can_reveal(item) or teacher_view() else "none"
 
         def show_answer():
+            if accept is not None:
+                fb.value = _box("ans", f"Answer: any value from **{_round(lo, sig)} to {_round(hi, sig)} {unit}** (true "
+                                       f"value {_round(value, sig)} {unit}). {explanation}")
+                reveal.layout.display = "none"
+                return
             fb.value = _box("ans", f"Answer: **{_round(value, sig)} {unit}**. {explanation}")
             reveal.layout.display = "none"
 
         def on_reveal(_):
-            self._revealed(item)
+            if not teacher_view():           # (the teacher's look at an answer is not the student's "answer shown")
+                self._revealed(item)
             show_answer()
 
         check.on_click(on_check)
@@ -368,8 +403,13 @@ class Quiz:
         if item["state"] == "right":            # answered right in an earlier session
             box.value = f"{b['answer']:g}" if isinstance(b["answer"], (int, float)) else ""
             fb.value = _box("ok", f"**Right** ({_round(value, sig)} {unit}, answered earlier). " + explanation)
-        elif item["state"] == "revealed" or teacher_view():
+        elif item["state"] == "revealed":
             show_answer()
+        elif teacher_view():
+            # the teacher view: the answer one click away, never shown in advance (her remark of 2026-12-02: "you
+            # show the answers!"); Check works as for a student
+            reveal.description = "Show the answer (teacher)"
+            reveal.layout.display = ""
         elif b and b["tries"] >= REVEAL_AFTER:
             reveal.layout.display = ""
         display(w.VBox([head, w.HBox([box, w.Label(unit)]), w.HBox([check, reveal]), fb]).add_class("twq"))

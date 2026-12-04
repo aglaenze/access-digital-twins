@@ -2,9 +2,12 @@
 from the user office of the twin, mounts samples of the library and measures with the panel of the instrument.
 
     import free_beamtime_page as fb
-    page = fb.FreeBeamtime("odin")          # "odin" or "loki"
+    page = fb.FreeBeamtime("odin")          # "odin" or "loki" (a class: the user office gives the proposal)
+    page = fb.FreeBeamtime.from_address("odin")   # the page of the address: in the app ?proposal=<number>[&sample=
+                                            # <name>] (the app's free beamtime, "Which instrument for my sample?")
     page.axes()                             # the axes of the twin (x, y, z), a small drawing
-    page.question()                         # 1. the proposal: title, question, why, plan (nothing is measured without)
+    page.question()                         # 1. the proposal, in the sections 0-7 of a real proposal (SECTIONS, NNSP);
+                                            #    saved as proposal.md in the proposal's folder, sent with Submit
     page.samples()                          # 2. the samples on the sample changer
     page.coach()                            # (optional) the proposal coach (proposal_coach.py): how long, what first
     page.measure()                          # 3. the measurement panel (measure_panel.py), files in the proposal folder
@@ -61,6 +64,50 @@ PROMPTS = {
                "Next measurement: "],
 }
 
+# The sections of a real beamtime proposal (the guidelines of the Nordic Neutron Science Program, NNSP 2026, the same
+# as the proposals of the exercises: odin|loki/exercises/*/beamtime.md): (key, title, the instructions of the field,
+# what the section is for). Section 5 can be filled by the proposal coach.
+SECTIONS = [
+    ("s0", "0. Facility and instrument",
+     ["Facility and instrument: ESS, {NAME}",
+      "Why this instrument (which of its techniques, what it measures that others do not): "],
+     "Where you ask for beam time, and why this instrument is the right one for your question."),
+    ("s1", "1. Scientific background",
+     ["What is known (two or three sentences, with references): ",
+      "The open question: "],
+     "The context a reader needs: what is known, and what is not."),
+    ("s2", "2. Proposed experiment",
+     ["What you will measure: ",
+      "Why it matters (two sentences): ",
+      "Why neutrons (what X-rays or light would miss): ",
+      "Why {NAME} and this technique: "],
+     "What, why, why neutrons and why this instrument: the heart of the proposal."),
+    ("s3", "3. Preliminary results",
+     ["Earlier measurements, yours or published (or none, and why the experiment is still feasible): "],
+     "What makes the committee believe the experiment will work."),
+    ("s4", "4. Samples",
+     ["Sample(s): what, size, composition, what you expect inside: ",
+      "Mounting and sample environment: "],
+     "What goes into the beam, and how it is held."),
+    ("s5", "5. Experimental plan and beam time",
+     ["Measurements, in order (settings, counting times): ",
+      "References ({refs}): ",
+      "Beam time, set-up included (total, and why it is enough): ",
+      "Feasibility (is the signal big enough? the risks): "],
+     "The measurements in order, with the references, and the beam time they need, set-up included. The proposal "
+     "coach (below) computes it and can write this section for you."),
+    ("s6", "6. Additional information",
+     ["Safety (hazards of the sample, activation): ",
+      "Funding: ",
+      "Discussion with the instrument scientist: "],
+     "What the facility must know before your beamtime."),
+    ("s7", "7. References",
+     ["5 to 10 references (authors, journal, volume, page, year): "],
+     "The articles the proposal relies on, 5 to 10."),
+]
+PROMPTS.update({k: p for k, _, p, _ in SECTIONS})
+SECTION_TITLES = {k: t for k, t, _, _ in SECTIONS}
+
 # what a plan needs on each instrument: shown next to the plan (the references are the classic forgotten ones)
 PLAN_HINTS = {
     "odin": [
@@ -102,16 +149,37 @@ def _uid():
     return os.environ.get("TWIN_USER") or "student"
 
 
-def state_file(instrument, uid=None):
-    return os.path.join(_run_root(), "progress", uid or _uid(), f"free_beamtime_{instrument}.json")
+def state_file(instrument, uid=None, proposal=None):
+    """The texts of the student: one file per instrument in a class (one free beamtime each), one per proposal in the
+    app (a free beamtime per proposal of the app's user office)."""
+    name = f"free_beamtime_{instrument}" + (f"_{proposal}" if proposal else "") + ".json"
+    return os.path.join(_run_root(), "progress", uid or _uid(), name)
 
 
-def load_state(instrument, uid=None):
+def load_state(instrument, uid=None, proposal=None):
     try:
-        with open(state_file(instrument, uid), encoding="utf-8") as f:
+        with open(state_file(instrument, uid, proposal), encoding="utf-8") as f:
             return json.load(f)
     except (OSError, ValueError):
         return {}
+
+
+def from_address():
+    """What the address of the page asks for, in the app only (?proposal=<number>&sample=<name>: the app opens the
+    free beamtime of a proposal, and "Which instrument for my sample?" with the sample to put on the sample changer).
+    Ignored in a class (TWIN_WEB=1): there each student gets a proposal of their own from the user office."""
+    from urllib.parse import parse_qs
+    if os.environ.get("TWIN_WEB") == "1":
+        return {}
+    q = parse_qs(os.environ.get("QUERY_STRING", ""))
+    out = {k: (q.get(k) or [""])[0].strip() for k in ("proposal", "sample")}
+    return {k: v for k, v in out.items() if v}
+
+
+def _app_proposal(proposal):
+    """The proposal given by the app ("1000": the placeholder of the page, i.e. none: a class)."""
+    p = str(proposal or "").strip()
+    return p if p.isdigit() and p != "1000" else None
 
 
 def _create_proposal(instrument, title, owner, owner_name=""):
@@ -161,11 +229,12 @@ def _quiet_thread():
     if not isinstance(sys.stderr, mc._ThreadStdout):
         sys.stderr = mc._ThreadStdout(sys.stderr)
     me = threading.get_ident()
-    out.sinks[me] = sys.stderr.sinks[me] = lambda s: None
+    err = sys.stderr                     # (kept: another piece of code may replace sys.stderr meanwhile)
+    out.sinks[me] = err.sinks[me] = lambda s: None
 
     def done():
         out.sinks.pop(me, None)
-        sys.stderr.sinks.pop(me, None)
+        err.sinks.pop(me, None)
     return done
 
 
@@ -183,16 +252,70 @@ _PLACEHOLDER = ("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'
 
 
 class FreeBeamtime:
-    def __init__(self, instrument):
+    @classmethod
+    def from_address(cls, instrument):
+        """The page of the address (from_address): FreeBeamtime(instrument, proposal, sample) in the app, a class's
+        FreeBeamtime(instrument) otherwise. The entry point of the app: /voila/render/<instr>/exercises/free_beamtime/
+        <NAME>_free_beamtime_class.ipynb?proposal=<number>[&sample=<name of a sample of the library or the builder>]."""
+        a = from_address()
+        return cls(instrument, a.get("proposal"), sample=a.get("sample"))
+
+    def __init__(self, instrument, proposal=None, sample=None):
+        """proposal: the number of a free beamtime (or an imported proposal) made by the app: the page works on it
+        (the user office already has it). None (or the placeholder "1000"): a class, where the student submits a
+        proposal and the user office gives it a number."""
         if instrument not in NAMES:
             raise ValueError(f"instrument: one of {list(NAMES)}")
         self.instrument, self.name = instrument, NAMES[instrument]
-        self.state = load_state(instrument)
+        self.fixed = _app_proposal(proposal)
+        self.state = load_state(instrument, proposal=self.fixed)
+        if self.fixed:
+            import measure_panel
+            import user_office
+            rec = user_office.get(self.fixed) or {}
+            self.record = rec
+            self.state.update(proposal=self.fixed, folder=measure_panel.proposal_folder(instrument, self.fixed))
+            self.state.setdefault("title", rec.get("title", ""))
+        else:
+            self.record = {}
         self._listeners = []            # what to redraw when the proposal or the samples change
         self.panel = None
         self._panel_lock = threading.Lock()
         self.library = self._load_library()
+        # a sample asked for by the address (e.g. "Which instrument for my sample?"): on the sample changer at once
+        if sample and sample in self.library and sample not in (self.state.get("samples") or []):
+            self.state["samples"] = list(self.state.get("samples") or []) + [sample]
+            if self.fixed:
+                self._save()
         display(w.HTML(_CSS))
+
+    def builder_url(self):
+        """The sample builder for this student and proposal: in a class, in a tab of the class page
+        (class_builder.link); in the app, the builder of the app with the proposal (its tab: app.js, open-url)."""
+        try:
+            import class_builder                         # (container/: on the PYTHONPATH of the class server)
+            url = class_builder.link(self.instrument)
+        except Exception:                                # noqa: BLE001
+            url = ""
+        if url:
+            return url
+        if self.fixed:
+            import nb_tools
+            return f"{nb_tools.builder_url(self.instrument)}?instrument={self.instrument}&proposal={self.fixed}"
+        return ""
+
+    def nicos_html(self, text="Open NICOS"):
+        """A button-like link to NICOS: the student's own NICOS in a class (class_builder.nicos_link_html), the NICOS
+        of this computer in the app (container/open_nicos.ipynb: the app opens it as its catalogue button does)."""
+        try:
+            import class_builder
+            h = class_builder.nicos_link_html(self.instrument, text)
+        except Exception:                                # noqa: BLE001
+            h = ""
+        if h or not self.fixed:
+            return h
+        return (f'<a class="fb-builder" href="/voila/render/container/open_nicos.ipynb?instrument={self.instrument}" '
+                f'target="_blank" rel="noopener">{text}</a>')
 
     def _load_library(self):
         """The samples of the library, and those the student designed with the sample builder (saved with the
@@ -209,7 +332,7 @@ class FreeBeamtime:
 
     # ------------------------------------------------------------------ bookkeeping
     def _save(self):
-        p = state_file(self.instrument)
+        p = state_file(self.instrument, proposal=self.fixed)
         os.makedirs(os.path.dirname(p), exist_ok=True)
         self.state["modified"] = datetime.datetime.now().isoformat(timespec="seconds")
         with open(p, "w", encoding="utf-8") as f:
@@ -240,22 +363,100 @@ class FreeBeamtime:
         nb_tools.axes(self.instrument)
 
     # ------------------------------------------------------------------ 1. the proposal
+    def proposal_markdown(self):
+        """The proposal of the student as markdown, in the sections of a real proposal (SECTIONS)."""
+        s = self.state
+        out = [f"# {s.get('title') or 'Untitled proposal'}", "",
+               f"Proposal {self.proposal or '(not submitted yet)'} · ESS, {self.name} · "
+               f"{datetime.datetime.now():%Y-%m-%d}", ""]
+        for k, t, _, _ in SECTIONS:
+            out += [f"## {t}", "", (s.get(k) or "").strip() or "(empty)", ""]
+        return "\n".join(out)
+
+    def save_proposal_file(self):
+        """proposal.md in the folder of the proposal (data/<instr>/<proposal>/proposal.md), next to raw/: kept with
+        the data, sent with the submission."""
+        if not self.proposal:
+            return None
+        import user_office
+        d = user_office.proposal_folder(self.instrument, self.proposal)
+        os.makedirs(d, exist_ok=True)
+        p = os.path.join(d, "proposal.md")
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(self.proposal_markdown())
+        return p
+
+    def _migrate_texts(self):
+        """The texts of the older form (question, why, plan) go into the sections of the proposal, once."""
+        s = self.state
+        if any(k in s for k, *_ in SECTIONS):
+            return
+        if s.get("question") or s.get("why"):
+            s["s2"] = "\n".join(x for x in (s.get("question", ""), s.get("why", "")) if x)
+        if s.get("plan"):
+            s["s5"] = s["plan"]
+
+    def set_section(self, key, text, append=True):
+        """Writes into a section of the proposal (the proposal coach: section 5, suggestions for 0 and 2), in the
+        page and in the saved state."""
+        box = getattr(self, "_fields", {}).get(key)
+        old = box.value if box is not None else self.state.get(key) or template(key, self.instrument)
+        new = (old.rstrip() + "\n" + text.strip()) if append and written(old, key, self.instrument) else \
+            (template(key, self.instrument).rstrip() + "\n" + text.strip() if append else text.strip())
+        if box is not None:
+            box.value = new
+        self.state[key] = new
+        self._sync_old_keys()
+        self._save()
+        self.save_proposal_file()
+
+    def _sync_old_keys(self):
+        """question, why, plan: kept for what reads them (the class summary, older submissions)."""
+        s = self.state
+        s.update(question=self.written("s2"), why=self.written("s0"), plan=self.written("s5"))
+
     def question(self):
         s = self.state
-        lay = w.Layout(width="100%", height="70px")
+        self._migrate_texts()
         title = w.Text(value=s.get("title", ""), layout=w.Layout(width="100%"),
                        placeholder="A short title, e.g. Water inside a Martian meteorite")
-        q = w.Textarea(value=s.get("question") or template("question", self.instrument), layout=lay)
-        why = w.Textarea(value=s.get("why") or template("why", self.instrument), layout=lay)
-        plan = w.Textarea(value=s.get("plan") or template("plan", self.instrument),
-                          layout=w.Layout(width="100%", height="150px"))
         hints = "".join(f"<li>{h}</li>" for h in PLAN_HINTS[self.instrument])
+        self._fields = {}
+        cards = []
+        for k, t, prompts, what in SECTIONS:
+            box = w.Textarea(value=s.get(k) or template(k, self.instrument),
+                             layout=w.Layout(width="100%", height=f"{max(64, 26 * len(prompts) + 20)}px"))
+            self._fields[k] = box
+            need = ' <span class="fb-req">needed</span>' if k in ("s2", "s5") else ""
+            extra = f"<ul class='fb-hints'>{hints}</ul>" if k == "s5" else ""
+            head = w.HTML(f'<div class="fb-sec-h">{html.escape(t)}{need}</div>'
+                          f'<div class="fb-sec-what">{html.escape(what)}</div>{extra}')
+            card = w.VBox([head, box])
+            card.add_class("fb-sec")
+            cards.append(card)
+        count = w.HTML()
+
+        def counted(_=None):
+            done = sum(bool(written(self._fields[k].value, k, self.instrument)) for k, *_ in SECTIONS)
+            count.value = f'<div class="fb-count">{done} of {len(SECTIONS)} sections written</div>'
+
+        for b in self._fields.values():
+            b.observe(counted, "value")
+        counted()
         go = w.Button(description="Submit my proposal", icon="paper-plane", button_style="primary",
                       layout=w.Layout(width="auto"))
         msg = w.HTML()
 
         def shown():
-            if self.proposal:
+            if self.fixed:
+                go.description = "Save my proposal"
+                kind = "imported proposal" if self.record.get("kind") == "imported" else "free beamtime"
+                msg.value = (f'<div class="fb-ok">Your {kind} has the number <b>{self.proposal}</b> in the user office '
+                             f'of the twin (given when you made it in the app). Your files go to its folder '
+                             f'(<code>{self.instrument}/{self.proposal}/raw</code>), and NICOS finds it with <i>Find my '
+                             f'proposal</i>. Write your proposal here and save it: a good plan changes as you '
+                             f'learn.</div>')
+            elif self.proposal:
                 go.description = "Save the changes"
                 msg.value = (f'<div class="fb-ok">The user office accepted your proposal: number <b>{self.proposal}</b>. '
                              f'Your files go to its folder (<code>{self.instrument}/'
@@ -263,17 +464,19 @@ class FreeBeamtime:
                              f'as you learn.</div>')
 
         def submit(_):
-            s.update(title=title.value.strip(), question=q.value.strip(), why=why.value.strip(),
-                     plan=plan.value.strip())
-            missing = [n for n, k in (("your scientific question", "question"), ("your plan", "plan"))
+            s.update(title=title.value.strip(), **{k: b.value.strip() for k, b in self._fields.items()})
+            self._sync_old_keys()
+            missing = [n for n, k in (("section 2 (the proposed experiment)", "s2"),
+                                      ("section 5 (the plan and the beam time)", "s5"))
                        if len(self.written(k)) < MIN_CHARS]
-            if missing:
+            if missing and not self.fixed:
                 msg.value = (f'<div class="fb-warn">Complete {" and ".join(missing)} first: write after each '
                              f'instruction (after the ":"), a sentence or two. The user office does not accept a '
-                             f'proposal without them, and neither does ESS.</div>')
+                             f'proposal without them, and neither does ESS. (The proposal coach, below, can write '
+                             f'section 5 once your proposal has a number: write a first plan by hand.)</div>')
                 return
             if not self.proposal:
-                first = self.written("question").splitlines()[0]
+                first = self.written("s2").splitlines()[0]
                 try:
                     p = _create_proposal(self.instrument, (s["title"] or first)[:150], _uid(),
                                          os.environ.get("TWIN_USER_NAME", ""))
@@ -284,16 +487,21 @@ class FreeBeamtime:
                 s.update(proposal=p["id"], created=p["created"],
                          folder=measure_panel.proposal_folder(self.instrument, p["id"]))
             self._save()
+            path = self.save_proposal_file()
             shown()
+            if path:
+                msg.value += (f'<div class="fb-note">Saved as <code>{self.instrument}/{self.proposal}/proposal.md'
+                              f'</code>, sent with your work when you submit.</div>')
             self._changed()
 
         go.on_click(submit)
         shown()
+        judged = ('<details class="fb-judged"><summary>How a proposal is judged</summary><p>As a review committee '
+                  'reads it: a clear question that a measurement can answer; every choice justified (why neutrons, '
+                  'why this instrument, why these settings); a beam time that matches the plan, set-up included; '
+                  'the risks said; others\' results cited. Be brief and clear.</p></details>')
         display(_box(
-            w.HTML("<b>Title</b>"), title,
-            w.HTML("<b>Your scientific case</b>"), q,
-            w.HTML(f"<b>Why neutrons, why {self.name}?</b>"), why,
-            w.HTML(f"<b>Your sample and your plan</b><ul class='fb-hints'>{hints}</ul>"), plan,
+            w.HTML("<b>Title</b>"), title, w.HTML(judged), *cards, count,
             w.HBox([go]), msg))
 
     # ------------------------------------------------------------------ 2. samples
@@ -308,14 +516,18 @@ class FreeBeamtime:
         head = w.Button(icon="chevron-right", layout=w.Layout(width="100%", height="auto"))
         head.add_class("fb-pick-head")
         summary = w.HTML()
+        views = w.VBox()                                          # the samples on the changer, as the twin sees them
+        views.add_class("fb-views")
         body = w.VBox(layout=w.Layout(display="none"))
         body.add_class("fb-pick-body")
-        try:
-            import class_builder                         # (container/: on the PYTHONPATH of the class server)
-            link = class_builder.link_html(self.instrument, "Add and design a new sample")
-            self._builder = class_builder.link(self.instrument)
-        except Exception:                                # noqa: BLE001
-            link, self._builder = "", ""
+        self._builder = self.builder_url()
+        name = {"odin": "ODIN", "loki": "LoKI"}[self.instrument]
+        link = (f'<a class="fb-builder" href="{html.escape(self._builder)}" target="_blank" rel="noopener" '
+                f'data-twin-tab="{name} · Sample builder" data-instrument="{self.instrument}">Add and design a new '
+                f'sample</a>' if self._builder else "")
+        if self.record.get("kind") == "imported" and self.record.get("samples"):
+            import nb_tools                              # a real proposal: its samples, to build in the sample builder
+            nb_tools.imported_samples(self.instrument, self.fixed)
         refresh = w.Button(description="Refresh the list", icon="refresh", layout=w.Layout(width="auto"),
                            tooltip="After saving a sample in the sample builder: it appears in the list")
         save = w.Button(description="Put them on the sample changer", icon="check", button_style="primary",
@@ -347,6 +559,47 @@ class FreeBeamtime:
             body.layout.display = None if body.layout.display == "none" else "none"
             show_head()
 
+        def draw_views():
+            """The samples on the sample changer, drawn as the twin sees them (sample_library.draw: the same views
+            as the beamtime notebooks; what is to be found stays hidden), one after the other, in a thread."""
+            saved = [k for k in (self.state.get("samples") or []) if k in self.library]
+            if not saved:
+                views.children = []
+                return
+            views.children = [_spin("Drawing your samples", f"{len(saved)} sample(s), as the twin sees them")]
+
+            def run():
+                done = _quiet_thread()
+                items = [w.HTML('<div class="fb-views-h">Your samples, as the twin sees them</div>')]
+                try:
+                    import io
+                    from matplotlib.figure import Figure         # (no pyplot in a thread: the page's figures stay)
+                    import sample_library as sl
+                    for k in saved:
+                        spec = self.library[k]
+                        try:
+                            fig = Figure(figsize=(10, 3.4))
+                            sl.draw(self.instrument, spec, hidden=spec.get("hidden") or (), fig=fig)
+                            buf = io.BytesIO()
+                            fig.savefig(buf, format="png", dpi=150, bbox_inches="tight")
+                            pic = w.Image(value=buf.getvalue(), format="png", layout=w.Layout(width="100%",
+                                                                                            max_width="900px"))
+                        except Exception as e:           # noqa: BLE001  (one sample that cannot be drawn: said)
+                            pic = w.HTML(f'<div class="fb-note">Not drawn: {html.escape(str(e))}</div>')
+                        card = w.VBox([w.HTML(f'<div class="fb-name">{html.escape(label(k))} '
+                                              f'<code>{html.escape(k)}</code></div>'), pic])
+                        card.add_class("fb-view")
+                        items.append(card)
+                    views.children = items
+                except Exception as e:                   # noqa: BLE001
+                    views.children = [w.HTML(f'<div class="fb-warn">Your samples could not be drawn: '
+                                             f'{html.escape(str(e))}</div>')]
+                finally:
+                    done()
+            threading.Thread(target=run, daemon=True).start()
+
+        self._draw_views = draw_views
+
         def build():
             done = _quiet_thread()
             try:
@@ -377,6 +630,7 @@ class FreeBeamtime:
             msg.value = (f'<div class="fb-ok">On the sample changer: {names}. Mount one in the panel below '
                          f'(Sample: the name in <code>code</code>).</div>')
             show_head()
+            draw_views()
             self._changed()
 
         head.on_click(toggle)
@@ -387,11 +641,12 @@ class FreeBeamtime:
         own.add_class("fb-own-row")
         body.children = [w.HTML(f'<div class="fb-note">{note}</div>'), box, w.HBox([save]), msg, own]
         show_head()
-        picker = w.VBox([head, summary, body])
+        picker = w.VBox([head, summary, body, views])
         picker.add_class("fb-picker")
-        self._picker = dict(head=head, body=body, box=box, toggle=toggle, build=build)     # (for the tests)
+        self._picker = dict(head=head, body=body, box=box, toggle=toggle, build=build, views=views)  # (for the tests)
         display(picker)
         start()
+        draw_views()
 
     def _thumb(self, k, spec):
         """The picture of a sample: the thumbnail of the sample builder (builder_api.thumb for ODIN: shipped with the
@@ -489,6 +744,32 @@ class FreeBeamtime:
         out = w.Output()
         wait = w.VBox()
         go = w.Button(description="Open the proposal coach", icon="calculator", layout=w.Layout(width="auto"))
+        # the coach writes into the proposal: section 5 from the plan, and suggestions for sections 0 and 2
+        to5 = w.Button(description="Write section 5 of my proposal from my plan", icon="pencil",
+                       button_style="primary", layout=w.Layout(width="auto"))
+        to02 = w.Button(description="Suggest sections 0 and 2 (why this instrument and technique)", icon="lightbulb-o",
+                        layout=w.Layout(width="auto"))
+        said = w.HTML()
+        tools = w.VBox([w.HTML('<div class="fb-sec-what">The coach and your proposal: once your plan has its blocks '
+                               '(below, <i>Add to my plan</i>), put it in your proposal. The text is added after what '
+                               'you wrote: read it, adapt it.</div>'), w.HBox([to5, to02]), said],
+                       layout=w.Layout(display="none"))
+        tools.add_class("fb-coach-tools")
+
+        def write(keys):
+            import proposal_coach
+            texts = proposal_coach.proposal_texts(self.instrument, getattr(self, "_coach", None))
+            done = []
+            for k in keys:
+                if texts.get(k):
+                    self.set_section(k, texts[k])
+                    done.append(SECTION_TITLES[k])
+            said.value = (f'<div class="fb-ok">Added to your proposal: {", ".join(done)}. Scroll up to read it '
+                          f'(step 1); it is saved.</div>' if done else
+                          f'<div class="fb-warn">{html.escape(texts.get("why_not", "Nothing to add yet."))}</div>')
+
+        to5.on_click(lambda _: write(["s5"]))
+        to02.on_click(lambda _: write(["s0", "s2"]))
 
         def open_coach(_):
             go.disabled = True
@@ -499,7 +780,15 @@ class FreeBeamtime:
             try:
                 with into(out):
                     import proposal_coach
-                    proposal_coach.coach(self.instrument, str(self.proposal))
+                    self._coach = proposal_coach.coach(self.instrument, str(self.proposal))
+                try:                                     # the coach starts on the first sample on the sample changer
+                    first = next(k for k in (self.state.get("samples") or [])
+                                 if k in list(self._coach.sample.options))
+                    self._coach.sample.value = first
+                    self._coach.steps.refresh_summary()
+                except Exception:                        # noqa: BLE001  (none of them in the coach: its default)
+                    pass
+                tools.layout.display = None
             except Exception as e:                       # noqa: BLE001
                 go.disabled, go.layout.display = False, None
                 out.append_stdout(f"The coach could not open: {e}\n")
@@ -514,7 +803,7 @@ class FreeBeamtime:
                                        'in the folder of your proposal.</div>')]
                 return
             if out not in box.children:
-                box.children = [w.HBox([go]), wait, out]
+                box.children = [w.HBox([go]), wait, out, tools]
 
         self._listeners.append(draw)
         draw()
@@ -533,15 +822,17 @@ class FreeBeamtime:
                         self.panel = measure_panel.Panel(self.instrument, str(self.proposal), folder=self.folder(),
                                                          how="panel", show=False)
                     self.panel.samples = list(self.state["samples"])
-                    try:            # the real NICOS of ESS, a pod of the student's own (nicos_spawner.py), in a tab
-                        import class_builder
-                        nicos = class_builder.nicos_link_html(self.instrument, "Open NICOS")
-                    except Exception:                    # noqa: BLE001
-                        nicos = ""
+                    # the real NICOS of ESS: in a class a pod of the student's own (nicos_spawner.py), in a tab; in the
+                    # app the NICOS of this computer
+                    nicos = self.nicos_html("Open NICOS")
+                    where = ("NICOS opens on your computer, in about a minute: in its tab <i>Experiment</i>, "
+                             f"<b>Find my proposal</b>, choose {self.proposal}, <b>Apply</b>; refresh the list of your "
+                             "files (step 4) after measuring there" if self.fixed else
+                             "your own NICOS opens in a tab, in about a minute; your samples are on its sample "
+                             "changer, your files go to your proposal")
                     head = ([w.HTML(f'<div class="fb-nicos">Measure as at ESS, with NICOS, the control program of the '
-                                    f'instruments: {nicos} (your own NICOS opens in a tab, in about a minute; your '
-                                    f'samples are on its sample changer, your files go to your proposal). Or measure '
-                                    f'below, with the panel.</div>')] if nicos else [])
+                                    f'instruments: {nicos} ({where}). Or measure below, with the panel.</div>')]
+                            if nicos else [])
                     box.children = head + [w.HTML(measure_panel.PANEL_CSS), self.panel.widget()]
                 except Exception as e:                   # noqa: BLE001
                     box.children = [w.HTML(f'<div class="fb-warn">The panel could not be built: '
@@ -604,9 +895,15 @@ class FreeBeamtime:
         page = self
 
         class _Submit(sub.Submit):
-            """submit.Submit, with the proposal and the answer of the student sent along (online version)."""
+            """submit.Submit, with the proposal (proposal.md, its sections) and the answer of the student sent along,
+            and the logbook of the proposal's folder (the measurements of this free beamtime)."""
             def make(self):
                 page._save()
+                md = page.save_proposal_file()
+                if md:                                   # (submit.Submit: extra_files go into the zip)
+                    self.extra_files = [(md, "proposal.md")]
+                if page.proposal and not self.log:
+                    self.log = os.path.join(page.folder(), "log.jsonl")
                 return super().make()
 
             def _send_web(self, *a, **k):
@@ -615,6 +912,9 @@ class FreeBeamtime:
                 extra = {"proposal": page.state.get("proposal", ""), "title": page.state.get("title", "")}
                 for kk in ("question", "why", "plan", "answer"):     # a field left with its instructions: empty
                     extra[kk] = page.state.get(kk, "") if page.written(kk) else ""
+                for kk, *_ in SECTIONS:                  # the sections of the proposal (NNSP)
+                    extra[kk] = page.written(kk)
+                extra["proposal_md"] = page.proposal_markdown()
                 extra["samples"] = page.state.get("samples") or []
                 web_results.send = lambda kind, student, data: orig(kind, student, dict(data, free_beamtime=extra))
                 try:
@@ -622,7 +922,9 @@ class FreeBeamtime:
                 finally:
                     web_results.send = orig
 
-        return _Submit(f"{self.instrument}/exercises/free_beamtime", "class", title=f"Free beamtime on {self.name}")
+        return _Submit(f"{self.instrument}/exercises/free_beamtime", "free" if self.fixed else "class",
+                       title=f"Free beamtime on {self.name}" + (f", proposal {self.fixed}" if self.fixed else ""),
+                       notebook=False)
 
 
 _CSS = """<style>
@@ -682,4 +984,20 @@ _CSS = """<style>
 .fb-builder {display: inline-block; padding: 9px 16px; border-radius: 10px; background: #1B1F24; color: #fff !important;
   font-weight: 600; text-decoration: none}
 .tw-note {font-size: 14px; color: #566057; line-height: 1.45; margin: 4px 0}
+.fb-sec {border-top: 1px solid var(--tw-line, #D5D9D1); padding-top: 10px; margin-top: 6px; gap: 4px}
+.fb-sec .widget-html, .fb-sec .widget-html-content {line-height: normal}
+.fb-sec-h {font-size: 16px; font-weight: 600; color: var(--tw-text, #1B1F24); line-height: 1.4}
+.fb-sec-what {font-size: 13.5px; color: var(--tw-muted, #566057); line-height: 1.45; margin: 2px 0 4px}
+.fb-req {font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: #7A5A00;
+  background: #FFF4D6; border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px}
+.fb-count {font-size: 13px; color: var(--tw-muted, #566057); margin-top: 6px}
+.fb-judged {font-size: 14px; color: var(--tw-ink2, #3A423B); line-height: 1.5; margin: 4px 0 2px}
+.fb-judged summary {cursor: pointer; font-weight: 600}
+.fb-views {gap: 10px; margin-top: 8px}
+.fb-views-h {font-size: 15px; font-weight: 600; color: var(--tw-text, #1B1F24); margin-top: 6px}
+.fb-view {border: 1px solid var(--tw-line, #D5D9D1); border-radius: 10px; padding: 8px 12px; background: #fff; gap: 4px}
+.fb-view .fb-name code {font-size: 12px; font-weight: 400; color: var(--tw-muted, #566057); margin-left: 6px}
+.fb-coach-tools {border: 1px solid #F2C230; background: #FFFCF2; border-radius: 12px; padding: 10px 14px; gap: 6px;
+  margin-top: 10px}
+.fb-coach-tools .widget-hbox {flex-wrap: wrap; gap: 8px}
 </style>"""

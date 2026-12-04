@@ -9,7 +9,7 @@ neutrons whose spin is along j: the image of the polarization matrix P_ij(x, y) 
 I(−i, j)) shows the field integrated along each line of sight (Sales et al. 2018; Qvistgaard et al. 2026).
 
 Two samples, each made of a field map B(x, y, z) on a grid (and an attenuation map):
-  * solenoid   the aluminium solenoid of M. Sales et al., Three Dimensional Polarimetric Neutron Tomography of
+  * solenoid   the aluminum solenoid of M. Sales et al., Three Dimensional Polarimetric Neutron Tomography of
                Magnetic Fields, Sci. Rep. 8, 2214 (2018), measured at RADEN (J-PARC): length 1.55 cm, radius 0.55 cm,
                wire 0.1 cm, 13.5 windings, 0.6 A, axis along x tilted by about 9° in the xz plane; its field is
                computed here by the Biot–Savart law along the helix of the wire (as in the paper);
@@ -79,7 +79,7 @@ def solenoid_field(n=96, size_m=0.0192, tilt_deg=9.0, length=0.0155, radius=0.00
             B[q:q + 4096] += np.einsum("ijk,ij->ik", np.cross(dl[None, k:k + 512, :], r), 1.0 / d3)
     B *= mu0 * current / (4 * np.pi)
     B = B.reshape(n, n, n, 3)
-    # the wire: voxels within 0.5 mm of the helix (aluminium, for the attenuation image)
+    # the wire: voxels within 0.5 mm of the helix (aluminum, for the attenuation image)
     wire = np.zeros((n, n, n), bool)
     vox = size_m / n
     idx = np.rint(pts / vox + (n - 1) / 2).astype(int)
@@ -128,7 +128,7 @@ def sample_maps(name):
     """(B [T], attenuation per voxel (−ln T contribution), voxel [m]) of a polarized-imaging sample."""
     if name == "solenoid":
         B, wire, vox = solenoid_field()
-        sigma_al = 0.10e2                                     # [1/m]: aluminium, about 0.1 cm⁻¹
+        sigma_al = 0.10e2                                     # [1/m]: aluminum, about 0.1 cm⁻¹
         return B, wire.astype(np.float32) * sigma_al * vox, vox
     if name == "nwa7034":
         return nwa7034_field()

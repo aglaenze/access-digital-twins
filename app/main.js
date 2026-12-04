@@ -393,7 +393,7 @@ async function selftest(out) {
     await js(`document.querySelector("#menu").classList.add("hidden"); (document.querySelector('#hall .hut[data-k="odin"]') || document.querySelector("#hall .hut")).click(); true`);
     await new Promise((r) => setTimeout(r, 500));
     check("the catalogue: the instruments on the hall, the introduction of the chosen one above its requests",
-      await js(`document.querySelectorAll("#hall .hut").length > 0 && !!document.querySelector('#intro .ib-open[data-act="open"][data-mode="all"]')`), Date.now());
+      await js(`document.querySelectorAll("#hall .hut").length > 0 && !!document.querySelector('#intro .ib-open[data-act="open"][data-mode="all"], #intro .ib-open[data-act="module"]')`), Date.now());
     // a new student chooses a grade first (the level): no request before
     check("no request before a grade is chosen", await js(`!document.querySelector('[data-act="open"][data-mode="bsc"]') && !!document.querySelector(".grade-pick")`), Date.now());
     await js(`document.querySelector('.grade-pick [data-level="bsc"]').click(); true`);
@@ -444,14 +444,14 @@ async function selftest(out) {
       await js(`(() => { const r = [...document.querySelectorAll("#requests .r-row")].find((x) => x.querySelector(".lv-chip.mod")); if (r) r.click(); return !!r; })()`);
       await new Promise((r) => setTimeout(r, 600));
       const nmod = await js(`document.querySelectorAll(".r-detail .mod-line").length + " lines, options " + !!document.querySelector(".r-detail .mod-opts")`);
-      check(`teacher view: the modules of the meteorite as its ways in (${nmod})`, /^7 lines, options true/.test(nmod), tm);
+      check(`teacher view: the modules of the meteorite as its ways in (${nmod})`, /^8 lines, options true/.test(nmod), tm);
       await js(`document.querySelector(".r-detail .mod-block").scrollIntoView({ block: "start" }); true`);
       await new Promise((r) => setTimeout(r, 400));
       await shot("2g_teacher_modules");
       await js(`document.querySelector('.r-detail .mod-go [data-act="module"]').click(); true`);
       const pageOk = await wait(`document.querySelectorAll(".pane .cover").length === 0 && !!document.querySelector(".pane.on webview")`, 300)
-        && await (async () => { for (let i = 0; i < 240; i++) { if (await js(`document.querySelector(".pane.on webview").executeJavaScript("/module 1 of 7/i.test(document.body.innerText) && document.body.innerText.includes('Mount this sample')")`).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; })();
-      check("teacher view: the 7 modules opened in one Voila page (Module 1 of 7, the step Sample mounting)", pageOk, tm);
+        && await (async () => { for (let i = 0; i < 240; i++) { if (await js(`document.querySelector(".pane.on webview").executeJavaScript("/module 1 of 8/i.test(document.body.innerText) && document.body.innerText.includes('Mount this sample')")`).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; })();
+      check("teacher view: the 8 modules opened in one Voila page (Module 1 of 8, the step Sample mounting)", pageOk, tm);
       if (!pageOk) log("  page text: " + JSON.stringify(await js(`document.querySelector(".pane.on webview") ? document.querySelector(".pane.on webview").executeJavaScript("document.body.innerText.slice(0, 3000)") : "no webview"`).catch((e) => String(e))));
       await new Promise((r) => setTimeout(r, 1500));
       await shot("2h_module_page");
@@ -469,7 +469,7 @@ async function selftest(out) {
       await js(`(() => { const b = [...document.querySelectorAll("#nc-pages .nc-preset")].find((x) => /90 min/.test(x.textContent)); if (b) b.click(); return !!b; })()`);
       await new Promise((r) => setTimeout(r, 500));
       const tickedM = await js(`document.querySelectorAll("#nc-pages tr.nc-mods input:checked").length + " ticked; " + document.querySelector("#nc-total").innerText.split("\\n")[0]`);
-      check(`class wizard: the requests in modules (${rowsM} rows), a ready-made selection ticks its modules (${tickedM})`, rowsM === 2 && /^4 ticked/.test(tickedM), tw);
+      check(`class wizard: the requests in modules (${rowsM} rows), a ready-made selection ticks its modules (${tickedM})`, rowsM === 4 && /^3 ticked/.test(tickedM), tw);
       await js(`document.querySelector("#nc-pages tr.nc-mods").scrollIntoView({ block: "center" }); true`);
       await new Promise((r) => setTimeout(r, 300));
       await shot("2i_wizard_modules");
@@ -501,7 +501,7 @@ async function selftest(out) {
       await new Promise((r) => setTimeout(r, 800));
     }
     await shot("2b_catalogue_bsc");
-    {   // a student (grade Trainee): the briefing of the meteorite offers the modules of the grade (bsc_90: 4 modules)
+    {   // a student (grade Trainee): the briefing of the meteorite offers the modules of the grade (bsc: modules 1-5 and the game)
       const ts = Date.now();
       const before = await js(`JSON.stringify(openReq["odin:bsc"] || null)`);     // (the briefing open before: kept)
       await js(`instr = "odin"; renderCatalogue(); true`);
@@ -514,7 +514,7 @@ async function selftest(out) {
         nst = await js(`document.querySelectorAll(".r-detail .mod-line").length`);
         if (k === 0 || nst) log("student modules: " + info + " -> " + nst);
       }
-      check(`student (Trainee): the briefing of the meteorite offers its modules of the grade (${nst})`, nst === 4, ts);
+      check(`student (Trainee): the briefing of the meteorite offers its modules of the grade (${nst})`, nst === 6, ts);
       await js(`(document.querySelector(".r-detail .mod-block") || document.body).scrollIntoView({ block: "center" }); true`);
       await new Promise((r) => setTimeout(r, 400));
       await shot("2bm_student_modules");
@@ -700,16 +700,17 @@ async function selftest(out) {
     check("free beamtime: a new proposal, its notebook opened (" + tabsAfter + ")", /ODIN · 9\d{5}/.test(tabsAfter), t5);
     await wait(`document.querySelectorAll(".pane .cover").length === 0`, 300);
     await new Promise((r) => setTimeout(r, 4000));
-    for (let i = 0; i < 60; i++) {           // the cells above the stop mark run, then the notebook goes back to its top
-      if (/^\d+$/.test(await js(`document.querySelector(".pane.on webview").executeJavaScript("(() => { const w = window.jupyterapp.shell.currentWidget; return w && w.content.widgets.some(c => c.model.executionCount) ? '1' : 'no'; })()")`).catch(() => "no"))) break;
+    // the page without code of the free beamtime (Voila, since 2026-12-03): shown from its top, with the number of
+    // its proposal (in its address, and written in the page once it has run)
+    let freeInfo = "?";
+    for (let i = 0; i < 120; i++) {
+      freeInfo = await js(`document.querySelector(".pane.on webview").executeJavaScript("(() => { const m = location.search.match(/proposal=(\\\\d+)/); return (m ? m[1] : 'none') + '|' + window.scrollY + '|' + (m && document.body.innerText.includes(m[1]) ? 'shown' : 'not shown'); })()")`).catch(() => "?");
+      if (/\|shown$/.test(freeInfo)) break;
       await new Promise((r) => setTimeout(r, 1000));
     }
-    await new Promise((r) => setTimeout(r, 9000));
-    const scrollFree = await js(`document.querySelector(".pane.on webview").executeJavaScript("(() => { const w = window.jupyterapp.shell.currentWidget; return [w.content.node, w.content.node.querySelector('.jp-WindowedPanel-outer')].filter(Boolean).map(n => n.scrollTop).join(','); })()")`).catch(() => "?");
-    check(`beamtime notebook shown from its top (scroll ${scrollFree})`, /^0(,0)*$/.test(scrollFree), t5);
-    const nbFree = await js(`document.querySelector(".pane.on webview").executeJavaScript("(() => { const w = window.jupyterapp && window.jupyterapp.shell.currentWidget; return w && w.content ? w.content.widgets.map(c => c.model.sharedModel.source).filter(s => s.includes('PROPOSAL = ')).join('') : 'none'; })()")`).catch(() => "?");
-    check("free beamtime: the notebook has its number (" + nbFree.split("\n").filter((l) => l.startsWith("PROPOSAL")).join("") + ")",
-          /PROPOSAL = "9\d{5}"/.test(nbFree), t5);
+    const [freeNum, freeScroll, freeShown] = freeInfo.split("|");
+    check(`beamtime page shown from its top (scroll ${freeScroll})`, freeScroll === "0", t5);
+    check(`free beamtime: the page has its number (${freeNum}, ${freeShown})`, /^9\d{5}$/.test(freeNum || "") && freeShown === "shown", t5);
     await shot("8_free_beamtime");
     await js(`document.querySelector("#tab-cat").click(); true`);
     await new Promise((r) => setTimeout(r, 2000));

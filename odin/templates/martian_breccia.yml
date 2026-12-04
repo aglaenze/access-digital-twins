@@ -29,7 +29,7 @@ recipe:
     Fe-Ti oxide:
       minerals: {mag: 65, ilm: 35}
     void: {ncrystal: void.ncmat}
-    aluminium: {ncrystal: Al_sg225.ncmat, source: NCrystal library}
+    aluminum: {ncrystal: Al_sg225.ncmat, source: NCrystal library}
   components:
     hydrated clast:
       material: goethite
@@ -85,8 +85,8 @@ recipe:
       - [0.7, 1]
       grain: {type: blob, wobble: 0.15}
       name: pore
-  - name: aluminium pin
-    material: aluminium
+  - name: aluminum pin
+    material: aluminum
     holder: true
     shape:
       type: cylinder

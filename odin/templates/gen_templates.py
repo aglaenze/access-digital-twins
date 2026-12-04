@@ -20,7 +20,7 @@ MATRIX = {"calibrate": {"base": {"minerals": dict(plag=38, opx=25.4, cpx=18.2, m
                         "add": "water", "sigma_cm": 0.45, "wavelength_A": 1.8},
           "source": "Naver et al., arXiv:2601.08390, Table S2 (matrix at ICON); mineralogy of Agee et al. 2013"}
 AL = {"ncrystal": "Al_sg225.ncmat", "source": "NCrystal library"}
-HOLDER_PIN = dict(name="aluminium pin", material="aluminium", holder=True,
+HOLDER_PIN = dict(name="aluminum pin", material="aluminum", holder=True,
                   shape={"type": "cylinder", "diameter": 3.0, "height": 6.0, "position": [0.0, -9.0, 0.0]})
 
 TEMPLATES = {
@@ -36,7 +36,7 @@ TEMPLATES = {
             materials={"matrix": MATRIX, "plagioclase": {"minerals": {"plag": 85, "afs": 15}},
                        "pyroxene": {"minerals": {"opx": 58, "cpx": 42}}, "goethite": {"minerals": {"gt": 100}},
                        "Fe-Ti oxide": {"minerals": {"mag": 65, "ilm": 35}}, "void": {"ncrystal": "void.ncmat"},
-                       "aluminium": AL},
+                       "aluminum": AL},
             components={"hydrated clast": dict(
                 material="goethite", shape={"type": "blob", "size": [0.25, 0.32, 0.27], "wobble": 0.12, "seed": 3},
                 children=[dict(name="magnetite grain", material="Fe-Ti oxide",
@@ -63,7 +63,7 @@ TEMPLATES = {
             samplecraft=1, seed=3, provenance={"sources": [], "assumptions": ["textbook mineral compositions"]},
             materials={"basalt": {"minerals": {"plag": 50, "cpx": 35, "ol": 8, "mag": 7}},
                        "serpentine": {"minerals": {"srp": 100}}, "olivine": {"minerals": {"ol": 100}},
-                       "magnetite": {"minerals": {"mag": 100}}, "aluminium": AL},
+                       "magnetite": {"minerals": {"mag": 100}}, "aluminum": AL},
             components={},
             bodies=[dict(name="the pebble", material="basalt",
                          shape={"type": "blob", "size": [10, 8, 6], "wobble": 0.12, "seed": 4,
@@ -74,7 +74,7 @@ TEMPLATES = {
                                 "grain": {"type": "blob", "wobble": 0.1}},
                                {"material": "magnetite", "count": 300, "size_mm": [0.03, 0.15],
                                 "aspect": [[0.8, 1], [0.8, 1]], "grain": {"type": "blob", "wobble": 0}}]),
-                    dict(name="holder", material="aluminium", holder=True,
+                    dict(name="holder", material="aluminum", holder=True,
                          shape={"type": "box", "size": [12, 2, 8], "position": [0, -5.2, 0]})])),
     "machined_steel_part": dict(
         title="Machined steel part with hidden flaws",
@@ -84,7 +84,7 @@ TEMPLATES = {
             samplecraft=1, seed=1, provenance={"sources": [], "assumptions": []},
             materials={"steel": {"ncrystal": "Fe_sg229_Iron-alpha.ncmat"}, "copper": {"ncrystal": "Cu_sg225.ncmat"},
                        "lead": {"ncrystal": "Pb_sg225.ncmat"}, "tungsten": {"ncrystal": "W_sg229.ncmat"},
-                       "void": {"ncrystal": "void.ncmat"}, "aluminium": AL},
+                       "void": {"ncrystal": "void.ncmat"}, "aluminum": AL},
             components={},
             bodies=[dict(name="steel block", material="steel",
                          shape={"type": "difference", "of": [
@@ -102,7 +102,7 @@ TEMPLATES = {
                                    dict(name="pore", material="void",
                                         shape={"type": "ellipsoid", "size": [2.5, 0.4, 0.4], "position": [-2, -3, -0.5],
                                                "rotation": {"euler_deg": [-20, 0, 0]}})]),
-                    dict(name="holder", material="aluminium", holder=True,
+                    dict(name="holder", material="aluminum", holder=True,
                          shape={"type": "box", "size": [12, 3, 6], "position": [0, -6.5, 0]})])),
     "duplex_steel": dict(
         title="Duplex stainless steel (a polycrystal)",
@@ -111,11 +111,11 @@ TEMPLATES = {
         recipe=dict(
             samplecraft=1, seed=5, provenance={"sources": [], "assumptions": ["equiaxed grains (Voronoi)"]},
             materials={"ferrite": {"ncrystal": "Fe_sg229_Iron-alpha.ncmat"},
-                       "austenite": {"ncrystal": "Fe_sg225_Iron-gamma.ncmat"}, "aluminium": AL},
+                       "austenite": {"ncrystal": "Fe_sg225_Iron-gamma.ncmat"}, "aluminum": AL},
             components={},
             bodies=[dict(name="plate", material="ferrite", shape={"type": "box", "size": [8, 8, 2]},
                          fill=[{"voronoi": {"count": 400, "phases": {"ferrite": 0.5, "austenite": 0.5}}}]),
-                    dict(name="holder", material="aluminium", holder=True,
+                    dict(name="holder", material="aluminum", holder=True,
                          shape={"type": "box", "size": [10, 2, 4], "position": [0, -5, 0]})])),
     "porous_sandstone": dict(
         title="Porous sandstone with clay",
@@ -127,13 +127,13 @@ TEMPLATES = {
                 "kaolinite aggregates (booklets of crystals of a few micrometers, far below the resolution) described "
                 "as one porous material: 40 % of microporosity (density factor 0.6)"]},
             materials={"quartz": {"minerals": {"qz": 100}}, "clay": {"minerals": {"kln": 100}, "density_factor": 0.6},
-                       "void": {"ncrystal": "void.ncmat"}, "aluminium": AL},
+                       "void": {"ncrystal": "void.ncmat"}, "aluminum": AL},
             components={},
             bodies=[dict(name="core", material="quartz", shape={"type": "cylinder", "diameter": 6, "height": 8},
                          fill=[{"material": "clay", "fraction": 0.03, "size_mm": [0.15, 0.4], "name": "clay aggregate",
                                 "aspect": [[0.6, 1], [0.5, 0.8]], "grain": {"type": "blob", "wobble": 0.15}},
                                {"pores": {"porosity": 0.15, "correlation_mm": 0.1, "voxel_mm": 0.04}}]),
-                    dict(name="holder", material="aluminium", holder=True,
+                    dict(name="holder", material="aluminum", holder=True,
                          shape={"type": "cylinder", "diameter": 6, "height": 2, "position": [0, -5, 0]})])),
 }
 

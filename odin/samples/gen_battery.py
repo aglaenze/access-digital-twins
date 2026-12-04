@@ -65,7 +65,7 @@ def electrode(x):
 
 
 def main():
-    mats = {"aluminium": "Al_sg225.ncmat", "PTFE": "solid::C2F4/2.20gcm3",
+    mats = {"aluminum": "Al_sg225.ncmat", "PTFE": "solid::C2F4/2.20gcm3",
             "stainless steel": "solid::Fe65Cr18Ni12Mo2Mn2Si1/8.00gcm3", "lithium": "solid::Li/0.534gcm3",
             "separator": f"phases<{1 - PORE_SEP:.2f}*solid::SiO2/2.20gcm3&{PORE_SEP:.2f}*{ELECTROLYTE}>"}
     # the stack from the bottom: collector, Li, separator, graphite (20 slices), collector; y = 0 at the separator /
@@ -74,7 +74,7 @@ def main():
     h_stack = T_SS * 2 + T_LI + T_SEP + T_GR
     h_cell = h_stack + 2.0                                       # the casing goes beyond the stack
     yc_stack = -T_SS - T_LI - T_SEP + h_stack / 2
-    vols = [dict(material="aluminium", shape="cylinder", center_mm=[0, round(yc_stack, 4), 0],
+    vols = [dict(material="aluminum", shape="cylinder", center_mm=[0, round(yc_stack, 4), 0],
                  size_mm=[D_AL_OUT, h_cell, D_AL_OUT]),
             dict(material="PTFE", shape="cylinder", center_mm=[0, round(yc_stack, 4), 0],
                  size_mm=[D_PTFE_OUT, h_cell, D_PTFE_OUT], inside=0)]
@@ -103,7 +103,7 @@ def main():
             "A cylindrical lithium half-cell seen edge-on: the electrodes are horizontal disks 16 mm in diameter, the "
             "beam crosses them along a diameter. From the bottom: a steel current collector, metallic lithium "
             "(0.75 mm), a glass-fiber separator (0.26 mm), the graphite electrode (0.40 mm), a steel collector; all in "
-            "an aluminium casing (inner diameter 18 mm) lined with PTFE (1 mm), filled with a liquid electrolyte "
+            "an aluminum casing (inner diameter 18 mm) lined with PTFE (1 mm), filled with a liquid electrolyte "
             "(LiPF6 in carbonates). y = 0: the interface between the separator and the graphite. A cycler charges it "
             "at C/35: lithium moves from the lithium metal into the graphite (lithiation, 30 h), then back "
             "(delithiation, about 20 h), then the cell rests."),

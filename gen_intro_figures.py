@@ -3,6 +3,7 @@ by their generators (odin/gen_intro_page.py, loki/gen_intro_page.py).
 
     python gen_intro_figures.py
 
+odin_beam_size.png  The beam on the sample at positions 1 and 2 (recorded runs of the twin), with the fields of the camera.
 odin_beamline.png   ODIN from the source to the camera: moderator, choppers, guide, pinhole, sample, detector
                     (distances of the official McStas model and of the ODIN NeXus file).
 odin_beamline_line.png  ODIN on one line, for the class page (natural mode, camera 6 mm behind the sample).
@@ -17,6 +18,12 @@ loki_beamline.png   LoKI from the source to the detectors: choppers, collimation
 loki_q.png          The scattering angle 2θ, the scattering vector Q = 4π sin θ / λ and the sizes it corresponds to.
 loki_tof.png        Time of flight on LoKI: the band 3-11.5 Å fits between two pulses with the rear bank at 5 m,
                     not at 10 m.
+loki_banks.png      The nine detector banks of LoKI: seen from the sample (angles), side view to scale, and the angles
+                    and Q each bank covers (official McStas model, loki_mcstas.PANELS_OFFICIAL).
+loki_beam_size.png  The beam on the sample (1 cm x 1 cm) and the direct beam on the rear bank at 5 and 10 m for the
+                    three collimations, against the beam stop (recorded beams of the twin: TWIN_RUN_ROOT/loki/front).
+loki_detection.png  The straw tubes: a neutron absorbed in the boron-10 of a straw, the position along the straw from
+                    the charge at its two ends, and one event turned into 2θ, λ and Q (worked example).
 odin_choppers.png   The band choppers (one pulse in two) and the blur of the long pulse.
 odin_detector.png   Side view of the detection: scintillator (lithium-6), mirror at 45°, camera out of the beam.
 odin_scintillator.png  Thick and thin screens (light spread), and the detection efficiency ε(λ) of the twin.
@@ -799,13 +806,333 @@ def loki_tof():
     plt.close(fig)
 
 
+# ----------------------------------------------------------------------------------------- LoKI: banks, beam, detection
+def _loki_detector(reardet=5.0):
+    """The 9 panels of the official model (loki/loki_mcstas.py: PANELS_OFFICIAL, positions SI-7615-463)."""
+    import sys
+    sys.path.insert(0, os.path.join(HERE, "loki"))
+    import loki_mcstas as lm
+    return lm, lm.Detector(reardet)
+
+
+BANK_COLORS = {"front": BLUE, "middle": ORANGE, "rear": GREEN}
+BANK_FILL = {"front": "#A9BCE3", "middle": "#EFC28F", "rear": "#9CCDB3"}    # (opaque: a closer bank hides what is behind)
+
+
+def _corners(p):
+    return np.array([p.center + sx * p.w / 2 * p.R[0] + sy * p.h / 2 * p.R[1]
+                     for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+
+
+def loki_bank_coverage():
+    """[(name, bank, 2θ min, 2θ max [deg], Q min (longest λ: 11.5 Å, 10 Å at 10 m), Q max (3 Å))]: the visible pixels
+    of each bank (not hidden by a closer bank or by the beam stop)."""
+    lm, D = _loki_detector(5.0)
+    _, D10 = _loki_detector(10.0)
+    rows = []
+    for det, label in ((D, "rear bank at 5 m"), (D10, "rear bank at 10 m")):
+        for b in (("rear",) if det is D10 else lm.BANKS):
+            t = np.concatenate([p.geometry()["tth"][p.geometry()["visible"]] for p in det.panels if p.bank == b])
+            name = {"front": "front banks", "middle": "middle banks", "rear": label}[b]
+            lmax = 10.0 if det is D10 else 11.5          # (the rear bank at 10 m goes with the 8 m collimation: 3-10 Å)
+            rows.append((name, b, np.degrees(t.min()), np.degrees(t.max()),
+                         4 * np.pi * np.sin(t.min() / 2) / lmax, 4 * np.pi * np.sin(t.max() / 2) / 3.0))
+    return rows
+
+
+def loki_banks():
+    """The nine detector banks of LoKI (official McStas model): (a) seen from the sample, looking downstream, in angles;
+    (b) the same, zoomed on the middle and rear banks; (c) side view to scale; (d) the angles and Q each bank covers."""
+    lm, D = _loki_detector(5.0)
+    _, D10 = _loki_detector(10.0)
+    fig = plt.figure(figsize=(13, 9.2))
+
+    def ang(P):                  # horizontal and vertical angle seen from the sample [degrees]
+        return np.degrees(np.arctan2(P[:, 0], P[:, 2])), np.degrees(np.arctan2(P[:, 1], P[:, 2]))
+
+    order = sorted(D.panels, key=lambda p: -np.linalg.norm(p.center))      # far first: the close ones drawn over them
+    short = {"front_top": "front top", "front_bottom": "front bottom", "front_left": "front\nleft",
+             "front_right": "front\nright", "mid_top": "middle top", "mid_bottom": "middle bottom",
+             "mid_left": "mid.\nleft", "mid_right": "mid.\nright", "rear": "rear"}
+    for k, (ax, lim, title) in enumerate(((fig.add_axes([0.06, 0.50, 0.38, 0.44]), 52, "(a) Seen from the sample: the nine banks"),
+                                          (fig.add_axes([0.56, 0.50, 0.38, 0.44]), 14, "(b) Zoom on the center"))):
+        for p in order:
+            x, y = ang(_corners(p))
+            c = BANK_COLORS[p.bank]
+            # looking downstream from the sample, the left of the beam (+x in McStas) is on the left of the picture
+            ax.fill(-x, y, color=BANK_FILL[p.bank], ec=INK, lw=0.8)
+            cx, cy = ang(p.center[None, :])
+            if (k == 0 and p.bank == "front") or (k == 1 and p.bank == "middle"):
+                ax.text(-cx[0], cy[0], short[p.name], ha="center", va="center", fontsize=9.5, color=INK,
+                        fontweight="bold")
+        if k == 1:
+            ax.text(0, 2.8, "rear bank\n(behind)", ha="center", va="center", fontsize=9, color=INK, fontweight="bold")
+        b = np.degrees(np.arctan(lm.BEAMSTOP / 2 / 5.0))
+        ax.add_patch(Rectangle((-b, -b), 2 * b, 2 * b, color="k"))
+        if k == 1:
+            ax.annotate("beam stop (7 cm)", (b, -b), (2.5, -12.2), fontsize=9, color=INK,
+                        arrowprops=dict(arrowstyle="->", color=INK, lw=0.8))
+        ax.set_xlim(-lim, lim); ax.set_ylim(-lim, lim); ax.set_aspect("equal")
+        ax.set_xlabel("angle left (−) or right (+) of the beam axis (degrees)")
+        ax.set_ylabel("angle below (−) or above (+) the beam (degrees)")
+        ax.axhline(0, color=GREY, lw=0.5, ls=":"); ax.axvline(0, color=GREY, lw=0.5, ls=":")
+        ax.set_title(title, color=INK, fontsize=12, fontweight="bold")
+        if k == 0:
+            ax.add_patch(Rectangle((-14, -14), 28, 28, fill=False, ec=RED, lw=1.2, ls="--"))
+            ax.text(14.5, 14.5, "zoom (b)", color=RED, fontsize=9.5, ha="left", va="bottom",
+                    bbox=dict(facecolor="white", edgecolor="none", pad=1))
+    # (c) side view, to scale
+    ax = fig.add_axes([0.06, 0.07, 0.50, 0.33])
+    for p in order:
+        P = _corners(p)
+        c = BANK_COLORS[p.bank]
+        if p.name.endswith(("top", "bottom")) or p.bank == "rear":
+            ax.plot(P[[0, 2], 2], P[[0, 2], 1], color=c, lw=5, solid_capstyle="butt")
+        else:                                       # left and right panels: beside the beam, seen face-on from the side
+            ax.fill(P[:, 2], P[:, 1], color=c, alpha=0.15, ec=c, lw=0.8, ls="--")
+    r10 = _corners(D10.panels[-1])
+    ax.plot(r10[[0, 2], 2], r10[[0, 2], 1], color=GREEN, lw=5, alpha=0.35, solid_capstyle="butt")
+    ax.text(10.0, 0.88, "rear bank\nat 10 m", ha="center", va="bottom", fontsize=9.5, color=GREEN)
+    ax.text(5.0, 0.88, "rear bank\nat 5 m", ha="center", va="bottom", fontsize=9.5, color=GREEN)
+    ax.plot([-0.6, 10.4], [0, 0], color=GREEN, lw=1, ls=":")
+    ax.add_patch(Rectangle((4.93, -0.035), 0.05, 0.07, color="k"))
+    ax.add_patch(Rectangle((-0.06, -0.06), 0.12, 0.12, color=GREY, ec=INK))
+    ax.text(0, -0.15, "sample", ha="center", va="top", fontsize=9.5, color=INK)
+    ax.text(1.2, 1.12, "front banks", ha="center", va="bottom", fontsize=9.5, color=BLUE)
+    ax.text(3.0, 0.78, "middle\nbanks", ha="center", va="bottom", fontsize=9.5, color=ORANGE)
+    ax.text(2.4, -1.12, "dashed: the left and right panels,\nbeside the beam (seen from the side)", ha="center",
+            va="top", fontsize=9, color=INK)
+    ax.set_xlim(-0.6, 10.6); ax.set_ylim(-1.6, 1.45); ax.set_aspect("equal")
+    ax.set_xlabel("distance from the sample along the beam (m)"); ax.set_ylabel("height (m)")
+    ax.set_title("(c) Side view, to scale", color=INK, fontsize=12, fontweight="bold")
+    for s_ in ("top", "right"):
+        ax.spines[s_].set_visible(False)
+    # (d) angles and Q covered
+    ax = fig.add_axes([0.70, 0.08, 0.28, 0.31])
+    rows = loki_bank_coverage()
+    rows = [rows[3], rows[2], rows[1], rows[0]]          # 10 m, 5 m, middle, front: from the smallest angles up
+    for k, (name, b, a0, a1, q0, q1) in enumerate(rows):
+        ax.barh(k, a1 - a0, left=a0, height=0.55, color=BANK_COLORS[b], alpha=0.45 if "10" in name else 0.8)
+        ax.text(a1 * 1.12, k, f"Q {q0:.4f}\nto {q1:.2f} Å⁻¹", va="center", fontsize=9, color=INK)
+    ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows])
+    ax.set_xscale("log"); ax.set_xlim(0.15, 600)
+    ax.set_xlabel("angle 2θ the bank sees (degrees, log scale)")
+    ax.set_title("(d) What each bank covers", color=INK, fontsize=12, fontweight="bold")
+    for s_ in ("top", "right"):
+        ax.spines[s_].set_visible(False)
+    _save(fig, "loki_banks.png")
+    plt.close(fig)
+    return rows
+
+
+def _loki_beam(cfg):
+    """x, y [m], slopes, weight of the neutrons at the sample (recorded beam of the twin, beam_at_sample)."""
+    import mcpl
+    root = os.environ.get("TWIN_RUN_ROOT", "C:/Users/agrgl/McStas_runs/twin")
+    f = mcpl.MCPLFile(f"{root}/loki/front/{cfg}/beam_at_sample.mcpl.gz")
+    B = [(b.x, b.y, b.ux, b.uy, b.uz, b.weight) for b in f.particle_blocks]
+    x, y, ux, uy, uz, w = [np.concatenate(c) for c in zip(*B)]
+    return x / 100, y / 100, ux / uz, uy / uz, w        # (MCPL positions in cm)
+
+
+LOKI_CFGS = (("3 m", "col3m_src30mm_sam10mm_lam3-11.5_skip0_N1e+09", BLUE),
+             ("5 m", "col5m_src20mm_sam10mm_lam3-11.5_skip0_N1e+09", ORANGE),
+             ("8 m", "col8m_src20mm_sam10mm_lam3-10_skip0_N1e+09", GREEN))
+
+
+def loki_beam_size():
+    """The beam at the sample (1 cm × 1 cm, set by the sample aperture) and the direct beam on the rear bank, which
+    the beam stop (7 cm × 7 cm) must cover: recorded beams of the twin (official McStas model)."""
+    fig = plt.figure(figsize=(13, 4.4))
+    ax = fig.add_axes([0.05, 0.14, 0.25, 0.72])
+    x, y, tx, ty, w = _loki_beam(LOKI_CFGS[0][1])
+    H, xe, ye = np.histogram2d(x * 1e3, y * 1e3, bins=96, range=[[-12, 12], [-12, 12]], weights=w)
+    ax.imshow(H.T / H.max(), origin="lower", extent=[-12, 12, -12, 12], cmap="Greens", vmin=0, vmax=1.3)
+    ax.add_patch(Rectangle((-10, -10), 20, 20, fill=False, ec=INK, lw=1.5, ls="--"))
+    ax.text(0, -10.6, "sample of the twin: 2 cm × 2 cm", ha="center", va="top", fontsize=9.5, color=INK)
+    ax.text(0, 0, "beam\n1 cm × 1 cm", ha="center", va="center", fontsize=10, color=INK, fontweight="bold")
+    ax.set_xlabel("horizontal (mm)"); ax.set_ylabel("vertical (mm)")
+    ax.set_title("(a) The beam on the sample", color=INK, fontsize=12, fontweight="bold")
+    out = {}
+    for k, L in enumerate((5.0, 10.0)):
+        ax = fig.add_axes([0.38 + 0.32 * k, 0.14, 0.28, 0.72])
+        for name, cfg, c in LOKI_CFGS:
+            x, y, tx, ty, w = _loki_beam(cfg)
+            X = (x + tx * L) * 1e3
+            h, e = np.histogram(X, bins=160, range=(-80, 80), weights=w)
+            ax.plot(0.5 * (e[1:] + e[:-1]), h / h.max(), color=c, lw=2, label=f"collimation {name}")
+            o = np.argsort(X); cw = np.cumsum(w[o]); cw /= cw[-1]
+            out[(name, L)] = np.round(np.interp([0.005, 0.995], cw, X[o]), 1)
+        ax.axvspan(-35, 35, color="k", alpha=0.12, lw=0)
+        ax.text(0, 1.14, "beam stop (7 cm)", ha="center", fontsize=9.5, color=INK)
+        ax.set_xlim(-80, 80); ax.set_ylim(0, 1.25)
+        ax.set_xlabel(f"horizontal position on the rear bank at {L:g} m (mm)")
+        if k == 0:
+            ax.set_ylabel("direct beam (each curve scaled to 1)")
+            ax.legend(frameon=False, fontsize=8.5, loc="center left", bbox_to_anchor=(-0.04, 0.6), handlelength=1.2)
+        ax.set_title(f"({'b' if k == 0 else 'c'}) The direct beam at {L:g} m", color=INK, fontsize=12,
+                     fontweight="bold")
+        for s_ in ("top", "right"):
+            ax.spines[s_].set_visible(False)
+    _save(fig, "loki_beam_size.png")
+    plt.close(fig)
+    return out
+
+
+def loki_event_example():
+    """The worked example of an event (rear bank at 5 m, 30 cm from the axis, 50 ms): 2θ [deg], path [m], λ [Å], Q."""
+    r, L2, t = 0.30, 5.0, 0.050
+    tth = np.arctan(r / L2)
+    Ltot = LOKI_SAMPLE + np.hypot(r, L2)
+    lam = H_OVER_M * t / Ltot
+    return dict(tth=np.degrees(tth), L=Ltot, v=Ltot / t, lam=lam, q=4 * np.pi * np.sin(tth / 2) / lam)
+
+
+def loki_detection():
+    """How a straw tube detects a neutron: (a) a tube of 7 straws, the boron-10 layer, the two charged particles;
+    (b) the position along the straw from the charge at its two ends; (c) one event: pixel and time give 2θ, λ, Q."""
+    from matplotlib.patches import Circle
+    fig = plt.figure(figsize=(13, 4.8))
+    ax = fig.add_axes([0.0, 0.04, 0.31, 0.86])
+    ax.add_patch(Circle((0, 0), 12.7, fc="#F4F5F1", ec=INK, lw=1.5))
+    rs = 3.75
+    centers = [(0, 0)] + [(2 * rs * np.cos(a), 2 * rs * np.sin(a)) for a in np.radians(np.arange(30, 390, 60))]
+    for cx, cy in centers:
+        ax.add_patch(Circle((cx, cy), rs, fc="white", ec="#7A3FB0", lw=2.4))
+        ax.plot(cx, cy, "o", color=INK, ms=2.5)
+    cx, cy = centers[3]                          # the straw on the left
+    a = np.radians(200)
+    hit = np.array([cx + rs * np.cos(a), cy + rs * np.sin(a)])
+    ax.annotate("", hit, (hit[0] - 7, hit[1] - 6.5), arrowprops=dict(arrowstyle="-|>", color=GREEN, lw=1.8))
+    ax.text(hit[0] - 7.3, hit[1] - 6.8, "neutron", color=GREEN, fontsize=10, ha="center", va="top")
+    d = np.array([np.cos(np.radians(15)), np.sin(np.radians(15))])
+    ax.annotate("", hit + 3.9 * d, hit, arrowprops=dict(arrowstyle="-|>", color=RED, lw=1.6))
+    for k, s_ in enumerate(np.linspace(0.6, 3.4, 7)):
+        ax.plot(*(hit + s_ * d + np.array([0, 0.35]) * (-1) ** k), ".", color=ORANGE, ms=5)
+    ax.annotate("", hit - 1.8 * d, hit, arrowprops=dict(arrowstyle="-|>", color=BLUE, lw=1.6))
+    ax.annotate("the other particle\ngoes into the wall", hit - 1.8 * d, (-24, 9.5), color=BLUE, fontsize=8.5,
+                ha="left", va="bottom", arrowprops=dict(arrowstyle="->", color=BLUE, lw=0.8))
+    ax.annotate("α or ⁷Li: ionizes\nthe gas (orange)", hit + 2.5 * d, (6, 13.6), color=RED, fontsize=9,
+                ha="left", va="bottom", arrowprops=dict(arrowstyle="->", color=RED, lw=0.8))
+    ax.text(-24, -9.5, "n + ¹⁰B → ⁷Li + α:\ntwo charged particles\nfly apart", color=INK, fontsize=8.5,
+            ha="left", va="top")
+    ax.text(0, -13.6, "a tube (2.54 cm): 7 straws coated inside\nwith boron-10 (purple), a wire at the center of each",
+            ha="center", va="top", fontsize=9.5, color=INK)
+    ax.set_xlim(-24.5, 19); ax.set_ylim(-19.5, 17.5); ax.set_aspect("equal"); ax.axis("off")
+    ax.set_title("(a) A neutron absorbed in a straw", color=INK, fontsize=12, fontweight="bold")
+    # (b) charge division
+    ax = fig.add_axes([0.34, 0.12, 0.31, 0.72])
+    Ls, xh = 1.0, 0.70
+    ax.add_patch(Rectangle((0, -0.06), Ls, 0.12, fc="white", ec="#7A3FB0", lw=2))
+    ax.plot([0, Ls], [0, 0], color=INK, lw=1)
+    ax.plot(xh, 0, "*", color=RED, ms=15)
+    ax.text(xh, 0.1, "the charge lands\non the wire here", ha="center", va="bottom", fontsize=9.5, color=RED)
+    ax.annotate("", (0.0, -0.2), (xh, -0.2), arrowprops=dict(arrowstyle="-|>", color=ORANGE, lw=1.3))
+    ax.annotate("", (Ls, -0.2), (xh, -0.2), arrowprops=dict(arrowstyle="-|>", color=ORANGE, lw=3.0))
+    ax.text(0.0, 0.1, "end A", ha="center", va="bottom", fontsize=10, color=INK, fontweight="bold")
+    ax.text(Ls, 0.1, "end B", ha="center", va="bottom", fontsize=10, color=INK, fontweight="bold")
+    ax.text(xh / 2, -0.25, f"{1 - xh:.0%} of the charge to A\n(farther: more resistance)", ha="center", va="top",
+            fontsize=9, color=INK)
+    ax.text((xh + Ls) / 2, -0.25, f"{xh:.0%} to B", ha="center", va="top", fontsize=9, color=INK)
+    ax.text(Ls / 2, -0.5, f"position = (share at B) × length = {xh:.2f} × 1 m = {xh * 100:.0f} cm from A",
+            ha="center", va="top", fontsize=10, color=INK)
+    ax.set_xlim(-0.06, 1.06); ax.set_ylim(-0.62, 0.32); ax.axis("off")
+    ax.set_title("(b) Where along the straw", color=INK, fontsize=12, fontweight="bold")
+    # (c) one event -> Q (worked example, rear bank at 5 m)
+    ax = fig.add_axes([0.68, 0.04, 0.31, 0.86]); ax.axis("off")
+    e = loki_event_example()
+    steps = [("one event", "pixel: rear bank (5 m), 30 cm above the beam axis\ntime: 50.0 ms after the pulse"),
+             ("the pixel gives 2θ", f"tan 2θ = 0.30 m / 5 m   →   2θ = {e['tth']:.2f}°"),
+             ("the time gives λ", f"path {e['L']:.2f} m in 50.0 ms → v = {e['v']:.0f} m/s\nλ = 3956 / v = {e['lam']:.2f} Å"),
+             ("both give Q", f"Q = 4π sin θ / λ = {e['q']:.4f} Å⁻¹\n(objects of about 2π/Q ≈ {2 * np.pi / e['q'] / 10:.0f} nm)")]
+    for k, (h, txt) in enumerate(steps):
+        y0 = 0.97 - k * 0.25
+        ax.add_patch(Rectangle((0.0, y0 - 0.2), 1.0, 0.2, fc="#F4F5F1", ec="#D5D9D1", transform=ax.transAxes))
+        ax.text(0.03, y0 - 0.025, h, transform=ax.transAxes, fontsize=10, fontweight="bold", color=INK, va="top")
+        ax.text(0.03, y0 - 0.085, txt, transform=ax.transAxes, fontsize=9.3, color=INK, va="top")
+        if k < 3:
+            ax.annotate("", (0.5, y0 - 0.25), (0.5, y0 - 0.2), xycoords="axes fraction", textcoords="axes fraction",
+                        arrowprops=dict(arrowstyle="-|>", color=GREY))
+    ax.set_title("(c) From one event to Q", color=INK, fontsize=12, fontweight="bold")
+    _save(fig, "loki_detection.png")
+    plt.close(fig)
+    return e
+
+
+def _odin_beam_psd(pos):
+    """The beam 1 cm before the sample (monitor beam_psd, 30 cm x 30 cm, 150 x 150 bins) of a recorded run of the twin:
+    natural mode, 3 cm pinhole, diffuser in, measuring position pos (1 or 2)."""
+    root = os.environ.get("TWIN_RUN_ROOT", "C:/Users/agrgl/McStas_runs/twin")
+    f = (f"{root}/odin/mcstas/iron_plate_focus_natural_N2e+08_c4_P{pos}full/D0.030_x+0.5000_rot+0.00_diff1/"
+         "beam_psd.dat")
+    a = np.loadtxt(f, comments="#")[:150]
+    e = np.linspace(-15, 15, 151)
+    return a, 0.5 * (e[1:] + e[:-1])
+
+
+def odin_beam_size():
+    """The size of ODIN's beam on the sample (her question of 2026-12-03, asked for LoKI and applied to ODIN): the
+    map of the beam at position 1 with the camera fields drawn on it, and the profiles at positions 1 and 2.
+    Recorded runs of the twin (official McStas model), monitor 1 cm before the sample."""
+    fig = plt.figure(figsize=(13, 4.8))
+    a1, xc = _odin_beam_psd(1)
+    band = np.abs(xc) <= 1.5
+    c1 = a1[np.ix_(band, band)].mean()
+    ax = fig.add_axes([0.04, 0.12, 0.30, 0.74])
+    from scipy.ndimage import gaussian_filter
+    ax.imshow(gaussian_filter(a1, 2) / c1, origin="lower", extent=[-15, 15, -15, 15], cmap="Greens", vmin=0, vmax=1.25)
+    ax.add_patch(Rectangle((-5, -5), 10, 10, fill=False, ec=INK, lw=1.6, ls="--"))
+    ax.text(0, 5.4, "full field of the camera: 10 cm", ha="center", va="bottom", fontsize=9.5, color=INK)
+    ax.add_patch(Rectangle((-0.7, -0.7), 1.4, 1.4, fill=False, ec=RED, lw=1.6))
+    ax.annotate("zoom field: 14 mm\n(the exercises)", (0.7, -0.7), (4.5, -11), fontsize=9.5, color=RED,
+                arrowprops=dict(arrowstyle="->", color=RED, lw=1))
+    ax.set_xlabel("horizontal (cm)"); ax.set_ylabel("vertical (cm)")
+    ax.set_title("(a) The beam on the sample, position 1", color=INK, fontsize=12, fontweight="bold")
+    out = {}
+    for k, (name, axis) in enumerate((("horizontal", 0), ("vertical", 1))):
+        ax = fig.add_axes([0.42 + 0.30 * k, 0.12, 0.26, 0.74])
+        for pos, col, lab in ((1, GREEN, "position 1 (L = 10.5 m)"), (2, ORANGE, "position 2 (L = 14 m)")):
+            a, _ = _odin_beam_psd(pos)
+            c = a[np.ix_(band, band)].mean()
+            p = (a[band].mean(0) if axis == 0 else a[:, band].mean(1)) / c
+            p = np.convolve(p, np.ones(5) / 5, mode="same")
+            ax.plot(xc[2:-2], p[2:-2], color=col, lw=2, label=lab)
+            inside = xc[2:-2][p[2:-2] >= 0.5]
+            out[(pos, name)] = (round(inside.min(), 1), round(inside.max(), 1))
+        ax.axvspan(-5, 5, color=INK, alpha=0.06, lw=0)
+        ax.axvspan(-0.7, 0.7, color=RED, alpha=0.25, lw=0)
+        ax.text(-4.6, 1.22, "full field", ha="left", fontsize=9, color=INK)
+        ax.text(0.9, 1.10, "zoom", ha="left", fontsize=9, color=RED)
+        ax.axhline(0.5, color=GREY, lw=0.8, ls=":")
+        ax.set_xlim(-15, 15); ax.set_ylim(0, 1.3)
+        ax.set_xlabel(f"{name} position on the sample (cm)")
+        if k == 0:
+            ax.set_ylabel("neutrons per cm² (1 = center)")
+            ax.legend(frameon=False, fontsize=8.5, loc="lower center")
+        ax.set_title(f"({'b' if k == 0 else 'c'}) Across the beam, {name}", color=INK, fontsize=12, fontweight="bold")
+        for s_ in ("top", "right"):
+            ax.spines[s_].set_visible(False)
+    _save(fig, "odin_beam_size.png")
+    plt.close(fig)
+    return out
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    import sys
+    if sys.argv[1:] == ["odin_beam_size"]:
+        print(odin_beam_size())
+        raise SystemExit
+    import sys
+    if sys.argv[1:] == ["loki"]:                  # only the figures of LoKI
+        loki_beamline(); loki_q(); loki_tof()
+        print(loki_banks()); print(loki_beam_size()); print(loki_detection())
+        raise SystemExit
     for lam in (1, 2, 4, 6, 8):
         print(f"ODIN: {lam} Å reaches the camera ({ODIN_DET} m) after {lam * ODIN_DET / H_OVER_M * 1e3:.1f} ms")
     print(f"ODIN: band between two pulses {H_OVER_M * PERIOD / ODIN_DET:.2f} Å; with one pulse in two "
           f"{2 * H_OVER_M * PERIOD / ODIN_DET:.2f} Å; natural resolution {H_OVER_M * TAU / ODIN_DET:.3f} Å")
     odin_beamline(); odin_beamline_line(); contrast_xray_neutron(); odin_detector("6 mm (not to scale)", "odin_detector_6mm.png")
-    odin_tof(); odin_choppers(); odin_pinhole(); odin_pinhole_shape(); odin_detector(); odin_scintillator(); odin_lens(); odin_fields(); odin_cameras()
-    loki_beamline(); loki_q(); loki_tof()
+    odin_tof(); odin_choppers(); odin_pinhole(); odin_pinhole_shape(); odin_detector(); odin_scintillator(); odin_lens(); odin_fields(); odin_cameras(); odin_beam_size()
+    loki_beamline(); loki_q(); loki_tof(); loki_banks(); loki_beam_size(); loki_detection()
     print("written", OUT)

@@ -1,0 +1,143 @@
+# The introduction to LoKI in the modular format (experiments/README.md): a presentation, with no proposal, no
+# sample and nothing measured (module_page: no "samples", no "proposal"). Made from loki/gen_intro_page.py (her
+# decision of 2026-12-02: "on traite la présentation de l'instrument LoKI en modules maintenant"); the one-page version
+# loki/LoKI_intro.ipynb stays for the classes already given it. The app opens it from the introduction bar of LoKI,
+# all modules ticked (exercise: below). Texts shared with the one-page version: loki_intro_texts.py.
+id: introduction
+kind: presentation
+instrument: loki
+instrument_title: LoKI
+exercise: loki/exercises/introduction
+title: Introduction to LoKI
+short: How LoKI works
+story: {thread: instrument, client: "Tomas Berg · LoKI"}
+role: >-
+  Your first day on LoKI. Before its first request arrives, Tomas Berg, the instrument scientist of LoKI, shows you the
+  instrument of the Neutron Solutions Team that measures sizes far too small for a picture. No code, nothing to compute
+  by hand: read, try the pictures, answer the questions. At the end, Tomas gives you two shifts of beam time to plan.
+mission: >-
+  Learn how LoKI measures the size and shape of objects of 1 to 100 nm: small-angle scattering, the scattering vector
+  Q, the beamline and its nine detector banks, the collimation, time of flight and the detectors; then plan two shifts
+  of beam time for six samples.
+context: >-
+  LoKI is a **small-angle neutron scattering** (SANS) instrument of the European Spallation Source (ESS). It measures
+  the size and the shape of objects of 1 to 100 nm: nanoparticles, proteins, polymers, the pores of a membrane. These
+  objects are far too small for a microscope picture of a whole sample, and LoKI does not take a picture: it measures
+  how the sample **deflects** neutrons, and from that the average size of the billions of objects in the beam. The
+  numbers of these pages come from the official McStas model of LoKI, the one the twin runs.
+references:
+  - "LoKI at ESS: https://europeanspallationsource.se/instruments/loki"
+  - "The official McStas model of LoKI (LOKI_main.instr), from the LoKI team of ESS (git.esss.dk/dmsc-instrumentmodels/LOKI): the geometry and the beams of these pages."
+  - "SasView, small-angle scattering analysis: https://www.sasview.org"
+presets:
+  full: {label: "The whole introduction (about 1 h)", modules: [m1_angles, m2_q, m3_beamline, m4_collimation, m5_tof, m6_detection, m7_uses, m8_game]}
+  short: {label: "The essentials, 30 min", modules: [m1_angles, m2_q, m3_beamline, m7_uses]}
+grades:
+  bsc: {preset: full}
+  msc: {preset: full}
+  beamtime: {preset: full}
+modules:
+  - id: m1_angles
+    title: Small angles, large objects
+    level: HS
+    minutes: 8
+    generator: m1_angles.py
+    goal: Why the angle by which a sample deflects neutrons tells the size of the objects inside it.
+    learn:
+      - the larger the object, the smaller the angle;
+      - "why the scattering curve of spheres is flat, then falls, with dips."
+    questions: [which sample, the flat start of the curve]
+  - id: m2_q
+    title: The scattering vector Q
+    level: BSc
+    minutes: 8
+    generator: m2_q.py
+    so_far: >-
+      Objects deflect neutrons by small angles; the larger the object, the smaller the angle (module 1).
+    goal: Combine the angle and the wavelength into one number, Q, and link Q to a size.
+    learn:
+      - "Q = 4π sin θ / λ, and Q ≈ 2π / d;"
+      - one pixel sees many Q at once (one per wavelength);
+      - moving the detector away reaches smaller Q.
+    questions: [from a size to Q, moving the detector]
+  - id: m3_beamline
+    title: "LoKI from the source to the nine detector banks"
+    level: BSc
+    minutes: 10
+    generator: m3_beamline.py
+    so_far: >-
+      LoKI measures how many neutrons go to which scattering vector Q = 4π sin θ / λ; small Q = large objects
+      (modules 1-2).
+    goal: Follow a neutron along LoKI, and see how nine detector banks cover a factor 400 in size in one measurement.
+    learn:
+      - "the parts of LoKI: choppers, collimation, sample, detector banks, beam stop;"
+      - how the nine banks are arranged, and which angles and Q each one covers;
+      - the size of the beam on the sample.
+    questions: [which banks, a sample smaller than the beam]
+  - id: m4_collimation
+    title: "Collimation: parallel or bright?"
+    level: BSc
+    minutes: 8
+    generator: m4_collimation.py
+    so_far: >-
+      The neutrons reach the sample through a collimation (two apertures 3, 5 or 8 m apart) and are scattered toward
+      nine detector banks; a beam stop takes the direct beam (module 3).
+    goal: See what the length of the collimation changes, on the sample and on the detector.
+    learn:
+      - a longer collimation gives a more parallel beam, and fewer neutrons;
+      - "the direct beam widens on its way to the detector: the beam stop must cover it."
+    questions: [the price of a parallel beam, the beam stop at 10 m]
+  - id: m5_tof
+    title: "Time of flight: a whole band of wavelengths at once"
+    level: BSc
+    minutes: 8
+    generator: m5_tof.py
+    so_far: >-
+      LoKI has a collimation of 3, 5 or 8 m and a rear bank at 5 or 10 m (modules 3-4); Q needs the wavelength of each
+      neutron (module 2).
+    goal: How LoKI knows the wavelength of each neutron, and why the band must fit between two pulses.
+    learn:
+      - "λ [Å] = 3956 / v [m/s]: the arrival time gives the wavelength;"
+      - why the slowest neutrons of a pulse must arrive before the fastest of the next.
+    questions: [moving the rear bank to 10 m, the wavelength of an event]
+  - id: m6_detection
+    title: Detecting the neutrons
+    level: BSc
+    minutes: 8
+    generator: m6_detection.py
+    so_far: >-
+      Each neutron scattered by the sample reaches one of the nine banks; its arrival time gives its wavelength
+      (module 5).
+    goal: How a straw tube detects a neutron, and how one event becomes a value of Q.
+    learn:
+      - boron-10 straws, and the position along a straw from the charge at its two ends;
+      - "an event: a pixel (the angle) and a time (the wavelength), hence Q;"
+      - the beam stop and the monitors.
+    questions: [the wavelength of an event, the beam stop]
+  - id: m7_uses
+    title: A measurement on LoKI, and what it is used for
+    level: BSc
+    minutes: 8
+    generator: m7_uses.py
+    so_far: >-
+      LoKI measures, for each detected neutron, its angle and its wavelength, hence Q; the curve I(Q) tells the size
+      of the objects (modules 1-6).
+    goal: The three measurements of a SANS experiment, the uses of LoKI, and everything that sets the instrument.
+    learn:
+      - why sample, solvent and empty beam are measured;
+      - which setting reaches which sizes;
+      - what you choose on LoKI, and what is fixed.
+    questions: [why the solvent, which setting]
+  - id: m8_game
+    title: "Game: two shifts on LoKI"
+    level: BSc
+    minutes: 8
+    generator: m8_game.py
+    so_far: >-
+      The 3 m collimation with the rear bank at 5 m gives the most neutrons; the 8 m collimation with the rear bank
+      at 10 m reaches smaller Q (larger objects) with 12 times fewer neutrons (modules 4-7).
+    goal: Plan two shifts of beam time for six samples, choosing the setting of each.
+    learn:
+      - "the size of an object sets the smallest Q it needs (Guinier: Q·Rg < 1.3);"
+      - the fastest setting that answers is the right one.
+    questions: [the score of the game]

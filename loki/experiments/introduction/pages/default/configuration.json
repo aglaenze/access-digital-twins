@@ -1,0 +1,23 @@
+{
+ "experiment": "loki/experiments/introduction",
+ "modules": [
+  "m1_angles",
+  "m2_q",
+  "m3_beamline",
+  "m4_collimation",
+  "m5_tof",
+  "m6_detection",
+  "m7_uses",
+  "m8_game"
+ ],
+ "options": {
+  "measure": "panel",
+  "further": false,
+  "code": 1,
+  "samples": null
+ },
+ "pages": [
+  "loki/experiments/introduction/pages/default/experiment.ipynb"
+ ],
+ "minutes": 66
+}

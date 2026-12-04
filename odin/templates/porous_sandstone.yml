@@ -18,7 +18,7 @@ recipe:
       minerals: {kln: 100}
       density_factor: 0.6
     void: {ncrystal: void.ncmat}
-    aluminium: {ncrystal: Al_sg225.ncmat, source: NCrystal library}
+    aluminum: {ncrystal: Al_sg225.ncmat, source: NCrystal library}
   components: {}
   bodies:
   - name: core
@@ -35,7 +35,7 @@ recipe:
       grain: {type: blob, wobble: 0.15}
     - pores: {porosity: 0.15, correlation_mm: 0.1, voxel_mm: 0.04}
   - name: holder
-    material: aluminium
+    material: aluminum
     holder: true
     shape:
       type: cylinder

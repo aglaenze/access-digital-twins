@@ -41,7 +41,7 @@ def test_spectrum_fit_phase_fraction():
 
 
 def test_image_fit_geometry():
-    """Image of an aluminium plate with a hole drilled through (a void cylinder): its thickness and the hole's
+    """Image of an aluminum plate with a hole drilled through (a void cylinder): its thickness and the hole's
     diameter, from a 40 × 40 image at one wavelength (the scene rebuilt at every step)."""
     recipe = dict(samplecraft=1, seed=1,
                   materials=dict(al={"ncrystal": "Al_sg225.ncmat"}, steel={"ncrystal": "Fe_sg229_Iron-alpha.ncmat"},

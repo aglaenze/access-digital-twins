@@ -45,6 +45,8 @@ All requests need the token of the server (header "Authorization: token ...").
     GET|POST /twin/source_power {power_mw}   the power of the source of the twin on this computer (beam status screen,
                                    chip of the top bar, any user), locked while a class is open (source_power.py)
     GET  /twin/handin              the work of the student as a zip file (logbooks, notebooks, measurements logbook)
+    GET  /twin/finder               "Which instrument for my sample?" (instrument_finder.py): what the form offers
+    POST /twin/finder {sample, question}   what each instrument would see (figures as PNG base64) and the verdict
     GET  /twin/builder?instrument=odin|loki&proposal=N[&start=<sample>&name=..&title=..]   the sample builder (a page
                                    of the app: builder/index.html for ODIN, builder/loki.html for LoKI, their files
                                    under /twin/builder/static/)
@@ -187,13 +189,17 @@ class Catalogue(Base):
                 ex += [dict(e, status="planned") for e in yaml.safe_load(fh) or []]
         free = {k: f"{k}/exercises/free_beamtime/{v['name']}_free_beamtime.ipynb" for k, v in INSTRUMENTS.items()}
         free = {k: f for k, f in free.items() if os.path.isfile(os.path.join(self.root, f))}
+        # the free beamtime opens as a page without code (Voila, free_beamtime_page.py: ?proposal=<number>), the same
+        # page as in a class (her decision of 2026-12-02); the starter notebook (free) stays, for code
+        free_page = {k: f"{k}/exercises/free_beamtime/{v['name']}_free_beamtime_class.ipynb" for k, v in INSTRUMENTS.items()}
+        free_page = {k: f for k, f in free_page.items() if os.path.isfile(os.path.join(self.root, f))}
         mine = {}                                  # the student's free beamtimes and imported proposals
         if user():
             import user_office
             for p in user_office.proposals(owner=user()):
                 if p["kind"] != "exercise":
                     mine.setdefault(p["instrument"], []).append(p)
-        self.finish(json.dumps(dict(instruments=INSTRUMENTS, threads=THREADS, exercises=ex, free=free, proposals=mine, user=user(),
+        self.finish(json.dumps(dict(instruments=INSTRUMENTS, threads=THREADS, exercises=ex, free=free, free_page=free_page, proposals=mine, user=user(),
                                     local=bool(os.environ.get("TWIN_APP_LOCAL")))))
 
     def modular(self):
@@ -346,8 +352,9 @@ class Reset(Base):
         paths = [os.path.join(run_root(), "progress", who, modules.quiz_of(exp, mod) + ext)
                  for ext in (".jsonl", ".meta.json")]
         paths.append(os.path.join(self.root, "work", who, f"{exp['instrument']}_{exp['id']}", mod + ".ipynb"))
-        folder = module_page.data_folder(exp["instrument"], str(exp["proposal"]["id"]))
-        paths.append(os.path.join(os.path.dirname(folder), ".twin", f"experiment_{exp['id']}.json"))
+        if exp.get("proposal"):              # (a presentation has no proposal: its state is with the answers)
+            folder = module_page.data_folder(exp["instrument"], str(exp["proposal"]["id"]))
+            paths.append(os.path.join(os.path.dirname(folder), ".twin", f"experiment_{exp['id']}.json"))
         for path in paths:
             if os.path.exists(path):
                 os.makedirs(old, exist_ok=True)
@@ -391,6 +398,9 @@ class Open(Base):
             raise web.HTTPError(400, "proposal: digits")
         if kind == "page":
             url = "/voila/render/" + rel
+            if proposal:                   # a free beamtime (free_beamtime_page.from_address): its proposal, a sample
+                sample = re.sub(r"[^A-Za-z0-9_.-]", "", str(b.get("sample") or ""))
+                url += f"?proposal={proposal}" + (f"&sample={sample}" if sample else "")
         else:
             url = "/notebooks/" + self.personal_copy(rel, proposal)
         if d and mode and self.progress():
@@ -720,6 +730,31 @@ class BuilderApi(Base):
         self.finish(json.dumps(out))
 
 
+class Finder(Base):
+    """Which instrument for my sample? (the button of the hall): instrument_finder.py, run in a thread (a sample of
+    the library is built once, up to ~20 s for a rock; then cached)."""
+    async def _run(self, f, *a):
+        return await asyncio.get_event_loop().run_in_executor(None, f, *a)
+
+    @web.authenticated
+    async def get(self):
+        import instrument_finder as F
+        self.finish(json.dumps(await self._run(F.options)))
+
+    @web.authenticated
+    async def post(self):
+        import instrument_finder as F
+        d = self.body()
+        try:
+            out = await self._run(F.analyze, d.get("sample") or {}, d.get("question", ""))
+        except (ValueError, KeyError, TypeError) as e:
+            out = dict(error=str(e))
+        except Exception as e:                         # noqa: BLE001 (a sample the twin cannot build)
+            self.log.exception("finder")
+            out = dict(error=f"{type(e).__name__}: {e}")
+        self.finish(json.dumps(out))
+
+
 class Classes(Base):
     """The classes of the teacher (classes.py): the app shows them in the teacher view."""
     @staticmethod
@@ -821,7 +856,7 @@ def _load_jupyter_server_extension(serverapp):
     base = serverapp.web_app.settings["base_url"]
     serverapp.web_app.add_handlers(".*$", [(url_path_join(base, "twin", p), h) for p, h in [
         ("catalogue", Catalogue), ("user", User), ("open", Open), ("reset", Reset), ("proposal", Proposal),
-        ("nicos", Nicos), ("handin", Handin), ("classes", Classes), (r"classes/(\w+)", Classes), ("source_power", SourcePower), ("builder", BuilderPage), (r"builder/api/(\w+)", BuilderApi)]])
+        ("nicos", Nicos), ("handin", Handin), ("classes", Classes), (r"classes/(\w+)", Classes), ("source_power", SourcePower), ("finder", Finder), ("builder", BuilderPage), (r"builder/api/(\w+)", BuilderApi)]])
     serverapp.web_app.add_handlers(".*$", [(url_path_join(base, "twin", "builder", "static", "(.*)"), BuilderStatic,
                                             {"path": os.path.join(os.path.abspath(os.path.expanduser(serverapp.root_dir)),
                                                                   "builder")})])

@@ -16,7 +16,7 @@ recipe:
     lead: {ncrystal: Pb_sg225.ncmat}
     tungsten: {ncrystal: W_sg229.ncmat}
     void: {ncrystal: void.ncmat}
-    aluminium: {ncrystal: Al_sg225.ncmat, source: NCrystal library}
+    aluminum: {ncrystal: Al_sg225.ncmat, source: NCrystal library}
   components: {}
   bodies:
   - name: steel block
@@ -66,7 +66,7 @@ recipe:
         rotation:
           euler_deg: [-20, 0, 0]
   - name: holder
-    material: aluminium
+    material: aluminum
     holder: true
     shape:
       type: box

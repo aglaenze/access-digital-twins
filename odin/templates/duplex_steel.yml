@@ -13,7 +13,7 @@ recipe:
   materials:
     ferrite: {ncrystal: Fe_sg229_Iron-alpha.ncmat}
     austenite: {ncrystal: Fe_sg225_Iron-gamma.ncmat}
-    aluminium: {ncrystal: Al_sg225.ncmat, source: NCrystal library}
+    aluminum: {ncrystal: Al_sg225.ncmat, source: NCrystal library}
   components: {}
   bodies:
   - name: plate
@@ -26,7 +26,7 @@ recipe:
         count: 400
         phases: {ferrite: 0.5, austenite: 0.5}
   - name: holder
-    material: aluminium
+    material: aluminum
     holder: true
     shape:
       type: box

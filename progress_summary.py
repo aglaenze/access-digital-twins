@@ -52,6 +52,18 @@ def from_zip(path):
         sub = next((n for n in names if n.endswith("submission.json")), None)
         if sub:                                            # a file made by Submit
             info = json.loads(z.read(sub))
+            if info.get("parts"):                          # a page of several modules (submit.PageSubmit): a row each
+                for part in info["parts"]:
+                    log = next((n for n in names if n.endswith("/" + part["quiz"] + ".jsonl")), None)
+                    lines = list(io.TextIOWrapper(z.open(log), encoding="utf-8")) if log else []
+                    rows.append(dict(name=info.get("name", ""), email=info.get("email", ""),
+                                     exercise=info.get("exercise", ""), level=part["mode"],
+                                     submitted=info.get("submitted", ""),
+                                     **(summarize(lines, part.get("questions")) if lines else dict(
+                                         questions=part.get("questions", 0), right=0, first_try=0, shown=0,
+                                         solutions_opened=0)),
+                                     file=os.path.basename(path)))
+                return rows
             logs = [n for n in names if n.startswith(os.path.dirname(sub)) and n.endswith(".jsonl") and "/questions/" in "/" + n]
             metas = [n for n in names if n.endswith(".meta.json")]
             total = json.loads(z.read(metas[0])).get("questions") if metas else None

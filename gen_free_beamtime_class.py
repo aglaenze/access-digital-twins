@@ -32,10 +32,10 @@ INTRO = """# Free beamtime on {NAME}
 
 No exercise here: **your own question**. You are a user of ESS with a beamtime on **{NAME}**, {what}. As at ESS, the
 beamtime starts with a **proposal**: what you want to learn, on which sample, why neutrons and {NAME} can answer it,
-and how you will measure. The user office of the twin gives your proposal its number; your files then go to its own
-folder, on the computer of your teacher.
+and how you will measure. The user office of the twin gives your proposal its number (or the app gave it, when you made
+this free beamtime); your files then go to its own folder.
 
-1. **Your proposal**: your question and your plan (nothing is measured without it).
+1. **Your proposal**: its sections, as in a real proposal (nothing is measured without it).
 2. **Your samples**: those you put on the sample changer (from the library, or your own).
 3. **Measure**: the panel of the instrument, as in NICOS (set the devices, then count).
 4. **Look into your files**: what each file contains (its metadata), and its raw image.
@@ -82,7 +82,7 @@ HELP = {
     "answer": ("Your answer is saved with your proposal (button <b>Save my answer</b>); your teacher receives it with "
                "your proposal and the list of your files when you submit. Write after each instruction: a field "
                "that still holds only its instructions counts as empty."),
-    "submit": ("Sent to your teacher: your proposal (title, question, why, plan), your samples, your answer, and the "
+    "submit": ("Sent to your teacher: your proposal (its sections, also as proposal.md), your samples, your answer, and the "
                "list of your measurements with their titles. Your files stay in the folder of your proposal."),
 }
 IMAGE = {"odin": "the camera image, or the Timepix3 events summed over their time of flight",
@@ -98,20 +98,23 @@ REFS = {"odin": "open beam and dark", "loki": "empty beam, and solvent or empty 
 
 STEPS = [
     ("## Before you start: the axes", "axes", "page.axes()"),
-    ("## 1. Your proposal\n\nAs in a real proposal at ESS: a precise **question** that a measurement can answer (not "
-     "\"what is this rock?\" but \"is there water in this rock, and where?\"), **why** neutrons and {NAME}, your "
-     "**sample**, and the **plan**: the measurements in order, with the **references** your analysis needs (without "
-     "them a measurement cannot be normalized), the settings, the counting times and the total beam time. Each field "
-     "starts with short instructions: write after each \":\". Click **Submit my proposal**: the user office gives it "
-     "a number at once.", "proposal", "page.question()"),
+    ("## 1. Your proposal\n\nAs in a real proposal at ESS, in its sections 0 to 7: the instrument and why, the "
+     "background, the **proposed experiment** (a precise question that a measurement can answer: not \"what is this "
+     "rock?\" but \"is there water in this rock, and where?\"; why neutrons, why {NAME}), earlier results, the "
+     "samples, the **plan and the beam time** (the measurements in order, with the **references** your analysis "
+     "needs: without them a measurement cannot be normalized), the safety, and the references. Each section starts "
+     "with short instructions: write after each \":\". Sections 2 and 5 are needed; the proposal coach (below) can "
+     "write section 5 from your plan. Click **Submit my proposal**: the user office gives it a number at once.",
+     "proposal", "page.question()"),
     ("## 2. Your samples\n\nOpen **Choose samples**: the samples of the library of {NAME}, and yours, each with its "
      "picture and its **Details** (what is to be found in an exercise sample stays \"?\"). **Select** the ones you "
      "want, then **Put them on the sample changer**.", "samples", "page.samples()"),
-    ("### Optional: plan your beamtime with the proposal coach\n\nAs a future ESS user does in a real proposal: "
-     "**how much beam time** would your plan need, and **what should you measure first**? The coach takes the real "
+    ("### Optional: plan your beamtime with the proposal coach\n\nBefore measuring, plan as a future ESS user does "
+     "in a proposal: **what to measure first**, and **how much beam time** do you need? The coach takes the real "
      "neutron flux of each setting from the twin of {NAME}, with your sample, and counting statistics give the time "
-     "for the precision you want; overheads (start, sample changes, alignment, readout, rotation steps, open beams and darks, beam interruptions) are added, written as "
-     "assumptions. The total comes in hours and in 8-hour shifts, with a sentence for your proposal. Then measure "
+     "for the precision you want; overheads (start, sample changes, alignment, readout, rotation steps, open beams "
+     "and darks, beam interruptions) are added, written as assumptions. The total comes in 8-hour shifts, drawn shift "
+     "by shift, and the coach can write section 5 of your proposal (the plan and the beam time) for you. Then measure "
      "(step 3): you will see whether the twin agrees with the coach. You may skip this part.", "coach",
      "page.coach()"),
     ("## 3. Measure\n\nSet the devices, then measure. One file per measurement, in the folder of your proposal: give "
@@ -131,7 +134,7 @@ sys.path[:0] = [os.path.abspath("../../.."), os.path.abspath("../..")]     # twi
 import web_user
 web_user.sign_in()            # the online version: the anonymous student of the start page
 import free_beamtime_page as fb
-page = fb.FreeBeamtime("{instr}")"""
+page = fb.FreeBeamtime.from_address("{instr}")   # the app: ?proposal=<number>[&sample=<name>]; a class: none"""
 
 
 def main():

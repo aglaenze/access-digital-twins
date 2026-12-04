@@ -22,9 +22,14 @@ T_HR = {"dark": 600.0, "open beam": 3000.0, "sample": 600.0}          # s: the h
 ICON = dict(matrix=0.45, clast_no_h=0.57, h_rich=1.9)
 RHO_REGION = 3.0                    # g/cm³, the density of an H-rich region taken by the page (part "How much water")
 WATER = "stdlib::LiquidWaterH2O_T293.6K.ncmat"
-ANGLES = np.arange(0, 180, 3.0)     # the tomography: 60 images, one every 3°
-T_TOMO = 600.0                      # s per image of the tomography
+# the tomography: 30 images, one every 6°, of 1200 s (2026-12-03: 60 images of 600 s before). The same beam (10 h),
+# so the same noise in the slices (it depends on the neutrons counted in all: measured 0.33 against 0.32 cm⁻¹ in the
+# matrix), the same ratio of the largest H-rich region (3.56 against 3.52), and half the images to compute: the
+# students waited 5 min. Fewer angles only add streaks near the edges of the slices (rule (π/2)·N).
+ANGLES = np.arange(0, 180, 6.0)
+T_TOMO = 1200.0                     # s per image of the tomography
 TOMOGRAPHY_MODULES = ("m4_tomography",)     # the modules whose panel offers the tomography
+N_TOMO = len(ANGLES)
 
 
 # --------------------------------------------------------------------------- the instrument
@@ -96,7 +101,8 @@ NEEDS = {
                                 f"each, standard setup"),
     "radio_hr": dict(text=f"the high-resolution images (module 2): a dark of {T_HR['dark']:g} s, an open beam of "
                           f"{T_HR['open beam']:g} s and a radiograph of {T_HR['sample']:g} s"),
-    "tomography": dict(text=f"the tomography (module 4): 60 high-resolution images of {T_TOMO:g} s, one every 3° over "
+    "tomography": dict(text=f"the tomography (module 4): {len(ANGLES)} high-resolution images of {T_TOMO:g} s, one every "
+                            f"{180 / len(ANGLES):g}° over "
                             f"180°"),
 }
 
@@ -270,6 +276,8 @@ def so_far_figure(M, module):
     import matplotlib.pyplot as plt
     import live_view
     from IPython.display import display
+    if module == "m8_game":                    # the game is on the other piece: nothing of the first one to recall
+        return
     view = live_view.FigureImage()
     t = M.truth
     with view:
@@ -377,17 +385,17 @@ def radiograph_box(M, setup, y0=0.0, result=None):
     show()
 
 
-def explorer(M, measure=True, start=None):
+def explorer(M, measure=True, start=None, rec=None, keep=True, extra=()):
     """The slices of the tomography with a cross (+) moved by three sliders, and the button "Measure Σ": Σ in a ball of
     0.06 mm around the cross and the matrix around it (0.4-0.6 mm away, the median); the spot is kept with the
-    proposal (save_spot). Returns the sliders (x, y, z)."""
+    proposal (save_spot, unless keep=False). rec: another reconstruction (the game); extra: widgets put under the
+    measure. Returns the sliders (x, y, z) and the last measure (dict, filled by Measure Σ)."""
     import ipywidgets as w
     import matplotlib.pyplot as plt
     import live_view
     from IPython.display import display
-    t = M.truth
     st = start or spot(M) or {}
-    y0 = st.get("y", round(t["y1"] / 0.0275) * 0.0275)
+    y0 = st["y"] if "y" in st else round(M.truth["y1"] / 0.0275) * 0.0275
     ys = w.FloatSlider(value=y0, min=-6.0, max=6.0, step=0.0275, description="Height y (mm)",
                        continuous_update=True, readout_format=".2f", layout=w.Layout(width="460px"))
     zs = w.FloatSlider(value=st.get("z", 0.0), min=-1.0, max=1.0, step=0.0275, description="Depth z (mm)",
@@ -395,7 +403,8 @@ def explorer(M, measure=True, start=None):
     xs = w.FloatSlider(value=st.get("x", 0.0), min=-4.0, max=4.0, step=0.0275, description="Point x (mm)",
                        continuous_update=True, readout_format=".2f", layout=w.Layout(width="460px"))
     view = live_view.FigureImage()
-    rec = reconstruction(M)
+    rec = rec or reconstruction(M)
+    last = {}
 
     def draw(_=None):
         h, v = rec.horizontal(ys.value), rec.vertical(zs.value)
@@ -423,21 +432,25 @@ def explorer(M, measure=True, start=None):
         res = w.HTML()
 
         def measure_(_=None):
-            s_spot = rec.value(xs.value, ys.value, zs.value, 0.06)
+            r0 = max(0.06, rec.pixel)                 # a ball that holds voxels also with 110 µm pixels (the game)
+            s_spot = rec.value(xs.value, ys.value, zs.value, r0)
             ang = np.linspace(0, 2 * np.pi, 12, endpoint=False)
             ring = [rec.value(xs.value + d * np.cos(a), ys.value, float(np.clip(zs.value + d * np.sin(a), -0.85, 0.85)),
-                              0.04) for d in (0.4, 0.6) for a in ang]
+                              max(0.04, rec.pixel)) for d in (0.4, 0.6) for a in ang]
             mat = float(np.median(ring))
-            save_spot(M, x=xs.value, y=ys.value, z=zs.value, sigma=s_spot, matrix=mat)
+            last.update(x=xs.value, y=ys.value, z=zs.value, sigma=s_spot, matrix=mat)
+            if keep:
+                save_spot(M, x=xs.value, y=ys.value, z=zs.value, sigma=s_spot, matrix=mat)
             res.value = (f"At x = {xs.value:.2f}, y = {ys.value:.2f}, z = {zs.value:.2f} mm: <b>Σ = {s_spot:.2f} "
                          f"cm⁻¹</b>; the matrix around it: <b>Σ = {mat:.2f} cm⁻¹</b>; ratio spot / matrix = "
                          f"<b>{s_spot / mat:.1f}</b>.")
 
         btn.on_click(measure_)
         parts += [btn, res]
+    parts += list(extra)
     display(w.VBox(parts))
     draw()
-    return xs, ys, zs
+    return xs, ys, zs, last
 
 
 def explorer_when_ready(M, **kw):
@@ -464,3 +477,187 @@ def explorer_when_ready(M, **kw):
     btn.on_click(go)
     display(w.VBox([btn, msg, out]))
     go()
+
+
+# --------------------------------------------------------------------------- the game (the last module)
+GAME_BUDGET_S = 4 * 3600            # the beam the Mars team could get for the second piece: one night shift of 4 hours
+GAME_OTHER = {"meteorite_nwa7034": "meteorite_nwa7034_b", "meteorite_nwa7034_b": "meteorite_nwa7034"}
+WALL_S = {128: 1.5, 512: 5.0}       # s to compute one image (measured 2026-12-03), for the estimate shown
+
+
+def game_piece(M):
+    """The piece of the game: the other piece of the stone (piece B if A is mounted, A if B is)."""
+    return GAME_OTHER.get(M.sample, "meteorite_nwa7034_b")
+
+
+def game_folder(M):
+    """The files of the game: a folder of their own, next to the data of the proposal (they never mix with them)."""
+    return os.path.join(os.path.dirname(M.folder), "game", "raw").replace(os.sep, "/")
+
+
+def game_beam(n, t, t_open):
+    """Beam time (s) of a plan: a dark and n projections of t s, an open beam of t_open s."""
+    return t + t_open + n * t
+
+
+def game_hit(piece, x, y, z, r=0.06):
+    """What the cross is on: 'large' (one of the three large H-rich regions, those of Naver et al.), 'small' (another
+    H-rich region) or None; tested on 7 points of a ball of radius r around the cross (as Measure Σ)."""
+    import sample_library as sl
+    spec = sl.load("odin")[piece]
+    scene = sl.SceneSample(spec).scene
+    pts = [(x, y, z)] + [(x + dx, y + dy, z + dz) for dx, dy, dz in
+                         ((r, 0, 0), (-r, 0, 0), (0, r, 0), (0, -r, 0), (0, 0, r), (0, 0, -r))]
+    mats = [m or "" for m in scene.material_at(np.array(pts))]
+    if any(m in ("H-rich region 1", "H-rich region 2", "H-rich region 3") for m in mats):
+        return "large"
+    if any(m.startswith("H-rich") for m in mats):
+        return "small"
+    return None
+
+
+GAME_POINTS = {"large": 100, "small": 60}
+GAME_VERDICT = {
+    "large": "the drill hits <b>one of the three large H-rich clasts</b>: the grain the Mars team needs for its ion "
+             "probe.",
+    "small": "the drill hits <b>a small H-rich clast</b>: there is water, but there was a larger one to find.",
+    None: "<b>no H-rich clast</b> there: the grain would be dry rock. Look for the brightest spots again, and their "
+          "ratio to the matrix (hydrogen gives 3 to 4).",
+}
+
+
+def game(M):
+    """The game: plan a tomography of the second piece within the budget, run it, put the cross on the richest clast
+    you can find and send it to the Mars team. Score: 100 points on one of the three large H-rich regions, 60 on a
+    smaller one; with a hit, 1 point per 2 minutes of beam left. Recorded with the questions of the module."""
+    import threading
+    import ipywidgets as w
+    import odin_radiography as tomo
+    from IPython.display import display
+    from page_output import into
+    piece = game_piece(M)
+    st = dict(M._state().get("game") or {})
+    setup = w.ToggleButtons(options=[("standard (128 px, 3 cm pinhole)", "standard"),
+                                     ("high resolution (512 px, 1 cm pinhole)", "high resolution")],
+                            value=st.get("setup", "high resolution"), description="Setup")
+    n = w.IntSlider(value=st.get("n", 30), min=10, max=90, step=5, description="Projections",
+                    layout=w.Layout(width="420px"))
+    t = w.SelectionSlider(options=[60, 120, 180, 300, 450, 600, 900, 1200], value=int(st.get("t", 300)),
+                          description="Each (s)", layout=w.Layout(width="420px"))
+    t_open = w.SelectionSlider(options=[300, 600, 1200, 1800, 3000], value=int(st.get("t_open", 1200)),
+                               description="Open beam (s)", layout=w.Layout(width="420px"))
+    plan = w.HTML()
+    go = w.Button(description="Run my tomography", icon="sync", button_style="primary", layout=w.Layout(width="auto"))
+    bar = w.IntProgress(value=0, min=0, max=1, layout=w.Layout(width="300px", display="none"))
+    msg = w.HTML()
+    out = w.Output()
+    controls = (setup, n, t, t_open)
+
+    def show_plan(*_):
+        beam = game_beam(n.value, t.value, t_open.value)
+        px = SETUPS[setup.value][0]
+        left = GAME_BUDGET_S - beam
+        plan.value = (f"<div class='tw-note'>Your plan: a dark of {t.value} s, an open beam of {t_open.value} s, "
+                      f"{n.value} projections of {t.value} s (one every {180 / n.value:.3g}°): <b>{beam / 3600:.2f} h "
+                      f"of beam</b> of the {GAME_BUDGET_S / 3600:g} h. "
+                      + (f"<b style='color:#C0392B'>{-left / 60:.0f} min over the budget: the Mars team cannot get "
+                         f"that.</b>" if left < 0 else f"Left: {left / 60:.0f} min.")
+                      + f" The twin will compute it in about {2 + round((n.value + 2) * WALL_S[px] / 60)} min (the first "
+                      "image of a new piece takes about two)."
+                      "</div>")
+        go.disabled = left < 0
+
+    for c in controls:
+        c.observe(show_plan, "value")
+    show_plan()
+
+    def explore(files, O, D, beam):
+        rec = tomo.Reconstruction(files, O, D)
+        res = w.HTML()
+        send = w.Button(description="Send this target to the Mars team", icon="paper-plane", button_style="warning",
+                        layout=w.Layout(width="auto"))
+        with into(out):
+            xs, ys, zs, last = explorer(M, measure=True, start=dict(x=0.0, y=0.0, z=0.0), rec=rec, keep=False,
+                                        extra=[send, res])
+
+        def on_send(_):
+            send.disabled = True
+            res.value = "Checking your target on the piece..."
+            try:
+                hit = game_hit(piece, xs.value, ys.value, zs.value)
+                left = max(0.0, GAME_BUDGET_S - beam)
+                bonus = int(left // 120) if hit else 0
+                score = GAME_POINTS.get(hit, 0) + bonus
+                item = M.q._new("number", "The game: the target sent to the Mars team (score)")
+                M.q._record(item, f"x={xs.value:.2f} y={ys.value:.2f} z={zs.value:.2f}: {hit or 'miss'}, "
+                                  f"{score} points", bool(hit))
+                M._save_state(game=dict(M._state().get("game") or {}, target=[xs.value, ys.value, zs.value],
+                                        hit=hit, score=score))
+                res.value = (f"<div class='twq-fb {'twq-ok' if hit else 'twq-no'}'>At x = {xs.value:.2f}, y = "
+                             f"{ys.value:.2f}, z = {zs.value:.2f} mm, {GAME_VERDICT[hit]} <b>Score: {score} points</b>"
+                             + (f" ({GAME_POINTS[hit]} for the target, {bonus} for the {left / 60:.0f} min of beam "
+                                f"left)." if hit else ".")
+                             + " You may move the cross and send again: the last target counts.</div>")
+            except Exception as e:                   # noqa: BLE001
+                res.value = f"Not possible: {e}"
+            finally:
+                send.disabled = False
+
+        send.on_click(on_send)
+
+    def run():
+        from odin_virtual import VirtualOdin
+        try:
+            px, d = SETUPS[setup.value]
+            nn, tt, to = n.value, float(t.value), float(t_open.value)
+            beam = game_beam(nn, tt, to)
+            gf = game_folder(M)
+            os.makedirs(gf, exist_ok=True)
+            odin = VirtualOdin(session=os.environ.get("ODIN_SESSION", "student"))
+            odin.use_folder(gf)
+            odin.power_mw = M.instrument.power_mw
+            msg.value = "Mounting the second piece, then the dark and the open beam..."
+            odin.move(sample=piece, choppers=CHOPPERS, pinhole=d, diffuser="in", shutter="closed", stage_x=0.0,
+                      stage_rot=0.0)
+            D = odin.camera(tt, title="game dark", pixels=px)
+            odin.move(shutter="open", stage_x=0.5)
+            O = odin.camera(to, title="game open beam", pixels=px)
+            odin.move(stage_x=0.0)
+            bar.max, bar.value, bar.layout.display = nn, 0, ""
+
+            def prog(k, nmax, f):
+                bar.value = k
+                msg.value = f"Image {k} of {nmax}. Meanwhile, answer the questions below."
+
+            files = odin.tomography([k * 180.0 / nn for k in range(nn)], tt, title="game tomography", pixels=px,
+                                    progress=prog)
+            odin.move(stage_rot=0.0)
+            M._save_state(game=dict(setup=setup.value, n=nn, t=tt, t_open=to, beam=beam,
+                                    files=[os.path.basename(f) for f in files], open=os.path.basename(O),
+                                    dark=os.path.basename(D)))
+            msg.value = ("Done. Move the cross onto the brightest spot you can find, <i>Measure Σ</i>, and send it.")
+            explore(files, O, D, beam)
+        except Exception as e:                           # noqa: BLE001
+            msg.value = f"Not possible: {e}"
+            for c in controls:
+                c.disabled = False
+            go.disabled = False
+        finally:
+            bar.layout.display = "none"
+
+    def on_go(_):
+        go.disabled = True
+        for c in controls:
+            c.disabled = True
+        threading.Thread(target=run, daemon=True).start()
+
+    go.on_click(on_go)
+    display(w.VBox([setup, n, t, t_open, plan, w.HBox([go, bar]), msg, out]))
+    if st.get("files"):                                  # the tomography of the game already taken: one per student
+        gf = game_folder(M)
+        for c in controls:
+            c.disabled = True
+        go.disabled = True
+        msg.value = "Your tomography of the second piece is taken (one per student): find the target and send it."
+        explore([os.path.join(gf, f) for f in st["files"]], os.path.join(gf, st["open"]),
+                os.path.join(gf, st["dark"]), st["beam"])

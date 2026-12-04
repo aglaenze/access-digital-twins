@@ -4,7 +4,7 @@ description: 'A fragment of the Martian meteorite NWA 7034, about 2.0 mm thick, 
   the tomogram of the authors), standing on the rotation stage (its thickness along the beam at 0°). It held no field of its
   own: it was magnetized with a small whiteboard magnet before the measurement; its magnetic minerals (iron oxides) keep a
   field of a few millitesla. Measured by polarized imaging at RADEN (J-PARC) at 33 angles, Qvistgaard et al. (2026). It is
-  glued on an aluminium pin (3 mm in diameter) on the axis of the rotation stage.'
+  glued on an aluminum pin (3 mm in diameter) on the axis of the rotation stage.'
 formula: matrix of NWA 7034 (plagioclase, pyroxenes, Fe oxides); magnetized Fe oxides
 hybrid_only: true
 field: nwa7034
@@ -22,7 +22,7 @@ scene:
     assumptions:
     - 'surface at 0.5 of the median attenuation inside (smoothed σ = 0.7 voxel); one material: the variations inside the reconstruction
       (streaks, a ring on the rotation axis) are mostly artefacts of the reconstruction'
-    - 'the pin (aluminium, 3 mm) is not in the field of view of the tomogram: placed under the lowest point of the fragment,
+    - 'the pin (aluminum, 3 mm) is not in the field of view of the tomogram: placed under the lowest point of the fragment,
       on the rotation axis'
   seed: 7
   materials:
@@ -40,7 +40,7 @@ scene:
         sigma_cm: 0.45
         wavelength_A: 1.8
       source: 'Naver et al. (2026), Table S2: matrix, 0.45 cm⁻¹ at ICON'
-    aluminium:
+    aluminum:
       ncrystal: Al_sg225.ncmat
   bodies:
   - name: fragment (RADEN tomogram)
@@ -63,7 +63,7 @@ scene:
     - 0.18594
     - -0.83672
   - name: pin
-    material: aluminium
+    material: aluminum
     shape:
       type: cylinder
       diameter: 3.0

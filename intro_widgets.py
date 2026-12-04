@@ -236,7 +236,15 @@ def odin_wfm():
         if d:
             b.add_patch(Rectangle((-tau / 2, 0.15), tau, 0.3, color=GREEN))
             b.text(0, 0.08, f"with WFM: {tau:.2f} ms", ha="center", va="top", fontsize=9, color=GREEN)
-        b.set_xlim(-3, 3); b.set_ylim(-0.15, 1.15); b.set_yticks([])
+        # what the spread means for this wavelength (her remark on LoKI of 2026-12-03, applied here: a slider must
+        # change the picture, not only the text): the spread of arrival times read as a spread of wavelength
+        dl_nat = H_OVER_M * tau_pulse * 1e-3 / ODIN_L
+        b.text(1.55, 0.70, f"read as\nΔλ/λ = {100 * dl_nat / l:.1f} %", ha="left", va="center", fontsize=9, color=INK)
+        if d:
+            dl_wfm = H_OVER_M * tau * 1e-3 / (ODIN_L - ODIN_WFM_Z)
+            b.text(1.55, 0.30, f"read as\nΔλ/λ = {100 * dl_wfm / l:.2f} %", ha="left", va="center", fontsize=9,
+                   color=GREEN)
+        b.set_xlim(-3, 3.6); b.set_ylim(-0.15, 1.15); b.set_yticks([])
         b.set_xlabel(f"arrival time − {t_cam:.1f} ms (ms)")
         b.set_title(f"When they reach the camera (around {t_cam:.1f} ms)", fontsize=10.5)
         for ax_ in (a, b):
@@ -382,7 +390,18 @@ def loki_q():
         two_theta = np.arctan(r.value / 100 / dist.value)
         q = 4 * np.pi * np.sin(two_theta / 2) / lam.value
         size = 2 * np.pi / q
-        fig, ax = plt.subplots(figsize=(8.2, 2.9))
+        # left: the geometry (where the neutron lands: the angle); right: the Q this pixel sees for each wavelength
+        # of the band (her remark of 2026-12-03: moving λ must show in the picture)
+        fig, (ax, ax2) = plt.subplots(1, 2, figsize=(8.2, 3.0), gridspec_kw=dict(width_ratios=[1.55, 1]))
+        lams = np.linspace(3.0, 11.5, 200)
+        ax2.plot(lams, 4 * np.pi * np.sin(two_theta / 2) / lams, color=INK, lw=1.8)
+        ax2.plot(lam.value, q, "o", color=ORANGE, ms=8, zorder=3)
+        ax2.annotate(f"Q = {q:.3f} Å⁻¹", (lam.value, q), (8, 8), textcoords="offset points", fontsize=9, color=ORANGE)
+        ax2.set_xlabel("wavelength λ (Å)"); ax2.set_ylabel("Q seen by this pixel (Å⁻¹)")
+        ax2.set_xlim(3, 11.5); ax2.set_ylim(0, 4 * np.pi * np.sin(two_theta / 2) / 3.0 * 1.25)
+        ax2.set_title("same pixel, every λ of the band", fontsize=9.5, color=INK)
+        for s in ("top", "right"):
+            ax2.spines[s].set_visible(False)
         z = dist.value
         ax.plot([-1.5, 0], [0, 0], color=GREEN, lw=4, solid_capstyle="butt")
         ax.add_patch(Rectangle((-0.08, -0.07), 0.16, 0.14, color=GREY, ec=INK))
@@ -397,10 +416,13 @@ def loki_q():
         for s in ("top", "right"):
             ax.spines[s].set_visible(False)
         fig.tight_layout()
-        return fig, (f"Angle 2θ = <b>{np.degrees(two_theta):.2f}°</b>. Q = 4π sin θ / λ = <b>{q:.4f} Å⁻¹</b>. "
-                     f"Size seen: d = 2π / Q = <b>{size:.0f} Å = {size / 10:.1f} nm</b>.")
+        return fig, (f"Angle 2θ = <b>{np.degrees(two_theta):.2f}°</b> (left: it depends only on where the neutron "
+                     f"lands). With λ = {lam.value:.1f} Å: Q = 4π sin θ / λ = <b>{q:.4f} Å⁻¹</b>, size seen d = 2π / Q "
+                     f"= <b>{size:.0f} Å = {size / 10:.1f} nm</b>. Right: the same pixel sees Q from "
+                     f"{4 * np.pi * np.sin(two_theta / 2) / 11.5:.4f} Å⁻¹ (11.5 Å) to "
+                     f"{4 * np.pi * np.sin(two_theta / 2) / 3.0:.4f} Å⁻¹ (3 Å): a long wavelength gives a small Q.")
 
-    _show([r, lam, dist], draw)
+    _show([r, lam, dist], draw, min_lines=3)
 
 
 def loki_collimation():
@@ -430,3 +452,287 @@ def loki_collimation():
                      "the most neutrons, the least parallel beam.")
 
     _show([col], draw)
+
+
+# --------------------------------------------------------------------------------------------- LoKI: the game
+# The settings of the game: (label, smallest Q of the measured curve [Å⁻¹], neutrons per second on the sample).
+# Smallest Q: where the I(Q) of the rear bank starts in the twin (validation of 2026-11-04, loki/README.md); neutrons:
+# the recorded beams of the twin (LOKI_BEAMS). The time of one sample (sample + solvent + empty beam, with the same
+# noise) is 30 min with the 3 m collimation, longer in proportion to the neutrons lost.
+LOKI_GAME_SETTINGS = {
+    "A": ("3 m collimation, rear bank at 5 m", 0.0115, LOKI_BEAMS["3 m"][0]),
+    "B": ("5 m collimation, rear bank at 5 m", 0.0115, LOKI_BEAMS["5 m"][0]),
+    "C": ("8 m collimation, rear bank at 10 m", 0.0082, LOKI_BEAMS["8 m"][0]),
+}
+LOKI_GAME_HOURS = {k: 0.5 * LOKI_BEAMS["3 m"][0] / v[2] for k, v in LOKI_GAME_SETTINGS.items()}
+# The samples of the queue: (client, sample, Rg [Å]); a size is measured by Guinier: Q·Rg < 1.3 below the smallest Q.
+LOKI_GAME_QUEUE = (
+    ("Fyr · Structures", "silica nanoparticles for the blade resin", 39),
+    ("a hospital lab", "an enzyme in solution, to check it is not clumping", 25),
+    ("a cosmetics company", "vesicles of a skin cream", 140),
+    ("a polymer group", "polymer chains in a solvent", 60),
+    ("a battery maker", "the pores of a carbon electrode", 115),
+    ("a dairy", "casein micelles of milk", 90),
+)
+LOKI_GAME_BUDGET = 16.0        # hours: two shifts of 8 h
+
+
+def loki_game_plan():
+    """The best plan (for the checks of the page): the fastest setting that reaches the Q of each sample."""
+    best = []
+    for _, _, rg in LOKI_GAME_QUEUE:
+        ok = [k for k, v in LOKI_GAME_SETTINGS.items() if v[1] <= 1.3 / rg]
+        best.append(min(ok, key=lambda k: LOKI_GAME_HOURS[k]))
+    return best, sum(LOKI_GAME_HOURS[k] for k in best)
+
+
+def loki_game(q=None):
+    """The game at the end of the introduction to LoKI: two shifts of beam time (16 h), six samples in the queue.
+    For each, the student chooses the setting; a sample counts (100 points) when the setting reaches the Q its size
+    needs (Guinier: Q·Rg < 1.3), and its time is taken from the budget; with no time left, the next samples are not
+    measured. +10 points per full hour left. The score goes to the questions of the page (q)."""
+    state = dict(k=0, left=LOKI_GAME_BUDGET, score=0, log=[])
+    item = q._new("game", "Game: two shifts on LoKI, six samples (score)") if q is not None else None
+    card = w.HTML()
+    btns = [w.Button(description=f"{k}: {v[0]}", layout=w.Layout(width="330px")) for k, v in LOKI_GAME_SETTINGS.items()]
+    again = w.Button(description="Play again", icon="refresh", layout=w.Layout(width="auto", display="none"))
+    out = w.HTML()
+
+    def bar():
+        used = LOKI_GAME_BUDGET - state["left"]
+        pct = max(0, min(100, 100 * state["left"] / LOKI_GAME_BUDGET))
+        return (f"<div style='margin:6px 0'><b>Beam time left: {state['left']:.1f} h</b> of {LOKI_GAME_BUDGET:g} h "
+                f"(used {used:.1f} h) · <b>score {state['score']}</b>"
+                f"<div style='height:10px;background:#E6E9E2;border-radius:5px;margin-top:4px'>"
+                f"<div style='height:10px;width:{pct:.0f}%;background:#2FB862;border-radius:5px'></div></div></div>")
+
+    def show():
+        k = state["k"]
+        if k >= len(LOKI_GAME_QUEUE):
+            return finish()
+        who, what, rg = LOKI_GAME_QUEUE[k]
+        card.value = (bar() + f"<div class='twq-q'>Sample {k + 1} of {len(LOKI_GAME_QUEUE)}</div>"
+                      f"<p><b>{who}</b> sends {what}. Tomas's note: <i>radius of gyration about {rg} Å</i>. "
+                      f"Which setting do you use?</p><p style='color:#566057'>Time per sample (sample, solvent, "
+                      f"empty beam): " + " · ".join(f"{k_}: {LOKI_GAME_HOURS[k_]:.1f} h" for k_ in LOKI_GAME_SETTINGS)
+                      + ".</p>")
+
+    def choose(key):
+        k = state["k"]
+        who, what, rg = LOKI_GAME_QUEUE[k]
+        label, qmin, _ = LOKI_GAME_SETTINGS[key]
+        need = 1.3 / rg
+        hours = LOKI_GAME_HOURS[key]
+        best = min((k_ for k_, v in LOKI_GAME_SETTINGS.items() if v[1] <= need), key=lambda k_: LOKI_GAME_HOURS[k_])
+        if hours > state["left"] + 1e-9:
+            msg = (f"<b>Not enough beam time</b> for {hours:.1f} h ({state['left']:.1f} h left): {what} is not "
+                   f"measured. Next time, keep the long setting for the samples that need it.")
+            pts = 0
+        else:
+            state["left"] -= hours
+            if qmin <= need:
+                pts = 100
+                msg = (f"<b>+100</b>: the Guinier range of these objects goes up to Q = 1.3 / {rg} Å = {need:.4f} Å⁻¹, "
+                       f"and setting {key} starts at {qmin:.4f} Å⁻¹: the size is measured ({hours:.1f} h).")
+                if key != best:
+                    msg += (f" But setting {best} also reaches it, in {LOKI_GAME_HOURS[best]:.1f} h: a more parallel "
+                            "beam is not needed here, and it costs neutrons.")
+            else:
+                pts = 0
+                msg = (f"<b>0 points</b>: the Guinier range goes up to Q = 1.3 / {rg} Å = {need:.4f} Å⁻¹ only, and "
+                       f"setting {key} starts at {qmin:.4f} Å⁻¹: no point of the curve is small enough. The time is "
+                       f"spent ({hours:.1f} h) and the size is not measured. Large objects need the smallest Q: "
+                       f"setting {best}.")
+        state["score"] += pts
+        state["log"].append(f"{k + 1}{key}")
+        out.value = f"<div class='twq-fb twq-{'ok' if pts else 'no'}'>{msg}</div>"
+        state["k"] += 1
+        show()
+
+    def finish():
+        bonus = 10 * int(state["left"] + 1e-9)
+        state["score"] += bonus
+        best, hours = loki_game_plan()
+        top = 100 * len(LOKI_GAME_QUEUE) + 10 * int(LOKI_GAME_BUDGET - hours + 1e-9)
+        card.value = (bar() + f"<div class='twq-q'>End of the beam time</div><p><b>Your score: {state['score']}</b> "
+                      f"(of {top} at best), including {bonus} points for the {int(state['left'] + 1e-9)} full hours "
+                      f"left. The best plan: setting C for the two largest objects (vesicles and pores: their Q is "
+                      f"below 0.0115 Å⁻¹), setting A for the four others ({hours:.1f} h in all). Setting B is never "
+                      f"needed here: it is more parallel than A, but it reaches no smaller Q at 5 m, and 5 times "
+                      f"fewer neutrons make it 5 times slower.</p>")
+        for b in btns:
+            b.disabled = True
+        again.layout.display = ""
+        if item is not None:
+            q._record(item, f"{state['score']} ({' '.join(state['log'])})", state["score"] >= top - 20)
+
+    def restart(_):
+        state.update(k=0, left=LOKI_GAME_BUDGET, score=0, log=[])
+        for b in btns:
+            b.disabled = False
+        again.layout.display = "none"
+        out.value = ""
+        show()
+
+    for b, key in zip(btns, LOKI_GAME_SETTINGS):
+        b.on_click(lambda _, key=key: choose(key))
+    again.on_click(restart)
+    show()
+    display(w.VBox([card, w.VBox(btns), out, again]).add_class("twq"))
+
+
+# --------------------------------------------------------------------------------------------- ODIN: the game
+# The game at the end of the introduction to ODIN (her rule of 2026-12-02: every page in modules ends with a game).
+# Blur of the standard camera (or the Timepix3 camera: same screen and pixels) with each pinhole, camera 5 cm behind
+# the sample: sqrt(pinhole² + screen² + pixel²) with pinhole = 5 cm × D / 10.5 m, screen 100 µm, pixel 110 µm.
+ODIN_GAME_PINHOLES = (0.01, 0.02, 0.03, 0.04)
+ODIN_GAME_BLUR = {D: float(np.sqrt((0.05 * D / ODIN_L_PINHOLE * 1e6) ** 2 + 100.0 ** 2 + 110.0 ** 2))
+                  for D in ODIN_GAME_PINHOLES}                     # µm: 156, 177, 206, 242
+ODIN_GAME_BASE_H = 0.5         # hours for one sample with the 3 cm pinhole in natural mode (the noise each client needs)
+ODIN_WFM_SHARE = 0.07          # neutrons of the WFM mode / natural mode (odin/README § 9.6)
+ODIN_GAME_BUDGET = 16.0        # hours: two shifts of 8 h
+# The queue: (client, sample, size of the details to see [µm], what the wavelength must do: None, "edges", "strain")
+ODIN_GAME_QUEUE = (
+    ("Fyr Energy Island", "a running fuel cell: where does the water sit in its 0.5 mm channels?", 500, None),
+    ("the Mars team", "a piece of meteorite: where are its hydrogen-rich clasts, about 0.3 mm across?", 300, None),
+    ("a battery maker", "a graphite electrode: where is the lithium front, a layer 0.2 mm thin?", 200, None),
+    ("Fyr Energy Island", "a fuel-cell anode: where has the nickel oxide become nickel? (its Bragg edges, in regions "
+                          "of 1 mm)", 1000, "edges"),
+    ("a wind-turbine maker", "a bolt under load: how much is the steel stretched? (a 0.1 % shift of a Bragg edge, in "
+                             "regions of 2 mm)", 2000, "strain"),
+    ("an aircraft repair shop", "a glued joint of a blade: is there a crack, 0.16 mm wide, in the glue?", 160, None),
+)
+
+
+def odin_game_hours(D, mode):
+    """Hours of beam time for one sample: 0.5 h with the 3 cm pinhole in natural mode, longer in proportion to the
+    neutrons lost (PINHOLE_FLUX, measured on the twin; WFM: 7 % of the natural mode)."""
+    return ODIN_GAME_BASE_H / PINHOLE_FLUX[D] / (ODIN_WFM_SHARE if mode == "wfm" else 1.0)
+
+
+def _odin_game_ok(D, mode, detail, need):
+    return ODIN_GAME_BLUR[D] <= detail and (need != "strain" or mode == "wfm")
+
+
+def odin_game_plan():
+    """The best plan: for each sample, the fastest setting that answers."""
+    best = []
+    for _, _, detail, need in ODIN_GAME_QUEUE:
+        ok = [(D, m) for D in ODIN_GAME_PINHOLES for m in ("natural", "wfm") if _odin_game_ok(D, m, detail, need)]
+        best.append(min(ok, key=lambda s: odin_game_hours(*s)))
+    return best, sum(odin_game_hours(*s) for s in best)
+
+
+def odin_game(q=None):
+    """The game at the end of the introduction to ODIN: two shifts of beam time (16 h), six samples in the queue. For
+    each, the student chooses the pinhole and the chopper mode; a sample counts (100 points) when the blur is not
+    larger than the details to see and the chopper mode knows the wavelength well enough (strain: WFM only). Its time
+    is taken from the budget; with no time left, the next samples are not measured. +10 points per full hour left.
+    The score goes to the questions of the page (q)."""
+    state = dict(k=0, left=ODIN_GAME_BUDGET, score=0, log=[])
+    item = q._new("game", "Game: two shifts on ODIN, six samples (score)") if q is not None else None
+    card = w.HTML()
+    pin = w.ToggleButtons(options=[(f"{D * 100:.0f} cm", D) for D in ODIN_GAME_PINHOLES], value=0.03,
+                          style={"button_width": "80px"})
+    mode = w.ToggleButtons(options=[("natural", "natural"), ("WFM", "wfm")], value="natural",
+                           style={"button_width": "110px"})
+    cost = w.HTML()
+    go = w.Button(description="Measure this sample", icon="play", button_style="primary", layout=w.Layout(width="auto"))
+    again = w.Button(description="Play again", icon="refresh", layout=w.Layout(width="auto", display="none"))
+    out = w.HTML()
+    cell = "padding:2px 10px;border-top:1px solid #E6E9E2"
+    table = (f"<table style='border-collapse:collapse;margin:4px 0'><tr><th style='{cell};text-align:left'>pinhole</th>"
+             + "".join(f"<td style='{cell}'>{D * 100:.0f} cm</td>" for D in ODIN_GAME_PINHOLES)
+             + f"</tr><tr><th style='{cell};text-align:left'>blur of the picture</th>"
+             + "".join(f"<td style='{cell}'>{ODIN_GAME_BLUR[D]:.0f} µm</td>" for D in ODIN_GAME_PINHOLES)
+             + "</tr></table>")
+
+    def bar():
+        pct = max(0, min(100, 100 * state["left"] / ODIN_GAME_BUDGET))
+        return (f"<div style='margin:6px 0'><b>Beam time left: {state['left']:.1f} h</b> of {ODIN_GAME_BUDGET:g} h · "
+                f"<b>score {state['score']}</b><div style='height:10px;background:#E6E9E2;border-radius:5px;"
+                f"margin-top:4px'><div style='height:10px;width:{pct:.0f}%;background:#2FB862;border-radius:5px'>"
+                f"</div></div></div>")
+
+    def show_cost(_=None):
+        cost.value = f"This setting takes <b>{odin_game_hours(pin.value, mode.value):.2f} h</b> for this sample."
+
+    def show():
+        k = state["k"]
+        if k >= len(ODIN_GAME_QUEUE):
+            return finish()
+        who, what, _, _ = ODIN_GAME_QUEUE[k]
+        card.value = (bar() + f"<div class='twq-q'>Sample {k + 1} of {len(ODIN_GAME_QUEUE)}</div>"
+                      f"<p><b>{who}</b> asks: {what}</p>{table}")
+        show_cost()
+
+    def label(D, m):
+        return f"{D * 100:.0f} cm pinhole in {'WFM' if m == 'wfm' else 'natural'} mode"
+
+    def choose(_):
+        k = state["k"]
+        who, what, detail, need = ODIN_GAME_QUEUE[k]
+        D, m = pin.value, mode.value
+        hours = odin_game_hours(D, m)
+        bestD, bestm = odin_game_plan()[0][k]
+        blur = ODIN_GAME_BLUR[D]
+        if hours > state["left"] + 1e-9:
+            pts, msg = 0, (f"<b>Not enough beam time</b> for {hours:.1f} h ({state['left']:.1f} h left): this sample "
+                           f"is not measured. Keep the slow settings for the samples that need them.")
+        else:
+            state["left"] -= hours
+            if _odin_game_ok(D, m, detail, need):
+                pts = 100
+                msg = (f"<b>+100</b> ({hours:.2f} h): blur {blur:.0f} µm, not larger than the {detail / 1000:g} mm "
+                       f"details" + (", and the WFM mode knows the wavelength to 0.2-0.8 %: the 0.1 % shift of the "
+                                     "edge is measured" if need == "strain" else
+                                     ", and the Timepix3 camera sorts the neutrons by wavelength: the edges are seen"
+                                     if need == "edges" else "") + ".")
+                if (D, m) != (bestD, bestm):
+                    msg += (f" But the {label(bestD, bestm)} also answers, in {odin_game_hours(bestD, bestm):.2f} h: a "
+                            f"sharper picture or a finer wavelength than needed only costs neutrons.")
+            else:
+                pts = 0
+                why = (f"the picture is blurred over {blur:.0f} µm, more than the {detail / 1000:g} mm details: they "
+                       f"melt together" if blur > detail else
+                       "the natural mode knows the wavelength to about 5 %: fifty times too coarse for a 0.1 % shift")
+                msg = (f"<b>0 points</b>: {why}. The time is spent all the same ({hours:.2f} h). The setting that "
+                       f"answers fastest: the {label(bestD, bestm)}.")
+        state["score"] += pts
+        state["log"].append(f"{k + 1}:{D * 100:.0f}{m[0]}")
+        out.value = f"<div class='twq-fb twq-{'ok' if pts else 'no'}'>{msg}</div>"
+        state["k"] += 1
+        show()
+
+    def finish():
+        bonus = 10 * int(state["left"] + 1e-9)
+        state["score"] += bonus
+        plan, hours = odin_game_plan()
+        top = 100 * len(ODIN_GAME_QUEUE) + 10 * int(ODIN_GAME_BUDGET - hours + 1e-9)
+        card.value = (bar() + f"<div class='twq-q'>End of the beam time</div><p><b>Your score: {state['score']}</b> "
+                      f"(of {top} at best), including {bonus} points for the {int(state['left'] + 1e-9)} full hours "
+                      f"left. The best plan ({hours:.1f} h): the 4 cm pinhole in natural mode wherever the details are "
+                      f"0.25 mm or more (fuel cell, meteorite, anode), 2 cm for the 0.2 mm lithium layer, 1 cm for the "
+                      f"0.16 mm crack, and the WFM mode only for the strain of the bolt, with the 4 cm pinhole (WFM is "
+                      f"slow enough already). Every step toward a sharper picture or a finer wavelength costs neutrons: "
+                      f"take the fastest setting that answers the question.</p>")
+        go.disabled = True
+        again.layout.display = ""
+        if item is not None:
+            q._record(item, f"{state['score']} ({' '.join(state['log'])})", state["score"] >= top - 20)
+
+    def restart(_):
+        state.update(k=0, left=ODIN_GAME_BUDGET, score=0, log=[])
+        go.disabled = False
+        again.layout.display = "none"
+        out.value = ""
+        show()
+
+    pin.observe(show_cost, names="value")
+    mode.observe(show_cost, names="value")
+    go.on_click(choose)
+    again.on_click(restart)
+    show()
+    rows = [w.HBox([w.HTML("<b>pinhole D</b>", layout=w.Layout(width="140px")), pin]),
+            w.HBox([w.HTML("<b>chopper mode</b>", layout=w.Layout(width="140px")), mode])]
+    display(w.VBox([card, *rows, cost, go, out, again]).add_class("twq"))

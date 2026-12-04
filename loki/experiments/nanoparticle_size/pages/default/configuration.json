@@ -5,7 +5,8 @@
   "m2_reduction",
   "m3_guinier",
   "m4_sphere",
-  "m5_verdict"
+  "m5_verdict",
+  "m6_game"
  ],
  "options": {
   "measure": "panel",
@@ -16,5 +17,5 @@
  "pages": [
   "loki/experiments/nanoparticle_size/pages/default/experiment.ipynb"
  ],
- "minutes": 110
+ "minutes": 175
 }

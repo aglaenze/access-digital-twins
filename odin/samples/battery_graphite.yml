@@ -2,7 +2,7 @@
 name: Li half-cell with a 400 µm graphite electrode (Strobl et al. 2025), operando
 description: 'A cylindrical lithium half-cell seen edge-on: the electrodes are horizontal disks 16 mm in diameter, the beam
   crosses them along a diameter. From the bottom: a steel current collector, metallic lithium (0.75 mm), a glass-fiber separator
-  (0.26 mm), the graphite electrode (0.40 mm), a steel collector; all in an aluminium casing (inner diameter 18 mm) lined
+  (0.26 mm), the graphite electrode (0.40 mm), a steel collector; all in an aluminum casing (inner diameter 18 mm) lined
   with PTFE (1 mm), filled with a liquid electrolyte (LiPF6 in carbonates). y = 0: the interface between the separator and
   the graphite. A cycler charges it at C/35: lithium moves from the lithium metal into the graphite (lithiation, 30 h), then
   back (delithiation, about 20 h), then the cell rests.'
@@ -2370,7 +2370,7 @@ operando:
     - graphite x=0.13
     - graphite x=0.12
 materials:
-  aluminium: Al_sg225.ncmat
+  aluminum: Al_sg225.ncmat
   PTFE: solid::C2F4/2.20gcm3
   stainless steel: solid::Fe65Cr18Ni12Mo2Mn2Si1/8.00gcm3
   lithium: solid::Li/0.534gcm3
@@ -2478,7 +2478,7 @@ materials:
   graphite x=1.00: phases<0.65*solid::C600Li100/2.26gcm3&0.35*solid::Li1P1F6C40H66O40/1.29gcm3>
   graphite x=1.01: phases<0.65*solid::C600Li101/2.26gcm3&0.35*solid::Li1P1F6C40H66O40/1.29gcm3>
 volumes:
-- material: aluminium
+- material: aluminum
   shape: cylinder
   center_mm:
   - 0

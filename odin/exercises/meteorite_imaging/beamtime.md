@@ -9,9 +9,49 @@ meteorite.
 
 **Proposal 1250**: *"Water in a Martian meteorite by neutron tomography"*
 
-The piece of NWA 7034 studied by E. B. Naver, K. W. Nikolajsen *et al.*, *Direct detection of hydrogen reveals a new
-macroscopic crustal water reservoir on early Mars*, arXiv:2601.08390 (2026): 12 mm high, 8 mm wide, 2 mm thick,
-mounted on the rotation stage of ODIN (its 2 mm thickness along the beam at 0°). The committee asks for:
+It has the usual sections of a beamtime proposal. The committee accepted it with the beam time below; **section 5 is
+yours to complete** before you measure.
+
+### 0. Facility and instrument
+ESS, **ODIN** (imaging): radiography and tomography with a choice of cameras (pixels down to 27.5 µm), and the
+wavelength of each neutron from its time of flight.
+
+### 1. Scientific background
+Early Mars had rivers and lakes; part of that water was bound in the minerals of its crust, and a rock keeps it for
+billions of years. NWA 7034 ("Black Beauty"), a 4.4-billion-year-old piece of that crust, is the Martian meteorite
+richest in water. The open question: is the water spread through the whole rock, or held in some of its fragments
+(clasts)? And which clasts are richest, to cut a tiny grain of them for chemical analysis?
+
+### 2. Proposed experiment
+A neutron tomography of the piece: the attenuation at every point inside, to find the clasts rich in hydrogen, their
+positions and sizes, and the water content of the richest one. **Why neutrons**: hydrogen attenuates neutrons
+strongly, while X-rays hardly see it and are stopped by the heavy atoms (iron, titanium) instead.
+
+### 3. Preliminary results
+This piece was imaged with neutrons at ICON (PSI) by Naver *et al.* (2026): they found regions rich in hydrogen. ODIN
+should confirm them, with its own resolution and statistics.
+
+### 4. Sample
+- `meteorite_nwa7034`: a sawn piece of 12 × 8 × 2 mm³; its minerals are listed in Table S1 of Naver *et al.*;
+  density of the richest regions about 3.0 g/cm³.
+- Mounting: glued on an aluminum pin on the rotation stage of ODIN, its 2 mm thickness along the beam at 0°.
+  No sample environment.
+
+### 5. Experimental plan and beam time (yours to complete)
+Awarded: **16 hours of beam**. Before you start, write down: the camera and pixel size, chopper mode and pinhole, the
+references (dark, open beam), the exposure per image, the number of projections and the angular step, and how this
+fits in 16 hours.
+
+### 6. Additional information
+- Safety: a unique and valuable sample, handled only by the instrument team; it is not cut. As for every sample, its
+  activation is checked before it leaves ODIN.
+- Discussions with the instrument scientist: Maja Holm (ODIN).
+
+### 7. References
+- E. B. Naver, K. W. Nikolajsen *et al.*, *Direct detection of hydrogen reveals a new macroscopic crustal water
+  reservoir on early Mars*, Geophys. Res. Lett. (2026), doi:10.1029/2026GL121841 (arXiv:2601.08390).
+
+## What the committee expects from you
 
 1. the regions rich in hydrogen: where they are (in mm, in the frame of the sample stage), their sizes, how they are
    distributed;
@@ -19,6 +59,10 @@ mounted on the rotation stage of ODIN (its 2 mm thickness along the beam at 0°)
 3. the water content (% by mass) of the richest region, with its uncertainty and its biases (density of the region
    about 3.0 g/cm³);
 4. a short logbook: which measurements, why, with which settings, and how you compare with the paper (ICON, PSI).
+
+**How your report is judged** (as a beamtime committee reads): the result answers the question, with its
+uncertainty; every choice is justified (why neutrons, why these settings); the time used matches your plan; figures are
+readable with their captions; others' data and values are cited. Be brief and clear.
 
 ## Your beamtime
 

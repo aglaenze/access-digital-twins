@@ -30,6 +30,17 @@ $$Q = \frac{4\pi \sin\theta}{\lambda}$$
 a fast one deflected more, and sees the same structure. A structure of size $D$ scatters mostly around
 $Q \approx 2\pi/D$: small $Q$ = large objects. LoKI records each neutron with its pixel (the angle) and its arrival
 time (the time of flight, so the wavelength), and so measures many $Q$ at once.
+""")
+    P.code(r"""
+D = 100.0
+q.number("A structure of size D = 10 nm (100 Å) scatters mostly around Q ≈ 2π/D. Which Q (Å⁻¹)?",
+         value=2 * np.pi / D, tol=0.003, unit="Å⁻¹",
+         mistakes=[(2 * np.pi / 10, "D must be in Å here: 10 nm = 100 Å"), (1 / D, "Q ≈ 2π/D, not 1/D")],
+         hints=["Q is in Å⁻¹, so D must be in Å."],
+         explanation=f"2π / 100 Å = {2 * np.pi / D:.3f} Å⁻¹: in the middle of the range of your curve. Particles twice "
+                     "as large would scatter at half that Q.", title="Q1. Size and Q")
+""")
+    P.md(r"""
 
 ## The reduction
 
@@ -45,6 +56,16 @@ wavelength from its arrival time and its $Q$ from its pixel; then, $Q$ bin by $Q
 The result is the **scattering curve** $I(Q)$ of the particles in **absolute units** (cm⁻¹ sr⁻¹: the fraction of the
 neutrons scattered per cm of sample and per unit solid angle), one set of points per detector bank. About a minute the
 first time.
+""")
+    P.code(r"""
+q.choice("What does the **subtraction of the solvent** remove?",
+         ["The scattering of the heavy water and of the quartz cell, which are in both measurements.",
+          "The particles.", "The direct beam.", "The noise of the detector."],
+         answer=0, why={1: "The particles are only in the sample: they remain.",
+                        2: "The direct beam is hidden by the beam stop.",
+                        3: "Noise does not subtract away: it adds (the error bars grow)."},
+         explanation="Each run, corrected for its own transmission, is subtracted: what is left is due to the "
+                     "particles alone.", hints=["What is in both runs?"], title="Q2. The subtraction")
 """)
     P.code(r"""
 btn_r = w.Button(description="Reduce", button_style="success", icon="calculator", layout=w.Layout(width="auto"))
@@ -74,26 +95,17 @@ particle are in step. Then it falls steeply, with wiggles: the particles are no 
 shows: dips where the waves from the whole particle cancel (module 4). At the highest $Q$ the points scatter, with
 large error bars: very few neutrons are scattered there, and the scattering of the solvent, subtracted, was larger than
 that of the particles.
-
-**Under the hood**: what your files contain, and the steps of the ESS software.
 """)
-    P.code('import analysis_chain\nanalysis_chain.section("loki", M.instrument)')
     P.code(r"""
-D = 100.0
-q.number("A structure of size D = 10 nm (100 Å) scatters mostly around Q ≈ 2π/D. Which Q (Å⁻¹)?",
-         value=2 * np.pi / D, tol=0.003, unit="Å⁻¹",
-         mistakes=[(2 * np.pi / 10, "D must be in Å here: 10 nm = 100 Å"), (1 / D, "Q ≈ 2π/D, not 1/D")],
-         hints=["Q is in Å⁻¹, so D must be in Å."],
-         explanation=f"2π / 100 Å = {2 * np.pi / D:.3f} Å⁻¹: in the middle of the range of your curve. Particles twice "
-                     "as large would scatter at half that Q.", title="Q1. Size and Q")
-q.choice("What does the **subtraction of the solvent** remove?",
-         ["The scattering of the heavy water and of the quartz cell, which are in both measurements.",
-          "The particles.", "The direct beam.", "The noise of the detector."],
-         answer=0, why={1: "The particles are only in the sample: they remain.",
-                        2: "The direct beam is hidden by the beam stop.",
-                        3: "Noise does not subtract away: it adds (the error bars grow)."},
-         explanation="Each run, corrected for its own transmission, is subtracted: what is left is due to the "
-                     "particles alone.", hints=["What is in both runs?"], title="Q2. The subtraction")
+q.choice("On your curve, where are the **largest structures** of the sample seen?",
+         ["At the smallest Q, measured by the rear bank.", "At the largest Q, measured by the front banks.",
+          "Everywhere the same.", "Nowhere: I(Q) gives only the amount of particles."],
+         answer=0, why={1: "Large Q = small distances: details of a few Å.",
+                        2: "Each Q corresponds to a size, about 2π/Q.",
+                        3: "The amount sets the height of the curve, the size sets where it bends."},
+         explanation="A size D scatters around Q ≈ 2π/D: the whole particles (about 10 nm across) show at the lowest Q, "
+                     "where the curve is flat and then starts to fall.", hints=["Q ≈ 2π / size."],
+         title="Q3. Reading I(Q)")
 q.choice("Why does it matter that I(Q) is in **absolute units** (cm⁻¹ sr⁻¹)?",
          ["The height of the curve then depends on the amount of particles and their contrast: a fit gives the volume "
           "fraction, and two instruments can be compared.",
@@ -103,7 +115,24 @@ q.choice("Why does it matter that I(Q) is in **absolute units** (cm⁻¹ sr⁻¹
                         3: "The background is removed by the subtraction."},
          explanation="Normalized by the incident neutrons, the transmission and the thickness, I(Q) no longer depends on "
                      "the instrument or the counting time: module 4 reads the volume fraction from its height.",
-         hints=["What does the height of the curve tell, once in absolute units?"], title="Q3. Absolute units")
+         hints=["What does the height of the curve tell, once in absolute units?"], title="Q4. Absolute units")
+""")
+    P.md(r"""
+**Under the hood**: what your files contain, and the steps of the ESS software.
+""")
+    P.code('import analysis_chain\nanalysis_chain.section("loki", M.instrument)')
+    P.code(r"""
+q.choice("What does a LoKI detector record for **each neutron** (open *Under the hood* above)?",
+         ["Which pixel it hit and when it arrived after the source pulse: the pixel gives the angle, the time gives λ.",
+          "Its scattering vector Q, measured directly.",
+          "The size of the particle that scattered it.",
+          "Nothing: only the total number of neutrons."],
+         answer=0, why={1: "Q is computed afterwards, from the angle and the wavelength.",
+                        2: "The size comes at the very end, from a model fitted to I(Q).",
+                        3: "Each neutron is recorded as an event, with its pixel and its time."},
+         explanation="Two numbers per neutron: the pixel (event_id) and the arrival time (event_time_offset). The "
+                     "reduction turns them into λ and the angle, then Q, then I(Q).",
+         hints=["Which two numbers give the angle and the wavelength of a neutron?"], title="Q5. What is in a file?")
 """)
     P.further("Why Tomas did not put the detector at 10 m with this collimation.", r"""
 dt = 33.5 * (11.5 - 3) / 3956 * 1e3

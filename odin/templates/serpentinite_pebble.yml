@@ -19,7 +19,7 @@ recipe:
       minerals: {ol: 100}
     magnetite:
       minerals: {mag: 100}
-    aluminium: {ncrystal: Al_sg225.ncmat, source: NCrystal library}
+    aluminum: {ncrystal: Al_sg225.ncmat, source: NCrystal library}
   components: {}
   bodies:
   - name: the pebble
@@ -49,7 +49,7 @@ recipe:
       - [0.8, 1]
       grain: {type: blob, wobble: 0}
   - name: holder
-    material: aluminium
+    material: aluminum
     holder: true
     shape:
       type: box

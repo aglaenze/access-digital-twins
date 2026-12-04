@@ -22,22 +22,39 @@ def make(P):
     P.md(r"""
 ## Why neutrons?
 
-The Mars team studies the **water of early Mars**. Mars once had rivers and lakes; part of that water was taken into
-the rocks of the crust, bound in their minerals, and a rock keeps it for billions of years. NWA 7034 ("Black Beauty"),
-found in the Sahara in 2011, is a piece of that crust, 4.4 billion years old, and the Martian meteorite richest in
-water: about 6 000 ppm (parts per million by mass). The team's question: is this water spread evenly in the whole
-rock, or held in some of the rock fragments (**clasts**) that make it up? And where are the richest clasts, to cut out
-a tiny grain of them for a chemical analysis?
-
-**X-rays** are stopped by heavy atoms (iron, titanium) and hardly see hydrogen. **Neutrons** do the opposite:
-**hydrogen** scatters them more than any other element, while silicon, oxygen, aluminum or iron let them through. In a
-neutron image, the hydrogen of the water stands out.
-
-**The sample is real.** A piece of NWA 7034 of 12 × 8 × 2 mm³ was imaged with neutrons at the ICON instrument (PSI)
-by E. B. Naver, K. W. Nikolajsen *et al.*, *Direct detection of hydrogen reveals a new macroscopic crustal water
-reservoir on early Mars*, arXiv:2601.08390 (2026). The twin uses a model of that piece built from their numbers: its
-size, its kinds of material, their sizes and amounts, and the neutron attenuations they measured.
-
+The water of the meteorite is bound in its minerals: its molecules, or OH groups, are part of the crystals. Each
+carries **hydrogen**. To find the water, find the hydrogen, inside a rock of 2 mm without cutting it: a beam must go
+through the rock and be stopped by hydrogen more than by anything else around it.
+""")
+    P.figure("contrast_xray_neutron.png", "The attenuation coefficient Σ of a few materials (log scale): X-rays of "
+             "100 keV (gray, NIST) and neutrons of 1.8 Å (green, NCrystal: absorption plus scattering).")
+    P.md(r"""
+**Reading the figure.** Each material has two bars: gray for X-rays, green for neutrons; the longer the bar, the
+more the material stops the beam (the numbers say how much 1 cm lets through). For **X-rays** the bars grow with the
+number of electrons of the atoms: lead stops everything, iron and copper much, water almost nothing (84 % of the
+X-rays cross 1 cm of it). For **neutrons** it is the other way: they interact with the nuclei, not with the
+electrons, and the hydrogen nucleus (a single proton) scatters them more than any other: 1 cm of water lets only 3 %
+through, while 1 cm of iron lets 30 % through and 1 cm of silicon or aluminum about 90 %. A rock is made mostly of
+silicon, oxygen, aluminum and iron: almost transparent to neutrons, and its hydrogen stands out.
+""")
+    P.code(r"""
+q.choice("A clast that holds water sits inside a rock rich in iron oxides. With which beam does it stand out against "
+         "the rock around it?",
+         ["Neutrons: hydrogen stops them more than any other element, while iron, silicon and oxygen let most of them "
+          "through.",
+          "X-rays: iron stops them strongly, so everything shows.",
+          "Both equally: a denser region stops any beam more.",
+          "Neither: water is a liquid, it does not show in a rock."],
+         answer=0, why={1: "X-rays would show the iron oxides, not the water: water is almost transparent to them "
+                           "(84 % of the X-rays cross 1 cm).",
+                        2: "The two beams see different things: X-rays the electrons (heavy atoms), neutrons the "
+                           "nuclei (hydrogen first). Read the two bars of water and of iron.",
+                        3: "The water is bound in the minerals, and its hydrogen attenuates neutrons whatever its form."},
+         explanation="Neutrons: 1 cm of water lets 3 % of them through, 1 cm of iron 30 %. With X-rays the iron oxides "
+                     "would hide the water. This is why the Mars team comes to a neutron source.",
+         hints=["Compare the gray and the green bars of water, then of iron."], title="Q1. Which beam?")
+""")
+    P.md(r"""
 ## What a radiograph measures
 
 A beam goes through the sample; the fraction that comes out is the **transmission**
@@ -53,7 +70,29 @@ coefficient** of the material (in cm⁻¹: the $\mu$ of X-ray imaging). The came
 
 ODIN is set for imaging in the **natural mode**, with the camera that integrates the light of a scintillator screen
 (a screen that turns each neutron into a flash of light).
-""" + BEAM_NATURAL + r"""
+""" + BEAM_NATURAL)
+    P.figure("odin_tof.png", "Distance from the source against time for neutrons of one pulse of ESS (ODIN: camera "
+             "60.55 m from the source). Each line is one wavelength.")
+    P.md(r"""
+**Reading the figure.** All the neutrons of pulse 1 leave the source at the same time (bottom left), then fly at their
+own speed: the steeper the line, the faster the neutron. A neutron of 1 Å reaches the camera after 15 ms, one of 8 Å
+after 122 ms: the speed is inversely proportional to the wavelength, $\lambda\,[\text{Å}] = 3956 / v\,[\text{m/s}]$.
+The next pulse leaves 71.4 ms later (dashed line): its fast neutrons would catch up with the slow ones of pulse 1
+(frame overlap). In the natural mode the band-pass choppers let one pulse in two through, which gives the slow
+neutrons 143 ms to arrive. For the radiographs of this experiment the camera adds up all the neutrons, whatever
+their time: the wavelength is not used, but it sets $\Sigma$ (module 3).
+""")
+    P.code(r"""
+q.number("A neutron reaches the camera, 60.5 m from the source, **61.2 ms** after its pulse. Which wavelength does it "
+         "have (Å)? (λ [Å] = 3956 / v [m/s])", value=4.0, tol=0.1, unit="Å",
+         mistakes=[(989, "that is its speed in m/s; then λ = 3956 / v"),
+                   (64.6, "3956 divided by the time: first compute the speed, v = distance / time (in m/s)")],
+         hints=["First the speed: v = distance / time, in m/s.", "Then λ = 3956 / v, with v in m/s."],
+         explanation="v = 60.5 / 0.0612 = 989 m/s, λ = 3956 / 989 = 4.0 Å: the green line of the figure. The arrival "
+                     "time is proportional to λ: this is how ODIN knows the wavelength of every neutron.",
+         title="Q2. From the time of flight to the wavelength")
+""")
+    P.md(r"""
 A first look uses the **standard setup**: a camera of 128 × 128 pixels of 110 µm and a pinhole of 3 cm (the opening
 the beam comes through, 10.5 m before the sample: the larger it is, the more neutrons, and the more blur).
 """ + transmission_md("sample out: stage at 500 mm") + r"""
@@ -64,6 +103,20 @@ the beam comes through, 10.5 m before the sample: the larger it is, the more neu
         ("A2", "open beam", "open", "500 (out)", "20"),
         ("A3", "meteorite at 0°", "open", "0 (in)", "20"),
     ], ("Step", "Image", "Shutter", "Stage x (mm)", "Exposure (s)")))
+    P.code(r"""
+q.choice("What is the **dark** image (shutter closed) for?",
+         ["The camera gives a small signal even without neutrons (offset, noise): the dark is subtracted from the "
+          "sample image and from the open beam.",
+          "It measures the neutrons stopped by the sample.",
+          "It checks that the shutter works.",
+          "It is the background of neutrons scattered by the room."],
+         answer=0, why={1: "With the shutter closed no neutron reaches the sample: the dark holds no neutron at all.",
+                        2: "It does, but that is not why each radiograph needs one.",
+                        3: "With the shutter closed no neutron arrives, from the room or elsewhere."},
+         explanation="T = (S − D)/(O − D): without D, the offset of the camera would count as transmitted neutrons in "
+                     "both images, and T would be pulled toward 1.",
+         hints=["What does the camera record when no neutron arrives?"], title="Q3. The dark")
+""")
     P.code(r"""
 pw = M.instrument.power_mw
 display(Markdown(f"At the power of the source now ({pw:g} MW), the open beam of the standard setup gives about "
@@ -127,19 +180,7 @@ q.number("**The transmission of the rock.** Read the mean transmission T of the 
          explanation=f"T ≈ {t['t_matrix']:.2f}: the twin computes {t['t_matrix']:.3f} for 2 mm of the matrix of NWA "
                      f"7034 (Σ = {t['sigma_matrix']:.2f} cm⁻¹ in ODIN's beam: e^(−{t['sigma_matrix']:.2f} × 0.2)). "
                      "Your value differs a little: the noise, and the clasts on the lines of sight.",
-         title="Q1. The transmission")
-q.choice("What is the **dark** image (shutter closed) for?",
-         ["The camera gives a small signal even without neutrons (offset, noise): the dark is subtracted from the "
-          "sample image and from the open beam.",
-          "It measures the neutrons stopped by the sample.",
-          "It checks that the shutter works.",
-          "It is the background of neutrons scattered by the room."],
-         answer=0, why={1: "With the shutter closed no neutron reaches the sample: the dark holds no neutron at all.",
-                        2: "It does, but that is not why each radiograph needs one.",
-                        3: "With the shutter closed no neutron arrives, from the room or elsewhere."},
-         explanation="T = (S − D)/(O − D): without D, the offset of the camera would count as transmitted neutrons in "
-                     "both images, and T would be pulled toward 1.",
-         hints=["What does the camera record when no neutron arrives?"], title="Q2. The dark")
+         title="Q4. The transmission")
 q.choice("With the **standard** setup, can the radiograph show the clasts of 0.1 to 0.4 mm?",
          ["Hardly: they are as small as the blur and the pixels (0.11 mm), and their contrast of a few % is lost in "
           "the noise.",
@@ -152,7 +193,7 @@ q.choice("With the **standard** setup, can the radiograph show the clasts of 0.1
                         3: "At 90° the beam crosses 8 mm of rock: even less contrast for a small clast."},
          explanation="To see a 0.2 mm clast, the blur and the pixels must be well below 0.2 mm, and enough neutrons "
                      "must be counted to see a contrast of a few %: the high-resolution setup (module 2).",
-         hints=["Compare the size of the clasts with the size of a pixel of the standard setup."], title="Q3. The standard setup")
+         hints=["Compare the size of the clasts with the size of a pixel of the standard setup."], title="Q5. The standard setup")
 """)
     P.further("Two questions for those who know X-ray imaging.", r"""
 t = M.truth

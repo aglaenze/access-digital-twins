@@ -49,7 +49,7 @@ INSTRUMENTS = ("odin", "loki")
 # --------------------------------------------------------------------------- materials
 ODIN_MATERIALS = {   # label shown to students: NCrystal file
     "α-iron (ferrite, steel)": "Fe_sg229_Iron-alpha.ncmat", "γ-iron (austenite)": "Fe_sg225_Iron-gamma.ncmat",
-    "aluminium": "Al_sg225.ncmat", "copper": "Cu_sg225.ncmat", "nickel": "Ni_sg225.ncmat",
+    "aluminum": "Al_sg225.ncmat", "copper": "Cu_sg225.ncmat", "nickel": "Ni_sg225.ncmat",
     "vanadium": "V_sg229.ncmat", "niobium": "Nb_sg229.ncmat", "titanium": "Ti_sg194.ncmat",
     "tungsten": "W_sg229.ncmat", "lead": "Pb_sg225.ncmat", "silicon": "Si_sg227.ncmat", "zirconium": "Zr_sg194.ncmat",
     "magnesium": "Mg_sg194.ncmat", "zinc": "Zn_sg194.ncmat", "tin": "Sn_sg141.ncmat", "silver": "Ag_sg225.ncmat",
@@ -68,6 +68,13 @@ MINERALS = {
     "liquid heavy water (D2O)": "LiquidHeavyWaterD2O_T293.6K.ncmat",
 }
 MIX_PARTS = {**{k: v for k, v in ODIN_MATERIALS.items() if v != "void.ncmat"}, **MINERALS}
+# names written before 2026-12-04 in recipes and samples already saved (British spelling): read as today's names
+MATERIAL_ALIASES = {"aluminium": "aluminum"}
+
+
+def canonical_material(name):
+    """Today's name of a material label (a recipe or holder saved with an older spelling is read the same)."""
+    return MATERIAL_ALIASES.get(name, name) if isinstance(name, str) else name
 # models to start a mixture from (volume fractions in %): its components then shown, each one can be changed
 MIX_MODELS = {
     "Martian rock (model)": [("quartz (SiO2)", 50), ("forsterite (olivine, Mg2SiO4)", 30), ("corundum (Al2O3)", 20)],
@@ -90,7 +97,7 @@ def odin_mixture(parts, density=100.0):
     """NCrystal configuration of a mixture: parts [(label of MIX_PARTS, volume fraction in %)], normalized to 100 %;
     density in % of that of the compact mixture."""
     tot = sum(float(f) for _, f in parts)
-    body = "&".join(f"{float(f) / tot:.4g}*{MIX_PARTS[k]}" for k, f in parts)
+    body = "&".join(f"{float(f) / tot:.4g}*{MIX_PARTS[canonical_material(k)]}" for k, f in parts)
     return odin_material(f"phases<{body}>", density)
 
 

@@ -466,6 +466,7 @@ function renderCatalogue() {
     $("#requests").innerHTML = `<div class="req-empty pick-inst"><h3>Choose an instrument</h3>
       <p>Click an instrument at the end of its beamline, on the hall of the target (left), to see its scientist, its
         introduction and the requests of our clients on it.</p>
+      <p>Not sure which one answers your question? <button type="button" class="fd-btn">Which instrument for my sample?</button></p>
       <div class="grade-pick">${avail.map((k) => `<button type="button" data-k="${k}"><b>${esc(c.instruments[k].name)}</b>
         <span>${esc(c.instruments[k].kind)}</span></button>`).join("")}</div></div>`;
     $("#requests").querySelectorAll("[data-k]").forEach((b) => b.onclick = () => { instr = b.dataset.k; renderCatalogue(); });
@@ -550,8 +551,22 @@ function renderMentor(intro, lvl) {
 // the introduction of the instrument: a bar, its parts drawn as a line that a neutron runs along
 function introBar(e) {
   const m = (e.modes || {}).all || {};
-  const p = m.progress || { status: "new", text: "Not started", pct: 0 };
   const label = `${catalogue.instruments[e.instrument].name} · Introduction`;
+  const X = e.modular;
+  if (X) {       // the introduction in modules (loki/experiments/introduction): the bar opens every module, the list
+    // below it (all ticked) lets the student choose (her decision of 2026-12-02)
+    const ps = X.modules.map((x) => x.progress || { status: "new" });
+    const done = ps.every((x) => x.status === "done" || x.submitted), started = ps.some((x) => x.status !== "new");
+    const pct = Math.round(ps.reduce((a, x) => a + (x.status === "done" || x.submitted ? 100 : x.pct || 0), 0) / ps.length);
+    const total = X.modules.reduce((a, x) => a + x.minutes, 0);
+    const data = `data-exp="${esc(X.id)}" data-mods="${esc(X.modules.map((x) => x.id).join(","))}" data-opts="{}" data-label="${esc(label)}"`;
+    return CV.introBar({
+      instrument: e.instrument, duration: fmtMinutes(total), data,
+      badge: !started ? ["start", "START HERE ›"] : ["cont", done ? "OPEN AGAIN ›" : "CONTINUE ›"], again: false,
+      state: done ? "done ✓" : started ? `started · ${pct} %` : "",
+    }).replace(/data-act="open"/g, 'data-act="module"') + modularBlock(e, "intro");
+  }
+  const p = m.progress || { status: "new", text: "Not started", pct: 0 };
   return CV.introBar({
     instrument: e.instrument, duration: durOf(m),
     data: `data-dir="${esc(e.dir)}" data-mode="all" data-label="${esc(label)}"`,
@@ -843,10 +858,14 @@ function renderFree(lvl) {
   const free = (lvl === "beamtime" || lvl === "all") ? c.free[instr] : null;
   // each free beamtime is a new proposal of the twin's user office (user_office.py); a real proposal can be imported
   const mine = (c.proposals || {})[instr] || [];
+  // the free beamtime opens as a page without code (Voila, ?proposal=<number>); the starter notebook stays, with code
+  const page = free ? (c.free_page || {})[instr] : null;
   const rows = mine.map((p) => `<li><span class="pid">${esc(p.id)}</span><span class="pt">${esc(p.title)}</span>
       <span class="pk">${p.kind === "imported" ? "imported" : "free"} · ${esc((p.created || "").slice(0, 10))}</span>
-      <button class="ib-badge cont" data-act="file" data-file="${esc(free)}" data-kind="notebook" data-proposal="${esc(p.id)}"
+      <button class="ib-badge cont" data-act="file" data-file="${esc(page || free)}" data-kind="${page ? "page" : "notebook"}" data-proposal="${esc(p.id)}"
         data-label="${esc(I.name)} · ${esc(p.id)}">CONTINUE ›</button>
+      ${page ? `<button class="ib-badge again2" data-act="file" data-file="${esc(free)}" data-kind="notebook" data-proposal="${esc(p.id)}"
+        data-label="${esc(I.name)} · ${esc(p.id)} · code" title="The starter notebook of this free beamtime, with code (the same proposal and data folder)">WITH CODE</button>` : ""}
       <button class="ib-badge again2 del" data-act="delprop" data-proposal="${esc(p.id)}" data-title="${esc(p.title)}"
         title="Delete this proposal">DELETE</button></li>`).join("");
   $("#free").classList.toggle("hidden", !free);
@@ -877,8 +896,16 @@ async function act(d) {
       openTab(r.url, r.kind, d.what === "analysis" ? d.label.replace(/Beamtime$/, "Beamtime notebook") : d.label, { clean });
     } else if (d.act === "module") {        // a module of a modular experiment (modules.py): its page (Voila)
       const options = JSON.parse(d.opts || "{}");
-      const r = await T.api("POST", "/twin/open", { experiment: d.exp, module: d.mod, modules: (d.mods || "").split(",").filter(Boolean), options });
-      openTab(r.url, r.kind, d.label);
+      // the loading screen at once, while the server builds the page of this choice (modules, sample, options): no
+      // blank wait between the click and the tab (her request of 2026-12-02); the tab's own cover takes over
+      const pre = document.createElement("div");
+      pre.style.zIndex = "50";
+      const stopPre = window.CatalogueView.loadingCover(pre, { title: fullLabel(d.label), instrument: /^loki\//.test(d.exp) ? "loki" : "odin" });
+      $("#stage").append(pre);
+      try {
+        const r = await T.api("POST", "/twin/open", { experiment: d.exp, module: d.mod, modules: (d.mods || "").split(",").filter(Boolean), options });
+        openTab(r.url, r.kind, d.label);
+      } finally { stopPre(); pre.remove(); }
     } else if (d.act === "modreset") {
       if (!confirm(`Start "${d.label}" again?\n\nYour answers to this module are put aside (kept in a folder, not deleted) and ` +
                    "you start it from the beginning. Your measurements and the sample mounted stay.")) return;
@@ -895,7 +922,9 @@ async function act(d) {
       if (!p) return;
       const I = catalogue.instruments[instr];
       toast(`Proposal ${p.id} is in the user office: in NICOS, tab Experiment, Find my proposal, choose it, Apply.`, 9000);
-      const r = await T.api("POST", "/twin/open", { file: catalogue.free[instr], kind: "notebook", proposal: p.id });
+      const page = (catalogue.free_page || {})[instr];
+      const r = await T.api("POST", "/twin/open", { file: page || catalogue.free[instr], kind: page ? "page" : "notebook",
+                                                     proposal: p.id, sample: d.sample || "" });
       openTab(r.url, r.kind, `${I.name} · ${p.id}`);
       loadCatalogue();
     } else if (d.act === "delprop") {
@@ -907,6 +936,8 @@ NICOS will no longer list it. Its notebook is put ` +
       const f = catalogue.free[instr];
       const url = `/notebooks/work/${user.id}/${instr}_free_beamtime_${d.proposal}/${f.split("/").pop()}`;
       if (tabs.has(url)) closeTab(url, { save: false });
+      const pg = (catalogue.free_page || {})[instr];
+      if (pg) for (const k of [...tabs.keys()]) if (k === `/voila/render/${pg}?proposal=${d.proposal}`) closeTab(k, { save: false });
       await new Promise((r) => setTimeout(r, 800));
       await T.api("DELETE", `/twin/proposal?id=${encodeURIComponent(d.proposal)}`);
       toast(`Proposal ${d.proposal} deleted.`, 6000);
@@ -1006,7 +1037,9 @@ async function applyView(t) {
 }
 
 function openTab(url, kind, label, { clean = false } = {}) {
-  const key = url.split("?")[0] + (url.includes("instrument=") ? "?" + url.split("?")[1] : "");   // (NICOS: one tab per instrument)
+  // (NICOS: one tab per instrument; a free beamtime page: one tab per proposal)
+  const key = url.split("?")[0] + (url.includes("instrument=") ? "?" + url.split("?")[1]
+    : url.includes("proposal=") ? "?proposal=" + new URLSearchParams(url.split("?")[1]).get("proposal") : "");
   if (tabs.has(key)) {
     const t = tabs.get(key);
     if (t.kind === "notebook" && t.clean !== clean) { t.clean = clean; applyView(t); }

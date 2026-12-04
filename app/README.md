@@ -11,7 +11,7 @@ tab of the app, comes back to the catalogue, and submits each exercise at its en
 | `backend.js` | the server behind the app: Jupyter with the API of the app, started with the app (while the student signs in) |
 | `accounts.js` | accounts on this computer (`accounts.json` in the data folder of the app): name, email, salted scrypt hash of the password |
 | `preload.js` | what the shell may ask the main process |
-| `shell/` | the interface (sign in, catalogue, tabs): `index.html`, `style.css`, `app.js`; `classes.js` (Classes tab); `clean_view.js` (MSc *Without code*); copies of the shared `catalogue_view.js`, `catalogue.css`, `tour.js` (below) |
+| `shell/` | the interface (sign in, catalogue, tabs): `index.html`, `style.css`, `app.js`; `classes.js` (Classes tab); `clean_view.js` (MSc *Without code*); `finder.js` (*Which instrument for my sample?*, below); copies of the shared `catalogue_view.js`, `catalogue.css`, `tour.js` (below) |
 | `../container/twin_app.py` | the API on the server side (`/twin/catalogue`, `user`, `open`, `reset`, `proposal`, `nicos`, `handin`, `classes`, `source_power`, `builder`: all listed in its docstring) |
 | `../container/app_data/voila/templates/twin/static/twin.css` | the look of the app on the Voilà pages |
 
@@ -125,8 +125,13 @@ Linux; light on the sign-in screen, dark in the app; macOS: its three buttons on
 - **Beamtime and free beamtime**: the proposal (folded), *Open NICOS* and *Sample builder* are at the top of the starter
   notebook; the catalogue only opens the notebook. The free beamtime block (under the requests) makes proposals in the twin's user
   office (`../user_office.py`, `POST /twin/proposal`): *New free beamtime* (a new number each time, the question as
-  title), *Import a proposal* (a real one: number, title, samples); the student's proposals are listed, each with its
-  own copy of the starter notebook (`work/<user>/<instr>_free_beamtime_<proposal>/`). In NICOS: Experiment, Find my proposal.
+  title), *Import a proposal* (a real one: number, title, samples); the student's proposals are listed. Each opens as
+  the **page without code** of the free beamtime, the same as in a class (Voila, `../free_beamtime_page.py`, since
+  2026-12-03): `/voila/render/<instr>/exercises/free_beamtime/<NAME>_free_beamtime_class.ipynb?proposal=<number>`
+  (`&sample=<name>` puts a sample on its sample changer; `POST /twin/open {file, kind: "page", proposal, sample}`),
+  one tab per proposal; the proposal in sections 0-7 (NNSP), the coach writing section 5, `proposal.md` in the
+  proposal's folder. *With code*: its own copy of the starter notebook (`work/<user>/<instr>_free_beamtime_<proposal>/`).
+  In NICOS: Experiment, Find my proposal.
 - A notebook opens **already run**: the app runs all its cells once the kernel is ready (Notebook 7 exposes its
   commands: `exposeAppInBrowser` in `../container/app_config/labconfig/page_config.json`), then shows where it stopped.
 - The code of the questions and of the solutions (the answers are in it) is hidden; only their widgets show.
@@ -157,6 +162,20 @@ counter-clockwise): ODIN S2 (-144.7°, 60 m), DREAM S3 (-138°, 76.5 m), LoKI N7
 positions are computed in pixels from the size of the box (ResizeObserver): the target where the lines are longest
 while every hut stays inside the box, off the target, the other huts and the other beamlines; on a small box (a
 phone) the huts show their name only. The opening screen uses the same directions (`CatalogueView.splash`).
+
+**Which instrument for my sample?** (`shell/finder.js`, `../instrument_finder.py`, `GET|POST /twin/finder` of
+`twin_app.py`; 2026-12-04): a button next to *Choose an instrument*, above the hall (and in the empty right column). The
+student describes a sample (a piece of a material of the sample builder's catalogue, or spheres of a material in
+H₂O/D₂O) or takes one of the library, and picks what they want to know (five questions: inside, phases, 1-100 nm,
+atoms, motion). The server computes in a few seconds, without McStas, with the physics of the twins: ODIN's beam's
+eye view at 3 Å and T(λ) (NCrystal Σ; a library piece: the scene of the sample builder, ~20 s for a rock, then
+cached), LoKI's dΣ/dΩ(Q) (`sample_library.loki_cross_section`) with its Q range, and a figure of the length scales
+of ODIN, LoKI and DREAM; a card per instrument (best match / possible / not for this question, with the reason:
+scale, transmission, contrast); DREAM and BIFROST in one sentence (no model in the twin). *Free beamtime on …*
+opens a new free beamtime of that instrument (`act newfree`), with the sample on the sample changer when it is a
+library sample of that instrument; otherwise a message says to build it in the sample builder. **App only**: a class
+gives the teacher's pages and its students have no free beamtime of their own (the `sample=` address is ignored in a
+class), so the class page has no such button.
 
 **The guided tour** (`static/tour.js`, also copied in `shell/`): Lena Dahl, of the user office, shows the top bar,
 the hall, the beam status, the choice of an instrument (she waits for the click), the clients, the scientists, the

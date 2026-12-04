@@ -1,4 +1,4 @@
-"""Module 4 of the meteorite: the tomography (60 images over 180°), the sinogram, filtered back-projection (filter and
+"""Module 4 of the meteorite: the tomography (30 images over 180°), the sinogram, filtered back-projection (filter and
 number of angles compared), the slices. Texts from gen_page.py (part 4, X9) and gen_notebooks.py (parts 4, 5, Q1-Q3)."""
 
 PY_SINOGRAM = r"""
@@ -47,18 +47,20 @@ what one row of the camera records: two clasts on the same line of sight add up 
 turns; at each angle the camera records another profile, and the two clasts move apart and together again. *Right*:
 from all the profiles, the slice is rebuilt, and the two clasts appear separately, each at its depth.
 
-**The measurement.** The high-resolution setup, the sample turned in steps of 3° over 180°, one image of 600 s at each
-angle: 60 images, **10 hours of beam** (the twin computes them in about two minutes). Your dark and open beam of module
-2 divide every image. For comparison, Naver *et al.* took 1125 images of 4 minutes at ICON (75 hours), with pixels of
+**The measurement.** The high-resolution setup, the sample turned in steps of 6° over 180°, one image of 1200 s at
+each angle: 30 images, **10 hours of beam** (the twin computes them in two to three minutes). Why 30 long images rather
+than 60 short ones? The noise of the slices depends on the neutrons counted in all, the same in both cases (10 hours):
+the twin gives the same contrast for the clasts either way. Fewer angles only add faint streaks near the edges of the
+slices, and the computer has half the images to make. Your dark and open beam of module 2 divide every image. For comparison, Naver *et al.* took 1125 images of 4 minutes at ICON (75 hours), with pixels of
 6.2 µm.
 """)
     P.measure(r"""
 ### Your tomography, with the panel
 
 Card **Beam**: *Choppers* **natural (band-pass + T0)**, *Pinhole* **0.01**, *Shutter* **open**; card **Sample**:
-*Stage x* **0**; card **Each measurement**: *Time* **600** s, title "tomography"; card **Detector B · Camera**:
-*Resolution* **high resolution (512 px, 27.5 µm)**, *Projections* **60** (one every 3°), then **Run the tomography**. The bar counts the
-images; the rest of the page uses them once the 60 are taken (click *Refresh my files*, then go on).
+*Stage x* **0**; card **Each measurement**: *Time* **1200** s, title "tomography"; card **Detector B · Camera**:
+*Resolution* **high resolution (512 px, 27.5 µm)**, *Projections* **30** (one every 6°), then **Run the tomography**. The bar counts the
+images; the rest of the page uses them once the 30 are taken (click *Refresh my files*, then go on).
 """, r"""
 ### Your tomography, in NICOS
 
@@ -67,10 +69,48 @@ to 0°.
 
 ```
 move(choppers, 'natural', pinhole, 0.01, diffuser, 'in', shutter, 'open', stage_x, 0)
-tomography(600, 3, 'tomography', 512)
+tomography(1200, 6, 'tomography', 512)
 ```
 
 Your files appear below (click *Refresh my files* once NICOS has finished).
+""")
+    P.md(r"""
+## While the tomography runs
+
+The twin computes one image after the other, a few seconds each: the whole tomography takes a few minutes here
+(hours of beam on ODIN: question 1). The bar of the panel counts the images, and the panel shows the last
+one taken: watch the piece turn. Meanwhile, three questions prepare what you will do with the images.
+""")
+    P.code(r"""
+q.number(f"**Beam time.** Your tomography takes {M.kit.N_TOMO} images of {M.kit.T_TOMO:g} s each. How many **hours** of "
+         "beam is that on ODIN (the turns of the stage take no beam)?",
+         value=M.kit.N_TOMO * M.kit.T_TOMO / 3600, tol=0.05, rel=True, unit="h",
+         mistakes=[(M.kit.N_TOMO * M.kit.T_TOMO / 60, "that is in minutes; divide by 60 again for hours")],
+         hints=["Number of images × time per image, in seconds; then 3600 s in an hour."],
+         explanation=f"{M.kit.N_TOMO} × {M.kit.T_TOMO:g} s = {M.kit.N_TOMO * M.kit.T_TOMO:g} s = "
+                     f"{M.kit.N_TOMO * M.kit.T_TOMO / 3600:g} h. Naver et al. took 1125 images of 4 minutes at ICON: "
+                     "75 hours. Beam time is the price of a tomography: the number of images and their length are "
+                     "chosen to see what must be seen, no more.", title="Q1. The price of a tomography")
+q.choice("Why does a tomography with a parallel beam need 180° only, not 360°?",
+         ["Turning by 180° shows the same lines through the sample, crossed in the other direction: the same "
+          "projection, mirrored.", "To save time: 360° would be better but too long.",
+          "Because the stage cannot turn further."],
+         answer=0, why={1: "The extra 180° hold no new information (only less noise, as longer images would).",
+                        2: "It can (−180° to 180°)."},
+         explanation="With parallel rays, p(θ + 180°, x') = p(θ, −x'). A cone beam (X-ray tubes) needs 360°; ODIN's "
+                     "beam is nearly parallel (L/D large).", hints=["Draw the lines through the sample at θ and at θ + 180°."],
+         title="Q2. 180°")
+q.number("**Where does a clast land on the camera?** Turned by θ, a point of the slice at (x, z) is seen at "
+         "x′ = x cos θ + z sin θ on the camera (z: the depth along the beam at 0°). A clast sits at x = 2.0 mm, "
+         "z = 0.5 mm. At **θ = 90°**, at which x′ (mm) does it appear?",
+         value=0.5, tol=0.05, unit="mm",
+         mistakes=[(2.0, "that is where it appears at θ = 0°: cos 90° = 0 and sin 90° = 1"),
+                   (2.5, "x′ is not x + z: each is weighted by cos θ or sin θ")],
+         hints=["cos 90° = 0 and sin 90° = 1."],
+         explanation="x′ = 2.0 × 0 + 0.5 × 1 = 0.5 mm. Turned by 90°, the beam runs along x: what was across becomes "
+                     "the depth, and the depth becomes the position on the camera. As θ goes from 0° to 180°, x′ swings "
+                     "from 2.0 mm to −2.0 mm along a sine curve: the trace of the clast in the sinogram below.",
+         title="Q3. A point on the camera")
 """)
     P.md(r"""
 ## The sinogram
@@ -161,31 +201,7 @@ for c_ in (flt, every):
 display(w.VBox([flt, every, img_rec, txt_rec]))
 rec()
 """)
-    P.md(r"""
-**Reading the slices.** Without a filter the slice is a blurred glow and its values are not $\Sigma$. With the ramp,
-the outline of the piece is sharp and the matrix has the $\Sigma$ of module 3, but the slice is grainy; the window
-lowers the grain (compare the noise printed) at the cost of a little sharpness. With 1 angle in 4 (15 angles), streaks
-cross the slice. The rings centered on the rotation axis are an artifact: the noise of the open beam, the same in every
-projection.
-
-## Look inside
-
-The reconstruction with ramp + Hamming and all the angles, slice by slice. Left: a **horizontal slice** at the height
-$y$ you choose, seen from above ($x$ across, $z$ the depth along the beam at 0°). Right: a **vertical slice** at the
-depth $z$ you choose. The color is $\Sigma$ in cm⁻¹. Move the sliders through the piece: module 5 will look at the
-bright spots.
-""")
-    P.code("M.kit.explorer_when_ready(M, measure=False)")
     P.code(r"""
-q.choice("Why does a tomography with a parallel beam need 180° only, not 360°?",
-         ["Turning by 180° shows the same lines through the sample, crossed in the other direction: the same "
-          "projection, mirrored.", "To save time: 360° would be better but too long.",
-          "Because the stage cannot turn further."],
-         answer=0, why={1: "The extra 180° hold no new information (only less noise, as longer images would).",
-                        2: "It can (−180° to 180°)."},
-         explanation="With parallel rays, p(θ + 180°, x') = p(θ, −x'). A cone beam (X-ray tubes) needs 360°; ODIN's "
-                     "beam is nearly parallel (L/D large).", hints=["Draw the lines through the sample at θ and at θ + 180°."],
-         title="Q1. 180°")
 q.choice("What does the ramp filter do, and what does the window add?",
          ["The ramp removes the blur of plain back-projection (Σ in cm⁻¹, sharp edges) but amplifies the noise; the "
           "window reduces the noise at the cost of a little sharpness.",
@@ -194,7 +210,17 @@ q.choice("What does the ramp filter do, and what does the window add?",
                         2: "Compare the values of Σ printed: without a filter they are not Σ at all."},
          explanation="Back-projection weights the low spatial frequencies too much (1/r blur); |k| restores the balance. "
                      "The highest frequencies are mostly noise: the Hamming window rolls them off.",
-         hints=["Compare the noise and the sharpness of the three filters."], title="Q2. The filter")
+         hints=["Compare the noise and the sharpness of the three filters."], title="Q4. The filter")
+""")
+    P.md(r"""
+**Reading the slices.** Without a filter the slice is a blurred glow and its values are not $\Sigma$. With the ramp,
+the outline of the piece is sharp and the matrix has the $\Sigma$ of module 3, but the slice is grainy; the window
+lowers the grain (compare the noise printed) at the cost of a little sharpness. With 1 angle in 4 (15 angles), streaks
+cross the slice. The rings centered on the rotation axis are an artifact: the noise of the open beam, the same in every
+projection.
+
+""")
+    P.code(r"""
 q.choice("Where do the **rings** centered on the rotation axis come from?",
          ["From the open beam: its noise is the same in every projection, and a fixed pixel back-projected from all the "
           "angles draws a circle around the axis.",
@@ -207,8 +233,17 @@ q.choice("Where do the **rings** centered on the rotation axis come from?",
          explanation="A pixel that is always a little too bright (the noise of the open beam that divides every image) "
                      "is at the same distance from the axis at every angle: back-projected, it draws a circle. Hence "
                      "the long open beam of module 2.", hints=["What is the same in all the projections?"],
-         title="Q3. The rings")
+         title="Q5. The rings")
 """)
+    P.md(r"""
+## Look inside
+
+The reconstruction with ramp + Hamming and all the angles, slice by slice. Left: a **horizontal slice** at the height
+$y$ you choose, seen from above ($x$ across, $z$ the depth along the beam at 0°). Right: a **vertical slice** at the
+depth $z$ you choose. The color is $\Sigma$ in cm⁻¹. Move the sliders through the piece: module 5 will look at the
+bright spots.
+""")
+    P.code("M.kit.explorer_when_ready(M, measure=False)")
     P.further("The number of angles of a tomography.", r"""
 N = 8 / 0.0275
 q.number("A rule of thumb: a tomography needs about (π/2) × N projections over 180°, N the number of pixels across the "
@@ -216,10 +251,10 @@ q.number("A rule of thumb: a tomography needs about (π/2) × N projections over
          "27.5 µm. How many projections?",
          value=np.pi / 2 * N, tol=15,
          mistakes=[(N, "that is N, the pixels across the piece; multiply by π/2"),
-                   (np.pi * N, "π × N: the rule is (π/2) × N over 180°"), (60, "that is what you took")],
+                   (np.pi * N, "π × N: the rule is (π/2) × N over 180°"), (30, "that is what you took")],
          hints=["N is the width of the piece divided by the size of a pixel, both in the same unit.", "Then apply the rule of the question: N × π/2."],
-         explanation=f"N = 8 / 0.0275 = {N:.0f}, × π/2 = {np.pi / 2 * N:.0f} projections. You took 60, to keep 10 hours "
-                     f"of beam; {np.pi / 2 * N:.0f} would take {np.pi / 2 * N * 600 / 3600:.0f} hours. With too few "
+         explanation=f"N = 8 / 0.0275 = {N:.0f}, × π/2 = {np.pi / 2 * N:.0f} projections. You took 30, to keep 10 hours "
+                     f"of beam; {np.pi / 2 * N:.0f} images of 600 s would take {np.pi / 2 * N * 600 / 3600:.0f} hours. With too few "
                      "angles, the edges of the slices are smeared and streaked while the middle stays good: the usual "
                      "trade between beam time and quality.", title="X1. How many angles?")
 """)

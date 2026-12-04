@@ -17,37 +17,97 @@ mission: >-
   The Martian meteorite NWA 7034 holds water from early Mars. Where is it, and how much? Find the richest clast without
   cutting the meteorite, so that the Mars team can drill it out.
 proposal: {id: "1250", title: "Water in a Martian meteorite by neutron tomography"}
+# the scientific context of the request and its references: once at the top of the page (modules._page_head)
+context: >-
+  **Where did the water of Mars go?** About 4 billion years ago Mars had rivers and lakes; today its surface is a frozen
+  desert. Part of the water escaped to space. Part was taken into the rocks of the crust, bound inside their minerals,
+  and a rock can keep it for billions of years. How much water the crust stored, and in which minerals, bears on three
+  questions: how much water young Mars had at all; whether liquid water stayed long enough somewhere for life to be
+  possible; and what to look for in the samples that future missions will bring back from Mars.
+
+
+  **The rock.** NWA 7034 ("Black Beauty"), found in the Sahara in 2011, is a piece of the Martian crust. It is a
+  **breccia**: a rock made of broken fragments of older rocks, the **clasts**, cemented in a fine-grained **matrix**;
+  some of its fragments are 4.4 billion years old. It is the Martian meteorite richest in water: about 6 000 ppm (parts
+  per million by mass), ten times more than most Martian meteorites [1].
+
+
+  **The question of the Mars team.** Is this water spread evenly in the whole rock, as if water had soaked it everywhere?
+  Or is it held in some of the clasts? In the second case those clasts carried their water with them when they were
+  broken off: a **reservoir of their own** in the water budget of the crust. Finding them matters twice. Their number
+  and size say how much water this reservoir holds. And the hydrogen of a clast keeps a record of where its water came
+  from (the ratio of heavy hydrogen, deuterium, to ordinary hydrogen): to measure it, a grain of the richest clast must
+  be cut out and put in an ion probe. A gram of the meteorite is worth more than a gram of gold: the clasts must be
+  found **without cutting the rock**.
+
+
+  **Why neutrons.** X-rays are stopped by heavy atoms (iron, titanium) and hardly see hydrogen. Neutrons do the
+  opposite: hydrogen removes them more than any other element, while silicon, oxygen, aluminum or iron let them
+  through. In a neutron image the hydrogen of the water stands out, inside the whole rock. This is how Naver *et al.*
+  found a new reservoir of water in NWA 7034 in 2026 [2]: your experiment follows theirs, on ODIN.
+references:
+  - "C. B. Agee *et al.*, *Unique meteorite from early Amazonian Mars: water-rich basaltic breccia Northwest Africa 7034*,
+    Science 339, 780-785 (2013)."
+  - "E. B. Naver, K. W. Nikolajsen *et al.*, *Direct detection of hydrogen reveals a new macroscopic crustal water
+    reservoir on early Mars*, Geophys. Res. Lett. (2026), doi:10.1029/2026GL121841 (arXiv:2601.08390, CC BY 4.0)."
 samples:
   default: meteorite_nwa7034
-  # the samples a teacher may offer (built-in, or a file of samples/ in this folder); hidden: what is to be found
+  # the samples a teacher may offer (built-in, or a file of samples/ in this folder); hidden: what is to be found;
+  # presentation and references: shown with the sample mounted (module_page._presentation)
   library:
     meteorite_nwa7034:
-      label: "Piece of NWA 7034 of Naver et al. (2026), 12 × 8 × 2 mm"
+      label: "Piece A: the piece of NWA 7034 imaged by Naver et al. (2026), 12 × 8 × 2 mm"
       story: >-
         The sawn piece of 12 × 8 × 2 mm imaged by Naver et al. at ICON (PSI): a breccia of clasts in a fine matrix.
-        Maja has glued it on an aluminium pin on the rotation stage of ODIN; at 0° the beam crosses its 2 mm thickness.
+        Maja has glued it on an aluminum pin on the rotation stage of ODIN; at 0° the beam crosses its 2 mm thickness.
+      presentation: >-
+        <b>This piece is real.</b> A piece of NWA 7034 of 12 × 8 × 2 mm³ was imaged with neutrons at the ICON instrument
+        (PSI, Switzerland) and with X-rays at the ESRF by E. B. Naver, K. W. Nikolajsen <i>et al.</i> (2026). They found
+        hydrogen-rich regions of 0.1 to 0.4 mm inside some clasts (iron oxyhydroxides), grouped in clusters, 0.4 % of
+        the volume, with an attenuation of about 1.9 cm⁻¹ against 0.45 cm⁻¹ for the matrix. The twin uses a model of
+        this piece built from their numbers: its size, its kinds of material, their sizes and amounts, and the
+        attenuations they measured. Their tomograms are not public yet: where the clasts sit inside is drawn at random.
+      references:
+        - "E. B. Naver, K. W. Nikolajsen <i>et al.</i>, Geophys. Res. Lett. (2026), doi:10.1029/2026GL121841"
+        - "C. B. Agee <i>et al.</i>, Science 339, 780 (2013)"
+    meteorite_nwa7034_b:
+      label: "Piece B: a second piece of the same stone, 12 × 8 × 2 mm (a model)"
+      story: >-
+        A second sawn piece of the same stone, of the same size, sent by the Mars team. Maja has glued it on an
+        aluminum pin on the rotation stage of ODIN; at 0° the beam crosses its 2 mm thickness.
+      presentation: >-
+        <b>This piece is a model.</b> Nobody has measured it: the twin builds it as the piece of Naver <i>et al.</i>
+        (2026), with the same kinds of material, the same sizes and amounts of clasts and the same attenuations, but its
+        clasts are placed elsewhere. A breccia is not the same from one piece to the next: with two pieces, the students
+        of a class do not all look for the same clasts, and each answer is checked against the piece mounted.
+      references:
+        - "E. B. Naver, K. W. Nikolajsen <i>et al.</i>, Geophys. Res. Lett. (2026), doi:10.1029/2026GL121841"
   hidden:
     meteorite_nwa7034: [inclusions]
+    meteorite_nwa7034_b: [inclusions]
 mounting:
   fixed: >-
     The Mars team has sent one piece of the meteorite. <b>Mount it</b> on the rotation stage of ODIN (as Maja would:
-    glued on an aluminium pin, the beam across its 2 mm thickness at 0°). Where the hydrogen is, is not drawn: that is
+    glued on an aluminum pin, the beam across its 2 mm thickness at 0°). Where the hydrogen is, is not drawn: that is
     what you will find.
   choice: >-
-    The Mars team has sent several pieces. <b>Choose the one you will measure</b>, then mount it on the rotation
-    stage: all your measurements will be of this piece.
+    The Mars team has sent two pieces. <b>Choose the one you will measure</b>, then mount it on the rotation
+    stage: all your measurements will be of this piece. Where the hydrogen is, is not drawn: that is what you will find.
 catch_up:
   who: Maja
 presets:                    # ready-made selections (the former BSc and MSc versions become presets)
-  full: {label: "Whole experiment (about 2 h 40)", modules: [m1_radiograph, m2_resolution, m3_sigma, m4_tomography, m5_clasts, m6_water, m7_verdict]}
-  bsc_90: {label: "Inside the rock, 90 min (from the tomography on)", modules: [m4_tomography, m5_clasts, m6_water, m7_verdict]}
-  hs_60: {label: "High school, 60 min", modules: [m1_radiograph, m5_clasts, m7_verdict]}
-# what a student of each grade gets in the catalogue of the app, outside a class (a teacher chooses for a class):
-# the preset of modules and the options (modules.OPTIONS: measure, further, code)
+  full: {label: "Whole experiment (about 3 h)", modules: [m1_radiograph, m2_resolution, m3_sigma, m4_tomography, m5_clasts, m6_water, m7_verdict, m8_game]}
+  bsc: {label: "Bachelor, about 2 h 30 (modules 1-5 and the game)", modules: [m1_radiograph, m2_resolution, m3_sigma, m4_tomography, m5_clasts, m8_game]}
+  bsc_90: {label: "Inside the rock, 90 min (from the tomography on, and the game)", modules: [m4_tomography, m5_clasts, m8_game]}
+  hs_60: {label: "High school, 75 min", modules: [m1_radiograph, m5_clasts, m8_game]}
+# what a student of each grade gets in the catalogue of the app, outside a class (a teacher chooses for a class): the
+# preset of modules and the options (modules.OPTIONS: measure, further, code, samples). Modules 6 and 7 are of Master
+# level (her remark of 2026-11-27: harder end modules, no new ones): a Bachelor student does 1-5 and the game; the two
+# pieces of the stone are offered (the student chooses; the game uses the other one)
 grades:
-  bsc: {preset: bsc_90}
-  msc: {preset: full, further: true}
-  beamtime: {preset: full, further: true, measure: nicos}
+  bsc: {preset: bsc, samples: [meteorite_nwa7034, meteorite_nwa7034_b]}
+  msc: {preset: full, further: true, samples: [meteorite_nwa7034, meteorite_nwa7034_b]}
+  beamtime: {preset: full, further: true, measure: nicos, samples: [meteorite_nwa7034, meteorite_nwa7034_b]}
 modules:
   - id: m1_radiograph
     title: Mount the sample and take a first radiograph
@@ -116,7 +176,7 @@ modules:
       Modules 1-3 imaged the piece with the high-resolution setup (dark, open beam of 3000 s, radiograph): the matrix
       has Σ ≈ {sigma_matrix:.2f} cm⁻¹ in ODIN's beam, and the specks of a radiograph cannot be placed in depth.
     goal: >-
-      Take a tomography (60 images over 180°), understand the sinogram and the filtered back-projection, and look
+      Take a tomography (30 images over 180°), understand the sinogram and the filtered back-projection, and look
       inside the piece slice by slice.
     learn:
       - what a sinogram is, and why 180° are enough with a parallel beam;
@@ -132,7 +192,7 @@ modules:
     minutes: 25
     generator: m5_clasts.py
     so_far: >-
-      Module 4 took a tomography of the piece (60 images of 600 s over 180°, 10 hours of beam) and reconstructed it by
+      Module 4 took a tomography of the piece (30 images of 1200 s over 180°, 10 hours of beam) and reconstructed it by
       filtered back-projection: Σ is known at every point inside. The figure is a horizontal slice of it.
     goal: >-
       Explore the slices, put the cross on a bright spot, measure its Σ and compare it with the minerals of the
@@ -146,33 +206,56 @@ modules:
     needs: [tomography]
   - id: m6_water
     title: How much water?
-    level: BSc
-    minutes: 20
+    level: MSc
+    minutes: 30
     generator: m6_water.py
     so_far: >-
       Module 5 found small bright regions (0.1-0.4 mm) in clusters, with a Σ several times that of the matrix, which
       only hydrogen can explain. The cross on the slice is the spot measured there (or the largest clast if you start
       here).
-    goal: Turn the excess attenuation of a bright spot into an amount of water, and judge the estimate.
+    goal: >-
+      Turn the excess attenuation of a bright spot into an amount of water, then judge the estimate as a Master
+      student: its bias (the blur, corrected with the ratio measured at ICON), its noise, and what it means for the stone.
     learn:
       - "how an excess of Σ becomes a fraction of water: f = (Σ_spot − Σ_clast) / Σ_water;"
       - from a fraction of volume to a fraction of mass;
       - why the estimate is lower than the truth in a small region.
-    questions: [the water in the spot, why lower, the share of these clasts]
+    questions: [the water in the spot, why lower, the share of these clasts, correcting for the blur, the noise,
+                the reservoir in the whole stone]
     further: [tune the wavelength for contrast, the catch at long wavelengths]
     needs: [tomography]
   - id: m7_verdict
     title: The verdict for the Mars team
-    level: HS
-    minutes: 15
+    level: MSc
+    minutes: 20
     generator: m7_verdict.py
     so_far: >-
       The tomography showed clusters of small clasts whose Σ only hydrogen explains (module 5); turned into water, the
       richest of them hold several % of water by mass (module 6). The figure is the slice through the largest of them.
-    goal: Tell the Mars team where the richest clast is, so that they can drill it, and what the measurement says.
+    goal: >-
+      Give the Mars team a drilling plan for the richest clast (its three coordinates, from which face and how deep,
+      how precisely), and what the measurement says.
     learn:
       - how to turn a tomogram into coordinates on the sample;
       - "what neutron imaging found: a reservoir of water held in a few clasts, without cutting the meteorite."
-    questions: [where to drill, the report]
+    questions: [the height, across, the depth, how deep to drill, how precise, the report]
     further: []
     needs: [tomography]
+  - id: m8_game
+    title: "The game: a second piece, one night of beam"
+    level: BSc
+    minutes: 30
+    generator: m8_game.py
+    measures: true
+    so_far: >-
+      The tomography of the first piece showed clusters of small clasts whose Σ, 3 to 4 times that of the matrix, only
+      hydrogen explains. The Mars team now sends a second piece of the same stone.
+    goal: >-
+      Plan a tomography of the second piece within 4 hours of beam, find its richest clast and send its position:
+      the score counts the clast hit and the beam left.
+    learn:
+      - how to spend a budget of beam time (setup, number of angles, exposures);
+      - how to tell an H-rich clast from an iron oxide or from noise in a slice.
+    questions: [bright is not enough, a spot or noise, clusters, the target]
+    further: []
+    needs: []

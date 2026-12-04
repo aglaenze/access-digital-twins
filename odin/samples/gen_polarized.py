@@ -6,7 +6,7 @@ Their magnetic fields are maps on a grid (odin_polarized.py); the volumes writte
 ordinary images (camera, Timepix) and their drawing.
 
   * magnet_solenoid: the solenoid of M. Sales et al., Three Dimensional Polarimetric Neutron Tomography of Magnetic
-    Fields, Sci. Rep. 8, 2214 (2018), measured at RADEN (J-PARC): 13.5 windings of aluminium wire 1 mm thick, length
+    Fields, Sci. Rep. 8, 2214 (2018), measured at RADEN (J-PARC): 13.5 windings of aluminum wire 1 mm thick, length
     15.5 mm, radius 5.5 mm, 0.6 A, its axis along x tilted by about 9° (as in the paper). The wire is a samplecraft
     scene: a cylinder of 1 mm per chord of the helix (about 30 per turn, each turned along its chord), and its two leads,
     going up. Its field: odin_polarized.solenoid_field (Biot–Savart, along the same helix).
@@ -27,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))          # twin/: samplecraft
 
 
-WIRE_D = 1.0                # [mm] diameter of the aluminium wire
+WIRE_D = 1.0                # [mm] diameter of the aluminum wire
 CHORDS_PER_TURN = 30.4      # the helix drawn by straight pieces of wire (chords of 1.14 mm); not a whole number, so
                             # that the joints of successive turns do not line up (in a radiograph their small gaps
                             # would draw faint lines across the coil)
@@ -82,29 +82,29 @@ def solenoid():
     for k in range(n):
         ta = end_trim[0] if k == 0 else trim[k - 1]
         tb = end_trim[1] if k == n - 1 else trim[k]
-        bodies.append({"name": f"wire {k + 1}", "material": "aluminium wire",
+        bodies.append({"name": f"wire {k + 1}", "material": "aluminum wire",
                        "shape": _cylinder_between(helix[k], helix[k + 1], ta, tb)})
     for name, p, et in (("lead 1", helix[0], end_trim[0]), ("lead 2", helix[-1], end_trim[1])):
-        bodies.append({"name": name + " (corner)", "material": "aluminium wire",
+        bodies.append({"name": name + " (corner)", "material": "aluminum wire",
                        "shape": {"type": "sphere", "diameter": WIRE_D, "position": [round(float(x), 6) for x in p]}})
-        bodies.append({"name": name, "material": "aluminium wire",
+        bodies.append({"name": name, "material": "aluminum wire",
                        "shape": _cylinder_between(p, p + up, et, 0.0)})
-    # the holder (assumed): the coil hangs from its two leads, screwed in a terminal block of aluminium above the field
+    # the holder (assumed): the coil hangs from its two leads, screwed in a terminal block of aluminum above the field
     # of view (it also brings the current)
     top = float(max(helix[0, 1], helix[-1, 1]) + up[1])
-    bodies.append({"name": "terminal block", "material": "aluminium", "holder": True,
+    bodies.append({"name": "terminal block", "material": "aluminum", "holder": True,
                    "shape": {"type": "box", "size": [20.0, 4.0, 6.0], "position": [0.0, round(top + 2.0, 3), 0.0]}})
     import samplecraft as sc
     recipe = {
         "samplecraft": 1, "name": "Solenoid (Sales et al. 2018), 0.6 A",
         "provenance": {
-            "sources": ["M. Sales et al., Sci. Rep. 8, 2214 (2018): 13.5 windings of aluminium wire 1 mm thick, length "
+            "sources": ["M. Sales et al., Sci. Rep. 8, 2214 (2018): 13.5 windings of aluminum wire 1 mm thick, length "
                         "15.5 mm, radius 5.5 mm, axis tilted by about 9°"],
             "assumptions": [f"the helix drawn by {n} straight pieces ({n / turns:.1f} per turn, chords of "
                             f"{2 * radius * np.sin(np.pi / CHORDS_PER_TURN):.2f} mm, 0.03 mm inside the helix at most)",
                             f"the two leads go straight up {LEAD_MM} mm from the ends of the helix; the terminal block "
-                            "that holds them is assumed (aluminium, 20 × 4 × 6 mm)"]},
-        "materials": {"aluminium wire": {"ncrystal": "Al_sg225.ncmat"}, "aluminium": {"ncrystal": "Al_sg225.ncmat"}},
+                            "that holds them is assumed (aluminum, 20 × 4 × 6 mm)"]},
+        "materials": {"aluminum wire": {"ncrystal": "Al_sg225.ncmat"}, "aluminum": {"ncrystal": "Al_sg225.ncmat"}},
         "bodies": bodies,
     }
     scene = sc.Scene.from_dict(recipe)
@@ -117,7 +117,7 @@ def solenoid():
     return {
         "name": "Solenoid (Sales et al. 2018), 0.6 A",
         "description": (
-            "A small coil of aluminium wire (1 mm thick): 13.5 windings, 15.5 mm long, 11 mm in diameter, its axis "
+            "A small coil of aluminum wire (1 mm thick): 13.5 windings, 15.5 mm long, 11 mm in diameter, its axis "
             "horizontal (x, across the beam, tilted by about 9°), a current of 0.6 A. The current makes a magnetic field "
             "of about half a millitesla inside it, along its axis, which turns the spin of the neutrons that cross it. "
             "The sample of a polarized-imaging tomography at RADEN (J-PARC), Sales et al. (2018). It hangs from its two "
@@ -174,15 +174,15 @@ def fragment():
             "assumptions": [f"surface at {MU_THRESHOLD} of the median attenuation inside (smoothed σ = 0.7 voxel); "
                             "one material: the variations inside the reconstruction (streaks, a ring on the rotation "
                             "axis) are mostly artefacts of the reconstruction",
-                            "the pin (aluminium, 3 mm) is not in the field of view of the tomogram: placed under the "
+                            "the pin (aluminum, 3 mm) is not in the field of view of the tomogram: placed under the "
                             "lowest point of the fragment, on the rotation axis"]},
         "materials": {"matrix": {"calibrate": {"base": {"minerals": g.PHASES["matrix"]}, "add": "water", "sigma_cm": 0.45,
                                      "wavelength_A": 1.8}, "source": "Naver et al. (2026), Table S2: matrix, 0.45 cm⁻¹ at ICON"},
-                      "aluminium": {"ncrystal": "Al_sg225.ncmat"}},
+                      "aluminum": {"ncrystal": "Al_sg225.ncmat"}},
         "bodies": [
             {"name": "fragment (RADEN tomogram)", "position": [round(float(x), 5) for x in c],
              "voxels": {"packed": pack_labels(labels), "voxel_mm": vox, "materials": {1: "matrix"}}},
-            {"name": "pin", "material": "aluminium", "holder": True,
+            {"name": "pin", "material": "aluminum", "holder": True,
              "shape": {"type": "cylinder", "diameter": 3.0, "height": 6.0,
                        "position": [0.0, round(info["y_bottom_mm"] - 3.0, 4), 0.0]}},
         ],
@@ -200,7 +200,7 @@ def fragment():
             "the authors), standing on the rotation stage (its thickness along the beam at 0°). It held no field of its own: it was magnetized "
             "with a small whiteboard magnet before the measurement; its magnetic minerals (iron oxides) keep a field "
             "of a few millitesla. Measured by polarized imaging at RADEN (J-PARC) at 33 angles, Qvistgaard et al. "
-            "(2026). It is glued on an aluminium pin (3 mm in diameter) on the axis of the rotation stage."),
+            "(2026). It is glued on an aluminum pin (3 mm in diameter) on the axis of the rotation stage."),
         "formula": "matrix of NWA 7034 (plagioclase, pyroxenes, Fe oxides); magnetized Fe oxides",
         "hybrid_only": True,
         "field": "nwa7034",

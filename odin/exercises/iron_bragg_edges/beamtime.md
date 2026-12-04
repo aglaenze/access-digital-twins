@@ -8,13 +8,54 @@ measured, you must show that ODIN measures the plane spacing of steel reliably.
 
 **Proposal 1234**: *"Lattice spacing of a ferritic steel component by Bragg-edge imaging"*
 
-Steel parts are made of iron crystals. The distance between their atomic planes changes slightly when the part is
-strained, or when the steel changes phase. Before measuring Fyr's components, you must show that ODIN can measure
-the plane spacing *d* of a reference: a **5 mm iron plate**. The beamtime committee asks for:
+It has the usual sections of a beamtime proposal. The committee accepted it with the beam time below; **section 5 is
+yours to complete** before you measure.
+
+### 0. Facility and instrument
+ESS, **ODIN** (imaging). ODIN measures the wavelength of each neutron by its time of flight from the pulsed source, so
+one exposure gives the transmission of every pixel at every wavelength, and its choppers set the wavelength
+resolution. This is what Bragg-edge imaging needs.
+
+### 1. Scientific background
+Steel parts are made of iron crystals. The distance *d* between their atomic planes changes slightly when the part is
+strained, or when the steel changes phase. In transmission, neutrons longer than 2*d* can no longer be diffracted by
+these planes: the transmission jumps up at λ = 2*d*, a **Bragg edge**. Its position gives *d*.
+
+### 2. Proposed experiment
+Before measuring Fyr's components, show that ODIN measures *d* reliably on a reference: the (110) edge of a **5 mm
+iron plate**, *d*₁₁₀, and the lattice parameter *a*, compared with the reference value 2.8665 Å. Neutrons cross
+millimeters of steel; X-rays of a laboratory source do not.
+
+### 3. Preliminary results
+None on this plate. The method is established at pulsed sources (Santisteban *et al.* 2001; at V20, the ESS test
+beamline, Woracek *et al.* 2016).
+
+### 4. Sample
+- `iron_plate`: a plate of iron 5 mm thick (ferritic, body-centered cubic), at room temperature.
+- Mounting: on the sample changer (`sample_holder`), in front of the camera. No sample environment.
+
+### 5. Experimental plan and beam time (yours to complete)
+Awarded: **15 minutes of beam**. Before you start, write down: the chopper mode and pinhole, where the sample must be,
+the measurements a transmission needs (and how long each one), and how you share the 15 minutes.
+
+### 6. Additional information
+- Safety: a passive solid plate; as for every sample, the instrument team checks its activation before it leaves
+  ODIN.
+- Discussions with the instrument scientist: Maja Holm (ODIN).
+
+### 7. References
+- J. R. Santisteban *et al.*, J. Appl. Cryst. **34**, 289 (2001).
+- R. Woracek *et al.*, Nucl. Instrum. Methods A **839**, 102 (2016).
+
+## What the committee expects from you
 
 1. the wavelength of the (110) Bragg edge, and *d*₁₁₀, with their uncertainties;
 2. the lattice parameter *a* of iron, compared with the reference value 2.8665 Å;
 3. a short logbook: which measurements you made, why, and with which settings.
+
+**How your report is judged** (as a beamtime committee reads): the result answers the question, with its
+uncertainty; every choice is justified (why neutrons, why these settings); the time used matches your plan; figures are
+readable with their captions; others' data and values are cited. Be brief and clear.
 
 ## Your beamtime
 

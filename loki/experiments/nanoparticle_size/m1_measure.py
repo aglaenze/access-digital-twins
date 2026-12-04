@@ -1,5 +1,6 @@
 """Module 1 of the nanoparticles: what SANS measures, the three measurements (empty beam, solvent, sample) with Tomas's
-settings. Texts from loki/gen_student_page.py (introduction, part 1) and the MSc notebook (before you measure)."""
+settings. Texts from loki/gen_student_page.py (introduction, parts 1-2) and the MSc notebook (before you measure,
+part 0); the questions come right after what they are about (her rule of 2026-12-02)."""
 from page_texts import measurement_table
 
 
@@ -13,18 +14,28 @@ waves scattered by the different points of one particle add up. At small angles 
 farther out, the waves from the two sides of the particle get out of step and cancel. The larger the particle, the
 sooner they cancel: **large objects scatter at small angles, small objects at larger ones**. The way the scattered
 intensity falls with the angle tells their **size and shape**.
-
-An electron microscope would show a few hundred particles, dried on a grid; Fyr needs the **average over the billions
-of particles of the batch**, as they are in the liquid. A SANS measurement sees all the particles in the beam at once.
-
-**The instrument, from the source to the detector**: the **choppers** select a band of wavelengths; the
-**collimation** (3, 5 or 8 m long) makes the beam parallel; the **sample** scatters a small fraction of the neutrons;
-three **detector banks** (front, middle, rear) record where each neutron arrives and when, which gives its scattering
-angle and its wavelength.
 """)
     P.figure("sans_particles.png", "What you measure: the particles in the liquid scatter at small angles, and their "
              "size sets the shape of the curve I(Q).")
+    P.code(r"""
+q.choice("Batch 1 has particles of 5 nm, batch 2 of 20 nm. Which batch scatters its neutrons at the **smaller** angles?",
+         ["Batch 2, the larger particles.", "Batch 1, the smaller particles.", "Both at the same angles.",
+          "Neither: particles this small do not deflect neutrons."],
+         answer=0, why={1: "The other way round: the waves from the two sides of a large particle get out of step sooner, "
+                           "at a smaller angle.",
+                        2: "The angle at which the waves start to cancel depends on the size.",
+                        3: "Objects of 1 to 100 nm are exactly what SANS sees."},
+         explanation="Large objects scatter at small angles: the waves from points far apart get out of step after a "
+                     "small change of direction. This is why the curve of a batch tells the size of its particles.",
+         hints=["Two points far apart in a particle: does it take a small or a large change of direction for their "
+                "waves to get out of step?"], title="Q1. Size and angle")
+""")
     P.md(r"""
+**The instrument, from the source to the detector**: the **choppers** select a band of wavelengths; the
+**collimation** (3, 5 or 8 m long) makes the beam parallel; the **sample** scatters a small fraction of the neutrons;
+the **detector banks** around the beam (the rear bank behind, the middle and front banks closer to the sample and
+off-axis) record where each neutron arrives and when, which gives its scattering angle and its wavelength.
+
 ## Three measurements
 
 Every SANS experiment measures, **in the same configuration**:
@@ -34,9 +45,21 @@ Every SANS experiment measures, **in the same configuration**:
   subtracted from the sample's, leaving the particles;
 - the **empty beam** (nothing in the beam): most neutrons cross the sample without being scattered or absorbed, and
   the monitor behind the sample counts them. Compared with the same count without anything in the beam, this gives
-  the **transmission** of the sample and of the solvent, which the reduction needs (module 2). The empty beam needs
-  only the monitors: it can be short.
-
+  the **transmission** of the sample and of the solvent, which the reduction needs (module 2).
+""")
+    P.code(r"""
+q.choice("Why measure the **solvent** alone (D₂O in the same cell)?",
+         ["The liquid and the cell scatter too: their scattering is subtracted from the sample's, leaving that of the "
+          "particles.", "To check that the solvent is clean.", "To calibrate the wavelength.",
+          "It is not needed: D₂O does not scatter."],
+         answer=0, why={1: "That is a side benefit; the reason is the subtraction.",
+                        2: "The wavelength comes from the time of flight, not from the solvent.",
+                        3: "Every liquid scatters a little (incoherently, mostly the hydrogen and deuterium), and the cell too."},
+         explanation="Sample = particles + solvent + cell; solvent run = solvent + cell. The difference is the "
+                     "particles (after each run is corrected for its own transmission).",
+         hints=["What does the sample contain besides the particles?"], title="Q2. The solvent")
+""")
+    P.md(r"""
 Tomas chose the **3 m collimation** with the detector at **5 m** (the most neutrons, a $Q$ range that suits particles
 of a few nm), no pulse skipping, and both shutters open (the main shutter far upstream, the fast shutter just before
 the sample):
@@ -44,7 +67,22 @@ the sample):
 """ + measurement_table([
         ("1", "empty beam", "60"), ("2", "D2O (the solvent)", "300"), ("3", "your batch", "300")],
         ("Measurement", "Sample", "Time (s)")) + r"""
-
+""")
+    P.code(r"""
+q.choice("Why is the empty beam counted for only 60 s, but the solvent and the sample for 300 s each?",
+         ["The empty beam only measures the full beam on the monitor, with many neutrons; the scattering of the solvent "
+          "and of the sample is weak and needs long counts.",
+          "The empty beam could damage the detector.", "The empty beam is not used in the analysis.",
+          "To save beam time for the sample: the empty beam would need as long."],
+         answer=0, why={1: "The beam stop protects the detector; the reason is statistics.",
+                        2: "It is: it gives the transmission of the sample and of the solvent.",
+                        3: "It does not: a monitor in the full beam counts many neutrons in a few seconds."},
+         explanation="Few neutrons are scattered at small angles: small error bars on I(Q) need long counts of the "
+                     "sample and of the solvent (whose noise ends up in the result after the subtraction). The empty "
+                     "beam only measures the transmission, with the full beam.",
+         hints=["Which measurement has many neutrons, which has few?"], title="Q3. Counting times")
+""")
+    P.md(r"""
 The first count of a new sample starts a McStas simulation (a few minutes; then cached); the following ones take
 about a minute (writing the events).
 """)
@@ -69,7 +107,8 @@ move(sample_holder, '<your batch, as mounted above>')
 with nexusfile_open('batch 3m'): count(t=300)
 ```
 
-Your files appear below (click *Refresh my files*).
+`nexusfile_open` is the ESS command that records everything measured inside it in one NeXus file, in the folder of
+your proposal. Your files appear below (click *Refresh my files*).
 """)
     P.md(r"""
 **Reading the detector image** (shown by the panel after each count): the direct beam is stopped by the **beam stop**
@@ -78,16 +117,6 @@ beam stop, the smaller the angle. With the detector at 5 m, the sides of the rea
 which sits closer to the sample.
 """)
     P.code(r"""
-q.choice("Why measure the **solvent** alone (D₂O in the same cell)?",
-         ["The liquid and the cell scatter too: their scattering is subtracted from the sample's, leaving that of the "
-          "particles.", "To check that the solvent is clean.", "To calibrate the wavelength.",
-          "It is not needed: D₂O does not scatter."],
-         answer=0, why={1: "That is a side benefit; the reason is the subtraction.",
-                        2: "The wavelength comes from the time of flight, not from the solvent.",
-                        3: "Every liquid scatters a little (incoherently, mostly the hydrogen and deuterium), and the cell too."},
-         explanation="Sample = particles + solvent + cell; solvent run = solvent + cell. The difference is the "
-                     "particles (after each run is corrected for its own transmission).",
-         hints=["What does the sample contain besides the particles?"], title="Q1. The solvent")
 q.choice("Why is there a **beam stop** in the middle of the detector?",
          ["The direct beam, much more intense than the scattered neutrons, would blind (and wear out) the detector "
           "there.", "To stop the neutrons scattered at large angles.",
@@ -97,7 +126,7 @@ q.choice("Why is there a **beam stop** in the middle of the detector?",
                         3: "The transmission is measured by the monitor, not the beam stop."},
          explanation="Most neutrons go straight through: the scattered ones are a small fraction. The beam stop hides "
                      "the direct beam so that the detector counts the scattered neutrons around it.",
-         hints=["Most neutrons cross the sample without being deflected."], title="Q2. The beam stop")
+         hints=["Most neutrons cross the sample without being deflected."], title="Q4. The beam stop")
 q.choice("You measure the sample for 30 s, then for 300 s, in the same configuration. What happens?",
          ["The error bars are about 3 times smaller, and the radius more precise.",
           "The error bars are 10 times smaller.",
@@ -107,5 +136,21 @@ q.choice("You measure the sample for 30 s, then for 300 s, in the same configura
                         2: "A smoother curve is precisely smaller error bars.",
                         3: "The particles are the same; only the precision improves."},
          explanation="Counting statistics: relative errors go as 1/√N, so 10 times longer gives errors √10 ≈ 3.2 times "
-                     "smaller.", hints=["N counts have an uncertainty √N."], title="Q3. Counting time")
+                     "smaller. You will need this in the last module, where beam time is counted. (On the real LoKI. In this twin "
+                     "the error bars stop shrinking after a few seconds of counting: see the limits of the twin below.)",
+         hints=["N counts have an uncertainty √N.", "√N/N = 1/√N: what happens when N is multiplied by 10?"],
+         title="Q5. Counting time")
+""")
+    P.md(r"""
+**How the twin produces your measurements (and its limits).** The beamline up to the sample is the official McStas
+model of LoKI, simulated once per configuration. The sample scatters with the exact cross-section of identical silica
+spheres. Each detected neutron is written, with its pixel of the real LoKI and its arrival time, in a NeXus file of
+the real instrument's format, then reduced by the ESS software (module 2). Simplifications: the files hold a random
+sample of the neutrons (LoKI detects about 6 million neutrons per second from this sample: a 300 s file keeps 1 in
+450), the empty cell is not measured separately (the solvent run includes the cell), and the transmission monitor
+always sees the beam. **Precision:** the simulation follows about 13 million neutron paths, so its own noise is about
+0.7 % per Q bin (up to 1.3 % at the smallest Q). The real LoKI counts more neutrons than that in a few seconds (half a
+minute at the smallest Q): beyond that, the error bars of the twin no longer shrink with the counting time, as they
+would on the real instrument. A real experiment meets a similar floor: its precision ends up limited by the
+calibration and the background subtraction rather than by counting.
 """)

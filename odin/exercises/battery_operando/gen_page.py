@@ -44,7 +44,7 @@ at SENJU (J-PARC, Japan); the cell is that of M.-E. Lăcătuşu, L. Theil Kuhn *
 uses their cell and what they observed; the exact profiles of lithium are a model built on their findings.
 
 **Why neutrons.** Lithium is light: X-rays hardly see it. Neutrons do: natural lithium absorbs them strongly (its
-isotope ⁶Li above all). Where lithium arrives, the cell gets darker. Neutrons also go through the aluminium casing.
+isotope ⁶Li above all). Where lithium arrives, the cell gets darker. Neutrons also go through the aluminum casing.
 
 **Questions along the page** check each step: answer in the box, then click *Check*. A wrong answer is explained;
 after a try you can also show the answer. Your answers are kept.
@@ -128,7 +128,7 @@ md(r"""
 
 A cylindrical cell, **seen edge-on**: its layers are horizontal disks 16 mm in diameter, and the beam crosses them along
 a diameter. From the bottom: a steel current collector, **metallic lithium** (0.75 mm), a glass-fiber **separator**
-soaked with electrolyte (0.26 mm), the **graphite electrode** (0.40 mm), a steel collector; all in an aluminium casing
+soaked with electrolyte (0.26 mm), the **graphite electrode** (0.40 mm), a steel collector; all in an aluminum casing
 lined with PTFE. The vertical position $y$ is counted from the separator: the electrode is between $y$ = 0 and
 $y$ = 0.40 mm.
 
@@ -357,7 +357,7 @@ md(r"""
 The profiles of all the times side by side: time across, depth up, color $\Delta\mu$ (as figure 2b of Strobl *et al.*).
 To turn $\Delta\mu$ into lithium, the page computes $\Delta\mu$ for each $x$ from the cross-sections (NCrystal) and
 the spectrum of the camera, then reads $x$ back. One subtlety: the neutrons that reach the camera through the
-electrode have crossed 16 mm of graphite, electrolyte, PTFE and aluminium first, which removed many of the slow ones
+electrode have crossed 16 mm of graphite, electrolyte, PTFE and aluminum first, which removed many of the slow ones
 (the beam is **hardened**), and lithium absorbs slow neutrons most. So $\Delta\mu$ is computed with the spectrum
 *transmitted* by the cell, and it is not quite proportional to $x$ (about 1.05 cm⁻¹ for $x$ = 1). The cycler counts the charge it passed: at C/35, $x$ would grow by 1/35 per hour
 if all the current went into the graphite.
@@ -379,7 +379,7 @@ def do_map(_=None):
         S0 = tw.sigma_tot(MATS["graphite x=0.00"], lam)
         dS = (tw.sigma_tot(MATS[f"graphite x={k1:.2f}"], lam) - S0) / k1           # per unit of x
         wT = wgt * np.exp(-S0 * CHORD_CM - tw.sigma_tot(MATS["PTFE"], lam) * 0.2
-                          - tw.sigma_tot(MATS["aluminium"], lam) * 0.4)
+                          - tw.sigma_tot(MATS["aluminum"], lam) * 0.4)
         xs = np.linspace(0, 1.3, 131)
         dmu_x = np.array([-np.log(np.sum(wT * np.exp(-CHORD_CM * x * dS)) / np.sum(wT)) / CHORD_CM for x in xs])
         dmu1 = float(np.interp(1.0, xs, dmu_x))

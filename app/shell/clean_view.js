@@ -4,8 +4,8 @@
 //   - code cells show their outputs only; no prompts, no cell selection (a click outside the outputs does not
 //     reach the notebook), no collapsers, no cell toolbar;
 //   - the keys that act on cells (a, b, d d, x, Enter, ...) do nothing outside the fields of the widgets;
-//   - a button "Update the analysis with my new files" runs the whole notebook again (the newest files, the model,
-//     the answers).
+//   - a button "Update the analysis with my new files", shown only after a new measurement (a file of the proposal
+//     folder newer than at the last analysis), runs the whole notebook again (the newest files, the model, the answers).
 window.__twinCleanView = function (on) {
   const a = window.jupyterapp;
   if (!a) return "no app";
@@ -51,7 +51,13 @@ window.__twinCleanView = function (on) {
         border-color: transparent !important; box-shadow: none !important; outline: none !important; }
       .jp-MarkdownCell .jp-RenderedHTMLCommon { cursor: default; user-select: text; }
       .jp-Cell-outputWrapper { margin-top: 2px; }
-      #top-panel-wrapper, #menu-panel-wrapper, .jp-NotebookPanel-toolbar { display: none !important; }`;
+      #top-panel-wrapper, #menu-panel-wrapper, .jp-NotebookPanel-toolbar { display: none !important; }
+      /* "weird edges" while scrolling (2026-12-02): the notebook is drawn as a sheet (white, a shadow, a margin above
+         it, its end mid-screen) on another gray: in this view the page has one paper everywhere, as a Voila page
+         (twin.css: #ECEEE8), with no sheet edge, no shadow and no strip of another gray */
+      html body, html body #main-panel, html body .jp-NotebookPanel, html body .jp-Notebook,
+      html body .jp-WindowedPanel-outer, html body .jp-WindowedPanel-inner, html body .jp-WindowedPanel-viewport { background: #ECEEE8 !important; box-shadow: none !important; border: 0 !important;
+        border-radius: 0 !important; }`;
     document.head.append(st);
   } else if (!on && st) {
     st.remove();
@@ -106,16 +112,47 @@ window.__twinCleanView = function (on) {
   let b = document.getElementById("twin-analyze");
   if (!on) { if (b) b.remove(); return "code shown"; }
   if (!b) {
+    // shown only after a new measurement (her choice, 2026-11-27): the newest file of the proposal folder of the
+    // notebook (its variable FOLDER), asked of the kernel every few seconds without running a cell; the button
+    // appears when a file is newer than at the last analysis, and goes away once the analysis is made again
+    const label = "↻  Update the analysis with my new files";
     b = document.createElement("button");
     b.id = "twin-analyze";
-    b.textContent = "↻  Update the analysis with my new files";
-    b.title = "After a new measurement: every plot and result of this page is made again from your newest files";
+    b.textContent = label;
+    b.title = "You measured again: every plot and result of this page is made again from your newest files";
     b.style.cssText = "position:fixed;right:24px;bottom:24px;z-index:1000;background:#1B1F24;color:#fff;border:0;" +
-      "border-radius:6px;padding:11px 18px;font:600 14px 'IBM Plex Sans','Segoe UI',system-ui,sans-serif;box-shadow:0 4px 14px rgba(27,31,36,.25);cursor:pointer";
+      "border-radius:6px;padding:11px 18px;font:600 14px 'IBM Plex Sans','Segoe UI',system-ui,sans-serif;box-shadow:0 4px 14px rgba(27,31,36,.25);cursor:pointer;display:none";
+    const EXPR = "(lambda os, d: max([0] + [os.path.getmtime(os.path.join(d, f)) for f in os.listdir(d)]) " +
+      "if d and os.path.isdir(d) else 0)(__import__('os'), globals().get('FOLDER'))";
+    const stamp = async () => {
+      try {
+        const w = a.shell.currentWidget, k = w && w.sessionContext && w.sessionContext.session && w.sessionContext.session.kernel;
+        if (!k || (w.sessionContext.kernelDisplayStatus || "") === "busy") return null;
+        const r = await k.requestExecute({ code: "", silent: true, store_history: false, user_expressions: { s: EXPR } }).done;
+        const v = r && r.content && r.content.user_expressions && r.content.user_expressions.s;
+        return v && v.status === "ok" ? parseFloat(v.data["text/plain"]) || 0 : null;
+      } catch (e) { return null; }
+    };
+    let base = null;
+    const poll = async () => {
+      if (!document.body.contains(b)) return;
+      const s = await stamp();
+      if (s !== null) {
+        if (base === null) base = s;             // the files at the opening of the page: already analyzed
+        b.style.display = s > base + 0.5 ? "" : "none";
+      }
+      setTimeout(poll, 4000);
+    };
+    setTimeout(poll, 4000);
     b.onclick = async () => {
       b.disabled = true; b.textContent = "Updating…";
+      const s = await stamp();
       try { await window.jupyterapp.commands.execute("notebook:run-all-cells"); }
-      finally { b.disabled = false; b.textContent = "↻  Update the analysis with my new files"; }
+      finally {
+        b.disabled = false; b.textContent = label;
+        if (s !== null) base = s;
+        b.style.display = "none";
+      }
     };
     document.body.append(b);
   }

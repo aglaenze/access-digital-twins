@@ -3,7 +3,7 @@ name: 'Anode supports reduced at 700 °C for 5 min: loaded (top) and reference (
 description: 'Two bars of a solid-oxide-cell anode support (NiO-YSZ), 20 x 6 x 0.9 mm3, on their edge in a holder, reduced
   together for 5 minutes at 700 °C in 9 % H2: the top one clamped at its left end and loaded at x = +3 mm (bent: stretched
   at its top edge, compressed at its bottom edge, between the clamp and the load point), the bottom one without load. The
-  reaction was then stopped (frozen by cooling in N2). The holder: two aluminium posts at the ends of the bars, an aluminium
+  reaction was then stopped (frozen by cooling in N2). The holder: two aluminum posts at the ends of the bars, an aluminum
   clamp on the left end of the top bar (up to x = -7 mm) and an alumina push rod on its top edge at x = +3 mm.'
 formula: NiO + Ni + 3YSZ, porous
 hidden:
@@ -32,7 +32,7 @@ materials:
   reduced 64 %: phases<0.1632*NiO_sg225.ncmat&0.1742*Ni_sg225.ncmat&0.3967*ZrO2_sg137_Zirconia.ncmat&0.2659*void.ncmat>
   reduced 66 %: phases<0.1541*NiO_sg225.ncmat&0.1796*Ni_sg225.ncmat&0.3967*ZrO2_sg137_Zirconia.ncmat&0.2696*void.ncmat>
   reduced 68 %: phases<0.1451*NiO_sg225.ncmat&0.1851*Ni_sg225.ncmat&0.3967*ZrO2_sg137_Zirconia.ncmat&0.2731*void.ncmat>
-  aluminium: Al_sg225.ncmat
+  aluminum: Al_sg225.ncmat
   alumina: Al2O3_sg167_Corundum.ncmat
 volumes:
 - material: reduced 28 %
@@ -4364,7 +4364,7 @@ volumes:
   - 20.0
   - 6.0
   - 0.9
-- material: aluminium
+- material: aluminum
   center_mm:
   - -11.0
   - 0
@@ -4374,7 +4374,7 @@ volumes:
   - 15.0
   - 3.0
   holder: true
-- material: aluminium
+- material: aluminum
   center_mm:
   - 11.0
   - 0
@@ -4384,7 +4384,7 @@ volumes:
   - 15.0
   - 3.0
   holder: true
-- material: aluminium
+- material: aluminum
   center_mm:
   - -8.5
   - 3.5
@@ -4394,7 +4394,7 @@ volumes:
   - 6.0
   - 1.0
   holder: true
-- material: aluminium
+- material: aluminum
   center_mm:
   - -8.5
   - 3.5

@@ -46,14 +46,14 @@ is used on a rock.
 
 **The sample is real.** The coil is the one of M. Sales *et al.*, *Three Dimensional
 Polarimetric Neutron Tomography of Magnetic Fields*, Sci. Rep. **8**, 2214 (2018), measured at RADEN (J-PARC, Japan)
-to show that polarized neutrons can map a magnetic field in three dimensions: 13.5 windings of aluminium wire 1 mm
+to show that polarized neutrons can map a magnetic field in three dimensions: 13.5 windings of aluminum wire 1 mm
 thick, 15.5 mm long, 11 mm in diameter, a current of 0.6 A. Its axis is horizontal (along $x$, across the beam),
 tilted by about 9°. The twin computes its field from the path of the wire (Biot–Savart law), as the authors did.""",
         rots=[0.0],
         sample_text=r"""
-A coil of 13.5 windings of aluminium wire, **15.5 mm long and 11 mm in diameter**, its axis along $x$ (horizontal,
+A coil of 13.5 windings of aluminum wire, **15.5 mm long and 11 mm in diameter**, its axis along $x$ (horizontal,
 across the beam; tilted by 9°), 0.6 A. The two leads go up to the holder. The camera field is 14 mm: the ends of
-the coil are just outside it. Aluminium is almost transparent to neutrons: the wire is hardly seen in an ordinary
+the coil are just outside it. Aluminum is almost transparent to neutrons: the wire is hardly seen in an ordinary
 image. What the neutrons will see is the field.""",
         ),
     "meteorite": dict(
@@ -522,9 +522,9 @@ q.choice("The formula of a long solenoid, B = μ0 N I / ℓ = 4π × 10⁻⁷ ×
          ["The coil is short (15.5 mm long for 11 mm wide): the field lines spread out at its ends, so the field is "
           "weaker than in an infinitely long coil.",
           "The neutrons slow the field down.",
-          "Aluminium screens the field.",
+          "Aluminum screens the field.",
           "The measurement is wrong by 25 %."],
-         answer=0, why={1: "The neutrons do not change the field.", 2: "Aluminium is not magnetic.",
+         answer=0, why={1: "The neutrons do not change the field.", 2: "Aluminum is not magnetic.",
                         3: "Your uncertainty is a few %; the difference is real."},
          explanation="μ0 N I / ℓ holds for a coil much longer than wide. For this short coil, Biot–Savart gives "
                      "0.54 mT at the center: the field the neutrons see.", hints=["Compare the length and the diameter."],

@@ -44,6 +44,25 @@ $\Sigma$: plagioclase (a feldspar), the pores and the crack (empty). A few small
 iron-titanium oxides. And some regions of 0.1 to 0.4 mm are much brighter, in groups: these are the ones the Mars team
 is after.
 
+""")
+    P.code(r"""
+t = M.truth
+q.number("**Σ of the matrix** in the slices (cm⁻¹, in ODIN's beam), two decimals:", value=t["sigma_matrix"],
+         accept=(0.85 * t["sigma_matrix"], 1.15 * t["sigma_matrix"]), unit="cm⁻¹",
+         hints=["*Measure Σ* prints it around the cross; or read the color of the slices far from the bright spots."],
+         explanation=f"About {t['sigma_matrix']:.2f} cm⁻¹, as from the radiograph (module 3); Naver et al. measured "
+                     f"{t['icon_matrix']:.2f} cm⁻¹ at ICON, whose neutrons are faster.", title="Q1. The matrix")
+q.choice("Where is the hydrogen?",
+         ["In small bright regions (0.1–0.4 mm) grouped in clusters, not spread evenly.",
+          "Evenly in the whole piece.", "Only at the surface.", "In the large dark regions."],
+         answer=0, why={1: "The matrix is uniform, but look at the bright spots.",
+                        2: "The bright spots are inside, at all depths.",
+                        3: "Dark means a small Σ: little attenuation (feldspar, pores)."},
+         explanation="Naver et al. found the H-rich phases in localized macroscopic clusters, 0.4 % of the volume: a "
+                     "reservoir of water held in a few clasts.", hints=["Move the height slider through the piece."],
+         title="Q2. Where?")
+""")
+    P.md(r"""
 ## What can be that bright?
 
 Naver *et al.* computed $\Sigma$ of the minerals of NWA 7034 from their composition (their Table S1, at 25 meV, the
@@ -69,22 +88,8 @@ true value, and the smaller the spot, the lower.
     P.code(r"""
 t = M.truth
 lo, hi = 2.5, 1.05 * t["ratio_true"]
-q.number("**Σ of the matrix** in the slices (cm⁻¹, in ODIN's beam), two decimals:", value=t["sigma_matrix"],
-         tol=0.08, unit="cm⁻¹",
-         hints=["*Measure Σ* prints it around the cross; or read the color of the slices far from the bright spots."],
-         explanation=f"About {t['sigma_matrix']:.2f} cm⁻¹, as from the radiograph (module 3); Naver et al. measured "
-                     f"{t['icon_matrix']:.2f} cm⁻¹ at ICON, whose neutrons are faster.", title="Q1. The matrix")
-q.choice("Where is the hydrogen?",
-         ["In small bright regions (0.1–0.4 mm) grouped in clusters, not spread evenly.",
-          "Evenly in the whole piece.", "Only at the surface.", "In the large dark regions."],
-         answer=0, why={1: "The matrix is uniform, but look at the bright spots.",
-                        2: "The bright spots are inside, at all depths.",
-                        3: "Dark means a small Σ: little attenuation (feldspar, pores)."},
-         explanation="Naver et al. found the H-rich phases in localized macroscopic clusters, 0.4 % of the volume: a "
-                     "reservoir of water held in a few clasts.", hints=["Move the height slider through the piece."],
-         title="Q2. Where?")
 q.number("**The ratio** Σ(spot) / Σ(matrix) of the brightest spot you found (one decimal):",
-         value=(lo + hi) / 2, tol=(hi - lo) / 2,
+         value=t["ratio_true"], accept=(lo, hi),
          hints=["Put the cross on the brightest pixels of the largest clast (the sliders start at its height), then "
                 "*Measure Σ*.", "Then divide the Σ of the spot by the Σ of the matrix (Q1)."],
          explanation=f"Between about {lo:.1f} and {t['ratio_true']:.1f}: the true ratio of the largest H-rich region is "

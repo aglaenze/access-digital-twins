@@ -98,7 +98,9 @@ class Page:
         if not self.opt["further"]:
             return
         self.md("### Going further\n\n" + intro)
-        self.code(questions_code)
+        # numbered apart (X1, X2...: quiz.Quiz._new), so that the base questions keep their numbers either way
+        body = "\n".join("    " + line for line in questions_code.strip("\n").splitlines())
+        self.code("q.prefix = 'X'\ntry:\n" + body + "\nfinally:\n    q.prefix = 'Q'")
 
     def measure(self, panel_md, nicos_md):
         """The measuring step: the panel of the instrument in the page, or the steps in NICOS (the app only)."""
@@ -140,9 +142,16 @@ def _page_head(P, chosen):
 
 **Your role.** {' '.join(str(exp['role']).split())}
 """)
+    if exp.get("context"):
+        # the scientific context of the request and its references (experiment.yml: context, references), once at the
+        # top of the page, whatever the modules chosen (her rule of 2026-12-02)
+        refs = "".join(f"\n{k + 1}. {r}" for k, r in enumerate(exp.get("references") or []))
+        P.md("## Why this request matters\n\n" + str(exp["context"]).strip()
+             + (f"\n\n**References**\n{refs}" if refs else ""))
     quizzes = {m["id"]: quiz_of(exp, m["id"]) for m in mods}
     opts = dict(measure=P.opt["measure"], further=bool(P.opt["further"]), code=int(P.opt["code"]),
-                samples=P.opt["samples"] or [exp["samples"]["default"]], notebook=P.notebook)
+                samples=P.opt["samples"] or ([exp["samples"]["default"]] if exp.get("samples") else []),
+                notebook=P.notebook)
     opts["sample_choice"] = len(opts["samples"]) > 1
     P.raw(f"""
 import os, sys, warnings
@@ -206,14 +215,15 @@ def grade_choice(exp, grade):
 
 
 def _tail(P):
-    P.md("## Your results\n\nYour score on the questions of this module, and a report to download.")
-    P.code("q.report()")
-    P.md("## Submit\n\nWhen you are done with this module, tell what you thought of it and submit your work.")
-    # submitted per module: its id as the mode (the catalogue and the classes follow each module); a notebook (code
-    # level 3) goes with the student's copy of it; the logbook of the measurements is that of the proposal folder
-    P.code(f'import submit\n_ = submit.Submit("{P.exp["rel"]}", "{P.mod["id"]}", quiz=q, module=True, '
-           f'notebook={P.notebook}, log=M.folder + "/log.jsonl", '
-           f'title={P.exp["title"] + ": " + P.mod["title"]!r})')
+    """The end of the page, once for all its modules (her request of 2026-11-27): the results of every module, then one
+    Submit (module_page.Experiment.results / .submit; each module keeps its own record for the catalogue and the
+    classes)."""
+    P.mod, P.section = None, False
+    P.md("## Your results\n\nYour score on the questions of each module of this page, and a report to download.")
+    P.raw("X.results()")
+    P.md("## Submit\n\nWhen you are done, tell what you thought of these modules and submit your work: one file for "
+         "the whole page.")
+    P.raw("X.submit()")
 
 
 def normalize(exp, modules=None, options=None):
@@ -224,7 +234,8 @@ def normalize(exp, modules=None, options=None):
         raise ValueError("measure: panel or nicos")
     if int(opt["code"]) not in (1, 2, 3):
         raise ValueError("code: 1, 2 or 3")
-    allowed = set(exp["samples"].get("library", {})) | {exp["samples"]["default"]}
+    smp = exp.get("samples") or {}             # (none: a presentation, the introduction of an instrument)
+    allowed = set(smp.get("library", {})) | ({smp["default"]} if smp else set())
     if opt["samples"]:
         bad = [s for s in opt["samples"] if s not in allowed]
         if bad:
@@ -268,7 +279,7 @@ def build(exp_dir, modules=None, options=None, force=False):
             P.mod, P.section = mod, False
             _section_head(P, k, chosen)
             _load_generator(exp, mod).make(P)
-            _tail(P)
+        _tail(P)
         nb = nbf.v4.new_notebook()
         for c in P.cells:
             if c.cell_type == "code":
@@ -314,7 +325,8 @@ def offer_modules():
     "Going further", data needs), the samples a teacher may offer, the presets, and the options."""
     out = []
     for e in experiments():
-        lib = e["samples"].get("library", {})
+        smp = e.get("samples") or {}           # (none: a presentation, the introduction of an instrument)
+        lib = smp.get("library", {})
         out.append(dict(
             id=e["rel"], instrument=e["instrument"], title=e["title"], short=e.get("short", ""),
             exercise=e.get("exercise"), mission=" ".join(str(e["mission"]).split()), story=e.get("story") or {},
@@ -324,8 +336,8 @@ def offer_modules():
                           needs=m.get("needs", []), measures=bool(m.get("measures"))) for m in e["modules"]],
             grades={g: dict(zip(("modules", "options"), grade_choice(e, g))) for g in ("bsc", "msc", "beamtime")},
             samples=[dict(id=n, label=v.get("label", n)) for n, v in lib.items()] or
-                    [dict(id=e["samples"]["default"], label=e["samples"]["default"])],
-            default_sample=e["samples"]["default"],
+                    ([dict(id=smp["default"], label=smp["default"])] if smp else []),
+            default_sample=smp.get("default"), kind=e.get("kind", "experiment"),
             presets=e.get("presets", {}),
             options=dict(measure=["panel", "nicos"], nicos_needs_app=True, code=[1, 2, 3], code3_in_class=_code3_in_class(),
                          further=[False, True])))

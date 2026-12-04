@@ -4,7 +4,7 @@ description: 'A sawn piece of the Martian meteorite NWA 7034 ("Black Beauty"), 1
   slightly irregular and one corner broken, standing on the rotation stage (its 2 mm thickness along the beam at 0°): the
   piece studied by Naver et al. (2026). A breccia: clasts of plagioclase and pyroxene, a basaltic lithic clast, Fe-Ti oxide
   grains, a few pores and a crack in a fine-grained matrix; some small clasts hold hydrogen (iron oxyhydroxides), which neutrons
-  see very well. It is glued on an aluminium pin (3 mm in diameter) on the axis of the rotation stage.'
+  see very well. It is glued on an aluminum pin (3 mm in diameter) on the axis of the rotation stage.'
 formula: matrix (plagioclase, pyroxenes, Fe oxides, apatite); plagioclase, pyroxene, Fe-Ti oxides, apatite, pyrite; H in Fe-oxyhydroxides
 hidden: [inclusions]
 hybrid_only: true
@@ -51,7 +51,7 @@ scene:
       minerals: {py: 100}
       source: '[N] S2; [P]; densities of mineralogy handbooks'
     void: {ncrystal: void.ncmat}
-    aluminium: {ncrystal: Al_sg225.ncmat}
+    aluminum: {ncrystal: Al_sg225.ncmat}
     H-rich region 1:
       calibrate:
         base:
@@ -118616,8 +118616,8 @@ scene:
           - [0.804413189151, 0.582828704233, -0.1150222702]
           - [-0.382556722173, 0.360077820806, -0.850878556131]
           - [-0.454499477932, 0.728460475582, 0.512616386857]
-  - name: aluminium pin
-    material: aluminium
+  - name: aluminum pin
+    material: aluminum
     shape:
       type: cylinder
       diameter: 3.0
@@ -118660,7 +118660,7 @@ scene:
         minerals: {py: 100}
         source: '[N] S2; [P]; densities of mineralogy handbooks'
       void: {ncrystal: void.ncmat}
-      aluminium: {ncrystal: Al_sg225.ncmat}
+      aluminum: {ncrystal: Al_sg225.ncmat}
       H-rich region 1:
         calibrate:
           base:
@@ -119005,8 +119005,8 @@ scene:
         - [0.7, 1]
         grain: {type: blob, wobble: 0.15}
         name: pore
-    - name: aluminium pin
-      material: aluminium
+    - name: aluminum pin
+      material: aluminum
       holder: true
       shape:
         type: cylinder

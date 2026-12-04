@@ -113,6 +113,10 @@ def table(events, klass=None):
                    questions=e.get("questions"), measurements=e.get("measurements"),
                    measured_seconds=e.get("measured_seconds"), first_measurement=e.get("first_measurement"),
                    waited_seconds=e.get("waited_seconds"), comment=e.get("comment", ""))
+        if e.get("own_code") is not None:        # code level 3: the student's own analysis and its test
+            row["own analysis test"] = ("passed" if e.get("own_test") else "not passed" if e.get("own_test") is False
+                                        else "not run")
+            row["own analysis code"] = e["own_code"]
         for name, u in (e.get("pictures") or {}).items():
             row[f"picture {name} (changes)"] = u.get("changes")
         for q in e.get("answers", []):

@@ -34,6 +34,16 @@ $Q R_g < 1.3$ (the fit finds $R_g$, then the range, then $R_g$ again, until they
 For a full sphere of radius $R$, $R_g = \sqrt{3/5}\,R$, so $R = \sqrt{5/3}\,R_g \approx 1.29\,R_g$.
 """)
     P.code(r"""
+q.choice("In a Guinier plot (ln I against Q²), the first points fall on a straight line. What does its **slope** give?",
+         ["−Rg²/3: the steeper the line, the larger the particles.", "ln I(0), the height of the curve at Q = 0.",
+          "The volume fraction of the particles.", "−Rg: the slope is the radius of gyration itself."],
+         answer=0, why={1: "ln I(0) is where the line crosses the axis Q² = 0, not its slope.",
+                        2: "The amount of particles sets the height, I(0), not the slope.",
+                        3: "The exponent is −Q²Rg²/3: the slope is −Rg²/3, so Rg = √(−3 × slope)."},
+         explanation="ln I = ln I(0) − (Rg²/3) Q²: a straight line in Q², of slope −Rg²/3. So Rg = √(−3 × slope).",
+         hints=["Take the logarithm of I(0)·exp(−Q²Rg²/3): what multiplies Q²?"], title="Q1. The Guinier plot")
+""")
+    P.code(r"""
 btn_g = w.Button(description="Guinier fit", button_style="success", icon="chart-line", layout=w.Layout(width="auto"))
 img_g, txt_g = live_view.FigureImage(), w.HTML()
 G = {}
@@ -78,24 +88,26 @@ sphere with that radius of gyration. Then run the test.
           "M.check('R', R, Rg / np.sqrt(0.6), 0.005, unit='Å', rel=True)", "R = Rg * np.sqrt(5 / 3)")
     P.code(r"""
 t = M.truth
-rg_meas = t["rg"]                 # a correct fit gives it within a few % (counting noise, resolution)
+rg_true = t["rg"]
+rg_lo, rg_hi = M.kit.accept(M, "rg")       # every value a correct Guinier fit of these data can give
 q.number("Your Guinier analysis gives the **radius of gyration** $R_g$ of the particles. Which value do you find (Å)?",
-         value=rg_meas, tol=0.04, rel=True, unit="Å",
+         value=rg_true, accept=(rg_lo, rg_hi), unit="Å",
          mistakes=[(t["radius"], "the radius R of the sphere, not its radius of gyration"),
-                   (rg_meas / 10, "in nm; the answer is asked in Å (1 nm = 10 Å)")],
-         hints=["Read the result of the Guinier fit (the straight line of ln I against Q²).", "Take Rg, not the radius R of the sphere, and give it in Å."],
-         explanation=f"About {rg_meas:.0f} Å: the exact value for these particles is {t['rg']:.1f} Å. A fit lands within "
-                     "a few % of it: the counting noise of the lowest Q, and the resolution of the instrument (spread of "
-                     "wavelengths, size of the beam), which smears the curve.",
-         title="Q1. Guinier")
-q.number("For a full sphere $R_g = \\sqrt{3/5}\\,R$. Which radius $R$ (in Å) do you deduce from your $R_g$?",
-         value=rg_meas / np.sqrt(0.6), tol=0.05, rel=True, unit="Å",
-         mistakes=[(rg_meas * np.sqrt(0.6), "you multiplied by √(3/5); R = √(5/3)·Rg"),
-                   (rg_meas / np.sqrt(0.6) / 10, "in nm; the answer is asked in Å"),
-                   (rg_meas, "this is Rg; R = √(5/3)·Rg = 1.29·Rg")],
+                   (rg_true / 10, "in nm; the answer is asked in Å (1 nm = 10 Å)")],
+         hints=["Read the result of the Guinier fit (the straight line of ln I against Q²).",
+                "Take Rg, not the radius R of the sphere, and give it in Å."],
+         explanation=f"The exact value for these particles is {rg_true:.1f} Å. A correct fit lands a little off it: the "
+                     "counting noise of the lowest Q, and the resolution of the instrument (spread of wavelengths, size "
+                     "of the beam), which smears the curve and makes the particles look slightly larger.",
+         title="Q2. Your radius of gyration")
+q.number("For a full sphere $R_g = \sqrt{3/5}\,R$. Which radius $R$ (in Å) do you deduce from your $R_g$?",
+         value=rg_true / np.sqrt(0.6), accept=(rg_lo / np.sqrt(0.6), rg_hi / np.sqrt(0.6)), unit="Å",
+         mistakes=[(rg_true * np.sqrt(0.6), "you multiplied by √(3/5); R = √(5/3)·Rg"),
+                   (rg_true / np.sqrt(0.6) / 10, "in nm; the answer is asked in Å"),
+                   (rg_true, "this is Rg; R = √(5/3)·Rg = 1.29·Rg")],
          hints=["Solve Rg = √(3/5)·R for R.", "Divide your Rg by √(3/5)."],
-         explanation=f"R = 1.29 × Rg ≈ {rg_meas / np.sqrt(0.6):.0f} Å, close to the true radius ({t['radius']:.0f} Å).",
-         title="Q2. From Rg to the radius")
+         explanation=f"R = 1.29 × Rg. With the exact Rg it gives {t['radius']:.0f} Å, the true radius of the batch.",
+         title="Q3. From Rg to the radius")
 q.choice("Which analysis needs an assumption on the **shape** of the particles: the Guinier fit, or turning Rg into a "
          "radius?", ["Turning Rg into a radius (R = √(5/3)·Rg holds for full spheres only)", "The Guinier fit",
                      "Both", "Neither"],
@@ -104,5 +116,5 @@ q.choice("Which analysis needs an assumption on the **shape** of the particles: 
                         3: "R = √(5/3)·Rg is the relation of a full sphere; a rod or a shell has another."},
          explanation="Rg is a size for any shape; a radius needs a model of the shape. Module 4 fits the whole curve "
                      "with that model.", hints=["Would the formula R = √(5/3)·Rg hold for rods?"],
-         title="Q3. Which one assumes a shape?")
+         title="Q4. Which one assumes a shape?")
 """)

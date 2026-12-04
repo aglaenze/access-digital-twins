@@ -16,6 +16,31 @@ mission: >-
   Fyr toughens the epoxy of its turbine blades with silica nanoparticles. Measure the average size of the billions of
   particles of a batch, in the liquid, and decide whether it can be released (radius between 4.5 and 5.5 nm).
 proposal: {id: "3001", title: "Size of silica nanoparticles for toughened turbine-blade epoxy"}
+# the scientific context of the request and its references: once at the top of the page (modules._page_head)
+context: >-
+  The blades of a wind turbine are made of glass fibers in an epoxy resin. Epoxy is stiff but brittle: under the
+  millions of bending cycles of a blade, small cracks grow in it. A few percent of **silica nanoparticles** mixed into
+  the resin make it much tougher: around each particle the resin yields a little and opens tiny voids, which use up the
+  energy of a growing crack [1, 2]. How well this works depends on the size of the particles: they must be small and
+  spread evenly in the resin, without clumping. Fyr therefore releases a batch only if the radius of its particles is
+  between 4.5 and 5.5 nm.
+
+
+  Such particles are far too small for an optical microscope (they are 50 times smaller than the wavelength of light).
+  An electron microscope shows a few hundred of them, dried on a grid, and dried particles stick together. Fyr needs
+  the **average over the billions of particles of a batch, as they are in the liquid**. That is what small-angle
+  neutron scattering (SANS) measures: all the particles in the beam scatter at once, and the way the scattered
+  intensity falls with the angle gives their size [3, 4]. The analysis you will use (the Guinier law, then a model of
+  spheres fitted with SasView's engine) is the standard one of the field [3, 5].
+references:
+  - "B. B. Johnsen, A. J. Kinloch, R. D. Mohammed, A. C. Taylor, S. Sprenger, *Toughening mechanisms of
+    nanoparticle-modified epoxy polymers*, Polymer 48, 530-541 (2007)."
+  - "T. H. Hsieh, A. J. Kinloch, K. Masania, A. C. Taylor, S. Sprenger, *The mechanisms and mechanics of the toughening
+    of epoxy polymers modified with silica nanoparticles*, Polymer 51, 6284-6294 (2010)."
+  - "A. Guinier, G. Fournet, *Small-Angle Scattering of X-rays*, Wiley (1955)."
+  - "J. S. Pedersen, *Analysis of small-angle scattering data from colloids and polymer solutions: modeling and
+    least-squares fitting*, Adv. Colloid Interface Sci. 70, 171-210 (1997)."
+  - "SasView, small-angle scattering analysis software: https://www.sasview.org"
 samples:
   default: silica_spheres
   library:
@@ -23,12 +48,48 @@ samples:
       label: "Batch A (silica_spheres)"
       story: Fyr's batch A of silica nanoparticles, dispersed in heavy water (D₂O) at 1 % by volume, in a quartz cell
         of 1 mm. Their size is what you measure.
+      presentation: >-
+        Silica (SiO₂) nanoparticles are grown in a liquid by the sol-gel route (the Stöber process, after Stöber, Fink and Bohn, 1968): the particles
+        grow from a dissolved silicon compound, all at nearly the same rate, so that they come out nearly the same size,
+        round and dense. Fyr receives them dispersed in heavy water (D₂O) rather than ordinary water: hydrogen scatters
+        neutrons in all directions (incoherently), which would add a large flat background to the measurement;
+        deuterium hardly does. The particles still stand out well: the scattering length density of silica,
+        3.47 × 10⁻⁶ Å⁻², is far from that of D₂O, 6.36 × 10⁻⁶ Å⁻² (the <b>contrast</b>). At 1 % by volume they are dilute:
+        each particle scatters on its own, without feeling its neighbors.
+      references:
+        - "W. Stöber, A. Fink, E. Bohn, *Controlled growth of monodisperse silica spheres in the micron size range*,
+          J. Colloid Interface Sci. 26, 62-69 (1968)"
+        - "the scattering length densities: NIST neutron activation and scattering calculator, https://www.ncnr.nist.gov/resources/activation/"
     silica_batch_b:
       label: "Batch B (silica_batch_b)"
       story: Fyr's batch B, made on a new line, in the same heavy water and cell. Their size is what you measure.
+      presentation: >-
+        Silica (SiO₂) nanoparticles are grown in a liquid by the sol-gel route (the Stöber process, after Stöber, Fink and Bohn, 1968): the particles
+        grow from a dissolved silicon compound, all at nearly the same rate, so that they come out nearly the same size,
+        round and dense. Fyr receives them dispersed in heavy water (D₂O) rather than ordinary water: hydrogen scatters
+        neutrons in all directions (incoherently), which would add a large flat background to the measurement;
+        deuterium hardly does. The particles still stand out well: the scattering length density of silica,
+        3.47 × 10⁻⁶ Å⁻², is far from that of D₂O, 6.36 × 10⁻⁶ Å⁻² (the <b>contrast</b>). At 1 % by volume they are dilute:
+        each particle scatters on its own, without feeling its neighbors.
+      references:
+        - "W. Stöber, A. Fink, E. Bohn, *Controlled growth of monodisperse silica spheres in the micron size range*,
+          J. Colloid Interface Sci. 26, 62-69 (1968)"
+        - "the scattering length densities: NIST neutron activation and scattering calculator, https://www.ncnr.nist.gov/resources/activation/"
     silica_batch_c:
       label: "Batch C (silica_batch_c)"
       story: Fyr's batch C, from another supplier, in the same heavy water and cell. Their size is what you measure.
+      presentation: >-
+        Silica (SiO₂) nanoparticles are grown in a liquid by the sol-gel route (the Stöber process, after Stöber, Fink and Bohn, 1968): the particles
+        grow from a dissolved silicon compound, all at nearly the same rate, so that they come out nearly the same size,
+        round and dense. Fyr receives them dispersed in heavy water (D₂O) rather than ordinary water: hydrogen scatters
+        neutrons in all directions (incoherently), which would add a large flat background to the measurement;
+        deuterium hardly does. The particles still stand out well: the scattering length density of silica,
+        3.47 × 10⁻⁶ Å⁻², is far from that of D₂O, 6.36 × 10⁻⁶ Å⁻² (the <b>contrast</b>). At 1 % by volume they are dilute:
+        each particle scatters on its own, without feeling its neighbors.
+      references:
+        - "W. Stöber, A. Fink, E. Bohn, *Controlled growth of monodisperse silica spheres in the micron size range*,
+          J. Colloid Interface Sci. 26, 62-69 (1968)"
+        - "the scattering length densities: NIST neutron activation and scattering calculator, https://www.ncnr.nist.gov/resources/activation/"
   hidden:
     silica_spheres: [radius, volume_fraction]
     silica_batch_b: [radius, volume_fraction]
@@ -44,17 +105,19 @@ mounting:
 catch_up:
   who: Tomas
 presets:
-  full: {label: "Whole experiment (about 1 h 45)", modules: [m1_measure, m2_reduction, m3_guinier, m4_sphere, m5_verdict]}
-  analysis_60: {label: "Analysis only, 60 min (data measured by Tomas)", modules: [m3_guinier, m4_sphere, m5_verdict]}
+  full: {label: "Whole experiment (about 2 h 55)", modules: [m1_measure, m2_reduction, m3_guinier, m4_sphere, m5_verdict, m6_game]}
+  bsc_100: {label: "Bachelor, about 1 h 55 (measure, reduce, Guinier, the night shift)", modules: [m1_measure, m2_reduction, m3_guinier, m6_game]}
+  analysis_60: {label: "Analysis only, about 1 h 25 (data measured by Tomas)", modules: [m3_guinier, m4_sphere, m5_verdict]}
+  game_30: {label: "The night shift only, 30 min", modules: [m6_game]}
 grades:                     # what a student of each grade gets in the catalogue of the app (outside a class)
-  bsc: {preset: full}
+  bsc: {preset: bsc_100}        # the last modules (4-5) are of MSc level (her rule of 2026-12-02)
   msc: {preset: full, further: true}
   beamtime: {preset: full, further: true, measure: nicos}
 modules:
   - id: m1_measure
     title: The three measurements of a SANS experiment
     level: HS
-    minutes: 25
+    minutes: 30
     generator: m1_measure.py
     measures: true
     goal: >-
@@ -64,14 +127,14 @@ modules:
       - what small-angle neutron scattering (SANS) measures, and why it gives the average size of billions of particles;
       - why a SANS experiment needs three measurements (empty beam, solvent, sample);
       - "what the detector image shows: the beam stop, and the neutrons scattered at small angles."
-    questions: [why the solvent, the beam stop, counting time]
+    questions: [size and angle, why the solvent, counting times, the beam stop, counting time]
     further: []
     needs: []
     makes: [sans_3m]
   - id: m2_reduction
     title: "From neutrons to a curve: the scattering curve I(Q)"
     level: BSc
-    minutes: 25
+    minutes: 30
     generator: m2_reduction.py
     so_far: >-
       In module 1 the batch was mounted and three measurements were taken with the 3 m collimation and the detector
@@ -84,13 +147,13 @@ modules:
       - "the scattering vector Q = 4π sin θ / λ, and why a size D shows around Q ≈ 2π/D;"
       - what the reduction does (wavelength, Q, monitors, transmission, solvent subtracted, absolute units);
       - how to read a log-log scattering curve.
-    questions: [the size seen at a Q, what the subtraction removes, absolute units]
+    questions: [the size seen at a Q, what the subtraction removes, reading I(Q), absolute units, what is in a file]
     further: [frame overlap]
     needs: [sans_3m]
   - id: m3_guinier
     title: "Guinier: a size without assuming a shape"
     level: BSc
-    minutes: 20
+    minutes: 25
     generator: m3_guinier.py
     so_far: >-
       Modules 1-2 measured the batch (empty beam, D₂O, sample; 3 m collimation, detector at 5 m) and reduced the files
@@ -100,39 +163,64 @@ modules:
       - "the Guinier law: ln I = ln I(0) − (Rg²/3) Q², valid at small Q for any shape;"
       - what the radius of gyration is, and R = √(5/3) Rg for a full sphere;
       - why the fit is limited to Q·Rg < 1.3.
-    questions: [Rg, the radius, which analysis assumes a shape]
+    questions: [the Guinier plot, Rg, the radius, which analysis assumes a shape]
     further: []
     needs: [sans_3m]
   - id: m4_sphere
-    title: The whole curve, with a sphere model
-    level: BSc
-    minutes: 25
+    title: "The shape of the particles: a model builder and the whole curve"
+    level: MSc
+    minutes: 35
     generator: m4_sphere.py
     so_far: >-
       The scattering curve I(Q) of the batch was measured and reduced (modules 1-2); its lowest Q gave the radius of
       gyration, and a radius for spheres (module 3). The figure is the curve.
     goal: >-
-      Fit the whole curve with the scattering of spheres (sasmodels, the engine of SasView), read its minima, and
-      compare with Guinier.
+      Test the shape of the particles yourself: fit spheres, rods and ellipsoids to the whole curve with a model
+      builder (sasmodels, the engine of SasView; no code to write), choose the model the data support, read its
+      minima, and see what the model leaves out (the resolution of the instrument).
     learn:
       - "the form factor of a sphere, and its minima at Q·R = 4.49, 7.73...;"
-      - what a fit gives (radius, volume fraction, χ²) and what it assumes;
+      - how to compare models (χ², residuals, number of parameters) and keep the simplest one the data support;
+      - what a fit gives (radius, volume fraction) and what it assumes;
       - why the minima are smeared (the resolution of the instrument).
-    questions: [the radius from the fit, the first minimum, the volume fraction]
-    further: [polydispersity]
+    questions: [a dip gives the radius, which shape, the radius from the fit, the first minimum, the volume fraction, the resolution]
+    further: [polydispersity, the solvent not subtracted]
     needs: [sans_3m]
   - id: m5_verdict
-    title: The verdict for Fyr
-    level: HS
-    minutes: 15
+    title: The verdict for Fyr, and the method for the next batches
+    level: MSc
+    minutes: 25
     generator: m5_verdict.py
     so_far: >-
       The batch was measured (module 1), reduced to I(Q) (module 2) and analyzed twice: Guinier (module 3) and a sphere
       model fitted to the whole curve (module 4). The figure is the curve with the sphere model.
-    goal: Compare the radius with Fyr's specification and decide whether the batch can be released.
+    goal: >-
+      Decide whether the batch can be released, with the uncertainty of the radius and what it does not include; then
+      choose the configuration of LoKI for Fyr's next, larger particles.
     learn:
       - how to compare a measured value, with its uncertainty, with a specification;
-      - why SANS answers this question better than an electron microscope.
-    questions: [the radius in nm, the verdict, the microscope]
-    further: [the collimation, pulse skipping]
+      - statistical and systematic uncertainties (the model), and how two analyses check each other;
+      - why SANS answers this question better than an electron microscope;
+      - how the size of the particles sets the configuration (Guinier range, collimation, flux).
+    questions: [the radius in nm, the verdict, beyond the error bar, the microscope, the Guinier range, larger particles]
+    further: [pulse skipping]
     needs: [sans_3m]
+  - id: m6_game
+    title: "The game: the night shift"
+    level: BSc
+    minutes: 30
+    generator: m6_game.py
+    measures: true
+    so_far: >-
+      In the earlier modules a batch of Fyr's nanoparticles was measured on LoKI (empty beam, D₂O, the batch), reduced
+      to its scattering curve I(Q), and its radius found (Guinier, then a sphere model) and compared with Fyr's window
+      of 4.5-5.5 nm. Tonight you do it alone, for three vials, with a budget of beam time.
+    goal: >-
+      Three vials X, Y, Z from Fyr's three lines, one night of beam time: plan the measurements, analyze each vial and
+      send Fyr a verdict and a radius for each. A score rewards right verdicts, right radii and beam time saved.
+    learn:
+      - how to plan beam time (references measured once, counts just long enough);
+      - how to decide with an uncertainty, several times, under time pressure.
+    questions: [the plan, how long per vial, the night shift (scored)]
+    further: []
+    needs: []

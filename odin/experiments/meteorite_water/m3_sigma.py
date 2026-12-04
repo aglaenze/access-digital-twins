@@ -55,6 +55,16 @@ coefficient of the matrix, in cm⁻¹, through $L$ = 0.2 cm, and put it in the v
 """, "T_center = R3.get('T')\nprint('T_center =', T_center)\nsigma = None",
           "M.check('Σ of the matrix', sigma, -np.log(T_center) / 0.2, 0.01, unit='cm⁻¹', rel=True)",
           "sigma = -np.log(T_center) / 0.2")
+    P.code(r"""
+t = M.truth
+q.number("**Σ of the matrix.** Your value of Σ from the radiograph (cm⁻¹, in ODIN's beam), two decimals:",
+         value=t["sigma_matrix"], accept=(0.9 * t["sigma_matrix"], 1.12 * t["sigma_matrix"]), unit="cm⁻¹",
+         mistakes=[(t["icon_matrix"], "that is the value measured at ICON, with faster neutrons; give yours")],
+         hints=["Show the transmission, then click *Compute Σ*.", "Σ = −ln T / x, with x the thickness of the piece in cm."],
+         explanation=f"About {t['sigma_matrix']:.2f} cm⁻¹ (the twin's matrix: {t['sigma_matrix']:.3f} cm⁻¹ in this "
+                     "beam). Your value includes the few clasts on the lines of sight of the square, and the noise.",
+         title="Q1. Σ of the matrix")
+""")
     P.md(r"""
 **Why not the 0.45 cm⁻¹ of Naver *et al.*?** They measured the same matrix at ICON (PSI), whose neutrons are faster
 (their spectrum peaks at 1.8 Å). The beam of ODIN comes from a cold moderator: its neutrons are slower (the camera
@@ -69,6 +79,21 @@ display(Markdown(f"In ODIN's beam (natural mode, 1 cm pinhole) the camera sees n
                  f"piece: Σ = {t['icon_matrix']:.2f} cm⁻¹ at ICON (1.8 Å, measured), {t['sigma_matrix']:.2f} cm⁻¹ in "
                  f"ODIN's beam (computed by NCrystal from its composition)."))
 """)
+    P.code(r"""
+t = M.truth
+q.choice(f"Why is Σ of the matrix larger on ODIN than at ICON ({t['icon_matrix']:.2f} cm⁻¹)?",
+         ["ODIN's neutrons are slower (longer wavelength), and the rock attenuates slow neutrons more.",
+          "The piece is thicker on ODIN.",
+          "ODIN's camera is less efficient.",
+          "The matrix has changed since it was measured."],
+         answer=0, why={1: "It is the same piece: 2 mm along the beam at 0°.",
+                        2: "The efficiency of the camera divides out in T = (S − D)/(O − D): the open beam has it too.",
+                        3: "A rock 4.4 billion years old does not change in a few years."},
+         explanation=f"Mean wavelength {t['lam_mean']:.1f} Å on ODIN against about 1.8 Å at ICON: absorption and "
+                     "hydrogen scattering grow with the wavelength. The camera adds all the wavelengths: its Σ is an average "
+                     "over the spectrum.",
+         hints=["Read the line on the wavelengths above."], title="Q2. Two instruments")
+""")
     P.md(r"""
 ## What one radiograph cannot tell
 
@@ -82,25 +107,6 @@ $$\frac{T_\text{line with clast}}{T_\text{matrix}} = e^{-(\Sigma_\text{clast} - 
 t = M.truth
 dS = t["sigma_h1"] - t["sigma_matrix"]
 contrast = 100 * (1 - np.exp(-dS * 0.03))
-q.number("**Σ of the matrix.** Your value of Σ from the radiograph (cm⁻¹, in ODIN's beam), two decimals:",
-         value=t["sigma_matrix"], tol=0.04, unit="cm⁻¹",
-         mistakes=[(t["icon_matrix"], "that is the value measured at ICON, with faster neutrons; give yours")],
-         hints=["Show the transmission, then click *Compute Σ*.", "Σ = −ln T / x, with x the thickness of the piece in cm."],
-         explanation=f"About {t['sigma_matrix']:.2f} cm⁻¹ (the twin's matrix: {t['sigma_matrix']:.3f} cm⁻¹ in this "
-                     "beam). Your value includes the few clasts on the lines of sight of the square, and the noise.",
-         title="Q1. Σ of the matrix")
-q.choice(f"Why is Σ of the matrix larger on ODIN than at ICON ({t['icon_matrix']:.2f} cm⁻¹)?",
-         ["ODIN's neutrons are slower (longer wavelength), and the rock attenuates slow neutrons more.",
-          "The piece is thicker on ODIN.",
-          "ODIN's camera is less efficient.",
-          "The matrix has changed since it was measured."],
-         answer=0, why={1: "It is the same piece: 2 mm along the beam at 0°.",
-                        2: "The efficiency of the camera divides out in T = (S − D)/(O − D): the open beam has it too.",
-                        3: "A rock 4.4 billion years old does not change in a few years."},
-         explanation=f"Mean wavelength {t['lam_mean']:.1f} Å on ODIN against about 1.8 Å at ICON: absorption and "
-                     "hydrogen scattering grow with the wavelength. The camera adds all the wavelengths: its Σ is an average "
-                     "over the spectrum.",
-         hints=["Read the line on the wavelengths above."], title="Q2. Two instruments")
 q.number(f"**The contrast of a clast.** In ODIN's beam an H-rich region has Σ = {t['sigma_h1']:.2f} cm⁻¹ and the matrix "
          f"{t['sigma_matrix']:.2f} cm⁻¹. By how much does a region 0.3 mm thick lower the transmission of a line that "
          "crosses it, compared with the matrix around (%)?",

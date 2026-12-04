@@ -15,10 +15,10 @@ def new_recipe():
     return dict(samplecraft=1, name="", description="", seed=7,
                 provenance=dict(sources=[], assumptions=[]),
                 materials={"steel": {"ncrystal": "Fe_sg229_Iron-alpha.ncmat", "source": "NCrystal library"},
-                           "aluminium": {"ncrystal": "Al_sg225.ncmat"}},
+                           "aluminum": {"ncrystal": "Al_sg225.ncmat"}},
                 components={},
                 bodies=[dict(name="the sample", material="steel", shape={"type": "box", "size": [10.0, 10.0, 4.0]}),
-                        dict(name="holder", material="aluminium", holder=True,
+                        dict(name="holder", material="aluminum", holder=True,
                              shape={"type": "box", "size": [12.0, 3.0, 6.0], "position": [0.0, -6.5, 0.0]})])
 
 

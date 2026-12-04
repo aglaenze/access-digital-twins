@@ -201,7 +201,7 @@ def material_catalogue():
     return out
 
 
-HOLDER_MATERIALS = {"aluminium": {"ncrystal": "Al_sg225.ncmat"}, "steel": {"ncrystal": "Fe_sg229_Iron-alpha.ncmat"},
+HOLDER_MATERIALS = {"aluminum": {"ncrystal": "Al_sg225.ncmat"}, "steel": {"ncrystal": "Fe_sg229_Iron-alpha.ncmat"},
                     "titanium": {"ncrystal": "Ti_sg194.ncmat"}, "vanadium": {"ncrystal": "V_sg229.ncmat"},
                     "fused silica": {"formula": "SiO2", "density": 2.20}, "copper": {"ncrystal": "Cu_sg225.ncmat"}}
 
@@ -209,10 +209,10 @@ HOLDERS = {   # type -> what the page shows; params: (key, label, default, min, 
     "none": dict(title="No holder", text="Nothing but the sample (it floats on the axis: only for a quick test).",
                  material=None, params=[]),
     "pin": dict(title="Pin", text="The sample glued on a thin pin, on the rotation axis: the least material near the "
-                "beam. For small solid pieces (rocks, meteorites, metal bits).", material="aluminium",
+                "beam. For small solid pieces (rocks, meteorites, metal bits).", material="aluminum",
                 params=[("height", "pin height", 6.0, 1.0, 30.0), ("diameter", "pin diameter", 3.0, 0.5, 10.0)]),
     "base": dict(title="Base plate", text="The sample standing on a plate. For blocks and parts that stand on their "
-                 "own.", material="aluminium",
+                 "own.", material="aluminum",
                  params=[("thickness", "plate thickness", 3.0, 0.5, 15.0), ("margin", "plate wider by", 1.0, 0.0, 10.0)]),
     "cell": dict(title="Quartz cell", text="A closed cell of glass around the sample: for liquids, powders, "
                  "or wet samples. Its walls are in the beam (take the open beam with the empty cell).",
@@ -244,9 +244,10 @@ def holder_bodies(holder, lo, hi):
         return [], {}
     h = HOLDERS[t]
     P = {p[0]: float(holder.get(p[0], p[2])) for p in h["params"]}
-    mname = holder.get("material") or h["material"]
+    import sample_library as sl
+    mname = sl.canonical_material(holder.get("material") or h["material"])
     mat_key = f"holder: {mname}"
-    mats = {mat_key: copy.deepcopy(HOLDER_MATERIALS.get(mname, HOLDER_MATERIALS["aluminium"]))}
+    mats = {mat_key: copy.deepcopy(HOLDER_MATERIALS.get(mname, HOLDER_MATERIALS["aluminum"]))}
     lo, hi = np.asarray(lo, float), np.asarray(hi, float)
     c, s = 0.5 * (lo + hi), hi - lo
     r = lambda v: [round(float(x), 4) for x in v]
@@ -520,6 +521,14 @@ def _guess_holder(sample_recipe, hb, materials):
     return None
 
 
+def _holder_names(h):
+    """A holder with today's material name (one saved with an older spelling: sample_library.MATERIAL_ALIASES)."""
+    import sample_library as sl
+    if isinstance(h, dict) and h.get("material"):
+        h = dict(h, material=sl.canonical_material(h["material"]))
+    return h
+
+
 def load(instrument, kind, ref, proposal=""):
     """What the page needs to start from a starting point: {recipe (sealed), holder, title, description, name}."""
     import sample_library as sl
@@ -527,12 +536,12 @@ def load(instrument, kind, ref, proposal=""):
     if kind == "scratch":
         r = sb.new_recipe()
         r["bodies"] = [b for b in r["bodies"] if not b.get("holder")]
-        r["materials"].pop("aluminium", None)
-        return dict(recipe=r, holder=dict(type="pin", material="aluminium"), title="", description="", name="")
+        r["materials"].pop("aluminum", None)
+        return dict(recipe=r, holder=dict(type="pin", material="aluminum"), title="", description="", name="")
     if kind in ("example", "model"):
         t = yaml.safe_load(open(_template_file(instrument, kind, ref), encoding="utf-8"))
         r, h = _split_holder(t["recipe"], t.get("holder"))
-        return dict(recipe=seal(r), holder=h, title=t.get("title") or "", description=t.get("description") or "",
+        return dict(recipe=seal(r), holder=_holder_names(h), title=t.get("title") or "", description=t.get("description") or "",
                     name="")
     if kind == "sample":
         lib = sl.load(instrument, data_folder(instrument, proposal))
@@ -541,7 +550,7 @@ def load(instrument, kind, ref, proposal=""):
         s = lib[ref]
         r, h = _split_holder(sb.recipe_of(s), s.get("holder"))
         mine = s.get("source") == "student"
-        return dict(recipe=seal(r), holder=h, title=s.get("name", ref), description=s.get("description", ""),
+        return dict(recipe=seal(r), holder=_holder_names(h), title=s.get("name", ref), description=s.get("description", ""),
                     name=ref if mine else "")
     raise ValueError(f"unknown kind {kind}")
 
@@ -1047,7 +1056,7 @@ def thumb(instrument, kind, ref, proposal="", size=150):
         for i, nm in enumerate(names):
             rgb = np.array(to_rgb("#C9CFD8" if is_h else cols.get(nm, "#8C7B6B")))
             lum = float(rgb @ [0.299, 0.587, 0.114])
-            if not is_h and lum > 0.72:                # a pale material (aluminium): darker, to stand out on white
+            if not is_h and lum > 0.72:                # a pale material (aluminum): darker, to stand out on white
                 rgb = rgb * 0.72 / lum
             sel = seen & (best == i)
             img[sel] = (255 * rgb * shade[sel][:, None]).clip(0, 255).astype(np.uint8)

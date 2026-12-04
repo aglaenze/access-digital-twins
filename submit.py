@@ -222,6 +222,9 @@ class Submit:
                 mine = f"{self.mode}.ipynb" if self.module else "*.ipynb"     # a module: its own notebook only
                 for f in glob.glob(os.path.join(ROOT, "work", uid, f"{instr}_{ex}", mine)):
                     z.write(f, "notebooks/" + os.path.basename(f))
+            for f, arc in getattr(self, "extra_files", ()):      # e.g. the proposal of a free beamtime (proposal.md)
+                if os.path.isfile(f):
+                    z.write(f, arc)
         data = buf.getvalue()
         fname = f"{uid or 'student'}_{instr}_{ex}_{self.mode}_{now:%Y%m%d_%H%M}.zip"
         try:
@@ -248,3 +251,215 @@ class Submit:
                 f'A window opens to save the file: save it, then send it to your teacher (email, course page). '
                 f'If no window opens: <a download="{fname}" href="data:application/zip;base64,{b64}" '
                 f'data-twin-autodownload="1"><b>download the file</b></a> ({len(data) // 1024 + 1} kB).</div>')
+
+
+# --------------------------------------------------------------------------- a page of several modules
+def logbook_summary(quiz_name, quiz=None):
+    """The questions of one module from its logbook (all the sessions, also a section not opened this time):
+    {questions, right, first_try, revealed, summary, answers, log, meta}; the texts of the questions from quiz (a
+    quiz.Quiz of this session) when it has them."""
+    import quiz as Q
+    d = Q.progress_dir()
+    try:
+        with open(os.path.join(d, quiz_name + ".meta.json"), encoding="utf-8") as f:
+            total = int(json.load(f).get("questions", 0))
+    except (OSError, ValueError, TypeError):
+        total = 0
+    log = os.path.join(d, quiz_name + ".jsonl")
+    seen = {}
+    try:
+        with open(log, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    e = json.loads(line)
+                except ValueError:
+                    continue
+                s = seen.setdefault(e.get("question"), dict(state="open", tries=0, answers=[], times=[], first=None))
+                s["times"].append(str(e.get("time", "")).replace(" ", "T"))
+                if e.get("answer") == "revealed":
+                    if s["state"] == "open":
+                        s["state"] = "revealed"
+                    continue
+                s["tries"] += 1
+                s["answers"].append(e.get("answer"))
+                if s["first"] is None:
+                    s["first"] = bool(e.get("right"))
+                if e.get("right") and s["state"] == "open":
+                    s["state"] = "right"
+    except OSError:
+        pass
+    texts = {i["id"]: i["text"] for i in (quiz.items if quiz is not None else []) if i["kind"] != "solution"}
+    total = max(total, len(texts))
+    right = sum(s["state"] == "right" for s in seen.values())
+    first = sum(s["state"] == "right" and bool(s["first"]) for s in seen.values())
+    revealed = sum(s["state"] == "revealed" for s in seen.values())
+    answers = [dict(id=k, text=texts.get(k, "")[:200], state=s["state"], tries=s["tries"],
+                    answers=[str(a)[:80] for a in s["answers"]], times=s["times"]) for k, s in seen.items()]
+    summary = (f"{right} of {total} questions answered right ({first} at the first try), {revealed} answers shown."
+               if total else "No questions answered.")
+    return dict(questions=total, right=right, first_try=first, revealed=revealed, summary=summary, answers=answers,
+                log=log, meta=log[:-len(".jsonl")] + ".meta.json")
+
+
+class PageSubmit:
+    """Submit for a page of several modules (module_page.Experiment.submit): one comment and one button at the end of
+    the page, for all its modules. The file holds the questions of every module, the logbook of the measurements and
+    the code the student wrote (code level 3, with the result of its test). The record of each module stays its own
+    (the catalogue, the progress of the app and the Live view of a class follow each module: mode = the id of the
+    module); the comment and the measurements go with the record of the first module of the page."""
+
+    def __init__(self, exercise, parts, title, log=None, state=None):
+        # parts: [dict(mode=<module id>, title, quiz_name, quiz=<quiz.Quiz or None>)]; state(): the state of the
+        # proposal (own_code, own_result: the code of level 3 and the result of its test)
+        self.exercise, self.parts, self.title, self.log = exercise.strip("/"), list(parts), title, log
+        self.state = state or (lambda: {})
+        btn = w.Button(description="Submit my work", icon="paper-plane", button_style="primary",
+                       layout=w.Layout(width="auto"))
+        out = w.HTML()
+        btn.on_click(lambda _: setattr(out, "value", self.make()))
+        self.comment = w.Textarea(placeholder="What did you think of these modules? What was clear, what was hard, "
+                                              "what would you change? (optional)",
+                                  layout=w.Layout(width="100%", height="110px"))
+        uid, name, _ = _who()
+        n = len(self.parts)
+        what = "the module" if n == 1 else f"the {n} modules of this page"
+        if _web():
+            text = (f'<p>When you are done, write what you thought of {what} below (optional) and click '
+                    '<b>Submit my work</b>: your answers, the time you spent and your comment are sent to your teacher. '
+                    '<b>Everything is anonymous</b>: no name is asked or kept. You can submit again later: the newest '
+                    'submission counts.</p>')
+        else:
+            who = f"as <b>{html.escape(name)}</b>" if name else "(no account: the file will not carry your name)"
+            text = (f'<p>When you are done, you may write what you thought of {what} below (optional), then submit '
+                    f'your work {who}: one file with your answers to all the modules, your measurements and the code '
+                    'you wrote. Download it and send it to your teacher. You can submit again later: the newest file '
+                    'counts.</p>')
+        display(w.VBox([w.HTML('<div class="twq-q">Submit</div>' + text),
+                        w.HTML("<b>Your comments</b>"), self.comment, w.HBox([btn]), out]).add_class("twq"))
+
+    def code(self):
+        """{module id: {code, test}} of the modules of this page where the student wrote code."""
+        st = self.state() or {}
+        code, res = st.get("own_code") or {}, st.get("own_result") or {}
+        return {p["mode"]: dict(code=code[p["mode"]], test=res.get(p["mode"]))
+                for p in self.parts if p["mode"] in code}
+
+    def make(self):
+        uid, name, email = _who()
+        now = datetime.datetime.now()
+        instr = self.exercise.split("/")[0]
+        ex = os.path.basename(self.exercise)
+        rr = _run_root()
+        prog = os.path.join(rr, "progress", *([uid] if uid else []))
+        comment = self.comment.value.strip()
+        sums = {p["mode"]: logbook_summary(p["quiz_name"], p.get("quiz")) for p in self.parts}
+        code = self.code()
+        tot = {k: sum(s[k] for s in sums.values()) for k in ("questions", "right", "first_try", "revealed")}
+        summary = (f"{tot['right']} of {tot['questions']} questions answered right ({tot['first_try']} at the first "
+                   f"try), {tot['revealed']} answers shown, in {len(self.parts)} module"
+                   f"{'s' if len(self.parts) > 1 else ''}.")
+
+        def own(mode):
+            if mode not in code:
+                return ""
+            ok = (code[mode].get("test") or {}).get("ok")
+            return "code written, test passed" if ok else "code written, test not passed" if ok is False else "code written"
+
+        rows = "".join(f"<tr><td>{html.escape(p['title'])}</td><td>{html.escape(sums[p['mode']]['summary'])}</td>"
+                       f"<td>{own(p['mode'])}</td></tr>" for p in self.parts)
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("summary.html", (
+                f"<html><head><meta charset='utf-8'><title>{html.escape(self.title)}</title></head>"
+                f"<body style='font-family:sans-serif'><h2>{html.escape(self.title)}</h2>"
+                f"<p><b>{html.escape(name or '(no name)')}</b> {html.escape(email)} · account {html.escape(uid or '-')}</p>"
+                f"<p>Submitted {now:%Y-%m-%d %H:%M}</p><p>{html.escape(summary)}</p>"
+                f"<table border=1 cellpadding=4 style='border-collapse:collapse'><tr><th>module</th><th>questions</th>"
+                f"<th>own analysis</th></tr>{rows}</table>"
+                f"<h3>Comments</h3><p>{html.escape(comment) or '(none)'}</p></body></html>"))
+            z.writestr("submission.json", json.dumps(dict(            # read by progress_summary.py (teachers)
+                name=name, email=email, account=uid, exercise=self.exercise, mode="modules", title=self.title,
+                submitted=now.isoformat(timespec="minutes"), summary=summary, comment=comment,
+                parts=[dict(mode=p["mode"], title=p["title"], quiz=p["quiz_name"],
+                            **{k: sums[p["mode"]][k] for k in ("questions", "right", "first_try", "revealed")})
+                       for p in self.parts]), indent=1))
+            for p in self.parts:
+                s = sums[p["mode"]]
+                for f in (s["log"], s["meta"]):
+                    if os.path.isfile(f):
+                        z.write(f, "questions/" + os.path.basename(f))
+            for mode, c in code.items():
+                ok = (c.get("test") or {}).get("ok")
+                z.writestr(f"code/{mode}.py", f"# {self.title}: {mode}\n# test of the result: "
+                                              f"{'passed' if ok else 'not passed' if ok is False else 'not run'}\n\n"
+                                              + c["code"])
+            if self.log and os.path.isfile(self.log):
+                z.write(self.log, f"measurements_{instr}.jsonl")
+        data = buf.getvalue()
+        fname = f"{uid or 'student'}_{instr}_{ex}_modules_{now:%Y%m%d_%H%M}.zip"
+        try:
+            d = os.path.join(rr, "submissions", uid or "no_account")
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, fname), "wb") as f:
+                f.write(data)
+            if uid:
+                os.makedirs(prog, exist_ok=True)
+                p = os.path.join(prog, "submitted.json")
+                done = {}
+                if os.path.isfile(p):
+                    with open(p, encoding="utf-8") as f:
+                        done = json.load(f)
+                for part in self.parts:          # each module of the page (the catalogue follows each module)
+                    done[f"{self.exercise}:{part['mode']}"] = now.isoformat(timespec="minutes")
+                with open(p, "w", encoding="utf-8") as f:
+                    json.dump(done, f)
+        except (OSError, ValueError):
+            pass
+        if _web():
+            return self._send_web(uid, now, summary, sums, code, comment, rr, instr)
+        b64 = base64.b64encode(data).decode()
+        return (f'<div class="twq-fb twq-ok"><b>Submitted</b> {now:%Y-%m-%d %H:%M}. {html.escape(summary)}<br>'
+                f'A window opens to save the file: save it, then send it to your teacher (email, course page). '
+                f'If no window opens: <a download="{fname}" href="data:application/zip;base64,{b64}" '
+                f'data-twin-autodownload="1"><b>download the file</b></a> ({len(data) // 1024 + 1} kB).</div>')
+
+    def _send_web(self, uid, now, summary, sums, code, comment, rr, instr):
+        """Online version: one anonymous record per module (the Live view and the Excel file of a class follow each
+        module); the comment and the measurements (those of the page: one proposal folder) with the first one."""
+        import web_results
+        import web_user
+        n, t, mtimes, waited = _measurements(
+            self.log or os.path.join(rr, instr, os.environ.get(f"{instr.upper()}_SESSION") or uid, "log.jsonl"),
+            detail=True)
+        first_started = None
+        for k, p in enumerate(self.parts):
+            s = sums[p["mode"]]
+            started = (web_user.opened(f"#{p['mode']}", within=self.exercise)
+                       or web_user.opened(f"/{p['mode']}.ipynb", within=self.exercise))
+            first_started = first_started or started
+            minutes = None
+            if started:
+                minutes = round((now - datetime.datetime.fromisoformat(started)).total_seconds() / 60, 1)
+            qtimes = [x for a in s["answers"] for x in a["times"]]
+            c = code.get(p["mode"])
+            web_results.send("submitted", uid, dict(
+                exercise=self.exercise, mode=p["mode"], module=True,
+                title=f"{self.title}: {p['title']}", started=started, minutes=minutes,
+                active_minutes=_active_minutes([started, now.isoformat(timespec="seconds")] + qtimes)
+                if started else None,
+                summary=s["summary"], questions=s["questions"], right=s["right"], revealed=s["revealed"],
+                first_try=s["first_try"],
+                measurements=n if k == 0 else None, measured_seconds=t if k == 0 else None,
+                first_measurement=(min(mtimes) if mtimes else None) if k == 0 else None,
+                waited_seconds=round(waited, 1) if k == 0 else None,
+                comment=comment if k == 0 else "",
+                own_code=(c["code"][:4000] if c else None),
+                own_test=((c.get("test") or {}).get("ok") if c else None),
+                answers=[dict(id=a["id"], text=a["text"], state=a["state"], tries=a["tries"], answers=a["answers"],
+                              times=a["times"]) for a in s["answers"]]))
+        minutes = None
+        if first_started:
+            minutes = round((now - datetime.datetime.fromisoformat(first_started)).total_seconds() / 60, 1)
+        took = f" You worked on it for {minutes:.0f} minutes." if minutes else ""
+        return (f'<div class="twq-fb twq-ok"><b>Thank you!</b> Your work was sent at {now:%H:%M}. '
+                f'{html.escape(summary)}{took} You may change your answers or your comment and submit again.</div>')

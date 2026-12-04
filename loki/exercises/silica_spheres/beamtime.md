@@ -7,14 +7,53 @@ toughens the epoxy of its turbine blades with silica nanoparticles; each batch m
 
 **Proposal 3001**: *"Size of silica nanoparticles for toughened turbine-blade epoxy"*
 
-The nanoparticles of a new batch should all have the same size, between 4.5 and 5.5 nm in radius. You must measure it
-with
-small-angle neutron scattering (SANS). The particles are dispersed in heavy water (D₂O), 1 % by volume. The beamtime
-committee asks for:
+It has the usual sections of a beamtime proposal. The committee accepted it with the beam time below; **section 5 is
+yours to complete** before you measure.
+
+### 0. Facility and instrument
+ESS, **LoKI** (small-angle neutron scattering, SANS): a wide range of scattering vectors Q at once, from its detector
+banks and the wavelength of each neutron by time of flight.
+
+### 1. Scientific background
+Silica nanoparticles make the epoxy of the blades tougher, if they have the right size: the batch should have a radius
+between 4.5 and 5.5 nm. Objects of a few nanometers scatter neutrons at small angles; the shape of the scattered
+intensity I(Q) gives their size.
+
+### 2. Proposed experiment
+Measure I(Q) of the particles dispersed in heavy water, subtract the solvent, and fit it: the radius of gyration
+(Guinier analysis) and the radius of the spheres (sphere model). **Why neutrons**: SANS sees particles of 1–100 nm in a
+liquid, and heavy water (D₂O) gives a strong contrast with silica.
+
+### 3. Preliminary results
+None on this batch: this is its first measurement. The Guinier law and the sphere model are standard (Guinier and
+Fournet).
+
+### 4. Samples
+- `silica_spheres`: silica nanoparticles in D₂O, 1 % by volume, in a cell;
+- `d2o`: the solvent in the same cell; `empty_beam`: nothing in the beam.
+- Mounting: on the sample changer (`sample_holder`), at room temperature. No other sample environment.
+
+### 5. Experimental plan and beam time (yours to complete)
+Awarded: **1 hour of beam**. Before you start, write down: the collimation and detector distance (which Q range do
+particles of a few nanometers need?), the reference measurements the reduction needs, how long each one, and how this
+fits in 1 hour.
+
+### 6. Additional information
+- Safety: heavy water and silica in a closed cell; no special hazard.
+- Discussions with the instrument scientist (LoKI).
+
+### 7. References
+- A. Guinier, G. Fournet, *Small-Angle Scattering of X-rays*, Wiley (1955).
+
+## What the committee expects from you
 
 1. the reduced curve I(Q) in absolute units (cm⁻¹), with the solvent subtracted;
 2. the radius of gyration Rg (Guinier analysis) and the radius of the spheres (sphere model), with uncertainties;
 3. a short logbook: which measurements you made, why, and with which settings.
+
+**How your report is judged** (as a beamtime committee reads): the result answers the question, with its
+uncertainty; every choice is justified (why neutrons, why these settings); the time used matches your plan; figures are
+readable with their captions; others' data and values are cited. Be brief and clear.
 
 ## Your beamtime
 

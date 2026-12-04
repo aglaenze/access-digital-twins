@@ -40,6 +40,24 @@ A smaller pinhole and a thinner scintillator with smaller pixels give a sharper 
 pixel: a smaller pinhole lets fewer through, a smaller pixel collects fewer of them, and a thin scintillator stops
 fewer of them. The exposures must then be longer.
 """)
+    P.figure("odin_pinhole.png", "The pinhole camera, seen from the side (not to scale: the blur is exaggerated).")
+    P.md(r"""
+**Reading the figure.** Follow the two orange lines: they leave the two edges of the pinhole (left, opening $D$),
+cross at one point of the sample (middle) and go on to the camera (right). Neutrons from every part of the pinhole
+pass through that point, so on the camera the point becomes a spot, the **blur**, between the two lines. The two
+triangles have the same angles: the spot is to $l$ what $D$ is to $L$, hence $\text{blur} = l \cdot D / L$. A smaller
+pinhole or a camera closer to the sample makes the spot smaller; a longer $L$ too, but ODIN's is fixed.
+""")
+    P.python("the blur", PY_BLUR)
+    P.code(r"""
+q.number("The blur of the high-resolution setup: $l \\cdot D / L$ with $l$ = 5 cm (sample to camera), D = 1 cm, "
+         "L = 10.5 m. How many micrometers?", value=0.05 * 0.01 / 10.5 * 1e6, tol=3, unit="µm",
+         mistakes=[(0.05 * 0.03 / 10.5 * 1e6, "this is the blur with the 3 cm pinhole"),
+                   (0.05 * 0.01 / 10.5 * 1e3, "right, but in mm; the answer is asked in µm")],
+         hints=["Put everything in meters, then convert the blur into µm."],
+         explanation=f"0.05 m × 0.01 m / 10.5 m = {0.05 * 0.01 / 10.5 * 1e6:.0f} µm: three times sharper than with the "
+                     "3 cm pinhole (143 µm), and below the size of the clasts.", title="Q1. The blur")
+""")
     P.code(r"""
 pw = M.instrument.power_mw
 t = M.truth
@@ -54,6 +72,18 @@ display(Markdown(NL.join(rows_) + NL + NL +
                  f"The neutrons per pixel are computed by the twin at the power of the source now ({pw:g} MW); at the "
                  f"design power of ESS, 5 MW, they would be {5 / pw:.1f} times more."))
 """)
+    P.code(r"""
+t = M.truth
+ratio = t["rate_std_per_mw"] / t["rate_hr_per_mw"]
+q.number("Read the table above: how many times **fewer neutrons per pixel and second** does the high-resolution "
+         "setup give, compared with the standard one?", value=ratio, tol=0.1, rel=True,
+         mistakes=[(16, "16 is the ratio of the areas of the pixels alone (110 µm against 27.5 µm); the pinhole and "
+                        "the scintillator count too")],
+         hints=["Divide the two numbers of the last column."],
+         explanation=f"{ratio:.0f} times fewer: the pixels are 16 times smaller in area, the 1 cm pinhole lets fewer "
+                     "neutrons through than the 3 cm one, and the thin scintillator stops fewer of them. Hence 600 s "
+                     "instead of 20 s for the radiograph.", title="Q2. The price of sharpness")
+""")
     P.md(r"""
 **The measurements to take**, with the high-resolution setup:
 
@@ -65,6 +95,20 @@ display(Markdown(NL.join(rows_) + NL + NL +
 
 The open beam B2 is **five times longer** than the radiograph on purpose: it divides every image, so its own noise
 is printed on all of them; the longer it is, the less noise it adds.
+""")
+    P.code(r"""
+q.choice("Why must the **open beam** be measured much longer than the radiograph?",
+         ["Every image is divided by the same open beam: its noise is printed identically on all of them, so it must "
+          "be small.",
+          "Because the open beam is brighter.",
+          "To use more beam time.",
+          "It does not matter."],
+         answer=0, why={1: "It is brighter, which helps, but the point is that it is the same in every image.",
+                        2: "Beam time is precious: here it is well spent.",
+                        3: "In a tomography (module 4) the same open beam divides 60 images: its noise draws rings."},
+         explanation="A noise that changes from image to image averages out when many images are combined; a noise "
+                     "that is the same in all of them (the open beam's) does not. Long open beams (or several) are the "
+                     "standard remedy.", hints=["What do all the images have in common?"], title="Q3. A long open beam")
 """)
     P.measure(r"""
 ### Your measurements, with the panel
@@ -106,37 +150,21 @@ The image is also noisier: each pixel gets about a hundred times fewer neutrons 
 2 mm along the beam: a speck can be one grain or several, near the front or the back. Module 4 will separate them in
 depth.
 """)
-    P.python("the blur", PY_BLUR)
     P.code(r"""
 t = M.truth
-q.number("The blur of the high-resolution setup: $l \\cdot D / L$ with $l$ = 5 cm (sample to camera), D = 1 cm, "
-         "L = 10.5 m. How many micrometers?", value=0.05 * 0.01 / 10.5 * 1e6, tol=3, unit="µm",
-         mistakes=[(0.05 * 0.03 / 10.5 * 1e6, "this is the blur with the 3 cm pinhole"),
-                   (0.05 * 0.01 / 10.5 * 1e3, "right, but in mm; the answer is asked in µm")],
-         hints=["Put everything in meters, then convert the blur into µm."],
-         explanation=f"0.05 m × 0.01 m / 10.5 m = {0.05 * 0.01 / 10.5 * 1e6:.0f} µm: three times sharper than with the "
-                     "3 cm pinhole (143 µm), and below the size of the clasts.", title="Q1. The blur")
-ratio = t["rate_std_per_mw"] / t["rate_hr_per_mw"]
-q.number("Read the table above: how many times **fewer neutrons per pixel and second** does the high-resolution "
-         "setup give, compared with the standard one?", value=ratio, tol=0.1, rel=True,
-         mistakes=[(16, "16 is the ratio of the areas of the pixels alone (110 µm against 27.5 µm); the pinhole and "
-                        "the scintillator count too")],
-         hints=["Divide the two numbers of the last column."],
-         explanation=f"{ratio:.0f} times fewer: the pixels are 16 times smaller in area, the 1 cm pinhole lets fewer "
-                     "neutrons through than the 3 cm one, and the thin scintillator stops fewer of them. Hence 600 s "
-                     "instead of 20 s for the radiograph.", title="Q2. The price of sharpness")
-q.choice("Why must the **open beam** be measured much longer than the radiograph?",
-         ["Every image is divided by the same open beam: its noise is printed identically on all of them, so it must "
-          "be small.",
-          "Because the open beam is brighter.",
-          "To use more beam time.",
-          "It does not matter."],
-         answer=0, why={1: "It is brighter, which helps, but the point is that it is the same in every image.",
-                        2: "Beam time is precious: here it is well spent.",
-                        3: "In a tomography (module 4) the same open beam divides 60 images: its noise draws rings."},
-         explanation="A noise that changes from image to image averages out when many images are combined; a noise "
-                     "that is the same in all of them (the open beam's) does not. Long open beams (or several) are the "
-                     "standard remedy.", hints=["What do all the images have in common?"], title="Q3. A long open beam")
+pw = M.instrument.power_mw
+n1, n2 = t["rate_std_per_mw"] * pw * 20, t["rate_hr_per_mw"] * pw * 600
+k = (n1 / n2) ** 0.5
+q.number(f"**The noise of a pixel.** In module 1 an open-beam pixel counted about {n1:.0f} neutrons in 20 s; here it "
+         f"counts about {n2:.0f} in 600 s. N counted neutrons fluctuate by √N. How many times larger is the relative "
+         "noise of a pixel here than in module 1?", value=k, tol=0.08, rel=True,
+         mistakes=[(n1 / n2, "that is the ratio of the counts; the relative noise goes as 1/√N"),
+                   (1 / k, "the other way round: fewer neutrons, more relative noise")],
+         hints=["The relative noise of N counts is √N / N = 1/√N.",
+                "Divide 1/√N₂ by 1/√N₁, that is √(N₁/N₂)."],
+         explanation=f"√({n1:.0f} / {n2:.0f}) = {k:.1f}: the image is sharper but {k:.1f} times noisier per pixel. A clast "
+                     "covers many small pixels, and module 4 combines many angles: that brings the noise down again.",
+         title="Q4. Sharper, but noisier")
 """)
     P.further("The noise of one pixel, computed.", r"""
 t = M.truth

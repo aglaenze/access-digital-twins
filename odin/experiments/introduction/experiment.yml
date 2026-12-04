@@ -1,0 +1,145 @@
+# The introduction to ODIN in the modular format (experiments/README.md): a presentation, with no proposal, no
+# sample and nothing measured (module_page: no "samples", no "proposal"). Made from odin/gen_intro_page.py, as the
+# introduction to LoKI (loki/experiments/introduction, her decision of 2026-12-02); the one-page version
+# odin/ODIN_intro.ipynb stays for the classes already given it. The app opens it from the introduction bar of ODIN,
+# all modules ticked (exercise: below). Texts shared with the one-page version: odin_intro_texts.py.
+id: introduction
+kind: presentation
+instrument: odin
+instrument_title: ODIN
+exercise: odin/exercises/introduction
+title: Introduction to ODIN
+short: How ODIN works
+story: {thread: instrument, client: "Maja · ODIN"}
+role: >-
+  Your first day in the Neutron Solutions Team of ESS. Requests will soon arrive from Fyr Energy Island, from the
+  Mars team and from the team itself; before that, Maja, the instrument scientist of ODIN, shows you the instrument.
+  No code, nothing to compute by hand: read, try the pictures, answer the questions. At the end, Maja gives you two
+  shifts of beam time to plan.
+mission: >-
+  Learn how ODIN takes pictures with neutrons: what they see that X-rays do not, the beamline and the size of its
+  beam, the pinhole, time of flight, the choppers, the cameras and the sharpness of a picture; then plan two shifts of
+  beam time for six samples.
+context: >-
+  ODIN is the **neutron imaging** instrument of the European Spallation Source (ESS). It takes pictures *through*
+  objects, as an X-ray machine does, but with neutrons, which see hydrogen, lithium or water inside centimeters of
+  metal. Because ESS sends its neutrons in pulses, ODIN also knows the wavelength of each neutron: its pictures can
+  show the crystal structure and the strain of a material, not only where it is. The numbers of these pages come from
+  the official McStas model of ODIN, the one the twin runs.
+references:
+  - "ODIN at ESS: https://europeanspallationsource.se/instruments/odin"
+  - "The official McStas model of ODIN (the ODIN_instr package of the ODIN team of ESS): the distances, the choppers and the beams of these pages."
+presets:
+  full: {label: "The whole introduction (about 1 h 10)", modules: [m1_contrast, m2_beamline, m3_pinhole, m4_tof, m5_choppers, m6_detection, m7_uses, m8_game]}
+  short: {label: "The essentials, 35 min", modules: [m1_contrast, m2_beamline, m3_pinhole, m7_uses]}
+grades:
+  bsc: {preset: full}
+  msc: {preset: full}
+  beamtime: {preset: full}
+modules:
+  - id: m1_contrast
+    title: A picture made with neutrons
+    level: HS
+    minutes: 7
+    generator: m1_contrast.py
+    goal: What a neutron picture shows that an X-ray picture does not.
+    learn:
+      - X-rays are stopped by electrons, neutrons by nuclei;
+      - "hydrogen and lithium stop neutrons strongly, many metals let them through;"
+      - "the transmission T = exp(−Σx)."
+    questions: [neutrons or X-rays, water behind iron]
+  - id: m2_beamline
+    title: "ODIN, from the source to the camera"
+    level: BSc
+    minutes: 10
+    generator: m2_beamline.py
+    so_far: >-
+      Neutrons are stopped by nuclei: they see hydrogen, lithium and water through centimeters of metal (module 1).
+    goal: Follow a neutron along ODIN, and see how large the beam is on the sample.
+    learn:
+      - "the parts of ODIN: source, choppers, guide, pinhole, two measuring positions, camera;"
+      - 14 pulses per second, 71.4 ms apart;
+      - "the beam on the sample: about 27 cm × 22 cm, even over the camera's field."
+    questions: [the next pulse, a large plate]
+  - id: m3_pinhole
+    title: "The pinhole: sharp or bright?"
+    level: BSc
+    minutes: 8
+    generator: m3_pinhole.py
+    so_far: >-
+      The beam reaches the sample through a pinhole of 1 to 4 cm, 10.5 m (position 1) or 14 m (position 2) before it;
+      on the sample it is about 27 cm wide (module 2).
+    goal: How the size of the pinhole sets the sharpness and the brightness of a picture.
+    learn:
+      - "blur = l × D / L, and the collimation ratio L/D;"
+      - a smaller pinhole is sharper but lets fewer neutrons through.
+    questions: [collimation ratio, sharp or bright]
+  - id: m4_tof
+    title: "Time of flight: the clock that measures the wavelength"
+    level: BSc
+    minutes: 7
+    generator: m4_tof.py
+    so_far: >-
+      ESS sends 14 pulses per second; the camera stands 60.55 m from the source (module 2).
+    goal: How ODIN knows the wavelength of each neutron.
+    learn:
+      - "λ [Å] = 3956 / v [m/s];"
+      - the arrival time is proportional to the wavelength.
+    questions: [arrival time, from the time to the wavelength]
+  - id: m5_choppers
+    title: "The choppers: keeping the pulses apart, and sharpening them"
+    level: BSc
+    minutes: 10
+    generator: m5_choppers.py
+    so_far: >-
+      The arrival time of a neutron gives its wavelength; the pulses leave every 71.4 ms and last 2.86 ms (modules 2
+      and 4).
+    goal: What each kind of chopper is for, and the two chopper modes of the twin.
+    learn:
+      - band-pass choppers keep one pulse in two (no frame overlap);
+      - "WFM choppers sharpen the wavelength to 0.2-0.8 %, with 7 % of the neutrons;"
+      - "frame-overlap and T0 choppers."
+    questions: [one pulse in two, where the wavelength is known best, which mode]
+  - id: m6_detection
+    title: Detecting the neutrons
+    level: BSc
+    minutes: 12
+    generator: m6_detection.py
+    so_far: >-
+      The sharpness of a picture comes from the pinhole (blur l × D / L, module 3); the wavelength from the arrival
+      time (module 4).
+    goal: How a neutron becomes a picture, and what sets the sharpness of the picture.
+    learn:
+      - the scintillator, thick or thin;
+      - the lens and the field of view;
+      - "the two cameras: one picture, or every neutron with its time;"
+      - "three blurs that add up: pinhole, screen, pixel."
+    questions: [a pixel of the full field, sharp enough]
+  - id: m7_uses
+    title: What ODIN is used for
+    level: BSc
+    minutes: 8
+    generator: m7_uses.py
+    so_far: >-
+      ODIN gives a picture (sharpness: pinhole, screen, pixel) and the wavelength of each neutron (time of flight,
+      choppers) (modules 3-6).
+    goal: The uses of ODIN, and everything that sets the instrument.
+    learn:
+      - "Bragg edges: the crystal and its strain;"
+      - "tomography: the inside in 3D;"
+      - what you choose on ODIN, and what is fixed.
+    questions: [the Bragg edge, one behind the other]
+  - id: m8_game
+    title: "Game: two shifts on ODIN"
+    level: BSc
+    minutes: 8
+    generator: m8_game.py
+    so_far: >-
+      The pinhole sets the sharpness against the neutrons (module 3), the chopper mode the precision of the wavelength
+      against the neutrons (module 5), the blurs add up (module 6).
+    goal: Plan two shifts of beam time for six samples, choosing the pinhole and the chopper mode of each.
+    learn:
+      - the blur must not be larger than the details to see;
+      - "the WFM mode only where a strain is measured;"
+      - the fastest setting that answers is the right one.
+    questions: [the score of the game]

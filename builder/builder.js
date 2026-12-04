@@ -548,7 +548,8 @@ function renderHolders() {
   if (!h) return;
   for (const p of h.params) box.append(sliderRow(p.label, S.holder[p.key] ?? p.default, p.min, p.max, 0.05, (v) => { S.holder[p.key] = v; changed(); }));
   if (h.material) {
-    const sel = el("select", {}, ...["aluminium", "steel", "titanium", "vanadium", "copper", "fused silica"].map((m) =>
+    if (S.holder.material === "aluminium") S.holder.material = "aluminum";   // spelling saved before 2026-12-04
+    const sel = el("select", {}, ...["aluminum", "steel", "titanium", "vanadium", "copper", "fused silica"].map((m) =>
       el("option", { value: m, ...(m === (S.holder.material || h.material) ? { selected: "" } : {}) }, m)));
     sel.addEventListener("change", () => { S.holder.material = sel.value; changed(); });
     box.append(el("div", { class: "slider" }, el("span", { class: "nm" }, "material"), sel));

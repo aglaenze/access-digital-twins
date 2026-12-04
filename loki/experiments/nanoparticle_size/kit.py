@@ -121,6 +121,29 @@ def plot_iq(ax, M, fit=None):
     ax.grid(alpha=0.3, which="both")
 
 
+# --------------------------------------------------------------------------- accepted range of a measured value
+def accept(M, key, k=2.5, floor=0.02):
+    """(lo, hi): every value that a correct analysis of the student's own data can give (her decision of 2026-12-02),
+    for key "rg" (Guinier), "radius" or "phi" (sphere model). It spans the true value and the result of the page's fit
+    of these data, widened by k standard errors of that fit (a shorter count gives a wider range), and at least
+    +-floor (relative) around the true value. Without data: the true value +-10 %."""
+    t = truth(M)
+    true = {"rg": t["rg"], "radius": t["radius"], "phi": t["phi"]}[key]
+    try:
+        if key == "rg":
+            g = guinier(M)
+            val, err = float(g["rg"]), float(g["drg"])
+        else:
+            f = sphere(M)
+            val, err = (float(f["radius"]), float(f["dradius"])) if key == "radius" else (float(f["phi"]),
+                                                                                            float(f["dphi"]))
+    except Exception:                                    # noqa: BLE001 (no data yet)
+        return true * 0.9, true * 1.1
+    lo = min(true * (1 - floor), min(true, val) - k * err)
+    hi = max(true * (1 + floor), max(true, val) + k * err)
+    return lo, hi
+
+
 # --------------------------------------------------------------------------- truth
 def truth(M):
     """The true values of the batch mounted (the right answers; never written in the pages)."""
@@ -178,7 +201,7 @@ def so_far_figure(M, module):
     from IPython.display import display
     view = live_view.FigureImage()
     with view:
-        if module == "m2_reduction":
+        if module in ("m2_reduction", "m6_game"):
             import sample_library as sl
             sl.draw("loki", M.spec, hidden=M.exp["samples"]["hidden"].get(M.sample, []),
                     fig=plt.figure(figsize=(10, 3.2)))

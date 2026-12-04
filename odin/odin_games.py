@@ -54,7 +54,7 @@ def explain_metal(metal):
         txt += ", but almost invisible: vanadium scatters incoherently (no Bragg edges), its transmission just falls " \
                "slowly with λ"
     if metal == "Al":
-        txt += "; aluminium is very transparent (T ≈ 0.94 for 5 mm): its edges are only a few % high"
+        txt += "; aluminum is very transparent (T ≈ 0.94 for 5 mm): its edges are only a few % high"
     return txt + "."
 
 

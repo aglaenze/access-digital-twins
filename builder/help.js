@@ -40,7 +40,7 @@ const HOW = `
   <p>Now look at it. The <b>3D view</b> shows the ball inside the plate (drag to turn, wheel to zoom). The <b>Beam's
     eye view</b> shows what the camera would see: the ball is a darker disc, because nickel attenuates twice as
     much as iron at 3 Å (Σ = 2.23 against 1.11 per cm).</p>
-  <div class="row">${IMG("insert_3d", "3D view: the ball (outlined) inside the plate, on its aluminium base.")}${IMG("beam", "Beam's eye view at 3 Å: the ball is darker than the iron around it.")}</div>
+  <div class="row">${IMG("insert_3d", "3D view: the ball (outlined) inside the plate, on its aluminum base.")}${IMG("beam", "Beam's eye view at 3 Å: the ball is darker than the iron around it.")}</div>
   <p class="tip"><b>Try it:</b> make the ball of <i>copper</i> instead. At 3 Å it disappears: copper and iron
     attenuate almost the same (Σ = 1.113 and 1.111 per cm). Move λ to 1.8 Å: it shows again, brighter than the iron
     (Σ = 0.93 against 1.20). A contrast depends on the wavelength: this is why ODIN measures many of them.</p>

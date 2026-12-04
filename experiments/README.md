@@ -8,12 +8,14 @@ top, then **one section per module**, folded but the one to work on. A student c
 box recalls what came before (when the module just before it is not in the page), and the data of the earlier modules
 can be measured for them (**catch-up**: "Maja takes them for me").
 
-Two experiments are converted so far:
+Four experiments are converted so far (two of them presentations):
 
 | Experiment | Folder | Modules (minutes) |
 |---|---|---|
-| ODIN · What is hidden inside a Martian meteorite? | `odin/experiments/meteorite_water/` | 1 radiograph (25) · 2 high resolution (25) · 3 Σ from a radiograph (20) · 4 tomography (30) · 5 the clasts (25) · 6 how much water (20) · 7 verdict (15) |
-| LoKI · How big are these nanoparticles? | `loki/experiments/nanoparticle_size/` | 1 three measurements (25) · 2 reduction to I(Q) (25) · 3 Guinier (20) · 4 sphere model (25) · 5 verdict (15) |
+| ODIN · What is hidden inside a Martian meteorite? | `odin/experiments/meteorite_water/` | 1 radiograph (25) · 2 high resolution (25) · 3 Σ from a radiograph (20) · 4 tomography (30) · 5 the clasts (25) · 6 how much water, MSc (30) · 7 verdict and drilling plan, MSc (20) · 8 game: a second piece, 4 h of beam (30); two pieces of the stone to choose from (`meteorite_nwa7034`, `meteorite_nwa7034_b`) |
+| LoKI · How big are these nanoparticles? | `loki/experiments/nanoparticle_size/` | 1 three measurements (30) · 2 reduction to I(Q) (30) · 3 Guinier (25) · 4 shape, model builder (35, MSc) · 5 verdict and method (25, MSc) · 6 game: the night shift (30, `loki/loki_games.py`) |
+| LoKI · Introduction to LoKI (a **presentation**, 2026-12-03) | `loki/experiments/introduction/` | 1 small angles (8) · 2 Q (8) · 3 beamline and the nine banks (10) · 4 collimation and beam size (8) · 5 time of flight (8) · 6 detection (8) · 7 uses and summary (8) · 8 game: two shifts on LoKI (8) |
+| ODIN · Introduction to ODIN (a **presentation**, 2026-12-04) | `odin/experiments/introduction/` | 1 neutrons against X-rays (7) · 2 beamline and beam size (10) · 3 pinhole (8) · 4 time of flight (7) · 5 choppers (10) · 6 detection (12) · 7 uses and summary (8) · 8 game: two shifts on ODIN (8) |
 
 They come from the exercises `odin/exercises/meteorite_imaging` and `loki/exercises/silica_spheres` (same texts where
 they fit), which are unchanged.
@@ -35,14 +37,25 @@ twin/module_page.py                   the runtime of the pages: Module (mounting
 
 ## experiment.yml
 
+A **presentation** (the introduction of an instrument: `kind: presentation`) has no `proposal`, `samples`,
+`mounting` or `catch_up`: no sample to mount, the page is ready at once (`module_page.Module.start`), its state is kept
+with the answers of the account (`progress/<user>/experiments/<id>/`). The app opens it from the introduction bar of the
+instrument (`app.js`, `introBar`: every module ticked, the list of modules below the bar).
+
+
 ```yaml
 id, instrument, instrument_title, exercise (the catalogue exercise it comes from), title, short, story
 role:      the student's role and the client's request (top of every page)
 mission:   one paragraph (catalogue, class wizard)
 proposal:  {id, title}            the data go to the folder of this proposal, as with NICOS
+context:   markdown                 the scientific context of the request, at the top of the page (any modules)
+references: [...]                  its references, numbered under the context
 samples:
   default: <sample>
-  library: {<sample>: {label, story}}       what a teacher may offer (built-in, or samples/<sample>.yml)
+  library: {<sample>: {label, story, presentation, references}}   what a teacher may offer (built-in, or
+                                            samples/<sample>.yml); presentation (HTML) and references: what the
+                                            sample is, shown with the mounting and the sample mounted (it follows
+                                            the sample chosen)
   hidden:  {<sample>: [properties]}         what the student must find (not drawn, "?")
 mounting:  {fixed: text, choice: text}      the step "Sample mounting"
 catch_up:  {who: Maja}                      who measured the missing data "last night"
@@ -73,7 +86,10 @@ modules:   - id, title, level (HS/BSc/MSc), minutes, generator, measures (true: 
 The first cell makes `X = module_page.Experiment(experiment, modules, quizzes, options)` and calls `X.start()`:
 1. **Sample mounting** if no sample of the teacher's list is mounted for this proposal: the samples offered, their
    drawing (hidden properties not drawn), *Mount this sample*. A sample of `samples/` is copied to
-   `<proposal>/samples/`, where the instrument and NICOS find the samples of a proposal. Below it, **the list of the
+   `<proposal>/samples/`, where the instrument and NICOS find the samples of a proposal. From the click on *Mount
+   this sample* until the module open below has drawn its first pictures, the **loading screen** of the app covers
+   the page (`module_page.loading_cover`: the same look as `CatalogueView.loadingCover`, CSS only; her request of
+   2026-12-02). Below it, **the list of the
    modules** of the page: number, title (a link to its section), minutes, progress (questions answered).
 2. Each module starts with `M = X.section("<module id>")`, `q = M.q`: its **section**, a header (Module k of n, title,
    minutes, progress, *Open* / *Fold*) and a body. Open at load: the first module whose questions are not all done
@@ -86,12 +102,24 @@ The first cell makes `X = module_page.Experiment(experiment, modules, quizzes, o
    run once the section is ready, their output in place, **in a namespace of the module** (a copy of the page's, with
    its `M` and `q`): a module never sees the variables of another. The questions are created in the order of the cells
    (their numbers Q1, Q2... never change), and their answers are computed from `M.truth`, the true values of the sample
-   mounted (`kit.truth`, cached in `<proposal>/.twin/truth_<sample>.json`), never written in the page. Questions on a
-   value the student measures accept the range a correct measurement gives (e.g. the ratio of a clast: from 2.5 to
-   the true ratio, the blur lowers it).
-4. Each section ends with the score of its questions and its own **Submit** (a module is submitted on its own: the
-   classes follow each module). Its first opening is written for the progress: `opened.json` of the account
-   (`<experiment>:<module>`, the app) or `web.json` of the online student (`<page>#<module>`, the class).
+   mounted (`kit.truth`, cached in `<proposal>/.twin/truth_<sample>.json`), never written in the page. A question on
+   a value the student **measures** accepts every value a correct measurement can give (decision of 2026-12-02):
+   `q.number(..., value=<true value>, accept=(lo, hi))` (e.g. the ratio of a clast: from 2.5 to the true ratio, the
+   blur lowers it). The question then says "every value that a correct measurement can give is accepted" (no ±),
+   "too large / too small" refer to the range, and the answer shown is the range with the true value; `tol` (default:
+   half the range) only recognizes the typical mistakes. The same for code level 3: `M.check(name, v, target,
+   accept=(lo, hi))`. A value **computed** from given numbers keeps `tol` (or `rel`).
+4. A section's first opening is written for the progress: `opened.json` of the account (`<experiment>:<module>`, the
+   app) or `web.json` of the online student (`<page>#<module>`, the class).
+5. **The end of the page, once for all its modules** (her request of 2026-11-27; until 2026-12-02 every section had
+   its own): **Your results** (`X.results()`: the questions of each module, from their logbooks, also the modules not
+   opened this time, and a report to download) and **Submit** (`X.submit()`, `submit.PageSubmit`): one comment, one
+   button, one file (the questions of every module, the logbook of the measurements, and `code/<module>.py`: the code
+   the student wrote at level 3, with the result of its test, `own_result` of the state). Each module keeps its own
+   record: `submitted.json` of the account gets `<experiment>:<module>` for every module of the page, and online one
+   "submitted" record per module (the Live view and the Excel file follow each module; the comment and the
+   measurements go with the first one; the Excel file has the columns *own analysis test* / *own analysis code*).
+   `progress_summary.py` reads such a file as one row per module.
 
 Code level 3 (`code_editor.py`): the student's code runs in the kernel of the page, in a copy of the namespace of
 the module (the variables of the page cannot be broken), in a thread of its own: the page stays alive, *Stop*
@@ -124,8 +152,8 @@ def make(P):
 ```
 
 The builder adds the head of the page (title, role, the start cell), the head of each section (`M = X.section`,
-level, goal, what you will learn, the So far box when the module before it is not in the page) and its tail (score,
-report, Submit). In a section, `P.md` and `P.figure` become `M.md(...)` cells (Voila), so that they fold with it.
+level, goal, what you will learn, the So far box when the module before it is not in the page) and, once at the end
+of the page, Your results and Submit (`X.results()`, `X.submit()`). In a section, `P.md` and `P.figure` become `M.md(...)` cells (Voila), so that they fold with it.
 
 ## Where the users see them (integrated 2026-11-27)
 
@@ -155,7 +183,7 @@ report, Submit). In a section, `P.md` and `P.figure` become `M.md(...)` cells (V
 - **Class wizard** (`app/shell/classes.js`): step 2, a request in modules unfolds into a checkbox per module and the
   ready-made selections (presets); step 3, per experiment: measure (panel; NICOS disabled, why), Going further, code
   (1, 2; 3 only if `options.code3_in_class`, otherwise disabled, why), samples (one for everybody, or a list the student chooses from).
-- **Submit** per module: `submit.Submit(exp, <module id>, module=True, notebook=..., log=M.folder + "/log.jsonl")`.
+- **Submit**: once per page (`submit.PageSubmit`, see "How a page works"), a record per module.
 - **Start again** online (`web_user._start_again`): the answers of every module of the page
   (`classes._quiz_names`), and the state of the experiment (`<proposal>/.twin/experiment_<id>.json`, put aside): the
   student mounts a sample again. In the app, *Start again* stays per module.

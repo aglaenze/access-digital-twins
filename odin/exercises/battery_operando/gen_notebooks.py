@@ -103,7 +103,7 @@ LAM, WGT = _o.camera_spectrum()                       # the spectrum the camera 
 k1 = max(float(m.split("=")[1]) for m in MATS if m.startswith("graphite x="))
 S0 = tw.sigma_tot(MATS["graphite x=0.00"], LAM)
 DS = (tw.sigma_tot(MATS[f"graphite x={k1:.2f}"], LAM) - S0) / k1              # Σ added per unit of x
-W_T = WGT * np.exp(-S0 * CHORD_CM - tw.sigma_tot(MATS["PTFE"], LAM) * 0.2 - tw.sigma_tot(MATS["aluminium"], LAM) * 0.4)
+W_T = WGT * np.exp(-S0 * CHORD_CM - tw.sigma_tot(MATS["PTFE"], LAM) * 0.2 - tw.sigma_tot(MATS["aluminum"], LAM) * 0.4)
 XS = np.linspace(0, 1.3, 131)
 conv = w.ToggleButtons(options=[("open-beam spectrum (Δμ ∝ x)", "open"), ("spectrum transmitted by the cell", "hard")],
                        value="open", description="Δμ(x) with", style={"button_width": "260px"})
@@ -250,7 +250,7 @@ for k in range(23):
 
 **Your decision:** how $\Delta\mu$ depends on $x$: computed with the spectrum of the open beam (then $\Delta\mu$ is
 proportional to $x$), or with the spectrum transmitted by the pristine cell along the line of the electrode (16 mm of
-electrode, 2 mm of PTFE, 4 mm of aluminium). The cycler passed $x = t/35$
+electrode, 2 mm of PTFE, 4 mm of aluminum). The cycler passed $x = t/35$
 during the lithiation (C/35), then removed it until only the irreversible part was left.
 """), code(CONVERT), md("## Your results\n\nYour score on the questions of the notebook, and a report to download."),
         code(QUESTIONS), md(r"""

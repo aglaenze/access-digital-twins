@@ -73,6 +73,64 @@ CSS = """<style>
 </style>"""
 
 
+_FACTS = (     # (as the loading screen of the app, CatalogueView.loadingCover in catalogue_view.js)
+    "ESS sends 14 pulses of protons per second onto its tungsten target: each pulse makes the neutrons of all the "
+    "instruments at once.",
+    "A neutron that reaches the camera of ODIN has flown about 60 m from the target; its time of flight tells its "
+    "wavelength.",
+    "Neutrons go through centimeters of steel but are stopped by a few millimeters of water: they see what X-rays miss.",
+    "LoKI sees objects from 1 to 100 nanometers: the size of proteins, micelles and nanoparticles.",
+    "Every instrument of the twin is simulated with McStas, from the official model of ESS: the same source, guides "
+    "and choppers.",
+    "Your files have the format of the real instrument (NeXus) and are reduced with the software of ESS.",
+)
+
+
+def loading_cover(title, instrument=""):
+    """The loading screen of the app (same look as CatalogueView.loadingCover), over the whole page, as HTML for a
+    widget: shown while a long step of the page runs in the kernel (e.g. from "Mount this sample" until the module
+    open has drawn its first pictures); hide the widget when done. CSS only (a widget runs no script)."""
+    import random
+    name = {"odin": "ODIN", "loki": "LoKI"}.get(instrument, "the instrument")
+    steps = [("done", "The sample is mounted on " + name), ("now", "The twin prepares your module: data and model"),
+             ("", "The page draws its first pictures")]
+    lis = "".join(f"<li class='{c}'><i></i>{html.escape(t)}</li>" for c, t in steps)
+    return f"""<style>
+.mp-cover {{position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: #0B0F14;
+  color: #E3E8EF; padding: 24px 16px; font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif}}
+.mp-cover .box {{width: min(560px, 100%); display: flex; flex-direction: column; gap: 22px}}
+.mp-cover .k {{font-family: 'IBM Plex Mono', Consolas, monospace; font-size: 12px; letter-spacing: .12em;
+  color: #7D8899; text-transform: uppercase}}
+.mp-cover h2 {{margin: 0; font-family: 'IBM Plex Sans Condensed', 'Segoe UI', sans-serif; font-weight: 700;
+  font-size: clamp(26px, 3.4vw, 38px); line-height: 1.1; color: #E3E8EF; border: 0}}
+.mp-cover .line {{position: relative; height: 22px; margin: 0 10px}}
+.mp-cover .rail {{position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: #2C3644}}
+.mp-cover .dot {{position: absolute; top: 6px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%;
+  background: #4ADE80; box-shadow: 0 0 10px #4ADE80; animation: mpcvtravel 2.4s linear infinite}}
+@keyframes mpcvtravel {{from {{left: 0%}} to {{left: 100%}}}}
+.mp-cover ol {{list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;
+  font-size: 15px; color: #5B6678}}
+.mp-cover li {{display: flex; align-items: center; gap: 12px}}
+.mp-cover li i {{flex: none; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid #2C3644; display: flex; align-items: center; justify-content: center; font-style: normal;
+  font-size: 12px}}
+.mp-cover li.now, .mp-cover li.done {{color: #E3E8EF}}
+.mp-cover li.now i {{border-top-color: #F2C230; animation: mpcvspin .9s linear infinite}}
+.mp-cover li.done i {{background: #4ADE80; border-color: #4ADE80; color: #0B0F14}}
+.mp-cover li.done i::before {{content: "\\2713"}}
+@keyframes mpcvspin {{to {{transform: rotate(360deg)}}}}
+.mp-cover .row {{font-family: 'IBM Plex Mono', Consolas, monospace; font-size: 12px; color: #7D8899}}
+.mp-cover .fact {{border: 1px solid #252E3A; border-radius: 8px; padding: 14px 16px; display: flex;
+  flex-direction: column; gap: 6px}}
+.mp-cover .fact span {{font-family: 'IBM Plex Mono', Consolas, monospace; font-size: 11px; letter-spacing: .12em;
+  color: #F2C230}}
+.mp-cover .fact p {{margin: 0; font-size: 14.5px; line-height: 1.5; color: #C9D1DC}}
+</style><div class="mp-cover" role="status"><div class="box"><div><div class="k">Preparing</div>
+<h2>{html.escape(title)}</h2></div><div class="line"><span class="rail"></span><span class="dot"></span></div>
+<ol>{lis}</ol><div class="row">One to two minutes the first time.</div>
+<div class="fact"><span>DID YOU KNOW</span><p>{html.escape(random.choice(_FACTS))}</p></div></div></div>"""
+
+
 def _run_root():
     return os.environ.get("TWIN_RUN_ROOT", os.path.join(os.path.expanduser("~"), "McStas_runs", "twin"))
 
@@ -135,12 +193,21 @@ class Module:
         self.instrument_name = self.exp["instrument"]
         if os.path.join(ROOT, self.instrument_name) not in sys.path:
             sys.path.insert(1, os.path.join(ROOT, self.instrument_name))
-        self.proposal = str(self.exp["proposal"]["id"])
-        self.folder = data_folder(self.instrument_name, self.proposal)
-        os.makedirs(self.folder, exist_ok=True)
-        self.state_file = os.path.join(os.path.dirname(self.folder), ".twin", f"experiment_{self.exp['id']}.json")
+        if self.exp.get("proposal"):
+            self.proposal = str(self.exp["proposal"]["id"])
+            self.folder = data_folder(self.instrument_name, self.proposal)
+            os.makedirs(self.folder, exist_ok=True)
+            self.state_file = os.path.join(os.path.dirname(self.folder), ".twin", f"experiment_{self.exp['id']}.json")
+        else:
+            # a presentation (no proposal, no sample, nothing measured: the introduction of an instrument): its state
+            # (the code of level 3) with the answers of the account, no data folder
+            import quiz
+            self.proposal = None
+            self.folder = os.path.join(quiz.progress_dir(), "experiments", self.exp["id"]).replace(os.sep, "/")
+            os.makedirs(self.folder, exist_ok=True)
+            self.state_file = os.path.join(self.folder, f"experiment_{self.exp['id']}.json")
         self.kit = load_kit(self.exp)
-        self.samples = self.opt["samples"] or [self.exp["samples"]["default"]]
+        self.samples = self.opt["samples"] or ([self.exp["samples"]["default"]] if self.exp.get("samples") else [])
         self._instrument = None
         self._truth = None
         self._pending = []           # (Output, code, namespace) waiting for the page to be ready
@@ -209,6 +276,9 @@ class Module:
         from IPython.display import display
         self.box = w.VBox([w.HTML(CSS)])
         display(self.box)
+        if not self.exp.get("samples"):           # a presentation: no sample to mount, the page is ready at once
+            self._catch_up()
+            return
         auto = os.environ.get("TWIN_MODULES_AUTOMOUNT")     # (checks of the pages: mount this sample at once)
         if auto and self._state().get("sample") not in self.samples and auto in self.samples:
             self._install(auto)
@@ -219,12 +289,27 @@ class Module:
         else:
             self._mount_step()
 
+    def _presentation(self, name):
+        """The presentation of a sample (experiment.yml, samples.library.<name>: presentation, references), shown
+        with the sample mounted: it follows the sample chosen. HTML, '' when there is none."""
+        info = self.exp["samples"].get("library", {}).get(name, {})
+        text = " ".join(str(info.get("presentation") or "").split())
+        refs = info.get("references") or []
+        if not text and not refs:
+            return ""
+        out = f"<p>{text}</p>" if text else ""
+        if refs:
+            out += ("<p style='font-size:90%;margin-top:4px'><b>Read more:</b> "
+                    + "; ".join(str(r) for r in refs) + "</p>")
+        return out
+
     def _mounted_note(self):
         import ipywidgets as w
         spec = self.spec
         self.box.children = [w.HTML(CSS + f"<div class='mp-box mp-mount'><div class='mp-h'>Your sample</div>"
                                     f"<b>{html.escape(spec.get('name', self.sample))}</b> is mounted on "
-                                    f"{self.exp['instrument_title']} (proposal {self.proposal}).</div>")]
+                                    f"{self.exp['instrument_title']} (proposal {self.proposal})."
+                                    f"{self._presentation(self.sample)}</div>")]
 
     def _mount_step(self):
         import ipywidgets as w
@@ -249,7 +334,8 @@ class Module:
             n = pick.value
             spec = self._spec_of(n)
             info = lib.get(n, {})
-            desc.value = (f"<p><b>{html.escape(spec.get('name', n))}</b>. {html.escape(info.get('story') or spec.get('description', ''))}</p>")
+            desc.value = (f"<p><b>{html.escape(spec.get('name', n))}</b>. {html.escape(info.get('story') or spec.get('description', ''))}</p>"
+                          + self._presentation(n))
             with into(draw):
                 sl.draw(self.instrument_name, spec, hidden=hidden.get(info.get("as", n), hidden.get(n, [])),
                         fig=plt.figure(figsize=(10, 3.4)))
@@ -258,15 +344,24 @@ class Module:
         def mount(_):
             go.disabled = pick.disabled = True
             n = pick.value
+            # the loading screen of the app, from the click until the module open below has drawn its first pictures
+            # (her request of 2026-12-02: no blank wait between the choice of the sample and the page)
+            cover = w.HTML(loading_cover(f"{self.exp['instrument_title']} · {self._spec_of(n).get('name', n)}",
+                                         self.instrument_name))
+            self.box.children = list(self.box.children) + [cover]
             try:
                 self._install(n)
                 self._save_state(sample=n, mounted=datetime.datetime.now().isoformat(timespec="seconds"))
                 msg.value = f"Mounted: <b>{html.escape(self._spec_of(n).get('name', n))}</b>."
                 self._mounted_note()
+                self.box.children = list(self.box.children) + [cover]
                 self._catch_up()
             except Exception as e:                       # noqa: BLE001
                 go.disabled = pick.disabled = False
                 msg.value = f"Not possible: {html.escape(str(e))}"
+            finally:
+                cover.value = ""
+                cover.layout.display = "none"
 
         pick.observe(show, "value")
         go.on_click(mount)
@@ -408,15 +503,20 @@ class Module:
         import code_editor
         return code_editor.own(self, sys._getframe(1).f_globals, given, check, solution)
 
-    def check(self, name, value, target, tol, unit="", rel=False):
-        """Code level 3: checks the result of a "write your own analysis" block against the value of the page."""
+    def check(self, name, value, target, tol=None, unit="", rel=False, accept=None):
+        """Code level 3: checks the result of a "write your own analysis" block against the value of the page.
+        accept=(lo, hi): a value measured by the student, right anywhere in the range (as quiz.Quiz.number)."""
         from IPython.display import HTML, display
         try:
             v = float(value)
         except (TypeError, ValueError):
             display(HTML(f"<b>{html.escape(name)}</b>: no number yet (set the variable in the cell above)."))
             return False
-        ok = abs(v - target) <= (tol * abs(target) if rel else tol)
+        if accept is not None:
+            lo, hi = sorted(float(x) for x in accept)
+            ok = lo <= v <= hi
+        else:
+            ok = abs(v - target) <= (tol * abs(target) if rel else tol)
         display(HTML(f"<b>{html.escape(name)}</b> = {v:.4g} {unit}: " + (
             "<span style='color:#2FB862'>right, within the tolerance.</span>" if ok else
             "<span style='color:#C0392B'>not yet: compare with the result of the page, and look at the hint.</span>")))
@@ -519,6 +619,53 @@ class Experiment(Module):
                           f"<b>Open</b> button unfolds it, a click on its title here brings you to it. You may start at "
                           f"any module: what came before is recalled, and its data can be measured for you."
                           f"<table>{''.join(rows)}</table></div>")
+
+    # ------------------------------------------------------------------ the end of the page (once for all modules)
+    def _parts(self):
+        mods = {m["id"]: m for m in self.exp["modules"]}
+        return [dict(mode=mid, title=mods[mid]["title"], quiz_name=self.quizzes[mid],
+                     quiz=self.sections[mid].q if mid in self.sections else None) for mid in self.chosen]
+
+    def results(self):
+        """"Your results": the questions of every module of the page (from their logbooks: also the modules not
+        opened this time) and a report to download."""
+        import base64
+        import time
+        import ipywidgets as w
+        from IPython.display import display
+        import submit
+        btn = w.Button(description="My results", icon="list", button_style="info")
+        out = w.HTML()
+
+        def on_click(_):
+            parts = self._parts()
+            sums = [(p, submit.logbook_summary(p["quiz_name"], p["quiz"])) for p in parts]
+            rows = "".join(f"<tr><td>{k + 1}</td><td>{html.escape(p['title'])}</td><td>{html.escape(s['summary'])}"
+                           f"</td></tr>" for k, (p, s) in enumerate(sums))
+            table = ("<table class='twq-res'><tr><th>#</th><th>module</th><th>questions</th></tr>" + rows + "</table>")
+            detail = "".join(
+                f"<h3>{html.escape(p['title'])}</h3><table border=1 cellpadding=4 style='border-collapse:collapse'>"
+                "<tr><th>#</th><th>question</th><th>state</th><th>tries</th><th>last answers</th></tr>"
+                + "".join(f"<tr><td>{a['id']}</td><td>{html.escape(a['text'][:140])}</td><td>{a['state']}</td>"
+                          f"<td>{a['tries']}</td><td>{html.escape(str(a['answers'][-3:]))}</td></tr>"
+                          for a in s["answers"]) + "</table>" for p, s in sums)
+            doc = (f"<html><head><meta charset='utf-8'><title>{html.escape(self.exp['title'])}</title></head>"
+                   f"<body style='font-family:sans-serif'><h2>{html.escape(self.exp['title'])}</h2>"
+                   f"<p>{time.strftime('%Y-%m-%d %H:%M')}</p>{table}{detail}</body></html>")
+            b64 = base64.b64encode(doc.encode("utf-8")).decode()
+            out.value = (f"<style>.twq-res td,.twq-res th{{padding:4px 10px;border-top:1px solid #E6E9E2;"
+                         f"text-align:left}}</style><div class='twq-fb twq-ans'>{table}"
+                         f"<a download='{self.exp['id']}_report.html' href='data:text/html;base64,{b64}'>"
+                         f"<b>Download my report</b></a></div>")
+
+        btn.on_click(on_click)
+        display(w.VBox([btn, out]))
+
+    def submit(self):
+        """One Submit for the whole page (submit.PageSubmit): each module keeps its own record (mode = its id)."""
+        import submit
+        return submit.PageSubmit(self.exp["rel"], self._parts(), self.exp["title"],
+                                 log=self.folder + "/log.jsonl", state=self._state)
 
     def section(self, module_id):
         """The section of a module, displayed where the cell is; its cells (M.md, M.run) go into it."""

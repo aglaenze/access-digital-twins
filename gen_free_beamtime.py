@@ -53,17 +53,18 @@ FREE_SAMPLE = ("## 1. Your sample\n\nThe sample changer of {NAME} holds the samp
 
 COACH = """## Plan your beamtime: the proposal coach
 
-Before measuring, plan as a future ESS user does in a proposal: **how much beam time** do you need, and **what to
-measure first**? Two tools, with numbers computed by the twin of {name} (never typed in):
+Before measuring, plan as a future ESS user does in a proposal: **what to measure first**, and **how much beam
+time** do you need? Two tools, with numbers computed by the twin of {name} (never typed in):
 
 * **What should I measure first?** {strategy}
 * **How long would this take at ESS?** Choose your sample, the precision you need ({precision}), the setting
   ({setting}), radiographs or a tomography (projections over 180°), the open beam (images per set, repeated) and
   the number of samples, and the power of the source (2 MW now, 5 MW later). The coach takes the real neutron flux of
   that setting from the twin, {flux}, and Poisson statistics give the counting time. Overheads (start, sample
-  changes, alignment, readout, rotation steps, open beams and darks, beam interruptions) are added: these are assumptions, written in the plan, to check with
-  the instrument scientists. *Add to my plan* each kind of measurement; the total comes in hours and in 8-hour shifts,
-  with a sentence for the *beam time request* of your proposal. *Save in my proposal folder* keeps it (markdown).
+  changes, alignment, readout, rotation steps, open beams and darks, beam interruptions) are added: these are
+  assumptions, written in the plan, to check with the instrument scientists. *Add to my plan* each kind of
+  measurement; the total comes in 8-hour shifts, drawn shift by shift, with a text for section 5 of your proposal
+  (the plan and the beam time). *Save in my proposal folder* keeps it (markdown).
 
 Then measure in NICOS (below): you will see whether the twin agrees with the coach.
 """
@@ -89,10 +90,10 @@ def proposal_cell(instr, name):
     """The proposal of the student: the instructions of each part, one per line, to complete after the ":"."""
     def items(key):
         return "\n".join(f"- {line}" for line in fbp.template(key, instr).splitlines())
-    return (f"## My proposal\n\nAs in a real proposal at ESS. Double-click this cell and write after each instruction "
-            f"(after its \":\"); a line left as it is counts as empty.\n\n**Title:** \n\n**My scientific case**\n\n"
-            f"{items('question')}\n\n**Why neutrons, why {name}?**\n\n{items('why')}\n\n**My sample and my plan**\n\n"
-            f"{items('plan')}\n\n" + nb_tools.help_tip(HELP["proposal"].format(instr=instr)))
+    secs = "\n\n".join(f"**{t}**\n\n{items(k)}" for k, t, _, _ in fbp.SECTIONS)
+    return (f"## My proposal\n\nAs in a real proposal at ESS, in its sections 0 to 7. Double-click this cell and write "
+            f"after each instruction (after its \":\"); a line left as it is counts as empty.\n\n**Title:** \n\n"
+            f"{secs}\n\n" + nb_tools.help_tip(HELP["proposal"].format(instr=instr)))
 
 
 HELP = {

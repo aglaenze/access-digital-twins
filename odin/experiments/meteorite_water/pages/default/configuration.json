@@ -7,7 +7,8 @@
   "m4_tomography",
   "m5_clasts",
   "m6_water",
-  "m7_verdict"
+  "m7_verdict",
+  "m8_game"
  ],
  "options": {
   "measure": "panel",
@@ -18,5 +19,5 @@
  "pages": [
   "odin/experiments/meteorite_water/pages/default/experiment.ipynb"
  ],
- "minutes": 160
+ "minutes": 205
 }

@@ -278,8 +278,8 @@ q.choice("Part 6: the measured map is a little above the calculated one outside 
          "weak. Why?",
          ["Noise: the trace of a noisy matrix is below 3 on average, which reads as an angle φ > 0. It is a bias, "
           "not a field; more neutrons (or adding pixels) reduce it.",
-          "The aluminium holder is magnetic.", "The Earth's field.", "The meteorite magnetizes the air."],
-         answer=0, why={1: "Aluminium is not magnetic (the authors checked the holder).",
+          "The aluminum holder is magnetic.", "The Earth's field.", "The meteorite magnetizes the air."],
+         answer=0, why={1: "Aluminum is not magnetic (the authors checked the holder).",
                         2: "A field outside the sample would also turn the spin without the sample: P0 would show it.",
                         3: "No."},
          explanation="arccos of a noisy quantity near its maximum is biased upward: the noise floor of the method.",
@@ -308,7 +308,7 @@ coils of ODIN's polarized setup, and needs a method it can trust to measure the 
 opening it: from the raw files to a map of $\int B\,\mathrm{d}l$ with its
 uncertainty, and you find out what limits it. You develop it on the coil of M. Sales *et al.*, *Three Dimensional
 Polarimetric Neutron Tomography of Magnetic Fields*, Sci. Rep. **8**, 2214 (2018), measured at RADEN (J-PARC): 13.5
-windings of aluminium wire, 15.5 mm long, 11 mm in diameter, 0.6 A, axis along $x$ tilted by 9°. Its field is
+windings of aluminum wire, 15.5 mm long, 11 mm in diameter, 0.6 A, axis along $x$ tilted by 9°. Its field is
 computed by the Biot–Savart law along the wire, so you can check your method against the truth.""",
                      rots="0"),
     "meteorite": dict(file="ODIN_magnet_msc_meteorite.ipynb", quiz="odin_magnet_msc_meteorite",

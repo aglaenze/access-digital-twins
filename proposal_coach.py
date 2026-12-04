@@ -534,13 +534,47 @@ def _ui():
 
 
 CSS = """<style>
-.pc-box {border:1px solid #D5D9D1; border-radius:6px; padding:10px 14px; margin:6px 0; background:#FAFBF8;
+.pc-box {border:1px solid #D5D9D1; border-radius:10px; padding:10px 14px; margin:6px 0; background:#FAFBF8;
          line-height:1.6; color:#1B1F24}
+.pc-box summary {cursor:pointer}
 .pc-box table {border-collapse:collapse; margin:6px 0}
 .pc-box td, .pc-box th {border-bottom:1px solid #D5D9D1; padding:3px 10px; text-align:left; vertical-align:top}
 .pc-warn {color:#B4562B}
 .pc-num {font-weight:600; color:#1E7B4E}
+.pc-steps {border:1px solid #D5D9D1; border-radius:14px; padding:12px 16px 14px; background:#fff; gap:8px;
+           box-shadow:0 1px 3px rgba(11,22,38,.05)}
+.pc-chips {flex-wrap:wrap; gap:6px}
+.pc-chip.jupyter-button {border-radius:999px; height:30px; padding:0 14px; font-size:13px; font-weight:600;
+                         background:#F4F5F1; color:#566057; border:1px solid #D5D9D1}
+.pc-chip.jupyter-button.pc-done {background:#E9F6EE; color:#1E7B4E; border-color:#9FD8B4}
+.pc-chip.jupyter-button.pc-on {background:#1B1F24; color:#fff; border-color:#1B1F24}
+.pc-q-head {font-size:18px; font-weight:600; color:#1B1F24; margin:8px 0 4px; line-height:1.35}
+.pc-step-n {display:block; font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase;
+            color:#9A6B00; margin-bottom:2px}
+.pc-lead {font-size:14.5px; color:#3A423B; line-height:1.55; margin:0 0 8px}
+.pc-sum {display:flex; flex-wrap:wrap; gap:6px; margin:2px 0}
+.pc-sum span {background:#FFF4D6; border-radius:999px; padding:2px 10px; font-size:12.5px; color:#1B1F24}
+.pc-nav {justify-content:space-between; margin-top:6px}
+.pc-cards {display:flex; flex-wrap:wrap; gap:10px; margin:6px 0}
+.pc-card {flex:1 1 180px; border:1px solid #D5D9D1; border-radius:12px; padding:10px 14px; background:#fff}
+.pc-card .k {font-size:12px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:#566057}
+.pc-card .v {font-size:24px; font-weight:700; color:#1B1F24; line-height:1.3}
+.pc-card .s {font-size:13px; color:#566057}
+.pc-cap {font-size:14px; color:#3A423B; margin:8px 0 0}
+.pc-plan-h {font-size:18px; margin:18px 0 4px}
+.pc-term {position:relative; border-bottom:1px dotted #9A6B00; cursor:help; white-space:nowrap}
+.pc-q {display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; margin-left:3px;
+       border-radius:50%; background:#1B1F24; color:#fff; font-size:10px; font-weight:700; vertical-align:2px}
+.pc-tip {display:none; position:absolute; left:0; top:1.6em; z-index:20; width:300px; white-space:normal;
+         background:#1B1F24; color:#fff; font-size:13px; font-weight:400; line-height:1.45; padding:8px 10px;
+         border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.pc-term:hover .pc-tip, .pc-term:focus .pc-tip {display:block}
+.widget-html-content:has(.pc-term) {overflow:visible}
 </style>"""
+
+
+def _card(key, value, sub):
+    return f"<div class='pc-card'><div class='k'>{key}</div><div class='v'>{value}</div><div class='s'>{sub}</div></div>"
 
 
 def _table(rows, total=True):
@@ -552,6 +586,171 @@ def _table(rows, total=True):
         h += (f"<tr><td><b>Total</b></td><td><b>{fmt_time(tot)}</b></td><td><b>{hours(tot):.1f}</b></td>"
               f"<td><b>{shifts_text(tot)}</b></td></tr>")
     return h + "</table>"
+
+
+# --------------------------------------------------------------------------- the time line of a plan
+# Each row of a plan falls in one kind of time; the kinds keep a fixed color (the categorical order of the charts of
+# the app: blue, orange, aqua, yellow, magenta; validated for color vision deficiencies) and the beam interruptions
+# are hatched gray (no beam: lost time).
+TIMELINE_KINDS = [
+    ("count", "Counting (the neutrons you need)", "#257de0"),
+    ("sample", "Sample changes and alignment", "#f47230"),
+    ("ref", "Open beam and dark (references)", "#00b894"),
+    ("readout", "Readout, rotation steps", "#f2a600"),
+    ("setup", "Start of the experiment, chopper changes", "#ee7fac"),
+    ("lost", "Beam interruptions (no beam)", "#9aa0a6"),
+]
+
+
+def _kind(label):
+    """The kind of time of a row of a plan (its label)."""
+    s = label.split(": ", 1)[-1].lower()
+    if "interruption" in s:
+        return "lost"
+    if "open beam" in s or s.startswith("dark") or "background" in s or "empty" in s or "solvent" in s \
+            or "transmission" in s or "blocked" in s:
+        return "ref"
+    if s.startswith("counting"):
+        return "count"
+    if "readout" in s or "rotation" in s:
+        return "readout"
+    if "sample change" in s or "alignment" in s or "loading" in s or "change of sample" in s:
+        return "sample"
+    return "setup"
+
+
+def timeline_png(rows, width_in=9.0):
+    """The rows of a plan (label, seconds, how) as a time line: one bar per 8-hour shift (ESS allocates shifts), each
+    row a segment colored by its kind, in the order of the plan (a picture of where the time goes, not a schedule:
+    the open beams are really spread over the beamtime). Returns PNG bytes."""
+    import matplotlib
+    from matplotlib.figure import Figure
+    total = sum(t for _, t, _ in rows)
+    n = max(1, shifts(total))
+    shift_s = SHIFT_H * 3600.0
+    per_row = 1 if n <= 12 else int(np.ceil(n / 12))          # a long beamtime: several shifts per bar
+    bars = int(np.ceil(n / per_row))
+    span = shift_s * per_row
+    colors = {k: c for k, _, c in TIMELINE_KINDS}
+    fig = Figure(figsize=(width_in, 0.9 + 0.42 * bars + 0.5))
+    ax = fig.add_axes([0.13, 0.62 / (0.9 + 0.42 * bars + 0.5) + 0.03, 0.84,
+                       (0.42 * bars) / (0.9 + 0.42 * bars + 0.5)])
+    t0 = 0.0
+    used = set()
+    for lab, t, _ in rows:
+        k = _kind(lab)
+        used.add(k)
+        a, b = t0, t0 + t
+        while a < b - 1e-6:
+            i = int(a // span)
+            e = min(b, (i + 1) * span)
+            ax.barh(bars - 1 - i, (e - a) / 3600.0, left=(a - i * span) / 3600.0, height=0.62,
+                    color=colors[k], edgecolor="white", linewidth=1.2,
+                    hatch="////" if k == "lost" else None)
+            a = e
+        t0 = b
+    for i in range(bars):              # the frame of each shift (the time asked for, used or not)
+        ax.barh(bars - 1 - i, span / 3600.0, left=0, height=0.62, fill=False, edgecolor="#BFC5BC", linewidth=1.0)
+    ax.set_yticks(range(bars))
+    lab = (lambda i: f"shift {i + 1}") if per_row == 1 else \
+        (lambda i: f"shifts {i * per_row + 1}–{min(n, (i + 1) * per_row)}")
+    ax.set_yticklabels([lab(i) for i in range(bars)][::-1], fontsize=10, color="#3A423B")
+    ax.set_xlim(0, span / 3600.0)
+    ax.set_xticks(np.arange(0, span / 3600.0 + 0.01, 2 if per_row == 1 else 8 * max(1, per_row // 4)))
+    ax.set_xlabel("hours into the shift" if per_row == 1 else "hours", fontsize=10, color="#3A423B")
+    ax.tick_params(colors="#566057", labelsize=9, length=0)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    handles = [matplotlib.patches.Patch(facecolor=c, edgecolor="white", hatch="////" if k == "lost" else None,
+                                        label=lab_)
+               for k, lab_, c in TIMELINE_KINDS if k in used]
+    fig.legend(handles=handles, loc="lower left", ncol=3, fontsize=9, frameon=False,
+               bbox_to_anchor=(0.12, 0.0))
+    import io
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=200, facecolor="white")
+    return buf.getvalue()
+
+
+def _term(word, tip):
+    """A technical word with a small "?": the mouse over it (or a tap) shows what it means (CSS of CSS below)."""
+    import html as _h
+    return (f'<span class="pc-term" tabindex="0">{word}<span class="pc-q">?</span>'
+            f'<span class="pc-tip">{_h.escape(tip)}</span></span>')
+
+
+TERMS = {
+    "transmission": "The share of the neutrons that cross the sample without being stopped or deviated: T = 1 when "
+                    "all pass, 0 when none.",
+    "pixel": "The smallest square of the camera that gives one value of the image: 55 µm for the Timepix3 used at "
+             "its finest, 110 µm for the images of the twin.",
+    "square": "The square where you want this precision: one pixel of the camera, or a larger region (its pixels "
+              "added together: less noise, but you no longer see details inside it).",
+    "noise": "Counting neutrons is random: N neutrons fluctuate by about √N. 1 % of noise needs about 10 000 "
+             "neutrons in the square.",
+    "edge": "A Bragg edge: at the wavelength λ = 2d, the crystal planes of spacing d stop diffracting the neutrons, "
+            "and the transmission jumps up. Its position gives d.",
+    "strain": "A relative change of the spacing d: 1 microstrain = 0.0001 %.",
+    "chopper": "Spinning disks that open the beam for a short time: they choose which neutrons pass and so how well "
+               "their wavelength is known (the resolution). Natural mode: the full pulse of the source; WFM: shorter "
+               "openings, a much better resolution, fewer neutrons.",
+    "pinhole": "The hole at the start of the beam, of width D. The image is blurred by about l·D/L (l: sample to "
+               "camera, L: pinhole to sample): a small pinhole gives sharp images, but fewer neutrons.",
+    "power": "The power of the proton beam on the target of ESS: the number of neutrons grows with it.",
+    "projection": "One image of the sample at one angle of the rotation stage. A tomography takes hundreds of them "
+                  "over 180° and rebuilds the inside of the sample in 3D.",
+    "openbeam": "Images of the beam without the sample (moved out): each sample image is divided by it, to keep only "
+                "what the sample does.",
+    "dark": "Images with the shutter closed: the signal of the camera itself, subtracted from every image.",
+    "shift": "ESS gives beam time in shifts of 8 hours: the time you ask for is rounded up to whole shifts.",
+}
+
+
+class _Steps:
+    """One question per screen: numbered chips on top (a click goes to a step), the current step, Back and Next. The
+    summary of the choices so far is shown under the chips (summary(): HTML), the result builds as one goes."""
+
+    def __init__(self, steps, summary, on_enter=None):
+        import ipywidgets as w
+        self.steps, self.summary_fn, self.on_enter = steps, summary, on_enter or {}
+        self.i = 0
+        self.chips = []
+        for k, (title, _, _) in enumerate(steps):
+            b = w.Button(description=f"{k + 1}. {title}", layout=w.Layout(width="auto"))
+            b.add_class("pc-chip")
+            b.on_click(lambda _, k=k: self.go(k))
+            self.chips.append(b)
+        self.summary = w.HTML()
+        self.body = w.VBox()
+        self.back = w.Button(description="Back", icon="arrow-left", layout=w.Layout(width="auto"))
+        self.next = w.Button(description="Next", icon="arrow-right", button_style="primary",
+                             layout=w.Layout(width="auto"))
+        self.back.on_click(lambda _: self.go(self.i - 1))
+        self.next.on_click(lambda _: self.go(self.i + 1))
+        nav = w.HBox([self.back, self.next]).add_class("pc-nav")
+        self.widget = w.VBox([w.HBox(self.chips).add_class("pc-chips"), self.summary, self.body, nav])
+        self.widget.add_class("pc-steps")
+        self.go(0)
+
+    def refresh_summary(self):
+        self.summary.value = self.summary_fn()
+
+    def go(self, k):
+        import ipywidgets as w
+        k = max(0, min(len(self.steps) - 1, k))
+        self.i = k
+        title, question, content = self.steps[k]
+        for j, b in enumerate(self.chips):
+            for c in ("pc-on", "pc-done", "pc-todo"):
+                b.remove_class(c)
+            b.add_class("pc-on" if j == k else "pc-done" if j < k else "pc-todo")
+        self.body.children = [w.HTML(f'<div class="pc-q-head"><span class="pc-step-n">Step {k + 1} of '
+                                     f'{len(self.steps)}</span>{question}</div>'), content]
+        self.back.disabled = k == 0
+        self.next.layout.visibility = "hidden" if k == len(self.steps) - 1 else "visible"
+        self.refresh_summary()
+        if k in self.on_enter:
+            self.on_enter[k]()
 
 
 class _Plan:
@@ -585,7 +784,8 @@ class _Plan:
             + field_rows)])
         acc.set_title(0, "Overheads (assumptions: change them if you know better)")
         acc.selected_index = None
-        self.widget = w.VBox([w.HTML("<h4>My beam time plan</h4>"), self.out, acc,
+        self.line = w.Image(format="png", layout=w.Layout(width="100%", max_width="900px", display="none"))
+        self.widget = w.VBox([w.HTML("<h4 class='pc-plan-h'>My beam time plan</h4>"), self.out, self.line, acc,
                               w.HTML("<b>For your proposal</b> (section <i>beam time request / technical "
                                      "feasibility</i>): copy it, adapt it, and keep saying where the numbers come "
                                      "from."),
@@ -626,16 +826,26 @@ class _Plan:
             self.out.value = ("<div class='pc-box'>Nothing yet: compute a counting time above, then "
                               "<b>Add to my plan</b>. Add one block per kind of measurement (for example a quick "
                               "survey, then the fine measurement).</div>")
+            self.line.layout.display = "none"
             self.sentence.value = ""
             return
         tot = sum(t for _, t, _ in rows)
-        self.out.value = (f"<div class='pc-box'>{_table(rows)}<details><summary><b>How the total is computed"
-                          f"</b></summary><ul><li>Each row: its formula in the last column, with the numbers of "
-                          f"your plan; <i>computed</i> = from the twin's flux and Poisson statistics, "
-                          f"<i>assumption</i> = the overheads below (change them).</li><li>Total = the sum of the "
-                          f"rows = {hours(tot):.2f} h; the beam interruptions row makes the sum of the others "
-                          f"divided by the availability.</li><li>Shifts: ESS allocates 8-hour shifts, so "
-                          f"⌈{hours(tot):.2f} h / 8 h⌉ = {shifts(tot)}.</li></ul></details></div>")
+        count = sum(t for s, t, _ in rows if _kind(s) == "count")
+        self.out.value = (
+            f"<div class='pc-cards'>{_card('Beam time to ask for', shifts_text(tot), f'{hours(tot):.1f} h in all')}"
+            f"{_card('Counting', f'{hours(count):.1f} h', f'{count / tot * 100:.0f} % of the beamtime')}"
+            f"{_card('Blocks', str(len(self.blocks)), 'kinds of measurement')}</div>"
+            f"<p class='pc-cap'>Where the time goes, shift by shift ({_term('shifts', TERMS['shift'])} of 8 h; the "
+            f"blocks in the order you added them):</p>")
+        self.line.value = timeline_png(rows)
+        self.line.layout.display = None
+        self.out.value += (f"<details class='pc-box'><summary><b>The plan step by step, and how the total is "
+                           f"computed</b></summary>{_table(rows)}<ul><li>Each row: its formula in the last column, "
+                           f"with the numbers of your plan; <i>computed</i> = from the twin's flux and Poisson "
+                           f"statistics, <i>assumption</i> = the overheads below (change them).</li><li>Total = the "
+                           f"sum of the rows = {hours(tot):.2f} h; the beam interruptions row makes the sum of the "
+                           f"others divided by the availability.</li><li>Shifts: ESS allocates 8-hour shifts, so "
+                           f"⌈{hours(tot):.2f} h / 8 h⌉ = {shifts(tot)}.</li></ul></details>")
         self.sentence.value = self.text()
 
     def markdown(self):
@@ -708,7 +918,10 @@ class OdinEstimator:
         self.go = w.Button(description="Compute the counting time", button_style="primary", icon="calculator",
                            layout=w.Layout(width="260px"))
         self.add = w.Button(description="Add to my plan", icon="plus", disabled=True, layout=w.Layout(width="200px"))
-        self.map = w.Image(format="png", layout=w.Layout(width="680px"))
+        self.map = w.Image(format="png", layout=w.Layout(width="100%", max_width="900px"))
+        self.map2 = self.map             # (the same picture in steps 1 and 2: one step is shown at a time)
+        self.block_line = w.Image(format="png", layout=w.Layout(width="100%", max_width="900px", display="none"))
+        self.result_top = w.HTML()
         self.result = w.HTML()
         self.plan = _Plan("odin", proposal, ODIN_OVERHEADS)
         self._last = None
@@ -724,15 +937,76 @@ class OdinEstimator:
             c.observe(lambda _: self._stale(), names="value")
         for c in (self.sample, self.size, self.kind, self.n_proj, self.ob, self.ob_every):
             c.observe(lambda _: self._explain(), names="value")
-        self.panel = iw._panel(ctl)
+        # the labels of the controls, with a "?" on each technical word (_term; the labels are HTML: iw._panel)
+        T = TERMS
+        self.sample.description = "Sample"
+        self.cx.description, self.cy.description = "Center of your square, x [mm]", "Center of your square, y [mm]"
+        self.size.description = "Size of your " + _term("square", T["square"])
+        self.goal.description = "What you need"
+        self.noise.description = _term("Noise", T["noise"]) + " of the transmission"
+        self.edge.description = "Which " + _term("Bragg edge", T["edge"])
+        self.edge_p.description = "Its position known to (" + _term("strain", T["strain"]) + ")"
+        self.mode.description = _term("Chopper", T["chopper"]) + " mode and detector"
+        self.pinhole.description = _term("Pinhole", T["pinhole"]) + " D"
+        self.power.description = "Source " + _term("power", T["power"])
+        self.kind.description = "Measurement"
+        self.n_img.description = "Images per sample"
+        self.n_proj.description = _term("Projections", T["projection"]) + " over 180°"
+        self.n_smp.description = "Number of samples"
+        self.ob.description = _term("Open beam", T["openbeam"]) + ": images per set"
+        self.ob_every.description = "Open beam repeated"
+        lead = lambda s: w.HTML(f"<p class='pc-lead'>{s}</p>")          # noqa: E731
+        s1 = w.VBox([lead(f"The coach takes your sample from the library (or yours, made with the sample builder). "
+                          f"The picture is the {_term('transmission', T['transmission'])} the camera would see, at "
+                          f"scale: place the orange square where your question is."),
+                     iw._panel([self.sample, self.cx, self.cy]), self.map])
+        s2 = w.VBox([lead(f"A picture where you need a given noise per square (shapes, contrast, water), or the "
+                          f"position of a {_term('Bragg edge', T['edge'])} (crystal structure, strain)? The smaller "
+                          f"the square and the noise, the longer the counting: half the noise costs four times the "
+                          f"time."), iw._panel([self.goal, self.noise, self.edge, self.edge_p, self.size]),
+                     self.map2])
+        s3 = w.VBox([lead(f"The natural mode with the integrating camera gives the most neutrons (a picture, all the "
+                          f"wavelengths added). The Timepix3 sorts each neutron by its wavelength; the WFM "
+                          f"{_term('choppers', T['chopper'])} sharpen the wavelength, with far fewer neutrons. The "
+                          f"{_term('pinhole', T['pinhole'])}: sharpness against neutrons."),
+                     iw._panel([self.mode, self.pinhole, self.power])])
+        s4 = w.VBox([lead(f"Radiographs (images at one angle) or a tomography (one "
+                          f"{_term('projection', T['projection'])} per angle over 180°: the inside in 3D), how many "
+                          f"samples, and the references every image needs ({_term('open beam', T['openbeam'])}, "
+                          f"{_term('dark', T['dark'])})."),
+                     iw._panel([self.kind, self.n_img, self.n_proj, self.n_smp, self.ob, self.ob_every]), self.help])
+        s5 = w.VBox([self.result_top, self.block_line, self.result, w.HBox([self.go, self.add])])
+        self.steps = _Steps([
+            ("Sample", "Which sample, and where on it?", s1),
+            ("Precision", "What must the measurement show, and how precisely?", s2),
+            ("Instrument", "How is the instrument set?", s3),
+            ("Images", "How many images?", s4),
+            ("Time", "How long would this take at ESS?", s5)],
+            self._summary, on_enter={4: self.compute})
+        for c in ctl:
+            c.observe(lambda _: self.steps.refresh_summary(), names="value")
         self.goal.observe(lambda _: self._show_rows(), names="value")
         self.kind.observe(lambda _: self._show_rows(), names="value")
-        self.widget = w.VBox([w.HTML(CSS), self.panel, self.help, self.map, w.HBox([self.go, self.add]),
-                              self.result, self.plan.widget])
+        self.widget = w.VBox([w.HTML(CSS), self.steps.widget, self.plan.widget])
         self.find_edges()
         self.draw_map()
         self._show_rows()
         self._explain()
+        self.steps.refresh_summary()
+
+    def _summary(self):
+        """The choices so far, as chips (under the steps): the result builds as one goes."""
+        import html as _h
+        side = self.size.value
+        sq = f"{side * 1e3:.0f} µm" if side < 1 else f"{side:g} mm"
+        need = (f"noise {self.noise.value * 100:g} % per {sq} square" if self.goal.value == "Image noise" else
+                f"edge {self.edge.value or '?'} Å to ± {self.edge_p.value * 100:g} % in {sq}")
+        mode = self.mode.value.split(" (")[0]
+        n = (f"{self.n_proj.value} projections" if self.kind.value == "Tomography" else
+             f"{self.n_img.value} image(s)")
+        chips = [f"Sample: {self.sample.value}", need, f"{mode}, pinhole {self.pinhole.value * 100:.0f} cm, "
+                 f"{self.power.value:g} MW", f"{n} × {self.n_smp.value} sample(s), open beam {self.ob.value} images"]
+        return "<div class='pc-sum'>" + "".join(f"<span>{_h.escape(c)}</span>" for c in chips) + "</div>"
 
     def _show_rows(self):
         img = self.goal.value == "Image noise"
@@ -800,37 +1074,73 @@ class OdinEstimator:
         except Exception as ex:                                     # noqa: BLE001
             self.result.value = f"<span class='pc-warn'>{ex}</span>"
             return
-        fig, ax = plt.subplots(figsize=(6.8, 5.6))
+        fig, (ax, az) = plt.subplots(1, 2, figsize=(11.5, 5.2), gridspec_kw=dict(width_ratios=(1.18, 1)))
         h = ODIN_FIELD_MM / 2
+        side = self.size.value
+        sq = f"{side * 1e3:.0f} µm" if side < 1 else f"{side:g} mm"
         im = ax.imshow(img, origin="lower", extent=(-h, h, -h, h), cmap="gray", vmin=0, vmax=1)
-        s = max(self.size.value, 0.15)
-        ax.add_patch(Rectangle((self.cx.value - s / 2, self.cy.value - s / 2), s, s, fill=False, ec="#E8892B",
-                               lw=2.2))
-        sx = -1 if self.cx.value > 0 else 1
-        sy = -1 if self.cy.value > 0 else 1
-        ax.annotate(f"your region ({self.size.value * 1e3:.0f} µm)",
-                    (self.cx.value + sx * s / 2, self.cy.value + sy * s / 2), xytext=(sx * 30, sy * 30),
+        s = max(side, 0.15)
+        cx, cy = self.cx.value, self.cy.value
+        ax.add_patch(Rectangle((cx - s / 2, cy - s / 2), s, s, fill=False, ec="#E8892B", lw=2.2))
+        sx = -1 if cx > 0 else 1
+        sy = -1 if cy > 0 else 1
+        ax.annotate(f"your square ({sq})", (cx + sx * s / 2, cy + sy * s / 2), xytext=(sx * 30, sy * 30),
                     textcoords="offset points", ha="left" if sx > 0 else "right", va="bottom" if sy > 0 else "top",
-                    color="#E8892B", fontsize=12, fontweight="bold",
-                    bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.8),
+                    color="#C0661A", fontsize=12, fontweight="bold",
+                    bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.85),
                     arrowprops=dict(arrowstyle="-", color="#E8892B", lw=1.2))
         ax.set_xlabel("x [mm]", fontsize=12)
         ax.set_ylabel("y [mm]", fontsize=12)
         ax.tick_params(labelsize=11)
-        ax.set_title(f"{self.sample.value}: transmission T, natural mode (no noise)", fontsize=13)
+        ax.set_title(f"The camera's field ({ODIN_FIELD_MM:g} mm): {self.sample.value}", fontsize=12.5)
         cb = fig.colorbar(im, ax=ax, fraction=0.046)
-        cb.set_label("transmission T (1 = all neutrons pass)", fontsize=12)
-        cb.ax.tick_params(labelsize=11)
+        cb.set_label("transmission T (1 = all neutrons pass)", fontsize=11)
+        cb.ax.tick_params(labelsize=10)
+        # the zoom, at scale: the square, and the pixels of the camera (55 µm: the Timepix3 at its finest)
+        px = 0.055
+        win = max(4 * side, 0.6)
+        az.imshow(img, origin="lower", extent=(-h, h, -h, h), cmap="gray", vmin=0, vmax=1, interpolation="nearest")
+        az.set_xlim(cx - win / 2, cx + win / 2)
+        az.set_ylim(cy - win / 2, cy + win / 2)
+        if win / px <= 60:                     # the pixel grid, where it can be seen
+            g0x = np.floor((cx - win / 2) / px) * px
+            g0y = np.floor((cy - win / 2) / px) * px
+            for x in np.arange(g0x, cx + win / 2 + px, px):
+                az.axvline(x, color="#F2C230", lw=0.5, alpha=0.55)
+            for y in np.arange(g0y, cy + win / 2 + px, px):
+                az.axhline(y, color="#F2C230", lw=0.5, alpha=0.55)
+        az.add_patch(Rectangle((cx - side / 2, cy - side / 2), side, side, fill=False, ec="#E8892B", lw=2.6))
+        n_px = side / px
+        az.set_title(f"Zoom: your square is {sq} = {n_px:.0f} × {n_px:.0f} pixels" if n_px >= 1.5 else
+                     f"Zoom: your square is one pixel of {sq}", fontsize=12.5)
+        bar = round(win / 4, 2) if win < 4 else round(win / 4)
+        az.plot([cx - win / 2 + win * 0.06, cx - win / 2 + win * 0.06 + bar], [cy - win / 2 + win * 0.07] * 2,
+                color="white", lw=4, solid_capstyle="butt")
+        az.text(cx - win / 2 + win * 0.06 + bar / 2, cy - win / 2 + win * 0.1,
+                f"{bar * 1e3:.0f} µm" if bar < 1 else f"{bar:g} mm", color="white", ha="center", va="bottom",
+                fontsize=11, fontweight="bold")
+        az.set_xlabel("x [mm]", fontsize=12)
+        az.tick_params(labelsize=10)
+        if win / px <= 60:
+            az.text(0.98, 0.02, "yellow grid: pixels of 55 µm", transform=az.transAxes, ha="right", va="bottom",
+                    fontsize=10, color="#1B1F24", bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="none",
+                                                             alpha=0.85))
         fig.tight_layout()
         self.map.value = self.iw._png(fig)
 
     def compute(self):
+        import nb_tools
+        self.result_top.value = ""
+        self.block_line.layout.display = "none"
         try:
-            self.result.value = ("<div class='pc-box'>Computing (a configuration never used: a McStas simulation of "
-                                 "about 2 minutes, once)...</div>")
+            self.result.value = nb_tools.loading("Computing your beam time", "the flux of this setting through your "
+                                                 "sample, from the twin (a setting never used: a McStas simulation "
+                                                 "of about 2 minutes, once)")
             self.result.value = self._compute()
             self.add.disabled = False
         except Exception as ex:                                      # noqa: BLE001
+            self.result_top.value = ""
+            self.block_line.layout.display = "none"
             self.result.value = f"<div class='pc-box pc-warn'>Not computed: {type(ex).__name__}: {ex}</div>"
 
     def _compute(self):
@@ -973,10 +1283,20 @@ class OdinEstimator:
                    f"the whole beamtime.</li></ol></details>")
         w_html = "".join(f"<p class='pc-warn'>⚠ {x}</p>" for x in warn)
         unit = "projection" if tomo else "image"
-        return (f"<div class='pc-box'><b>Counting time per {unit}: <span class='pc-num'>{fmt_time(t)}</span></b> "
-                f"({t:.3g} s); <b>this block: <span class='pc-num'>{hours(tot):.1f} h</span></b>{w_html}"
-                f"<ul>{common}{how}</ul>{details}<b>This block</b> (counting computed, overheads assumed):"
-                f"{_table(block)}</div>")
+        self.block_line.value = timeline_png(block)
+        self.block_line.layout.display = None
+        n_tot = n_i * n_s
+        got = f"{r['e'] * t:.3g} neutrons in your square"
+        cards = (f"<div class='pc-cards'>{_card(f'Counting per {unit}', fmt_time(t), got)}"
+                 f"{_card('This block', f'{hours(tot):.1f} h', shifts_text(tot) + ' if it were the whole beamtime')}"
+                 f"{_card('Images', str(n_tot), f'{n_i} × {n_s} sample(s), and their references')}</div>")
+        self.result_top.value = (f"{CSS}{cards}{w_html}<p class='pc-cap'>Where the time of this block goes "
+                                 f"({_term('shifts', TERMS['shift'])} of 8 h):</p>")
+        return (f"<details class='pc-box'><summary><b>Why this time</b> (the flux of the twin, your sample, "
+                f"Poisson statistics)</summary><ul>{common}{how}</ul>{details}<b>This block</b> (counting computed, "
+                f"overheads assumed):{_table(block)}</details>"
+                f"<p class='pc-lead'><b>Add to my plan</b> keeps this block; then go back to any step for another "
+                f"kind of measurement (a quick survey first, then the fine one): the plan below adds them up.</p>")
 
     def _add(self):
         if self._last:
@@ -1315,7 +1635,7 @@ class OdinStrategy:
         self.out = w.HTML()
         self.go.on_click(lambda _: self.run())
         self.widget = w.VBox([w.HTML(CSS + (
-            "<div class='pc-box'>Your sample and region are those chosen above. The twin measures each step "
+            "<div class='pc-box'>Your sample and square are those of the other tab (<i>How long would this take at ESS?</i>, steps 1 and 2). The twin measures each step "
             "(hybrid mode: the same physics as in NICOS, without writing files), each with its open beam of the same "
             "length. Below, the same beam time as steps 1 and 2 spent in the WFM mode from the start.</div>")),
             iw._panel([self.t1, self.t2, self.t3]), self.go, self.out, self.fig])
@@ -1477,6 +1797,58 @@ class OdinStrategy:
                 f"need.</p></div>")
 
 
+def proposal_texts(instr, est):
+    """Texts for the proposal of a free beamtime (free_beamtime_page: the sections of a real proposal, NNSP), from the
+    coach: s5 (the plan and the beam time, from the blocks added to the plan), s0 and s2 (suggestions: why this
+    instrument, why this technique, from the setting chosen in the coach). why_not: why there is nothing yet."""
+    if est is None:
+        return dict(why_not="Open the proposal coach first.")
+    out = {}
+    plan = est.plan
+    rows = plan.rows()
+    if rows:
+        tot = sum(t for _, t, _ in rows)
+        lines = [plan.text(), ""]
+        lines += [f"- {d}" for b in plan.blocks for d in b["details"]]
+        lines += ["", f"Beam time, set-up included: {hours(tot):.1f} h, {shifts_text(tot, long=True)} (the "
+                      f"overheads are assumptions, to check with the instrument team; the plan is saved as "
+                      f"proposal_plan.md)."]
+        out["s5"] = "\n".join(lines)
+    if instr == "odin":
+        mode = est.mode.value
+        cam = "integrating camera" in mode
+        tomo = est.kind.value == "Tomography"
+        edge = est.goal.value != "Image noise"
+        if edge:
+            tech = ("Bragg-edge imaging: ODIN measures the wavelength of each neutron by its time of flight from the "
+                    "pulsed source, so one exposure gives the transmission of every pixel at every wavelength; the "
+                    "position of a Bragg edge gives the spacing of the crystal planes, pixel by pixel.")
+            why_n = ("Neutrons cross millimeters to centimeters of metal, and their wavelength matches the spacing of "
+                     "crystal planes: a map of the structure inside a part, which X-rays of a laboratory source cannot "
+                     "cross.")
+        else:
+            tech = (("Neutron tomography" if tomo else "Neutron radiography") + " with the integrating camera in the "
+                    "natural mode (the most neutrons, all the wavelengths added)" if cam else
+                    ("Neutron tomography" if tomo else "Neutron radiography") + " with the Timepix3 camera, every "
+                    "neutron sorted by its wavelength (time of flight)") + "."
+            why_n = ("Neutrons are stopped strongly by hydrogen (water, polymers, organic matter) and some light "
+                     "elements, and cross heavy metals and rocks easily: the opposite contrast of X-rays.")
+        out["s0"] = (f"ODIN, the imaging instrument of ESS: {tech} Its pinhole sets the sharpness against the flux "
+                     f"(L/D), and its choppers the wavelength resolution, from the natural mode to WFM.")
+        out["s2"] = f"Why neutrons: {why_n} Why ODIN and this technique: {tech}"
+    elif instr == "loki":
+        out["s0"] = ("LoKI, the small-angle neutron scattering (SANS) instrument of ESS: sizes and shapes from about 1 "
+                     "to 100 nm, in a single setting over a wide Q range thanks to the time of flight and its "
+                     "nine detector banks (rear, middle and front, at three distances from the sample).")
+        out["s2"] = ("Why neutrons: the contrast can be tuned by mixing H2O and D2O (or by deuterating a part), and "
+                     "neutrons cross cells and sample environments. Why LoKI and SANS: the size, the shape and the "
+                     "interactions of the objects, averaged over the whole sample.")
+    if "s5" not in out:
+        out["why_not"] = ("Your plan is empty: in the coach, compute a counting time (step 5) and click Add to my "
+                          "plan, then come back here.")
+    return out
+
+
 def coach(instr, proposal=None):
     """The proposal coach of a beamtime notebook: the estimator (B), then for ODIN the strategy advisor (A)."""
     from IPython.display import display
@@ -1522,7 +1894,7 @@ class LokiStrategy:
         self.out = w.HTML()
         self.go.on_click(lambda _: self.run())
         self.widget = w.VBox([w.HTML(CSS + (
-            "<div class='pc-box'>Your sample and background are those chosen above. A setting never simulated for "
+            "<div class='pc-box'>Your sample and background are those of the other tab (<i>How long would this take at ESS?</i>). A setting never simulated for "
             "this sample runs McStas once (about a minute). The noise of each count is drawn from the counts the "
             "twin gives in each Q bin (Poisson).</div>")), iw._panel([self.t1, self.t2]), self.go, self.out,
             self.fig])

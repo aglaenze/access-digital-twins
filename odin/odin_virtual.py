@@ -29,6 +29,7 @@ Limits (told to students): "mcstas" mode: finite number of distinct simulated ne
 (warning); "hybrid" mode: neutrons scattered by the sample are neglected.
 """
 import datetime as _dt
+import glob
 import hashlib
 import json
 import os
@@ -239,6 +240,7 @@ def _operando_volumes(smp, t):
 # Built-in samples: odin/samples/*.yml (sample_library). The games add their mystery plates here; the students' own
 # samples (sample builder) are read from the samples folder next to their data (VirtualOdin.samples()).
 SAMPLES = {n: _odin_sample(s) for n, s in sl.load("odin").items()}
+_STUDENT_SAMPLES = {}        # {file of a student's sample: ((mtime, size), its ODIN sample, or None if invalid)}
 
 
 # --------------------------------------------------------------------------- devices
@@ -348,10 +350,25 @@ class VirtualOdin:
     # ------------------------------------------------------------------ NICOS-like commands
     def samples(self):
         """{name: sample} available: built-in (and games), then the student's own (samples folder next to the data)."""
+        # only the student's folder is read (the built-in ones are in SAMPLES), and each file once until it changes:
+        # reading all the samples at each call (a rock of thousands of volumes: a copy of 4 MB of description, and the
+        # check of a scene) took 3 s, two or three times per camera image (2026-12-03: 6 of the 8 s of an image of a
+        # tomography of the meteorite)
         out = dict(SAMPLES)
-        for n, spec in sl.load("odin", self.folder).items():
-            if spec["source"] == "student" and n not in out and not sl.validate("odin", spec):
-                out[n] = _odin_sample(spec)
+        uf = sl.user_folder(self.folder)
+        for f in (sorted(glob.glob(os.path.join(uf, "*.yml"))) if uf else []):
+            n = os.path.splitext(os.path.basename(f))[0]
+            if n in out:
+                continue                              # a student's sample never replaces a built-in one
+            st = os.stat(f)
+            key = (st.st_mtime_ns, st.st_size)
+            hit = _STUDENT_SAMPLES.get(f)
+            if hit is None or hit[0] != key:
+                spec = sl._read_yml(f)
+                spec.update(id=n, source="student", file=f.replace(os.sep, "/"))
+                hit = _STUDENT_SAMPLES[f] = (key, None if sl.validate("odin", spec) else _odin_sample(spec))
+            if hit[1] is not None:
+                out[n] = hit[1]
         self.devices["sample"].choices = (EMPTY,) + tuple(out)
         return out
 

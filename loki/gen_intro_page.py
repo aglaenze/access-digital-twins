@@ -18,6 +18,8 @@ import nbformat as nbf
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 from nbfig import figure_cell  # noqa: E402
+sys.path.insert(0, os.path.join(HERE, "experiments", "introduction"))
+import loki_intro_texts as T  # noqa: E402  (texts shared with the page in modules, 2026-12-03)
 
 cells = []
 md = lambda s: cells.append(nbf.v4.new_markdown_cell(s.strip()))
@@ -68,6 +70,7 @@ neutrons go to *which* angle therefore tells the size of the objects.
 """)
 fig("sans_particles.png", "Left: nanoparticles in a liquid. Middle: they deflect a few neutrons by small angles. "
     "Right: the curve of the scattered intensity against Q moves to smaller Q when the particles are larger.")
+md(T.SIZE_CURVE)
 
 code(r"""
 q.choice("Two samples hold spheres of 3 nm and of 30 nm. Which one sends its neutrons closest to the beam axis?",
@@ -134,12 +137,12 @@ md(r"""
 - the **collimation** makes the beam thin and parallel: two apertures, one just before the sample (1 cm), one 3, 5 or
   8 m before it (part 4);
 - the **sample** is a liquid in a flat cell 1 mm thick, or a solid sheet;
-- **nine detector banks** surround the beam: a **rear bank** on a carriage 5 or 10 m behind the sample for the
-  smallest angles, **middle banks** at 3 m and **front banks** at 1 to 2 m for the larger angles. A small absorber,
-  the **beam stop**, protects the rear bank from the neutrons that went straight on.
+- the beam on the sample is **1 cm × 1 cm** (the aperture just before it; part 4).
 
+""" + T.BANKS + r"""
 Why three groups? To cover a wide range of $Q$, hence of sizes, in **one** measurement.
 """)
+fig("loki_banks.png", "The nine detector banks of LoKI (official McStas model). (a) Seen from the sample. (b) The center, zoomed. (c) Side view, to scale. (d) The angles and Q each bank covers.")
 
 code(r"""
 q.choice("A sample contains small objects of 2 nm. Which detector banks see most of their scattering?",
@@ -174,7 +177,10 @@ best setting: it depends on the sample.
 
 To reach the **smallest $Q$** (the largest objects), the rear bank is moved from 5 to 10 m (question Q3). In the
 twin this goes with the 8 m collimation (part 5 says why).
-""")
+
+""" + T.BEAM_SIZE)
+fig("loki_beam_size.png", "Recorded beams of the twin. (a) The beam on the sample. (b, c) The direct beam across the "
+    "rear bank at 5 m and 10 m, for the three collimations; gray: the beam stop.")
 
 code(r"""
 q.number("From the picture above: how many times fewer neutrons per second reach the sample with the 8 m collimation "
@@ -201,44 +207,12 @@ The pulses come every 71.4 ms, so the slowest neutrons of one pulse must not be 
 the difference between their arrival times must stay below 71.4 ms. This is the job of the **choppers**: they let
 through only the chosen band.
 """)
+code(T.Q6)
 fig("loki_tof.png", "Distance against time on LoKI. Left: with the rear bank at 5 m, the band 3 to 11.5 Å of a pulse arrives before the fastest neutrons of the next pulse. Right: at 10 m the flight is longer and the same band would mix with the next pulse.")
 
-code(r"""
-q.number("A 3 Å neutron reaches the rear bank after 22 ms, an 11.5 Å neutron after 83 ms. How long after the first "
-         "does the last neutron of a pulse arrive?", value=61, tol=1.5, unit="ms",
-         mistakes=[(105, "you added the two times; the question is the difference"),
-                   (71.4, "the time between two pulses; here: 83 − 22")],
-         hints=["How long after the first: the time of the last neutron minus the time of the first one."],
-         explanation="61 ms, less than the 71.4 ms between two pulses: the neutrons of two pulses never mix. With the "
-                     "rear bank at 10 m the flight is longer and the same band would take 72 ms: too much. This is why "
-                     "the twin, like the instrument, then asks for the 8 m collimation, whose band is narrower "
-                     "(3 to 10 Å).", title="Q6. Does the band fit between two pulses?")
-""")
-
-md(r"""
-## 6. Detecting the neutrons
-
-A neutron has no electric charge: it is detected by what it does when it is absorbed. LoKI's detectors are **straw
-tubes**: thin tubes (straws) coated inside with **boron-10**, filled with gas, a wire along their axis. A neutron
-absorbed by the boron gives two charged particles that ionize the gas: an electric pulse on the wire. Which straw
-gives one coordinate; the share of the pulse that reaches each end of the wire gives the position along it.
-
-- A **tube** (28.4 mm) holds **7 straws**, and each bank has 4 layers of tubes, offset from one another: in the twin a
-  **pixel** is about **4 mm × 4 mm** (4.1 mm across the straws, 4 mm along them).
-- Each detected neutron is an **event**: its pixel and its arrival time. The pixel gives the angle $2\theta$, the time
-  gives the wavelength (part 5), and both give $Q$ (part 2).
-- The **beam stop**, a 7 cm × 7 cm absorber just in front of the rear bank, takes the direct beam: far too intense for
-  the detector, and it carries no scattering. It sets the smallest angle measured.
-- Two **beam monitors** count a small share (1 in 1000) of the beam: **m1**, 8.4 m before the sample, the neutrons
-  sent; **m3**, 0.2 m after the sample, in the direct beam, those that went through: the **transmission**. They give
-  $I(Q)$ in absolute units.
-
-The pixel size is set by the detectors as built: you do not choose it. What you choose is **where** the rear bank is:
-the same 4 mm seen from 10 m is half the angle it is from 5 m, so a finer step in $Q$ and smaller $Q$ reached
-(question Q3). *Limits of the twin*: every neutron that reaches a straw is counted (the real straws do not detect all of them); a file
-keeps a random share of the events (written in the file), the same for the detectors and the monitors, so that it stays
-small; $I(Q)$ is unchanged, only its noise.
-""")
+md("## 6. Detecting the neutrons")
+fig("loki_detection.png", "(a) A neutron absorbed in a straw. (b) The position along the straw. (c) One event turned into 2θ, λ and Q.")
+md(T.DETECTION.replace("(part 4, figure (b))", "(part 4, figure (b))"))
 
 code(r"""
 q.choice("Why does the rear bank have a beam stop in front of it?",

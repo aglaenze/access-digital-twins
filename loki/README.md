@@ -30,6 +30,15 @@ impact, so that each pixel receives neutrons in proportion to its solid angle, a
 **Volume**: LoKI counts millions of neutrons per second (4·10⁹ in 10 min for the silica spheres): a file holds at most
 10⁷ detector events and 2·10⁶ per monitor, a random sample at the same rate for detectors and monitors
 (`entry/twin/event_sampling`, 0.1 % for the easy case), so that absolute intensities and transmissions are unchanged.
+**Precision floor (measured 2026-12-04)**: the error bars of the twin do not shrink with counts longer than a few
+seconds. Two reasons: (1) the file holds a fixed number of events (silica, 3 m: 5·10⁶ events whatever the time; the
+monitor cap of 2·10⁶ sets the sampling, 1/450 at 300 s), so the noise of the file is that of a ~1 s count; (2) more
+fundamentally, the McStas simulation follows 1.3·10⁷ neutron paths with uneven weights: about 2·10⁴ effective paths
+per Q bin, i.e. a fixed noise of 0.7 % per Q bin (1.3 % at Q = 0.003 Å⁻¹), while the real LoKI detects 700 to
+1.4·10⁵ neutrons per second in each of these bins. A better event sampling alone (Poisson counts per path, stratified
+draw, variances scaled by the sampling) would make the bars ∝ 1/√t but far smaller than the scatter of the points
+(the 0.7 % of the simulation): not done. Removing the floor at 300 s would need 50 to 500 times more McStas paths.
+Consequence: sphere fits give σR ≈ 0.08 Å at 40, 75 and 300 s alike; the pages say so (nanoparticle_size m1, m6).
 About 140 MB and 1 min per measurement.
 
 **The reduction** (`loki_reduction.py`): `ess.loki.LokiWorkflow`, unmodified, with the parameters of the ESS notebook

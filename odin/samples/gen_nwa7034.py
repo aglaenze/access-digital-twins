@@ -2,7 +2,9 @@
 samplecraft scene (its recipe, editable in the sample builder, and the scene as built), for the hybrid model of ODIN
 (camera images, tomography, time of flight).
 
-    python gen_nwa7034.py
+    python gen_nwa7034.py              # the piece of Naver et al. (piece A)
+    python gen_nwa7034.py . b          # a second piece, a model only (piece B, see PIECES): meteorite_nwa7034_b.yml
+                                       # (built-in: a student's sample is checked at each start, 2 min for a rock)
 
 Two sources, followed as closely as they allow:
   [N] E. B. Naver, K. W. Nikolajsen et al., "Direct detection of hydrogen reveals a new macroscopic crustal water
@@ -82,6 +84,19 @@ H_FRACTION = 0.004                                    # [N]: 0.4 vol%
 N_CLUSTERS = 10
 W, H, T = 8.0, 12.0, 2.0                              # mm: across the beam (x), vertical (y), along the beam (z)
 SEED = 7
+# the pieces: A is the piece of Naver et al.; B is a second piece cut from the same stone, a model only (asked on
+# 2026-12-02, so that the students of a class do not all look for the same clasts): the same make-up (kinds, sizes and
+# amounts of clasts, the three largest of [N] included), another draw of where they are, another outline
+PIECES = {
+    "a": dict(file="meteorite_nwa7034.yml", seed=7, outline=11, lithic=[-2.0, 2.5, 0.0], crack=[1.6, -3.6, 0.1],
+              name="Martian meteorite NWA 7034 (piece of 12 × 8 × 2 mm)",
+              who="the piece studied by Naver et al. (2026)"),
+    "b": dict(file="meteorite_nwa7034_b.yml", seed=23, outline=12, lithic=[1.9, -2.2, 0.0], crack=[-1.8, 3.9, -0.1],
+              name="Martian meteorite NWA 7034, second piece (12 × 8 × 2 mm, a model)",
+              who=("a second piece of the same stone, a model: built as the piece of Naver et al. (2026), its "
+                   "clasts placed elsewhere; nobody has measured it")),
+}
+PIECE = PIECES["a"]
 
 
 def fit(host, makes, rng, n=20000):
@@ -151,7 +166,7 @@ def body_target(comps, no_h, sig):
 
 
 def recipe():
-    rng = np.random.default_rng(SEED)
+    rng = np.random.default_rng(PIECE["seed"])
     sig = {k: float(sc.sigma(scm.solid(v), [1.8])[0]) for k, v in PHASES.items()}
     sig["plagioclase"] = sig["plagioclase"]
     comps, mats = {}, {}
@@ -160,7 +175,7 @@ def recipe():
     mats["matrix"] = {"calibrate": {"base": {"minerals": PHASES["matrix"]}, "add": "water", "sigma_cm": 0.45,
                                     "wavelength_A": 1.8}, "source": "[N] Table S2: matrix, 0.45 cm⁻¹ at ICON"}
     mats["void"] = {"ncrystal": "void.ncmat"}
-    mats["aluminium"] = {"ncrystal": "Al_sg225.ncmat"}
+    mats["aluminum"] = {"ncrystal": "Al_sg225.ncmat"}
     for i, spec in enumerate(BIG):                    # the three clasts of [N], each with its own materials
         c = clast_component(spec, f"H-Fe-ox clast {i + 1}", f"H-rich region {i + 1}", 300 + 10 * i, rng)
         comps[f"clast {i + 1} of Naver et al."] = c
@@ -185,7 +200,7 @@ def recipe():
                                            "wavelength_A": 1.8},
                              "source": f"[N] Table S2: average, {AVG_NO_H} cm⁻¹ without H (body {t:.3f} cm⁻¹)"}
     # how many smaller clasts make 0.4 % of H-rich regions, with the three large ones and the fragments
-    v_piece = sc.make_shape({"type": "sawn_piece", "size": [W, H, T], "seed": 11}).volume()
+    v_piece = sc.make_shape({"type": "sawn_piece", "size": [W, H, T], "seed": PIECE["outline"]}).volume()
     h_of = lambda c: sum(v for m, v in part_volumes(c)[1] if m.startswith("H-rich"))
     v_big = sum(h_of(comps[f"clast {i + 1} of Naver et al."]) for i in range(3))
     a, b = SCALE
@@ -218,28 +233,28 @@ def recipe():
               grain={"type": "blob", "wobble": 0.15}, name="pore")])
     lithic = dict(name="basaltic lithic clast", material="pyroxene",
                   shape={"type": "blob", "size": [1.1, 0.9, 0.7], "wobble": 0.08, "seed": 500,
-                         "position": [-2.0, 2.5, 0.0], "rotation": {"euler_deg": [35.0, 20.0, 10.0]}},
+                         "position": PIECE["lithic"], "rotation": {"euler_deg": [35.0, 20.0, 10.0]}},
                   fill=[dict(material="plagioclase", count=30, size_mm=[0.22, 0.36],
                              aspect=[[0.14, 0.23], [0.25, 0.45]], grain={"type": "blob", "wobble": 0.0},
                              margin_mm=0.01, gap_mm=0.004, name="plagioclase lath")])
     crack = dict(name="crack", material="void",
-                 shape={"type": "ellipsoid", "size": [1.2, 1.0, 0.02], "position": [1.6, -3.6, 0.1],
+                 shape={"type": "ellipsoid", "size": [1.2, 1.0, 0.02], "position": PIECE["crack"],
                         "rotation": {"euler_deg": [40.0, 0.0, 75.0]}})
     return dict(
-        samplecraft=1, name="Martian meteorite NWA 7034 (piece of 12 × 8 × 2 mm)", seed=SEED,
-        description="The piece of NWA 7034 of Naver et al. (2026); sources: odin/samples/gen_nwa7034.py.",
+        samplecraft=1, name=PIECE["name"], seed=PIECE["seed"],
+        description=f"{PIECE['who'][0].upper() + PIECE['who'][1:]}; sources: odin/samples/gen_nwa7034.py.",
         provenance=dict(
             sources=["[N] E. B. Naver, K. W. Nikolajsen et al., arXiv:2601.08390 (2026), CC BY 4.0",
                      "[P] the ODIN beamtime proposal (model tomo_slice_nwa7034)",
                      "C. B. Agee et al., Science 339, 780 (2013)"],
-            assumptions=["positions of the clusters and clasts: random (seed 7)",
+            assumptions=[f"positions of the clusters and clasts: random (seed {PIECE['seed']})",
                          "sizes of clasts 2 and 3, of their oxide grains and H-rich regions: within the ranges of [N]",
                          "three shapes of smaller clasts, scaled 0.64 to 1.36 and turned at random",
                          "hydrogen represented by liquid water, calibrated on the Σ measured at ICON"]),
         materials=mats, components=comps,
-        bodies=[dict(name="the piece", material="matrix", shape={"type": "sawn_piece", "size": [W, H, T], "seed": 11},
+        bodies=[dict(name="the piece", material="matrix", shape={"type": "sawn_piece", "size": [W, H, T], "seed": PIECE["outline"]},
                      children=[lithic, crack], fill=fill),
-                dict(name="aluminium pin", material="aluminium", holder=True,
+                dict(name="aluminum pin", material="aluminum", holder=True,
                      shape={"type": "cylinder", "diameter": 3.0, "height": 6.0, "position": [0.0, -9.0, 0.0]})])
 
 
@@ -267,14 +282,14 @@ def main(out_dir=HERE):
                        f"({', '.join(f'{x:.2f}' for x in c)}) mm")
     n_clasts = sum(1 for b, _, _ in scene.walk() if (getattr(b, "material", None) or "").startswith("H-Fe-ox clast"))
     spec = {
-        "name": "Martian meteorite NWA 7034 (piece of 12 × 8 × 2 mm)",
+        "name": PIECE["name"],
         "description": (
             "A sawn piece of the Martian meteorite NWA 7034 (\"Black Beauty\"), 12 mm high, 8 mm wide and 2 mm thick, "
             "its edges slightly irregular and one corner broken, standing on the rotation stage (its 2 mm thickness "
-            "along the beam at 0°): the piece studied by Naver et al. (2026). A breccia: clasts of plagioclase and "
+            f"along the beam at 0°): {PIECE['who']}. A breccia: clasts of plagioclase and "
             "pyroxene, a basaltic lithic clast, Fe-Ti oxide grains, a few pores and a crack in a fine-grained matrix; "
             "some small clasts hold hydrogen (iron oxyhydroxides), which neutrons see very well. It is glued on an "
-            "aluminium pin (3 mm in diameter) on the axis of the rotation stage."),
+            "aluminum pin (3 mm in diameter) on the axis of the rotation stage."),
         "formula": "matrix (plagioclase, pyroxenes, Fe oxides, apatite); plagioclase, pyroxene, Fe-Ti oxides, apatite, "
                    "pyrite; H in Fe-oxyhydroxides",
         "hidden": ["inclusions"],
@@ -288,13 +303,15 @@ def main(out_dir=HERE):
                           f"matrix 0.45, other clasts {AVG_NO_H} without H, H-rich {AVG_H} cm⁻¹"),
         "scene": scene.to_dict(),
     }
-    with open(os.path.join(out_dir, "meteorite_nwa7034.yml"), "w", encoding="utf-8") as f:
-        f.write("# Generated by gen_nwa7034.py (do not edit by hand): the piece of NWA 7034 of Naver et al. (2026), "
-                "a samplecraft scene.\n")
+    with open(os.path.join(out_dir, PIECE["file"]), "w", encoding="utf-8") as f:
+        f.write(f"# Generated by gen_nwa7034.py (do not edit by hand): {PIECE['who'].split(':')[0]}, a samplecraft "
+                "scene.\n")
         yaml.safe_dump(spec, f, sort_keys=False, allow_unicode=True, width=120, default_flow_style=None)
     print(spec["hidden_answer"])
     print(f"done in {time.time() - t0:.0f} s")
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 2:
+        PIECE = PIECES[sys.argv[2]]
     main(sys.argv[1] if len(sys.argv) > 1 else HERE)

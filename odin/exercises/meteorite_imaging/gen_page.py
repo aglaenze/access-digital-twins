@@ -107,7 +107,7 @@ md(r"""
 ## 0. Your sample
 
 A sawn piece **12 mm high, 8 mm wide and 2 mm thick**, its edges slightly irregular and one corner broken, glued on
-an aluminium pin on the rotation stage of ODIN: at 0° the beam crosses its 2 mm thickness. NWA 7034 is a **breccia**:
+an aluminum pin on the rotation stage of ODIN: at 0° the beam crosses its 2 mm thickness. NWA 7034 is a **breccia**:
 fragments of rocks and minerals cemented in a fine-grained matrix. What is in it:
 
 | Material | What it is | Size |
