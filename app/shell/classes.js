@@ -342,7 +342,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
   // a request given in modules (classes.grid: row.experiment, modules.py): a row under it, folded, with a checkbox per
   // module (any subset) and the ready-made selections (presets of experiment.yml)
   const unfolded = new Set();
-  function modulesRow(r, ncols, locked) {
+  function modulesRow(r, ncols, locked, head) {
     const X = r.experiment;
     const n = X.modules.filter((m) => ticked.has(m.id)).length, all = X.modules.reduce((a, m) => a + m.minutes, 0);
     const open = n > 0 || unfolded.has(X.id);
@@ -352,7 +352,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
         <span><b>M${m.number} · ${esc(m.title)}</b><small>${esc(m.level_name)} · ${m.minutes} min${m.needs.length ? " · its data measured for the students if missing" : ""}</small></span></label>`;
     }).join("");
     const presets = X.presets.map((p) => `<button type="button" class="btn nc-preset" data-exp="${esc(X.id)}" data-ids="${esc(p.ids.join(","))}" title="${esc(p.ids.length + " modules")}">${esc(p.label)}</button>`).join("");
-    return `<tr class="nc-mods"><th><span class="new-tag">New: modules</span><small>${X.modules.length} modules of 15–30 min, ${fmtMin(all)} in all: any of them, a page each</small></th>
+    return `<tr class="nc-mods${head ? " nc-intro" : ""}"><th>${head || '<span class="new-tag">New: modules</span>'}<small>${X.modules.length} modules, ${fmtMin(all)} in all: any of them${head ? "" : ", a page each"}</small></th>
       <td colspan="${ncols}"><details data-exp="${esc(X.id)}"${open ? " open" : ""}><summary>${n ? `<b>${n} module(s) ticked</b> · ${fmtMin(X.modules.filter((m) => ticked.has(m.id)).reduce((a, m) => a + m.minutes, 0))}` : "Open the modules"}
         <span class="hint">· a <b>So far</b> box on each page recalls the earlier modules; their data are measured for the students if missing</span></summary>
         <div class="nc-presets"><span>Ready-made:</span>${presets}${locked ? "" : `<button type="button" class="btn nc-preset" data-exp="${esc(X.id)}" data-ids="">None</button>`}</div>
@@ -362,7 +362,13 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
     const box = $("#nc-pages"), aud = (document.querySelector('input[name="nc-aud"]:checked') || {}).value;
     box.innerHTML = (data.grid || []).map((g) => {
       const cols = g.columns;
-      const intro = g.intros.length ? `<tr class="nc-intro"><th>Introduction<small>before the requests</small></th>
+      // the introduction in modules (classes.grid: intro_experiment) is THE introduction row; the one-page version only
+      // stays for a class that was already given it
+      const oldIntro = g.intros.filter((x) => locked && editing.pages.includes(x.id));
+      const intro = g.intro_experiment ? (oldIntro.length ? `<tr class="nc-intro"><th>Introduction<small>one page, given before</small></th>
+          <td colspan="${cols.length}">${oldIntro.map((x) => cellsHtml([Object.assign({}, x, { variant: x.title })], locked)).join("")}</td></tr>` : "") +
+          modulesRow({ experiment: g.intro_experiment }, cols.length, locked, "Introduction")
+        : g.intros.length ? `<tr class="nc-intro"><th>Introduction<small>before the requests</small></th>
           <td colspan="${cols.length}">${g.intros.map((x) => cellsHtml([Object.assign({}, x, { variant: x.title })], locked)).join("")}</td></tr>` : "";
       const rows = g.rows.map((r) => `<tr${r.free ? ' class="nc-free"' : ""}><th>${esc(r.title)}<small>${esc(r.client || "")}</small></th>
           ${cols.map((c) => `<td class="${c.key === aud ? "nc-sugg" : ""}">${cellsHtml(r.cells[c.key], locked)}</td>`).join("")}</tr>` +
@@ -387,7 +393,8 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
     total();
   }
   // the modular experiments of the grid (classes.grid: row.experiment), and those with modules ticked now
-  const experimentsAll = () => (data.grid || []).flatMap((g) => g.rows.filter((r) => r.experiment).map((r) => r.experiment));
+  const experimentsAll = () => (data.grid || []).flatMap((g) => g.rows.filter((r) => r.experiment).map((r) => r.experiment)
+    .concat(g.intro_experiment ? [g.intro_experiment] : []));
   const experimentOf = (id) => experimentsAll().find((X) => X.id === id);
   const experimentsTicked = () => experimentsAll().filter((X) => X.modules.some((m) => ticked.has(m.id)));
   // step 3: the settings of each experiment given in modules (classes.class_options: in a class, the panel and code 1-2, or 3 in the container)

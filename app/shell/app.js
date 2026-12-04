@@ -1012,6 +1012,7 @@ function activate(key) {
     t.pane.classList.toggle("on", k === key);
   }
   const t = tabs.get(key);
+  if (t) t.btn.scrollIntoView({ block: "nearest", inline: "nearest" });     // (many tabs: the active one stays in view)
   document.body.classList.toggle("tt-away", key !== "cat");   // (the invitation of the tour waits while another tab is shown)
   $("#tour-btn").classList.toggle("hidden", key !== "cat");     // the Tour button: on the catalogue only (her remark, 2026-11-27)
   $("#save").classList.toggle("hidden", !(t && t.kind === "notebook"));
@@ -1048,7 +1049,8 @@ function openTab(url, kind, label, { clean = false } = {}) {
   }
   const btn = document.createElement("button");
   btn.className = "tab";
-  btn.innerHTML = `<span class="dot loading"></span><span>${esc(label)}</span><span class="x" role="button" aria-label="Close ${esc(label)}">
+  btn.title = fullLabel(label);
+  btn.innerHTML = `<span class="dot loading"></span><span class="lbl">${esc(label)}</span><span class="x" role="button" aria-label="Close ${esc(label)}">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></span>`;
   const pane = document.createElement("section");
   pane.className = "pane";

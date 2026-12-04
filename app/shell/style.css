@@ -74,7 +74,12 @@ header button, header .menu { -webkit-app-region: no-drag; }
 .brand.small b { font-size: 17px; white-space: nowrap; color: #fff; font-family: var(--head); }
 #tabs { display: flex; gap: 6px; margin-left: 12px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; }
 .tab { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--ink3); background: transparent; color: var(--on-ink2);
-  font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; white-space: nowrap; flex-shrink: 0; }
+  font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  flex: 0 1 auto; min-width: 104px; max-width: 280px; }
+/* many tabs: each shrinks, its title cut with an ellipsis (the whole title on hover), instead of tabs pushed out of view */
+.tab .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tab .dot, .tab .x, .tab svg { flex-shrink: 0; }
+#tab-cat { flex-shrink: 0; min-width: 0; max-width: none; }
 .tab svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
 .tab .dot { width: 8px; height: 8px; border-radius: 4px; background: var(--beam); }
 .tab .dot.loading { background: var(--amber); animation: pulse 1s infinite; }

@@ -259,6 +259,7 @@ def grid():
             row["cells"][level] = cells
         if d.get("kind") == "introduction":
             g["intros"] += [dict(c, title=row["title"]) for c in row["cells"].get("all", [])]
+            g.setdefault("intro_exercises", []).append(ex)
         else:
             g["rows"].append(row)
     for instr, page in FREE.items():
@@ -284,7 +285,8 @@ def grid():
         ex = os.path.basename(e.get("exercise") or e["id"])
         g = by_instr.setdefault(e["instrument"], dict(instrument=e["instrument"], intros=[], rows=[],
                                                       columns=[dict(key=k, name=n, help=h) for k, n, h in COLUMNS]))
-        row = next((r for r in g["rows"] if r["exercise"] == ex), None)
+        intro = ex in g.get("intro_exercises", [])     # the introduction in modules: THE introduction row (2026-12-04)
+        row = {} if intro else next((r for r in g["rows"] if r["exercise"] == ex), None)
         if row is None:
             st = e.get("story") or {}
             row = dict(exercise=ex, title=e["title"], short=e.get("short", ""), number="", client=st.get("client", ""),
@@ -301,6 +303,8 @@ def grid():
                           minutes=sum(m["minutes"] for m in e["modules"] if m["id"] in v.get("modules", [])))
                      for k, v in (e.get("presets") or {}).items()],
             samples=e["samples"], default_sample=e["default_sample"], options=e["options"])
+        if intro:
+            g["intro_experiment"] = row["experiment"]
     num = lambda r: re.match(r"\s*(\d*)\s*(.*)", r["number"]).groups()          # "7", "0 bis": theme, then its suffix
     order = lambda r: (r.get("free", False), int(num(r)[0] or 99), num(r)[1], r["title"])
     out = []
