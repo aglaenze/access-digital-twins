@@ -261,6 +261,28 @@ class OwnAnalysis:
         self.stop_btn = w.Button(description="Stop", icon="stop", disabled=True, layout=w.Layout(width="auto"))
         self.again = w.Button(description="Start from scratch", icon="undo", layout=w.Layout(width="auto"),
                               tooltip="Your code is replaced by the empty start (it cannot be undone)")
+        # the teacher view (quiz.teacher_view): the solution one click away, as the answers of the questions, and it
+        # can be put into the editor and run (her request of 2026-12-07)
+        self.teach = []
+        try:
+            import quiz
+            teacher = quiz.teacher_view()
+        except Exception:                              # noqa: BLE001
+            teacher = False
+        if teacher and self.solution:
+            show = w.Button(description="Show the solution (teacher)", icon="eye", layout=w.Layout(width="auto"),
+                            tooltip="Only in the teacher view: the students see it after their first run")
+            use = w.Button(description="Put it in the editor", icon="paste", layout=w.Layout(width="auto"),
+                           tooltip="Replaces the code of the editor by the solution: then Run")
+            use.layout.display = "none"
+
+            def reveal(_):
+                self.sol.value = (PAGE_CSS + "<details class='own-sol' open><summary>The solution (teacher)</summary>"
+                                  f"<pre>{html.escape(self.solution)}</pre></details>")
+                show.layout.display, use.layout.display = "none", None
+            show.on_click(reveal)
+            use.on_click(lambda _: setattr(self.ed, "value", self.solution))
+            self.teach = [show, use]
         self.go.on_click(lambda _: self.start())
         self.stop_btn.on_click(lambda _: self._stop.set())
         self.again.on_click(lambda _: setattr(self.ed, "value", START))
@@ -279,7 +301,7 @@ class OwnAnalysis:
     def widget(self):
         import ipywidgets as w
         return w.VBox([self.head, self.given_out, self.ed,
-                       w.HBox([self.go, self.stop_btn, self.again, self.status],
+                       w.HBox([self.go, self.stop_btn, self.again, *self.teach, self.status],
                               layout=w.Layout(align_items="center", flex_flow="row wrap", gap="8px")),
                        self.out, self.test, self.sol])
 
@@ -394,7 +416,7 @@ class OwnAnalysis:
                 pass
         else:
             self.status.value = "<span class='own-status'>Not finished: read the message below.</span>"
-        if self.runs == 1 and self.solution:
+        if self.runs == 1 and self.solution and not self.teach:     # (teacher: the button above)
             self.sol.value = (PAGE_CSS + "<details class='own-sol'><summary>A solution (open it once you have tried)"
                               f"</summary><pre>{html.escape(self.solution)}</pre></details>")
 
