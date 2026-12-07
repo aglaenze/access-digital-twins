@@ -710,7 +710,8 @@ function modularBlock(e, lvl) {
   const started = mods.some((m) => (m.progress || {}).status && m.progress.status !== "new");
   const goBtn = `<div class="mod-go"><button class="btn go" data-act="module" data-exp="${esc(X.id)}" data-base="${esc(base)}"
       data-opts="${esc(JSON.stringify(sel.options))}" data-all="${mods.length}" data-verb="${started ? "Continue" : teacher ? "Open" : "Start"}"></button>
-    <span class="mod-sum"></span></div>`;
+    <span class="mod-sum"></span>${started ? `<button class="btn" data-act="modresetall" data-exp="${esc(X.id)}" data-label="${esc(base)}"
+      title="Every module of this experiment from the beginning: your answers and their state are put aside (kept, not deleted), the sample is taken off. Your measurements stay.">Start all again</button>` : ""}</div>`;
   let opts = "";
   if (teacher) {
     const o = sel.options;
@@ -916,6 +917,16 @@ async function act(d) {
         const r = await T.api("POST", "/twin/open", { experiment: d.exp, module: d.mod, modules: (d.mods || "").split(",").filter(Boolean), options });
         openTab(r.url, r.kind, d.label);
       } finally { stopPre(); pre.remove(); }
+    } else if (d.act === "modresetall") {   // every module at once (her request of 2026-12-07)
+      if (!confirm(`Start every module of "${d.label}" again?
+
+Your answers to all its modules are put aside (kept in a folder, ` +
+                   "not deleted) and you start the whole page from the beginning. Your measurements stay.")) return;
+      for (const k of [...tabs.keys()]) if (k.includes(`/${d.exp}/`) || k.includes(`_${d.exp.split("/").pop()}/`)) closeTab(k, { save: false });
+      await new Promise((r) => setTimeout(r, 800));
+      const r = await T.api("POST", "/twin/reset", { experiment: d.exp, all: true });
+      toast(r.put_aside && r.put_aside.length ? `Started again from the beginning. Your previous answers are kept in ${r.folder}.` : "Started again from the beginning.", 8000);
+      loadCatalogue();
     } else if (d.act === "modreset") {
       if (!confirm(`Start "${d.label}" again?\n\nYour answers to this module are put aside (kept in a folder, not deleted) and ` +
                    "you start it from the beginning. Your measurements and the sample mounted stay.")) return;

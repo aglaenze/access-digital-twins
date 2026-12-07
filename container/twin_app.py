@@ -377,12 +377,17 @@ class Reset(Base):
         if not who or ".." in exp_id.split("/"):
             raise web.HTTPError(400, "sign in, and give experiment and module")
         exp = module_page.load_experiment(exp_id)
+        # all: every module of the experiment started again at once (her request of 2026-12-07: take up the whole
+        # page again, not "Start again" module by module)
+        mods = [m["id"] for m in exp["modules"]] if b.get("all") else [mod]
         stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        old = os.path.join(run_root(), "progress", who, "_old", f"{exp['id']}_{mod}_{stamp}")
+        old = os.path.join(run_root(), "progress", who, "_old", f"{exp['id']}_{'all' if b.get('all') else mod}_{stamp}")
         moved = []
-        paths = [os.path.join(run_root(), "progress", who, modules.quiz_of(exp, mod) + ext)
-                 for ext in (".jsonl", ".meta.json")]
-        paths.append(os.path.join(self.root, "work", who, f"{exp['instrument']}_{exp['id']}", mod + ".ipynb"))
+        paths = []
+        for mod in mods:
+            paths += [os.path.join(run_root(), "progress", who, modules.quiz_of(exp, mod) + ext)
+                      for ext in (".jsonl", ".meta.json")]
+            paths.append(os.path.join(self.root, "work", who, f"{exp['instrument']}_{exp['id']}", mod + ".ipynb"))
         if exp.get("proposal"):              # (a presentation has no proposal: its state is with the answers)
             folder = module_page.data_folder(exp["instrument"], str(exp["proposal"]["id"]))
             paths.append(os.path.join(os.path.dirname(folder), ".twin", f"experiment_{exp['id']}.json"))
@@ -398,7 +403,7 @@ class Reset(Base):
                     state = json.load(fh)
             except (OSError, ValueError):
                 continue
-            if state.pop(f"{exp_id}:{mod}", None) is not None:
+            if sum(state.pop(f"{exp_id}:{m}", None) is not None for m in mods):
                 with open(f, "w", encoding="utf-8") as fh:
                     json.dump(state, fh)
         self.finish(json.dumps(dict(reset=True, put_aside=moved, folder=old if moved else None)))
