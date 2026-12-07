@@ -103,6 +103,9 @@ ODIN BSc page (answers a question), the MSc notebook, and saves screenshots:
 
     TWIN_RUN_ROOT=<empty folder> TWIN_APP_DATA=<empty folder> TWIN_APP_SELFTEST=<folder for the screenshots> electron .
 
+It refuses to run without these two folders, or on the real run folder `~/McStas_runs/twin` (in container mode only
+`TWIN_APP_DATA` is needed), and removes the notebooks of its test account (`work/sam_selftest_example_org/`) at the end.
+
 It also checks that the shared files of the catalogue are identical in `shell/` and in the class page (below), that
 the tour is offered and can be declined (then runs it to its end), that the huts of the hall stay inside their box
 at four window sizes, the teacher view (with `TWIN_TEACHER_CODE=<code>`: the level chips, the lines of a row, the

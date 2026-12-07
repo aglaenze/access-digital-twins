@@ -194,6 +194,21 @@ async function selftest(out) {
   const log = (m) => fs.appendFileSync(path.join(out, "selftest.log"), new Date().toISOString().slice(11, 19) + " " + m + "\n");
   let failed = false;
   const check = (what, ok, t) => { log(`${what}: ${ok} (${(Date.now() - t) / 1000} s)`); if (!ok) failed = true; };
+  // Guard: the self-test creates accounts, proposals and a class. It never runs on the real data folders
+  // (~/McStas_runs/twin and the app's own data), only on folders given for it (in container mode, as in the CI, the
+  // run folder is inside the container).
+  const realRun = path.resolve(require("os").homedir(), "McStas_runs", "twin");
+  const local = process.env.TWIN_BACKEND !== "container";
+  if (!process.env.TWIN_APP_DATA ||
+      (local && (!process.env.TWIN_RUN_ROOT || path.resolve(process.env.TWIN_RUN_ROOT) === realRun))) {
+    log("SELFTEST REFUSED: set TWIN_RUN_ROOT and TWIN_APP_DATA to empty test folders (app/README.md)");
+    process.exitCode = 2; win.__closing = true; win.destroy(); return;
+  }
+  // The notebooks of the test account are copied into the twin folder (work/<account>/, served by Jupyter):
+  // removed at the end.
+  const testWork = path.join(TWIN_DIR, "work", "sam_selftest_example_org");
+  const removeTestWork = () => fs.rmSync(testWork, { recursive: true, force: true, maxRetries: 10, retryDelay: 1000 });
+  try { removeTestWork(); } catch (e) { }          // (left by a test whose files were still held by Jupyter)
 
   // The measurement panel of an MSc notebook, typed into as a student does (real mouse and keys sent to the webview):
   // "Here, with a panel", then a title in the "Title" field. Its value must be what was typed, with no "read-only"
@@ -761,6 +776,7 @@ async function selftest(out) {
     if (e && e.resume) log(e.stack);
     else { log("ERROR " + e.stack); failed = true; }
   }
+  try { removeTestWork(); } catch (e) { log("could not remove " + testWork + " (still in use): removed by the next self-test"); }
   log(failed ? "SELFTEST FAILED" : "SELFTEST PASSED");
   process.exitCode = failed ? 1 : 0;
   win.__closing = true;
