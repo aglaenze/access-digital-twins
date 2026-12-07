@@ -400,7 +400,11 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
   // step 3: the settings of each experiment given in modules (classes.class_options: in a class, the panel and code 1-2, or 3 in the container)
   let modSet = {};              // {experiment: {further, code, samples: [..], choice: bool}}
   function setOf(X) {
-    if (!modSet[X.id]) modSet[X.id] = { further: false, code: 1, samples: [X.default_sample], choice: false };
+    // several samples: the students choose by default, as outside a class (grades of experiment.yml; her remark of
+    // 2026-12-07); the teacher may give one sample to everybody
+    if (!modSet[X.id]) modSet[X.id] = X.samples.length > 1
+      ? { further: false, code: 1, samples: X.samples.map((x) => x.id), choice: true }
+      : { further: false, code: 1, samples: [X.default_sample], choice: false };
     return modSet[X.id];
   }
   function renderModSet() {

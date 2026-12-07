@@ -201,7 +201,8 @@ of the page, Your results and Submit (`X.results()`, `X.submit()`). In a section
 
 ## Not done yet
 
-- The meteorite has one piece only (the choice of sample is shown on LoKI: batches A, B, C). A second piece (another
-  seed of `odin/samples/gen_nwa7034.py`) would give students different clasts to find.
+- The meteorite has one piece to choose: the piece of Naver et al. A second piece (`meteorite_nwa7034_b`, another seed
+  of `odin/samples/gen_nwa7034.py`) is used by the game only; offered to choose, it was the same exercise again
+  (removed from the choice on 2026-12-07).
 - In the app, the data of a module go to the shared proposal folder of the computer (as NICOS): two accounts on one
   computer share the sample mounted and the files.

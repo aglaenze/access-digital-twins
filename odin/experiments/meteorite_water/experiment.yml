@@ -58,7 +58,7 @@ samples:
   # presentation and references: shown with the sample mounted (module_page._presentation)
   library:
     meteorite_nwa7034:
-      label: "Piece A: the piece of NWA 7034 imaged by Naver et al. (2026), 12 × 8 × 2 mm"
+      label: "The piece of NWA 7034 imaged by Naver et al. (2026), 12 × 8 × 2 mm"
       story: >-
         The sawn piece of 12 × 8 × 2 mm imaged by Naver et al. at ICON (PSI): a breccia of clasts in a fine matrix.
         Maja has glued it on an aluminum pin on the rotation stage of ODIN; at 0° the beam crosses its 2 mm thickness.
@@ -72,18 +72,6 @@ samples:
       references:
         - "E. B. Naver, K. W. Nikolajsen <i>et al.</i>, Geophys. Res. Lett. (2026), doi:10.1029/2026GL121841"
         - "C. B. Agee <i>et al.</i>, Science 339, 780 (2013)"
-    meteorite_nwa7034_b:
-      label: "Piece B: a second piece of the same stone, 12 × 8 × 2 mm (a model)"
-      story: >-
-        A second sawn piece of the same stone, of the same size, sent by the Mars team. Maja has glued it on an
-        aluminum pin on the rotation stage of ODIN; at 0° the beam crosses its 2 mm thickness.
-      presentation: >-
-        <b>This piece is a model.</b> Nobody has measured it: the twin builds it as the piece of Naver <i>et al.</i>
-        (2026), with the same kinds of material, the same sizes and amounts of clasts and the same attenuations, but its
-        clasts are placed elsewhere. A breccia is not the same from one piece to the next: with two pieces, the students
-        of a class do not all look for the same clasts, and each answer is checked against the piece mounted.
-      references:
-        - "E. B. Naver, K. W. Nikolajsen <i>et al.</i>, Geophys. Res. Lett. (2026), doi:10.1029/2026GL121841"
   hidden:
     meteorite_nwa7034: [inclusions]
     meteorite_nwa7034_b: [inclusions]
@@ -104,12 +92,13 @@ presets:                    # ready-made selections (the former BSc and MSc vers
   hs_60: {label: "High school, 75 min", modules: [m1_radiograph, m5_clasts, m8_game]}
 # what a student of each grade gets in the catalogue of the app, outside a class (a teacher chooses for a class): the
 # preset of modules and the options (modules.OPTIONS: measure, further, code, samples). Modules 6 and 7 are of Master
-# level (her remark of 2026-11-27: harder end modules, no new ones): a Bachelor student does 1-5 and the game; the two
-# pieces of the stone are offered (the student chooses; the game uses the other one)
+# level (her remark of 2026-11-27: harder end modules, no new ones): a Bachelor student does 1-5 and the game. The
+# piece of Naver et al. is the only sample offered: the second piece (meteorite_nwa7034_b, a model with its clasts
+# placed elsewhere) is not offered to choose (her decision of 2026-12-07: the same thing), only the game uses it
 grades:
-  bsc: {preset: bsc, samples: [meteorite_nwa7034, meteorite_nwa7034_b]}
-  msc: {preset: full, further: true, samples: [meteorite_nwa7034, meteorite_nwa7034_b]}
-  beamtime: {preset: full, further: true, measure: nicos, code: 3, samples: [meteorite_nwa7034, meteorite_nwa7034_b]}
+  bsc: {preset: bsc}
+  msc: {preset: full, further: true}
+  beamtime: {preset: full, further: true, measure: nicos, code: 3}
 modules:
   - id: m1_radiograph
     title: Mount the sample and take a first radiograph

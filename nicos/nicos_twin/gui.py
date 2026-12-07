@@ -18,6 +18,33 @@ from nicos.guisupport.qt import QApplication, QTabWidget, QTimer
 from nicos_ess.gui.mainwindow import MainWindow as EssMainWindow
 
 
+def _larger_proposal_dialog():
+    """3. The list of "Find my proposal" (Experiment tab) opens larger: the dialog of NICOS is 400 x 300 pixels, too small
+    to read the titles of the proposals (her request of 2026-12-07). Done here, the sources of NICOS unchanged: the
+    function that makes the dialogs of the Experiment panel is wrapped, and only this dialog is resized."""
+    from nicos_ess.gui.panels import exp_panel
+    make = exp_panel.dialogFromUi
+    if getattr(make, "_twin", False):
+        return
+
+    def dialog(parent, uiname, *a, **k):
+        dlg = make(parent, uiname, *a, **k)
+        if uiname.endswith("setup_exp_proposal.ui"):
+            screen = QApplication.primaryScreen()
+            avail = screen.availableGeometry() if screen is not None else None
+            w, h = 1000, 600
+            if avail is not None:
+                w, h = min(w, int(avail.width() * 0.9)), min(h, int(avail.height() * 0.8))
+            dlg.resize(w, h)
+            dlg.setWindowTitle("Find my proposal: choose it, then OK")
+        return dlg
+    dialog._twin = True
+    exp_panel.dialogFromUi = dialog
+
+
+_larger_proposal_dialog()
+
+
 class MainWindow(EssMainWindow):
 
     def __init__(self, *args, **kwargs):

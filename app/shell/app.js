@@ -685,7 +685,9 @@ function modOptions(X, lvl) {          // the options of the pages: the grade's,
   let o = {};
   try { o = JSON.parse(pref(`mod:${X.id}`) || "{}"); } catch (err) { /* */ }
   const options = { code: Number(o.code) || 1, measure: o.measure === "nicos" ? "nicos" : "panel", further: !!o.further };
+  // several samples: the student chooses among them (as outside the teacher view), unless one is given
   if (o.sample && X.samples.some((s) => s.id === o.sample)) options.samples = [o.sample];
+  else if (X.samples.length > 1) options.samples = X.samples.map((s) => s.id);
   return { modules: X.modules.map((m) => m.id), options };
 }
 function modularBlock(e, lvl) {
@@ -722,7 +724,7 @@ function modularBlock(e, lvl) {
       <label>Measure <select data-o="measure"><option value="panel"${o.measure === "panel" ? " selected" : ""}>panel of the page</option>
         <option value="nicos"${o.measure === "nicos" ? " selected" : ""}>NICOS</option></select></label>
       <label><input type="checkbox" data-o="further"${o.further ? " checked" : ""}> Going further</label>
-      ${X.samples.length > 1 ? `<label>Sample <select data-o="sample">${X.samples.map((s) => `<option value="${esc(s.id)}"${(o.samples || [X.default_sample])[0] === s.id ? " selected" : ""}>${esc(s.label)}</option>`).join("")}</select></label>` : ""}</div>`;
+      ${X.samples.length > 1 ? `<label>Sample <select data-o="sample"><option value=""${o.samples && o.samples.length > 1 ? " selected" : ""}>The student chooses (${X.samples.length})</option>${X.samples.map((s) => `<option value="${esc(s.id)}"${o.samples && o.samples.length === 1 && o.samples[0] === s.id ? " selected" : ""}>${esc(s.label)}</option>`).join("")}</select></label>` : ""}</div>`;
   }
   const head = teacher ? `${X.modules.length} modules, ${fmtMinutes(total)} in all. Tick the ones to open (all by default): they open in one page, a section per module. A module can be done without the ones before it (a <b>So far</b> box recalls them, their data are measured for you if missing). The options below apply to the page you open here; a class sets its own (tab Classes).`
     : `The same request, cut into ${mods.length} modules${user && user.teacher ? ` (${fmtMinutes(total)})` : ""}. Tick the ones you want (all by default): they open in one page, a section per module; you may start at any of them.`;
