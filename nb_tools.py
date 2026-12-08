@@ -39,6 +39,26 @@ MAIN = STYLE + "background:#1B1F24; color:#fff; border:1px solid #1B1F24;"
 SECOND = STYLE + "background:#fff; color:#1B1F24; border:1px solid #BFC5BC;"
 
 
+# Text boxes written by the user grow with their text (never a scroll bar inside): CSS field-sizing (Chromium: the
+# app, Chrome, Edge), and the number of rows recomputed from the text for the other browsers.
+AUTOGROW_CSS = ("<style>.tw-autogrow textarea {field-sizing: content; height: auto !important; min-height: 3.2em; "
+                "overflow-y: auto; resize: vertical}</style>")
+
+
+def autogrow(box, chars=95, min_rows=2):
+    """Makes an ipywidgets Textarea grow with its text (add AUTOGROW_CSS once to the page)."""
+    box.add_class("tw-autogrow")
+    box.layout.height = None
+
+    def fit(_=None):
+        lines = (box.value or box.placeholder or "").split("\n")
+        box.rows = max(min_rows, sum(max(1, -(-len(x) // chars)) for x in lines) + 1)
+
+    box.observe(fit, "value")
+    fit()
+    return box
+
+
 def _button(label, href, main=False):
     return f'<a href="{href}" target="_blank" style="{MAIN if main else SECOND}">{html.escape(label)}</a>'
 

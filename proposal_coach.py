@@ -766,7 +766,8 @@ class _Plan:
                              layout=w.Layout(align_items="center"))
                       for k, lab, _, unit, when in overhead_table]
         self.out = w.HTML()
-        self.sentence = w.Textarea(layout=w.Layout(width="100%", height="150px"))
+        import nb_tools
+        self.sentence = nb_tools.autogrow(w.Textarea(layout=w.Layout(width="100%")))
         self.saved = w.HTML()
         clear = w.Button(description="Clear my plan", icon="trash")
         save = w.Button(description="Save in my proposal folder", icon="save", button_style="primary")
@@ -789,7 +790,7 @@ class _Plan:
                               w.HTML("<b>For your proposal</b> (section <i>beam time request / technical "
                                      "feasibility</i>): copy it, adapt it, and keep saying where the numbers come "
                                      "from."),
-                              self.sentence, w.HBox([save, clear]), self.saved])
+                              w.HTML(nb_tools.AUTOGROW_CSS), self.sentence, w.HBox([save, clear]), self.saved])
         self.refresh()
 
     def overheads(self):

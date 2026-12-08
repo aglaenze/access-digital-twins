@@ -28,6 +28,17 @@ import zipfile
 import ipywidgets as w
 from IPython.display import display
 
+
+def _grow(box):
+    """A comment box that grows with its text (nb_tools.autogrow)."""
+    import nb_tools
+    return nb_tools.autogrow(box)
+
+
+def _grow_css():
+    import nb_tools
+    return nb_tools.AUTOGROW_CSS
+
 ROOT = os.path.dirname(os.path.abspath(__file__))           # twin/
 
 
@@ -118,9 +129,9 @@ class Submit:
         btn = w.Button(description="Submit my work", icon="paper-plane", button_style="primary", layout=w.Layout(width="auto"))
         out = w.HTML()
         btn.on_click(lambda _: setattr(out, "value", self.make()))
-        self.comment = w.Textarea(placeholder=f"What did you think of this {what}? What was clear, what was hard, what "
+        self.comment = _grow(w.Textarea(placeholder=f"What did you think of this {what}? What was clear, what was hard, what "
                                               "would you change? (optional)",
-                                  layout=w.Layout(width="100%", height="110px"))
+                                  layout=w.Layout(width="100%")))
         uid, name, _ = _who()
         if _web():
             text = (f'<p>When you are done, write what you thought of the {what} below (optional) and click '
@@ -136,7 +147,7 @@ class Submit:
                     + (" Save your notebook first (<i>Save</i> in the app, or Ctrl+S)." if self.notebook else "")
                     + '</p>')
         display(w.VBox([w.HTML('<div class="twq-q">Submit</div>' + text),
-                        w.HTML(f"<b>Your comments on the {what}</b>"), self.comment,
+                        w.HTML(_grow_css() + f"<b>Your comments on the {what}</b>"), self.comment,
                         w.HBox([btn]), out]).add_class("twq"))      # (in a row: the button keeps its own width)
 
     def _send_web(self, uid, now, summary, comment, rr, instr):
@@ -317,9 +328,9 @@ class PageSubmit:
                        layout=w.Layout(width="auto"))
         out = w.HTML()
         btn.on_click(lambda _: setattr(out, "value", self.make()))
-        self.comment = w.Textarea(placeholder="What did you think of these modules? What was clear, what was hard, "
+        self.comment = _grow(w.Textarea(placeholder="What did you think of these modules? What was clear, what was hard, "
                                               "what would you change? (optional)",
-                                  layout=w.Layout(width="100%", height="110px"))
+                                  layout=w.Layout(width="100%")))
         uid, name, _ = _who()
         n = len(self.parts)
         what = "the module" if n == 1 else f"the {n} modules of this page"
@@ -335,7 +346,7 @@ class PageSubmit:
                     'you wrote. Download it and send it to your teacher. You can submit again later: the newest file '
                     'counts.</p>')
         display(w.VBox([w.HTML('<div class="twq-q">Submit</div>' + text),
-                        w.HTML("<b>Your comments</b>"), self.comment, w.HBox([btn]), out]).add_class("twq"))
+                        w.HTML(_grow_css() + "<b>Your comments</b>"), self.comment, w.HBox([btn]), out]).add_class("twq"))
 
     def code(self):
         """{module id: {code, test}} of the modules of this page where the student wrote code. A module may have
