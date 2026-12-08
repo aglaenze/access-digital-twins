@@ -138,6 +138,9 @@ def odin_band_choppers():
     t_cam = w.FloatSlider(value=95.0, min=5.0, max=210.0, step=0.5, description="arrival time at the camera (ms)",
                           readout_format=".1f", continuous_update=True, style=STYLE, layout=LAYOUT)
     lam_all = (0.8, 14.0)          # Å: what the moderator sends (the slow tail goes on)
+    # the same rays in both positions of the toggle (her remark of 2026-12-08: turning the choppers on must only cut
+    # rays, not move the others): 1 to 9 Å every 1 Å (the band kept), and the slow tail beyond
+    lam_rays = np.r_[np.arange(1.0, 9.01, 1.0), 10.5, 12.0, 14.0]
 
     def draw():
         fig, ax = plt.subplots(figsize=(8.2, 3.6))
@@ -147,11 +150,11 @@ def odin_band_choppers():
             ax.add_patch(Rectangle((t0, -2.5), 2.86, 2.5, color=cols[k], alpha=0.9))
             ax.text(t0 + 1.4, -5, f"pulse {k + 1}", ha="center", va="top", fontsize=9, color=INK)
             blocked = on.value and k % 2 == 1
-            lo, hi = ODIN_BAND if on.value else lam_all
-            for l in np.linspace(lo, hi, 9):
+            for l in lam_rays:
                 v = H_OVER_M / l
-                z_end = ODIN_FIRST_BAND_CHOPPER if blocked else ODIN_L
-                ax.plot([t0, t0 + z_end / v * 1e3], [0, z_end], color=cols[k], lw=1.0, alpha=0.35 if blocked else 0.75)
+                cut = blocked or (on.value and not ODIN_BAND[0] <= l <= ODIN_BAND[1])
+                z_end = ODIN_FIRST_BAND_CHOPPER if cut else ODIN_L
+                ax.plot([t0, t0 + z_end / v * 1e3], [0, z_end], color=cols[k], lw=1.0, alpha=0.35 if cut else 0.75)
             if blocked and t0 + 9 < 190:
                 ax.text(t0 + 9, ODIN_FIRST_BAND_CHOPPER + 3, "stopped", fontsize=8.5, color=cols[k])
         if on.value:
