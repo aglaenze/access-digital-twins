@@ -450,6 +450,8 @@ function renderCatalogue() {
   const wide = !!instr && lvl === "all" && wideRequests;     // (for this session only: Two columns at each opening, 2026-12-08)
   const catMain = $("#pane-cat").querySelector("main.cat");
   if (catMain) catMain.classList.toggle("wide", wide);
+  // the head of the table sticks just under the bar of the requests (style.css, Full width): its height, measured
+  if (catMain && wide) requestAnimationFrame(() => { const t = catMain.querySelector(".req-top"); if (t) catMain.style.setProperty("--reqtop-h", t.offsetHeight + "px"); });
   let wb = $("#req-wide");
   if (instr && lvl === "all") {
     if (!wb) {
@@ -568,7 +570,7 @@ function introBar(e) {
     const ps = X.modules.map((x) => x.progress || { status: "new" });
     const done = ps.every((x) => x.status === "done" || x.submitted), started = ps.some((x) => x.status !== "new");
     const pct = Math.round(ps.reduce((a, x) => a + (x.status === "done" || x.submitted ? 100 : x.pct || 0), 0) / ps.length);
-    const total = X.modules.reduce((a, x) => a + x.minutes, 0);
+    const total = X.modules.reduce((a, x) => a + modMin(x, modOptions(X, "intro").options), 0);
     const data = `data-exp="${esc(X.id)}" data-mods="${esc(X.modules.map((x) => x.id).join(","))}" data-opts="{}" data-label="${esc(label)}"`;
     return CV.introBar({
       instrument: e.instrument, duration: fmtMinutes(total), data,
@@ -686,12 +688,17 @@ function detail(x, lvl) {
 // sample), kept on this computer. Every level is a Voila page (level 3: the student writes code in an editor of the
 // page, code_editor.py, since 2026-12-02).
 const fmtMinutes = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? " " + String(m % 60).padStart(2, "0") : ""}`;
+// the minutes of a module for the audience of the page and its Going further (modules.py: minutes_by, her request of
+// 2026-12-08: a Master student is faster than a high-school one, Going further takes longer)
+const modMin = (m, opt) => { const b = (m.minutes_by || {})[(opt && opt.audience) || "bsc"]; return b ? b[opt && opt.further ? 1 : 0] : m.minutes; };
 function modOptions(X, lvl) {          // the options of the pages: the grade's, or those chosen in the teacher view
   const g = ((X.grades || {})[lvl] || {});
-  if (lvl !== "all") return { modules: g.modules || X.modules.map((m) => m.id), options: Object.assign({}, g.options || {}) };
+  if (lvl !== "all") return { modules: g.modules || X.modules.map((m) => m.id),
+    options: Object.assign({ audience: ["bsc", "msc", "beamtime"].includes(lvl) ? lvl : "bsc" }, g.options || {}) };
   let o = {};
   try { o = JSON.parse(pref(`mod:${X.id}`) || "{}"); } catch (err) { /* */ }
-  const options = { code: Number(o.code) || 1, measure: o.measure === "nicos" ? "nicos" : "panel", further: !!o.further };
+  const options = { code: 1, measure: o.measure === "nicos" ? "nicos" : "panel", further: !!o.further,
+    audience: ["hs", "bsc", "msc", "beamtime"].includes(o.audience) ? o.audience : "bsc" };
   // several samples: the student chooses among them (as outside the teacher view), unless one is given
   if (o.sample && X.samples.some((s) => s.id === o.sample)) options.samples = [o.sample];
   else if (X.samples.length > 1) options.samples = X.samples.map((s) => s.id);
@@ -701,7 +708,7 @@ function modularBlock(e, lvl) {
   const X = e.modular;
   if (!X || !lvl) return "";
   const teacher = lvl === "all", sel = modOptions(X, lvl), mods = X.modules.filter((m) => sel.modules.includes(m.id));
-  const total = mods.reduce((a, m) => a + m.minutes, 0);
+  const total = mods.reduce((a, m) => a + modMin(m, sel.options), 0);
   const off = modOff[X.id] || new Set();             // the modules unticked (all ticked by default)
   const base = `${catalogue.instruments[X.instrument].name} · ${short(X.title)}`;
   const d = (m) => `data-exp="${esc(X.id)}" data-mod="${esc(m.id)}" data-label="${esc(`${base} · M${X.modules.indexOf(m) + 1}`)}"`;
@@ -709,8 +716,8 @@ function modularBlock(e, lvl) {
     const p = m.progress || { status: "new", text: "Not started" };
     const prog = p.submitted ? `Submitted on ${p.submitted}` : p.status === "new" ? "" : p.text || "";
     return `<div class="t-line mod-line${p.submitted || p.status === "done" ? " done" : ""}" data-k="module">
-      <label class="mod-tick" title="Open this module in the page"><input type="checkbox" data-tick="${esc(m.id)}" data-n="${X.modules.indexOf(m) + 1}" data-min="${m.minutes}"${off.has(m.id) ? "" : " checked"}>
-      <span class="lv-chip mod${p.status === "started" ? " started" : ""}${p.submitted || p.status === "done" ? " done" : ""}" title="${esc(m.level_name || "")}, about ${m.minutes} min">M${X.modules.indexOf(m) + 1}${user && user.teacher ? " " + m.minutes + "MIN" : ""}</span></label>
+      <label class="mod-tick" title="Open this module in the page"><input type="checkbox" data-tick="${esc(m.id)}" data-n="${X.modules.indexOf(m) + 1}" data-min="${modMin(m, sel.options)}"${off.has(m.id) ? "" : " checked"}>
+      <span class="lv-chip mod${p.status === "started" ? " started" : ""}${p.submitted || p.status === "done" ? " done" : ""}" title="${esc(m.level_name || "")}, about ${modMin(m, sel.options)} min">M${X.modules.indexOf(m) + 1}${user && user.teacher ? " " + modMin(m, sel.options) + "MIN" : ""}</span></label>
       <span class="t-what"><b>${esc(m.title)}</b><small title="${esc(m.goal)}">${esc(m.level_name)}${teacher ? "" : ` · module ${k + 1} of ${mods.length}`} · ${esc(m.goal)}</small>
         ${prog ? `<small class="t-prog">${esc(prog)}</small>` : ""}</span>
       <span class="t-acts">${p.status === "new" ? "" :
@@ -725,11 +732,10 @@ function modularBlock(e, lvl) {
   if (teacher) {
     const o = sel.options;
     opts = `<div class="mod-opts" data-exp="${esc(X.id)}">
-      <label>Code <select data-o="code"><option value="1"${o.code === 1 ? " selected" : ""}>1 · no code</option>
-        <option value="2"${o.code === 2 ? " selected" : ""}>2 · Show this in Python</option>
-        <option value="3"${o.code === 3 ? " selected" : ""}>3 · write your own analysis (in the page)</option></select></label>
+
       <label>Measure <select data-o="measure"><option value="panel"${o.measure === "panel" ? " selected" : ""}>panel of the page</option>
         <option value="nicos"${o.measure === "nicos" ? " selected" : ""}>NICOS</option></select></label>
+      <label>Pace <select data-o="audience">${[["hs", "high school"], ["bsc", "Bachelor"], ["msc", "Master"], ["beamtime", "PhD, users"]].map(([v, t]) => `<option value="${v}"${o.audience === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
       <label><input type="checkbox" data-o="further"${o.further ? " checked" : ""}> Going further</label>
       ${X.samples.length > 1 ? `<label>Sample <select data-o="sample"><option value=""${o.samples && o.samples.length > 1 ? " selected" : ""}>The student chooses (${X.samples.length})</option>${X.samples.map((s) => `<option value="${esc(s.id)}"${o.samples && o.samples.length === 1 && o.samples[0] === s.id ? " selected" : ""}>${esc(s.label)}</option>`).join("")}</select></label>` : ""}</div>`;
   }
@@ -828,7 +834,7 @@ function renderTeacher(rest) {
     const X = shown("modules") && e.modular;          // the modular version (modules.py): one chip, its modules
     const modChip = X ? (() => {
       const ps = X.modules.map((m) => m.progress || {}), done = ps.filter((p) => p.submitted || p.status === "done").length;
-      const mins = X.modules.reduce((a, m) => a + m.minutes, 0);
+      const mins = X.modules.reduce((a, m) => a + modMin(m, modOptions(X, "all").options), 0);
       return `<span class="lv-chip mod${ps.some((p) => p.status !== "new") ? " started" : ""}${done === ps.length ? " done" : ""}" title="New: the experiment in ${X.modules.length} modules (${fmtMinutes(mins)}), ${done} done">NEW · ${X.modules.length} MODULES</span>`;
     })() : "";
     const last = planned ? `<span class="r-st">${e.later ? "LATER" : "IN PREPARATION"}</span>`
@@ -902,8 +908,6 @@ function renderFree(lvl) {
       <span class="pk">${p.kind === "imported" ? "imported" : "free"} · ${esc((p.created || "").slice(0, 10))}</span>
       <button class="ib-badge cont" data-act="file" data-file="${esc(page || free)}" data-kind="${page ? "page" : "notebook"}" data-proposal="${esc(p.id)}"
         data-label="${esc(I.name)} · ${esc(p.id)}">CONTINUE ›</button>
-      ${page ? `<button class="ib-badge again2" data-act="file" data-file="${esc(free)}" data-kind="notebook" data-proposal="${esc(p.id)}"
-        data-label="${esc(I.name)} · ${esc(p.id)} · code" title="The starter notebook of this free beamtime, with code (the same proposal and data folder)">WITH CODE</button>` : ""}
       <button class="ib-badge again2 del" data-act="delprop" data-proposal="${esc(p.id)}" data-title="${esc(p.title)}"
         title="Delete this proposal">DELETE</button></li>`).join("");
   $("#free").classList.toggle("hidden", !free);

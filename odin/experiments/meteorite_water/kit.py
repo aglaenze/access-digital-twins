@@ -29,7 +29,7 @@ WATER = "stdlib::LiquidWaterH2O_T293.6K.ncmat"
 # students waited 5 min. Fewer angles only add streaks near the edges of the slices (rule (π/2)·N).
 ANGLES = np.arange(0, 180, 6.0)
 T_TOMO = 1200.0                     # s per image of the tomography
-TOMOGRAPHY_MODULES = ("m4_tomography",)     # the modules whose panel offers the tomography
+TOMOGRAPHY_MODULES = ("m2_inside",)     # the modules whose panel offers the tomography
 N_TOMO = len(ANGLES)
 
 
@@ -101,9 +101,9 @@ def reconstruction(M):
 NEEDS = {
     "radio_standard": dict(text=f"the first look (module 1): a dark, an open beam and a radiograph of {T_STD:g} s "
                                 f"each, standard setup"),
-    "radio_hr": dict(text=f"the high-resolution images (module 2): a dark of {T_HR['dark']:g} s, an open beam of "
+    "radio_hr": dict(text=f"the high-resolution images (Maja's setup): a dark of {T_HR['dark']:g} s, an open beam of "
                           f"{T_HR['open beam']:g} s and a radiograph of {T_HR['sample']:g} s"),
-    "tomography": dict(text=f"the tomography (module 4): {len(ANGLES)} high-resolution images of {T_TOMO:g} s, one every "
+    "tomography": dict(text=f"the tomography (module 2): {len(ANGLES)} high-resolution images of {T_TOMO:g} s, one every "
                             f"{180 / len(ANGLES):g}° over "
                             f"180°"),
 }
@@ -384,7 +384,7 @@ def so_far_figure(M, module):
     view = live_view.FigureImage()
     t = M.truth
     with view:
-        if module in ("m3_sigma", "m4_tomography"):
+        if module == "m2_inside":
             fig, ax = plt.subplots(figsize=(5.6, 4.4))
             r = _radiograph(ax, M, "high resolution", "The high-resolution radiograph")
             if r:
@@ -395,7 +395,7 @@ def so_far_figure(M, module):
             fig, ax = plt.subplots(figsize=(9, 3.6))
             im = ax.imshow(rec.horizontal(y), origin="lower", extent=_ext(), cmap="magma", vmin=0, vmax=2.0)
             ax.set(xlim=(-4.6, 4.6), ylim=(-1.6, 1.6), xlabel="x (mm)", ylabel="depth z (mm)",
-                   title=f"Module 4: a horizontal slice of your tomography, at y = {y:.2f} mm")
+                   title=f"Module 2: a horizontal slice of your tomography, at y = {y:.2f} mm")
             spot = M._state().get("spot")
             if spot and module != "m5_clasts":
                 ax.plot(spot["x"], spot["z"], "c+", ms=14, mew=1.5)
@@ -1463,3 +1463,449 @@ def beamtime_note(M):
     display(w.HTML(LAB_CSS + f"<div class='cl-say'><b>Your beamtime.</b> Proposal {M.proposal} of the Mars team, "
                    f"accepted: <i>{M.exp['proposal']['title']}</i>. Your files go to its folder. The piece is mounted "
                    "as Naver <i>et al.</i> mounted theirs: glued to a stick on the rotation stage.</div>"))
+
+
+# --------------------------------------------------------------------------- module 2: inside the rock (2026-12-08)
+# The merged module "Inside the rock" (the former modules Σ and tomography, her request of 2026-12-08: the student in
+# a role, as visual as possible, free to try many things; no Timepix3). Its tools: slab_lab (the law of attenuation
+# found from slabs of the same rock), shadow_lab (where are the grains? a model slice the student fills, seen from
+# every angle), sino_tracer (the sine curve of a point laid on the sinogram), backprojection_lab (the slice rebuilt
+# angle by angle, with or without the filter).
+
+SLABS_MM = (0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0)      # the offcuts of the same rock sent by the Mars team
+SLAB_NOISE = 0.002                                   # the noise of T measured on a slab (a long exposure, a large area)
+
+
+def maja(text, who="Maja"):
+    """A message of a character (Maja, the Mars team...), in the yellow box of the pages."""
+    import ipywidgets as w
+    from IPython.display import display
+    display(w.HTML(LAB_CSS + f"<div class='cl-maja'><b>{who}:</b> {text}</div>"))
+
+
+def slab_lab(M):
+    """Slabs of the same rock, of the thicknesses SLABS_MM: the student measures T of the ones he wants, as often as he
+    wants; the points go on a plot whose vertical axis can be linear or logarithmic. T = exp(−Σ L) with Σ of the
+    matrix in ODIN's beam (truth), plus the noise of the measurement."""
+    import ipywidgets as w
+    import matplotlib.pyplot as plt
+    import live_view
+    from IPython.display import display
+    st = M._state().get("slabs") or {}
+    pts = [tuple(p) for p in st.get("points", [])]
+    rng = np.random.default_rng(len(pts) + 7)
+    pick = w.ToggleButtons(options=[(f"{x:g} mm", x) for x in SLABS_MM], value=1.0, description="Slab",
+                           style={"button_width": "64px"})
+    go = w.Button(description="Put it in the beam and measure T", icon="play", button_style="success",
+                  layout=w.Layout(width="auto"))
+    scale = w.ToggleButtons(options=[("T", "lin"), ("ln T", "log")], value=st.get("scale", "lin"),
+                            description="Plot", style={"button_width": "70px"})
+    clear = w.Button(description="Clear my points", icon="eraser", layout=w.Layout(width="auto"))
+    view = live_view.FigureImage()
+    txt = w.HTML()
+    sig = M.truth["sigma_matrix"]
+
+    def draw():
+        with view:
+            fig, (a, b) = plt.subplots(1, 2, figsize=(11.5, 4.0), gridspec_kw=dict(width_ratios=[1, 1.35]))
+            # the bench: the beam from the left, the slab in the holder, the camera
+            L = pick.value
+            a.add_patch(plt.Rectangle((0, -1), 1.2, 2, color="#F2C230", alpha=0.25))
+            for yy in np.linspace(-0.8, 0.8, 5):
+                a.annotate("", xy=(3.0, yy), xytext=(0.2, yy), arrowprops=dict(arrowstyle="->", color="#C9A227", lw=1.2))
+            a.add_patch(plt.Rectangle((3.0, -1.1), 0.25 * L, 2.2, color="#8C6A4A"))
+            last = [p for p in pts if p[0] == L]
+            tl = last[-1][1] if last else None
+            for yy in np.linspace(-0.8, 0.8, 5):
+                a.annotate("", xy=(6.2, yy), xytext=(3.05 + 0.25 * L, yy),
+                           arrowprops=dict(arrowstyle="->", color="#C9A227", lw=1.2, alpha=tl if tl else 0.25))
+            a.add_patch(plt.Rectangle((6.3, -1.3), 0.35, 2.6, color="#2F3A44"))
+            a.text(0.6, 1.25, "neutrons", ha="center", fontsize=9, color="#8A6D00")
+            a.text(3.0 + 0.125 * L, -1.45, f"slab {L:g} mm", ha="center", fontsize=9)
+            a.text(6.47, 1.45, "camera", ha="center", fontsize=9)
+            if tl:
+                a.text(4.7, 0, f"T = {tl:.3f}", ha="center", va="center", fontsize=13, fontweight="bold",
+                       bbox=dict(fc="white", ec="#BFC5BC"))
+            a.set(xlim=(-0.2, 7.2), ylim=(-1.7, 1.7))
+            a.axis("off")
+            if pts:
+                x = np.array([p[0] for p in pts])
+                y = np.array([p[1] for p in pts])
+                if scale.value == "log":
+                    b.plot(x, np.log(y), "o", color="#8C6A4A")
+                    b.set(ylabel="ln T", ylim=(min(-0.4, float(np.log(y).min()) - 0.05), 0.05))
+                else:
+                    b.plot(x, y, "o", color="#8C6A4A")
+                    b.set(ylabel="transmission T", ylim=(0.6, 1.02))
+            else:
+                b.text(0.5, 0.5, "Your measurements will appear here", transform=b.transAxes, ha="center",
+                       color="#777")
+                b.set(ylabel="transmission T" if scale.value == "lin" else "ln T")
+            b.axhline(0 if scale.value == "log" else 1, color="#999", lw=0.6)
+            b.set(xlim=(0, 6.5), xlabel="thickness of the slab L (mm)",
+                  title="Your slabs" + (" (logarithmic: ln T)" if scale.value == "log" else ""))
+            b.grid(alpha=0.3)
+            plt.tight_layout()
+        rows_ = "".join(f"<tr><td>{p[0]:g} mm</td><td>{p[1]:.3f}</td></tr>" for p in sorted(pts))
+        txt.value = (f"<table style='border-collapse:collapse'><tr><th style='padding-right:18px'>slab</th>"
+                     f"<th>T</th></tr>{rows_}</table>" if pts else "")
+
+    def measure(_=None):
+        L = pick.value
+        t = float(np.exp(-sig * L / 10) + rng.normal(0, SLAB_NOISE))
+        pts.append((L, round(t, 4)))
+        M._save_state(slabs=dict(points=pts, scale=scale.value))
+        draw()
+
+    def wipe(_=None):
+        pts.clear()
+        M._save_state(slabs=dict(points=[], scale=scale.value))
+        draw()
+
+    go.on_click(measure)
+    clear.on_click(wipe)
+    pick.observe(lambda _: draw(), "value")
+    scale.observe(lambda _: (M._save_state(slabs=dict(points=pts, scale=scale.value)), draw()), "value")
+    display(w.VBox([pick, w.HBox([go, clear]), view, scale, txt]))
+    draw()
+
+
+def slab_t(M, L):
+    """The transmission the twin gives a slab of L mm (no noise): for the questions."""
+    return float(np.exp(-M.truth["sigma_matrix"] * L / 10))
+
+
+# where are the grains? a horizontal slice of a piece 8 mm wide and 2 mm thick (x across, z the depth along the beam at
+# 0°), with hidden grains: two H-rich grains one behind the other at 0°, a small H-rich one, a large clast without
+# hydrogen. The camera sees, at the angle θ, the profile p(x') = ∫ Σ along the beam, x' = x cos θ + z sin θ.
+SHADOW_W, SHADOW_T = 8.0, 2.0                        # mm
+SHADOW_HIDDEN = (("H", -1.2, -0.5, 0.16), ("H", -1.2, 0.45, 0.13), ("H", 0.7, -0.15, 0.11), ("dry", 2.1, 0.25, 0.38))
+SHADOW_STEP = 0.02                                   # mm: the grid of the slice
+SHADOW_NOISE = 0.004                                 # the noise of −ln T on one pixel of the profile
+SHADOW_ANGLES = np.arange(0, 181, 15)
+
+
+def _shadow_sigmas(M):
+    t = M.truth
+    return {"H": t["sigma_h1"] - t["sigma_matrix"], "dry": t["sigma_clast"] - t["sigma_matrix"]}
+
+
+def _shadow_map(M, grains, with_matrix=True):
+    """Σ (cm⁻¹) on the grid of the slice: the matrix and the grains (kind, x, z, r)."""
+    xs = np.arange(-SHADOW_W / 2, SHADOW_W / 2, SHADOW_STEP) + SHADOW_STEP / 2
+    zs = np.arange(-SHADOW_T / 2, SHADOW_T / 2, SHADOW_STEP) + SHADOW_STEP / 2
+    X, Z = np.meshgrid(xs, zs)
+    s = np.full(X.shape, M.truth["sigma_matrix"] if with_matrix else 0.0)
+    ds = _shadow_sigmas(M)
+    for kind, x, z, r in grains:
+        s[(X - x) ** 2 + (Z - z) ** 2 <= r ** 2] += ds[kind]
+    return X, Z, s
+
+
+SHADOW_BINS = np.arange(-5.0, 5.0 + 1e-9, 0.05)       # mm: the pixels of the profile on the camera
+
+
+def _shadow_profile(M, grains, theta_deg):
+    """−ln T on the camera at the angle θ: Σ × the length crossed, summed along each line of the beam."""
+    X, Z, s = _shadow_map(M, grains)
+    th = np.radians(theta_deg)
+    xp = X * np.cos(th) + Z * np.sin(th)
+    h, _ = np.histogram(xp.ravel(), bins=SHADOW_BINS, weights=s.ravel())
+    return h * SHADOW_STEP ** 2 / np.diff(SHADOW_BINS) / 10          # Σ (cm⁻¹) × mm² / mm -> mm, / 10 -> cm
+
+
+def _shadow_measured(M, theta_deg):
+    rng = np.random.default_rng(int(theta_deg) + 11)
+    return _shadow_profile(M, SHADOW_HIDDEN, theta_deg) + rng.normal(0, SHADOW_NOISE, len(SHADOW_BINS) - 1)
+
+
+def shadow_misfit(M, grains, angles=SHADOW_ANGLES):
+    """How far the student's model is from what the camera sees: the r.m.s. of the difference of the profiles over the
+    angles given, in units of the noise (about 1: the model explains everything the camera can see)."""
+    d = [np.sqrt(np.mean((_shadow_profile(M, grains, a) - _shadow_measured(M, a)) ** 2)) / SHADOW_NOISE for a in angles]
+    return float(np.mean(d))
+
+
+def shadow_lab(M):
+    """Where are the grains? The student builds a model of the slice (grains: kind, x, z, size), compares its profile
+    with the one the camera measures, then turns the rock. The hidden slice is shown when he asks for it."""
+    import ipywidgets as w
+    import matplotlib.pyplot as plt
+    import live_view
+    from IPython.display import display
+    st = M._state().get("shadow") or {}
+    grains = [tuple(g) for g in st.get("grains", [])]
+    sel = {"i": len(grains) - 1}
+    lay = w.Layout(width="430px")
+    kind = w.ToggleButtons(options=[("H-rich grain", "H"), ("Clast without H", "dry")], value="H",
+                           description="Kind", style={"button_width": "130px"})
+    gx = w.FloatSlider(value=0.0, min=-3.9, max=3.9, step=0.05, description="Across x (mm)", layout=lay,
+                       readout_format=".2f", style={"description_width": "110px"})
+    gz = w.FloatSlider(value=0.0, min=-0.9, max=0.9, step=0.05, description="Depth z (mm)", layout=lay,
+                       readout_format=".2f", style={"description_width": "110px"})
+    gr = w.FloatSlider(value=0.15, min=0.05, max=0.5, step=0.01, description="Radius (mm)", layout=lay,
+                       readout_format=".2f", style={"description_width": "110px"})
+    add = w.Button(description="Add a grain", icon="plus", button_style="success", layout=w.Layout(width="auto"))
+    rem = w.Button(description="Remove this grain", icon="trash", layout=w.Layout(width="auto"))
+    which = w.Dropdown(description="Grain", layout=w.Layout(width="230px"), style={"description_width": "50px"})
+    theta = w.IntSlider(value=int(st.get("theta", 0)), min=0, max=180, step=5, description="Turn the rock θ (°)",
+                        layout=w.Layout(width="520px"), style={"description_width": "140px"})
+    reveal = w.Button(description="Show the true slice", icon="eye", layout=w.Layout(width="auto"))
+    view = live_view.FigureImage()
+    say = w.HTML()
+    shown = {"truth": bool(st.get("revealed"))}
+
+    def save():
+        M._save_state(shadow=dict(grains=grains, theta=theta.value, revealed=shown["truth"],
+                                  best=min(st.get("best", 99.0), shadow_misfit(M, grains)) if grains else st.get("best")))
+
+    def fill_which():
+        which.unobserve(on_which, "value")
+        which.options = [(f"{k + 1}: {'H-rich' if g[0] == 'H' else 'no H'}, x {g[1]:.2f}", k) for k, g in
+                         enumerate(grains)] or [("(none yet)", -1)]
+        which.value = sel["i"] if grains else -1
+        which.observe(on_which, "value")
+
+    def draw():
+        th = theta.value
+        with view:
+            fig, (a, b) = plt.subplots(1, 2, figsize=(12.5, 5.4), gridspec_kw=dict(width_ratios=[1, 1.1]))
+            # the slice seen from above, turned by θ on the stage; the beam stays put (from the bottom, the camera at
+            # the top): a point (x, z) of the rock is seen at x' = x cos θ + z sin θ, at the height
+            # −x sin θ + z cos θ along the beam; the shadow of each grain goes up to the camera
+            ang = np.radians(th)
+            rot = lambda x, z: (x * np.cos(ang) + z * np.sin(ang), -x * np.sin(ang) + z * np.cos(ang))
+            corners = [rot(x, z) for x, z in ((-4, -1), (4, -1), (4, 1), (-4, 1))]
+            a.add_patch(plt.Polygon(corners, closed=True, fc="#D9B48F", ec="#8C6A4A", lw=1.5))
+            for xx in np.linspace(-4.6, 4.6, 12):
+                a.annotate("", xy=(xx, -4.3), xytext=(xx, -5.3), arrowprops=dict(arrowstyle="->", color="#C9A227", lw=1))
+            a.text(-4.9, -5.0, "neutrons", fontsize=8.5, color="#8A6D00", ha="left", va="center",
+                   bbox=dict(fc="white", ec="none", alpha=0.8))
+            a.add_patch(plt.Rectangle((-5.0, 4.6), 10.0, 0.45, color="#2F3A44"))
+            a.text(0, 5.3, "camera", ha="center", fontsize=9)
+            for k, (kd, x, z, r) in enumerate(grains):
+                cx, cz = rot(x, z)
+                col = "#1B9AAA" if kd == "H" else "#E07A1F"
+                a.add_patch(plt.Rectangle((cx - r, cz), 2 * r, 4.6 - cz, color=col, alpha=0.12, lw=0))
+                a.add_patch(plt.Circle((cx, cz), r, fc=col, ec="black" if k == sel["i"] else col,
+                                       lw=2.0 if k == sel["i"] else 0.8, alpha=0.9))
+            if shown["truth"]:
+                for kd, x, z, r in SHADOW_HIDDEN:
+                    a.add_patch(plt.Circle(rot(x, z), r, fill=False, ec="#222", ls="--", lw=1.4))
+            a.plot(*rot(-4, 0), "k^", ms=5)                     # the edge x = −4 mm marked, to follow the turn
+            a.set(xlim=(-5.1, 5.1), ylim=(-5.6, 5.6), aspect="equal", xlabel="x′ (mm), as on the camera")
+            a.set_yticks([])
+            a.set_title(f"The rock turned by θ = {th}° (seen from above)" + ("; dashed: the true grains"
+                                                                            if shown["truth"] else ""), fontsize=10.5)
+            xc = 0.5 * (SHADOW_BINS[1:] + SHADOW_BINS[:-1])
+            b.plot(xc, _shadow_measured(M, th), ".", ms=3.5, color="#555", label="measured by the camera")
+            if grains:
+                b.plot(xc, _shadow_profile(M, grains, th), color="#1B9AAA", lw=1.8, label="your model")
+            else:
+                b.plot(xc, _shadow_profile(M, [], th), color="#1B9AAA", lw=1.2, ls=":", label="the rock without grains")
+            b.set(xlim=(-5, 5), xlabel="x′ on the camera (mm)", ylabel="−ln T  (Σ × length crossed)",
+                  title=f"What the camera sees at θ = {th}°")
+            b.legend(loc="upper right", fontsize=8)
+            b.grid(alpha=0.3)
+            plt.tight_layout()
+        m_here = shadow_misfit(M, grains, [th])
+        m_all = shadow_misfit(M, grains)
+        bar = lambda v: max(0, min(100, int(100 * (1.0 / max(v, 1.0)))))
+        say.value = (LAB_CSS + "<div class='cl-g'>"
+                     + _card(f"Match at θ = {th}°", f"{bar(m_here)} %", "100 %: as good as the noise allows",
+                             m_here < 1.3)
+                     + _card("Match at every angle", f"{bar(m_all)} %", "0°, 15°, 30° ... 180°", m_all < 1.3)
+                     + "</div>")
+
+    def from_sliders(_=None):
+        if 0 <= sel["i"] < len(grains):
+            grains[sel["i"]] = (kind.value, round(gx.value, 2), round(gz.value, 2), round(gr.value, 2))
+            fill_which()
+            save()
+        draw()
+
+    def on_which(_=None):
+        if which.value is None or which.value < 0:
+            return
+        sel["i"] = which.value
+        g = grains[sel["i"]]
+        for c_ in (kind, gx, gz, gr):
+            c_.unobserve(slid, "value")
+        kind.value, gx.value, gz.value, gr.value = g
+        for c_ in (kind, gx, gz, gr):
+            c_.observe(slid, "value")
+        draw()
+
+    slid = live_view.throttled(from_sliders)
+
+    def on_add(_):
+        grains.append((kind.value, round(gx.value, 2), round(gz.value, 2), round(gr.value, 2)))
+        sel["i"] = len(grains) - 1
+        fill_which()
+        save()
+        draw()
+
+    def on_rem(_):
+        if 0 <= sel["i"] < len(grains):
+            grains.pop(sel["i"])
+            sel["i"] = len(grains) - 1
+            fill_which()
+            save()
+            draw()
+
+    def on_reveal(_):
+        shown["truth"] = True
+        save()
+        draw()
+
+    for c_ in (kind, gx, gz, gr):
+        c_.observe(slid, "value")
+    which.observe(on_which, "value")
+    theta.observe(live_view.throttled(lambda _=None: (save(), draw())), "value")
+    add.on_click(on_add)
+    rem.on_click(on_rem)
+    reveal.on_click(on_reveal)
+    fill_which()
+    if grains:
+        on_which()
+    display(w.VBox([theta, view, say,
+                    w.HTML("<b>Your model</b>: add grains, choose one in the list to move it."),
+                    w.HBox([add, which, rem]), kind, gx, gz, gr, w.HBox([reveal])]))
+    draw()
+
+
+def sino_tracer(M):
+    """The sinogram of the student's tomography at the height he chooses, with the sine curve x' = x cos θ + z sin θ
+    of a point (x, z) he moves: when it follows a bright trace, the point is a grain of the slice."""
+    import ipywidgets as w
+    import matplotlib.pyplot as plt
+    import live_view
+    import odin_radiography as tomo
+    from IPython.display import display
+    lay = w.Layout(width="460px")
+    y0 = round(M.truth["y1"] / 0.0275) * 0.0275
+    ys = w.FloatSlider(value=y0, min=-6.0, max=6.0, step=0.0275, description="Height y (mm)", readout_format=".2f",
+                       layout=lay)
+    px = w.FloatSlider(value=1.5, min=-4.0, max=4.0, step=0.025, description="Point x (mm)", readout_format=".2f",
+                       layout=lay)
+    pz = w.FloatSlider(value=0.5, min=-1.0, max=1.0, step=0.025, description="Point z (mm)", readout_format=".2f",
+                       layout=lay)
+    show = w.Checkbox(value=True, description="Draw the curve of my point", indent=False)
+    fine = w.Checkbox(value=True, description="Small details only (the slow change across the piece removed)",
+                      indent=False, layout=w.Layout(width="auto"))
+    view = live_view.FigureImage()
+    txt = w.HTML()
+    data = {}
+
+    def load():
+        files = tomography(M)
+        _, O, D = images(M, "high resolution")
+        if len(files) < 10 or O is None:
+            return False
+        if data.get("files") != files:
+            txt.value = "Reading the images of your tomography..."
+            a, p = tomo.sinogram(files, O, D)
+            data.update(files=files, angles=a, P=p)
+        return True
+
+    def draw(_=None):
+        if not load():
+            txt.value = "No tomography in your folder yet: take it above, then move a slider."
+            return
+        a, p = data["angles"], data["P"]
+        n = p.shape[2]
+        row = int(np.clip(round(ys.value / tomo.pixel_mm(n) + (n - 1) / 2), 0, n - 1))
+        step = float(np.median(np.diff(a))) if len(a) > 1 else 6.0
+        with view:
+            fig, (s_, sl_) = plt.subplots(1, 2, figsize=(12.5, 4.4), gridspec_kw=dict(width_ratios=[1.2, 1]))
+            sino = p[:, row, :]
+            if fine.value:                             # the thick piece removed: the traces of the small grains stand out
+                from scipy.ndimage import gaussian_filter, gaussian_filter1d
+                sino = gaussian_filter(sino - gaussian_filter1d(sino, 8, axis=1), (0, 1.2))
+            im = s_.imshow(sino, aspect="auto", origin="lower", cmap="magma",
+                           extent=(*tomo.extent()[:2], a[0] - step / 2, a[-1] + step / 2),
+                           **(dict(vmin=0, vmax=float(np.percentile(sino, 99.5))) if fine.value else {}))
+            fig.colorbar(im, ax=s_, label="−ln T" + (", small details" if fine.value else ""))
+            if show.value:
+                th = np.linspace(a[0], a[-1], 200)
+                s_.plot(px.value * np.cos(np.radians(th)) + pz.value * np.sin(np.radians(th)), th, color="#4FD1C5",
+                        lw=1.0, ls="--", alpha=0.9)
+            s_.set(xlim=(-5, 5), xlabel="x′ on the camera (mm)", ylabel="angle θ (°)",
+                   title=f"Sinogram of your tomography at y = {ys.value:.2f} mm")
+            # the point in the slice (the outline of the piece, the point)
+            sl_.add_patch(plt.Rectangle((-4, -1), 8, 2, fill=False, ec="#8C6A4A", lw=1.5))
+            sl_.plot(px.value, pz.value, "o", color="#4FD1C5", ms=9)
+            sl_.set(xlim=(-4.6, 4.6), ylim=(-1.6, 1.6), aspect="equal", xlabel="x (mm)", ylabel="depth z (mm)",
+                    title="Your point in the slice (seen from above)")
+            plt.tight_layout()
+        txt.value = f"{len(a)} angles from {a[0]:g}° to {a[-1]:g}°, one every {step:g}°."
+
+    for c_ in (ys, px, pz, show, fine):
+        c_.observe(live_view.throttled(draw), "value")
+    display(w.VBox([ys, view, txt, w.HBox([show, fine]), px, pz]))
+    draw()
+    return px, pz, ys
+
+
+def backprojection_lab(M):
+    """The slice rebuilt by the student: the projections smeared back one after the other (up to the angle he
+    chooses), with no filter, the ramp, or the ramp and the window, all the angles or one in two or four. Σ of the
+    matrix at the center and its noise printed under it."""
+    import ipywidgets as w
+    import matplotlib.pyplot as plt
+    import live_view
+    import odin_radiography as tomo
+    from IPython.display import display
+    y0 = round(M.truth["y1"] / 0.0275) * 0.0275
+    upto = w.IntSlider(value=1, min=1, max=60, description="Projections smeared back", layout=w.Layout(width="560px"),
+                       style={"description_width": "180px"})
+    flt = w.ToggleButtons(options=list(tomo.FILTERS), value="none", description="Filter")
+    every = w.ToggleButtons(options=[("all angles", 1), ("1 in 2", 2), ("1 in 4", 4)], value=1, description="Angles")
+    view = live_view.FigureImage()
+    txt = w.HTML()
+    data = {}
+
+    def draw(_=None):
+        files = tomography(M)
+        _, O, D = images(M, "high resolution")
+        if len(files) < 10 or O is None:
+            txt.value = "No tomography in your folder yet: take it above, then move a slider."
+            return
+        if data.get("files") != files:
+            txt.value = "Reading the images of your tomography..."
+            n = tomo.image(files[0])["data"].shape[0]
+            row = int(round(y0 / tomo.pixel_mm(n) + (n - 1) / 2))
+            a, p = tomo.sinogram(files, O, D)
+            data.update(files=files, angles=a, sino=p[:, row, :], n=n)
+        a, p, n = data["angles"][::every.value], data["sino"][::every.value], data["n"]
+        upto.max = len(a)
+        k = min(upto.value, len(a))
+        if k == 1:                                     # (fbp needs two angles for its step: the second one empty)
+            sl = tomo.fbp(a[:2], np.vstack([p[:1], np.zeros_like(p[:1])]), pixel_mm=tomo.pixel_mm(n), filter=flt.value)
+        else:
+            sl = tomo.fbp(a[:k], p[:k], pixel_mm=tomo.pixel_mm(n), filter=flt.value)
+        if flt.value == "none":
+            sl = sl * len(a) / k                       # (the same scale whatever the number smeared back)
+        with view:
+            fig, (s_, b) = plt.subplots(1, 2, figsize=(12.5, 4.0), gridspec_kw=dict(width_ratios=[0.8, 1.5]))
+            s_.plot(np.linspace(*tomo.extent()[:2], p.shape[1]), p[k - 1], color="#C9A227", lw=0.9)
+            s_.set(xlim=(-5, 5), xlabel="x′ (mm)", ylabel="−ln T", title=f"The last projection added: θ = {a[k - 1]:g}°")
+            s_.grid(alpha=0.3)
+            im = b.imshow(sl, origin="lower", extent=tomo.extent(), cmap="magma",
+                          **({} if flt.value == "none" else dict(vmin=0, vmax=2.0)))
+            th = np.radians(a[k - 1])
+            b.annotate("", xy=(-4.3 - 0.5 * np.sin(th), -1.35 + 0.5 * np.cos(th)), xytext=(-4.3, -1.35),
+                       arrowprops=dict(arrowstyle="->", color="#C9A227", lw=1.5))
+            fig.colorbar(im, ax=b, label="Σ (cm⁻¹)" if flt.value != "none" else "(not yet Σ)")
+            b.set(xlim=(-4.6, 4.6), ylim=(-1.6, 1.6), xlabel="x (mm)", ylabel="depth z (mm)",
+                  title=f"Your slice: {k} of {len(a)} projections, {flt.value}")
+            plt.tight_layout()
+        m = sl[n // 2 - 15:n // 2 + 15, n // 2 - 60:n // 2 + 60]
+        txt.value = ((f"Matrix at the center: Σ = <b>{m.mean():.3f}</b> cm⁻¹, noise (std) <b>{m.std():.3f}</b>"
+                      if flt.value != "none" else "No filter: the values are not Σ yet (a blurred sum).")
+                     + f" &nbsp; Height y = {y0:.2f} mm.")
+
+    for c_ in (upto, flt, every):
+        c_.observe(live_view.throttled(draw), "value")
+    display(w.VBox([upto, flt, every, view, txt]))
+    draw()

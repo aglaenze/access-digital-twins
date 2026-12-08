@@ -92,9 +92,9 @@ mounting:
 catch_up:
   who: Maja
 presets:                    # ready-made selections for a teacher (every module stays selectable): her four, 2026-12-08
-  full: {label: "Everything", modules: [m1_camera, m3_sigma, m4_tomography, m5_clasts, m6_water, m7_verdict, m8_game]}
-  bsc: {label: "Bachelor (modules up to the clasts, and the game)", modules: [m1_camera, m3_sigma, m4_tomography, m5_clasts, m8_game]}
-  msc: {label: "Master (with the water and the verdict)", modules: [m1_camera, m3_sigma, m4_tomography, m5_clasts, m6_water, m7_verdict, m8_game]}
+  full: {label: "Everything", modules: [m1_camera, m2_inside, m5_clasts, m6_water, m7_verdict, m8_game]}
+  bsc: {label: "Bachelor (modules up to the clasts, and the game)", modules: [m1_camera, m2_inside, m5_clasts, m8_game]}
+  msc: {label: "Master (with the water and the verdict)", modules: [m1_camera, m2_inside, m5_clasts, m6_water, m7_verdict, m8_game]}
   hs: {label: "High school (the camera, the clasts, the game)", modules: [m1_camera, m5_clasts, m8_game]}
 # what a student of each grade gets in the catalogue of the app, outside a class (a teacher chooses for a class): the
 # preset of modules and the options (modules.OPTIONS: measure, further, code, samples). Modules 6 and 7 are of Master
@@ -104,7 +104,7 @@ presets:                    # ready-made selections for a teacher (every module 
 grades:
   bsc: {preset: bsc}
   msc: {preset: msc, further: true}
-  beamtime: {preset: full, further: true, measure: nicos, code: 3}
+  beamtime: {preset: full, further: true, measure: nicos}
 modules:
   - id: m1_camera
     title: Build your camera
@@ -124,11 +124,11 @@ modules:
     questions: [your blur, less noise, the transmission of the rock, are the dark grains water]
     further: [per second]
     needs: []
-  - id: m3_sigma
-    title: "What the rock is made of: Σ from a radiograph"
+  - id: m2_inside
+    title: "Inside the rock: Σ and the tomography"
     level: BSc
-    minutes: 35
-    generator: m3_sigma.py
+    minutes: 60
+    generator: m2_inside.py
     measures: true
     so_far: >-
       Module 1 set up the camera of ODIN to see grains of 0.15 mm: the rock lets about {t_matrix_pct:.0f} % of the
@@ -136,39 +136,18 @@ modules:
       the beam. From here on, the images are those of Maja's high-resolution setup (512 pixels, pinhole 1 cm,
       scintillator 5 cm behind the rock).
     goal: >-
-      Turn the transmission into the attenuation coefficient Σ of the matrix, and see why one radiograph cannot tell
-      what the specks are; then take the same radiograph neutron by neutron with the Timepix3 and reduce it with the
-      software of ESS.
+      Find the law of attenuation and Σ of the rock from slabs of it, find out why one radiograph cannot place the
+      grains, then take a tomography, follow a grain in its sinogram, rebuild a slice yourself and look inside.
     learn:
-      - "the law of attenuation T = exp(−Σ L), and how to get Σ from T;"
+      - "the law of attenuation T = exp(−Σ L), found from slabs, and Σ of the matrix;"
       - why Σ measured on ODIN differs from the value measured at ICON (the spectrum of the beam);
-      - why a small clast gives only a few % of contrast in a radiograph;
-      - "what an event file holds, and the five steps of the reduction of ESS (read, wavelength, histogram, proton
-        charge, open beam);"
-      - what the raw data of each detector look like.
-    questions: [Σ of the matrix, why not 0.45, the contrast of a clast, what a radiograph cannot tell, per proton,
-                Σ from the events]
-    further: [beam hardening for neutrons]
-    needs: [radio_hr]
-  - id: m4_tomography
-    title: "Tomography: Σ at every point inside"
-    level: BSc
-    minutes: 30
-    generator: m4_tomography.py
-    measures: true
-    so_far: >-
-      The piece was imaged with the high-resolution setup (dark, open beam of 3000 s, radiograph): the matrix
-      has Σ ≈ {sigma_matrix:.2f} cm⁻¹ in ODIN's beam, and the specks of a radiograph cannot be placed in depth.
-    goal: >-
-      Take a tomography (30 images over 180°), understand the sinogram and the filtered back-projection, and look
-      inside the piece slice by slice.
-    learn:
+      - why one radiograph cannot place a grain in depth, nor tell one grain from two in a row;
       - what a sinogram is, and why 180° are enough with a parallel beam;
-      - "how filtered back-projection gives Σ at every point of a slice;"
-      - where the rings of a tomography come from.
-    questions: [the price of a tomography, why 180°, a point on the camera, what the filter does, too few angles,
-                the rings]
-    further: [how many angles]
+      - "how back-projection, the ramp filter and the number of angles make a slice."
+    questions: [one millimeter, the rule of the slabs, Σ of the rock, the piece, two instruments, the depth is lost,
+                one peak, a faint shadow, why 180°, the price, across, its depth, plain back-projection, the filters,
+                too few angles, the rings]
+    further: [how many angles, beam hardening for neutrons]
     needs: [radio_hr]
     makes: [tomography]
   - id: m5_clasts
@@ -177,7 +156,7 @@ modules:
     minutes: 25
     generator: m5_clasts.py
     so_far: >-
-      Module 4 took a tomography of the piece (30 images of 1200 s over 180°, 10 hours of beam) and reconstructed it by
+      Module 2 took a tomography of the piece (30 images of 1200 s over 180°, 10 hours of beam) and reconstructed it by
       filtered back-projection: Σ is known at every point inside. The figure is a horizontal slice of it.
     goal: >-
       Explore the slices, put the cross on a bright spot, measure its Σ and compare it with the minerals of the

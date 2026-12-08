@@ -112,7 +112,7 @@ presets:
 grades:                     # what a student of each grade gets in the catalogue of the app (outside a class)
   bsc: {preset: bsc_100}        # the last modules (4-5) are of MSc level (her rule of 2026-12-02)
   msc: {preset: full, further: true}
-  beamtime: {preset: full, further: true, measure: nicos, code: 3}   # a scientist analyzes their own data (code 3)
+  beamtime: {preset: full, further: true, measure: nicos}
 modules:
   - id: m1_measure
     title: The three measurements of a SANS experiment

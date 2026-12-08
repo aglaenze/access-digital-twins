@@ -484,7 +484,7 @@ async function selftest(out) {
       await js(`(() => { const r = [...document.querySelectorAll("#requests .r-row")].find((x) => x.querySelector(".lv-chip.mod")); if (r) r.click(); return !!r; })()`);
       await new Promise((r) => setTimeout(r, 600));
       const nmod = await js(`document.querySelectorAll(".r-detail .mod-line").length + " lines, options " + !!document.querySelector(".r-detail .mod-opts")`);
-      check(`teacher view: the modules of the meteorite as its ways in (${nmod})`, /^7 lines, options true/.test(nmod), tm);
+      check(`teacher view: the modules of the meteorite as its ways in (${nmod})`, /^6 lines, options true/.test(nmod), tm);
       check("teacher view: the beamtime of the meteorite offered under its modules (Open the beamtime, proposal 1250)",
         await js(`(() => { const b = document.querySelector('.r-detail .bt-block [data-act="file"]'); return !!b && b.dataset.proposal === "1250"; })()`), Date.now());
       // the list unfolded, and its All modules box: unticks, then ticks every module (her request of 2026-12-08)
@@ -492,14 +492,25 @@ async function selftest(out) {
       const tickAll = await js(`(() => { const a = document.querySelector(".r-detail .mod-block input[data-tickall]"); if (!a) return "no box";
         const n = () => document.querySelectorAll(".r-detail .mod-block input[data-tick]:checked").length;
         a.click(); const off = n(); a.click(); return off + " then " + n(); })()`);
-      check(`teacher view: the box All modules unticks, then ticks every module (${tickAll})`, tickAll === "0 then 7", Date.now());
+      check(`teacher view: the box All modules unticks, then ticks every module (${tickAll})`, tickAll === "0 then 6", Date.now());
       await js(`document.querySelector(".r-detail .mod-block").scrollIntoView({ block: "start" }); true`);
       await new Promise((r) => setTimeout(r, 400));
       await shot("2g_teacher_modules");
+      // Full width: the page scrolls, the bar of the requests and the head of the table stay at the top
+      await js(`document.querySelector("#req-wide").click(); true`);
+      await new Promise((r) => setTimeout(r, 400));
+      await js(`$("#pane-cat").scrollTop = 700; true`);
+      await new Promise((r) => setTimeout(r, 400));
+      const stick = await js(`(() => { const p = $("#pane-cat").getBoundingClientRect().top, t = document.querySelector(".req-top").getBoundingClientRect(), h = document.querySelector(".r-head").getBoundingClientRect();
+        return Math.round(t.top - p) + " " + Math.round(h.top - t.bottom) + " scrolled " + $("#pane-cat").scrollTop; })()`);
+      check(`Full width: the bar of the requests and the head of the table stay at the top while the page scrolls (${stick})`, /^-?[0-2] -?[0-2] scrolled [1-9]/.test(stick), Date.now());
+      await shot("2g2_wide_scrolled");
+      await js(`$("#pane-cat").scrollTop = 0; document.querySelector("#req-wide").click(); true`);
+      await new Promise((r) => setTimeout(r, 400));
       await js(`document.querySelector('.r-detail .mod-go [data-act="module"]').click(); true`);
       const pageOk = await wait(`document.querySelectorAll(".pane .cover").length === 0 && !!document.querySelector(".pane.on webview")`, 300)
-        && await (async () => { for (let i = 0; i < 240; i++) { if (await js(`document.querySelector(".pane.on webview").executeJavaScript("/module 1 of 7/i.test(document.body.innerText) && document.body.innerText.includes('Mount this sample')")`).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; })();
-      check("teacher view: the 7 modules opened in one Voila page (Module 1 of 7, the step Sample mounting)", pageOk, tm);
+        && await (async () => { for (let i = 0; i < 240; i++) { if (await js(`document.querySelector(".pane.on webview").executeJavaScript("/module 1 of 6/i.test(document.body.innerText) && document.body.innerText.includes('Mount this sample')")`).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; })();
+      check("teacher view: the 6 modules opened in one Voila page (Module 1 of 6, the step Sample mounting)", pageOk, tm);
       if (!pageOk) log("  page text: " + JSON.stringify(await js(`document.querySelector(".pane.on webview") ? document.querySelector(".pane.on webview").executeJavaScript("document.body.innerText.slice(0, 3000)") : "no webview"`).catch((e) => String(e))));
       await new Promise((r) => setTimeout(r, 1500));
       await shot("2h_module_page");
@@ -532,13 +543,12 @@ async function selftest(out) {
       await shot("2i_wizard_modules");
       await js(`document.querySelector("#nc-next").click(); true`);
       await new Promise((r) => setTimeout(r, 500));
-      await js(`(() => { const f = document.querySelector(".nc-exp"); f.querySelector('[data-k="further"]').click(); f.querySelector('[data-k="code"][value="2"]').click(); return true; })()`);
+      await js(`(() => { const f = document.querySelector(".nc-exp"); f.querySelector('[data-k="further"]').click(); return true; })()`);
       const set3 = await js(`(() => { const f = document.querySelector(".nc-exp"); return JSON.stringify({ n: document.querySelectorAll(".nc-exp").length,
         nicosOff: [...f.querySelectorAll("label")].some((l) => /NICOS/.test(l.textContent) && l.querySelector("input").disabled),
-        code3: [...f.querySelectorAll("label")].some((l) => /^\\s*3/.test(l.textContent) && !l.querySelector("input").disabled) }); })()`);
-      // code 3 (an editor in the page, code_editor.py) is offered when the classes run in the container
-      // (classes.code3_in_class, given to the wizard as options.code3_in_class)
-      check(`class wizard step 3: the settings of the experiment, NICOS disabled, code 3 offered (${set3})`, /"n":1,"nicosOff":true,"code3":true/.test(set3), tw);
+        code: !!f.querySelector('[data-k="code"]') }); })()`);
+      // no code in the modules (her decision of 2026-12-08: no level 2 or 3)
+      check(`class wizard step 3: the settings of the experiment, NICOS disabled, no code level offered (${set3})`, /"n":1,"nicosOff":true,"code":false/.test(set3), tw);
       await shot("2j_wizard_settings");
       await js(`document.querySelector("#nc-next").click(); document.querySelector("#nc-next").click(); true`);
       await new Promise((r) => setTimeout(r, 400));
@@ -548,8 +558,8 @@ async function selftest(out) {
         const r = await js(`T.api("GET", "/twin/classes").then((d) => { const c = d.classes.find((x) => x.title === "Self-test modules"); return c ? JSON.stringify(c.experiments) : ""; })`).catch(() => "");
         if (r) return r; await new Promise((res) => setTimeout(res, 1000)); } return ""; })();
       log("class with modules: " + made);
-      check("class wizard: the class is created with its modules, built for its options (further, code 2)",
-        /meteorite_water/.test(made) && /"code":2/.test(made) && /"further":true/.test(made) && /experiment\.ipynb#m5_clasts/.test(made), tw);
+      check("class wizard: the class is created with its modules, built for its options (further, no code)",
+        /meteorite_water/.test(made) && /"code":1/.test(made) && /"further":true/.test(made) && /experiment\.ipynb#m5_clasts/.test(made), tw);
       await new Promise((r) => setTimeout(r, 1000));
       await shot("2l_class_detail");
       await js(`activate("cat"); true`);
@@ -571,7 +581,7 @@ async function selftest(out) {
         nst = await js(`document.querySelectorAll(".r-detail .mod-line").length`);
         if (k === 0 || nst) log("student modules: " + info + " -> " + nst);
       }
-      check(`student (Trainee): the briefing of the meteorite offers its modules of the grade (${nst})`, nst === 5, ts);
+      check(`student (Trainee): the briefing of the meteorite offers its modules of the grade (${nst})`, nst === 4, ts);
       await js(`(document.querySelector(".r-detail .mod-block") || document.body).scrollIntoView({ block: "center" }); true`);
       await new Promise((r) => setTimeout(r, 400));
       await shot("2bm_student_modules");

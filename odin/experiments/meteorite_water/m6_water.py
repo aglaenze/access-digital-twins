@@ -2,7 +2,7 @@
 (part 6, Q8, Q9, X5, X6) and gen_notebooks.py (part 7)."""
 
 PY_WATER = r"""
-sigma_spot = @spot_sigma@         # cm⁻¹: Σ measured at your spot (module 5)
+sigma_spot = @spot_sigma@         # cm⁻¹: Σ measured at your spot (module 3)
 sigma_clast = @sigma_clast@       # cm⁻¹: the clast without hydrogen, in ODIN's beam
 sigma_water = @sigma_water@       # cm⁻¹: liquid water, in ODIN's beam (NCrystal)
 f = (sigma_spot - sigma_clast) / sigma_water        # fraction of the volume that water would fill
@@ -13,17 +13,17 @@ print(f"f = {f:.2f}, water by mass = {100 * f * 1.0 / 3.0:.1f} %")     # water 1
 # code level 3: "Write your own analysis"
 OWN_WATER_GIVEN = r"""
 t = M.truth
-sigma_spot = (M.kit.spot(M) or {}).get("sigma")      # cm⁻¹: Σ at your spot (module 5)
+sigma_spot = (M.kit.spot(M) or {}).get("sigma")      # cm⁻¹: Σ at your spot (module 3)
 sigma_clast, sigma_water = t["sigma_clast"], t["sigma_water"]   # cm⁻¹ in ODIN's beam: the dry clast, liquid water
 if sigma_spot is None:
-    print("Place your measuring point on a clast in module 5 first (the cross on a bright spot, then *Measure Σ*), then run again.")
+    print("Place your measuring point on a clast in module 3 first (the cross on a bright spot, then *Measure Σ*), then run again.")
 else:
     print(f"spot {sigma_spot:.2f}, dry clast {sigma_clast:.2f}, water {sigma_water:.2f} cm⁻¹")
 water_pct = None
 """
 OWN_WATER_SOLUTION = r"""
 if sigma_spot is None:
-    print("Place your measuring point on a clast in module 5 first (the cross on a bright spot, then *Measure Σ*), then run again.")
+    print("Place your measuring point on a clast in module 3 first (the cross on a bright spot, then *Measure Σ*), then run again.")
 else:
     f = (sigma_spot - sigma_clast) / sigma_water     # the fraction of the volume that water would fill
     water_pct = 100 * f * 1.0 / 3.0                  # by mass: water 1.0 g/cm³ in a region of 3.0 g/cm³
@@ -50,7 +50,7 @@ $$f = \frac{\Sigma_\text{spot} - \Sigma_\text{clast}}{\Sigma_\text{water}}$$
 and, with the density of water (1.0 g/cm³) and of the region (about 3.0 g/cm³), the water **by mass** is
 $f \times 1.0 / 3.0$.
 
-Your spot of module 5 is below (or, if you start here, put the cross on a bright spot and click *Measure Σ*).
+Your spot of module 3 is below (or, if you start here, put the cross on a bright spot and click *Measure Σ*).
 """)
     P.code(r"""
 t = M.truth
@@ -86,7 +86,7 @@ region of 3.0 g/cm³ is $f/3$. Put the percentage by mass in `water_pct`. Then r
                       "if sigma_spot is not None else 0.0, 0.01, rel=True)", OWN_WATER_SOLUTION, name="water")
     P.md(r"""
 **Limits of the estimate.** It assumes that all the excess is hydrogen, and that the rest of the region is the clast
-without hydrogen. And the blur lowers $\Sigma$ in the middle of a small region (module 5): the estimate is lower than
+without hydrogen. And the blur lowers $\Sigma$ in the middle of a small region (module 3): the estimate is lower than
 the water really there. The twin's model of this piece puts in its largest H-rich region the amount of water that
 reproduces the $\Sigma$ measured by Naver *et al.* at ICON.
 """)
@@ -110,7 +110,7 @@ q.choice("Your estimate is **lower** than the water the region really holds. Why
                         3: "It counts the excess over the clast without hydrogen once."},
          explanation="A region of 0.12 mm in its thinnest direction is only a few blur widths (0.05 mm) and pixels "
                      "(0.0275 mm) across: its middle is averaged with the matrix. Smaller pixels and a smaller pinhole "
-                     "(or longer counts) would get closer.", hints=["Module 5: why a small spot looks fainter."],
+                     "(or longer counts) would get closer.", hints=["Module 3: why a small spot looks fainter."],
          title="Q2. A lower bound")
 q.number("Naver et al. estimate that these clasts hold 635 ppm of water, of the 6000 ppm of the whole meteorite. What "
          "share is that (%)?", value=100 * 635 / 6000, tol=1.0, unit="%", hints=["Share = part / whole, × 100 for %."],
@@ -123,7 +123,7 @@ q.number("Naver et al. estimate that these clasts hold 635 ppm of water, of the 
 A value without its uncertainty and its bias cannot go in a report. Three questions take your estimate apart: what the
 blur costs, what the noise costs, and what it means for the whole stone.
 
-**The blur, corrected with a ratio.** Module 3 showed that Σ changes with the spectrum, but the **ratio** of two
+**The blur, corrected with a ratio.** Module 2 showed that Σ changes with the spectrum, but the **ratio** of two
 materials hardly does. At ICON, where the neutrons are faster and the pixels 6 µm (almost no blur), Naver *et al.*
 measured the large H-rich region at 1.9 cm⁻¹ against 0.45 cm⁻¹ for the matrix. Taking that ratio times Σ of the matrix
 in ODIN's beam estimates what Σ of the region would be **without the blur** of ODIN.

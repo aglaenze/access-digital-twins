@@ -40,7 +40,9 @@ if ROOT not in sys.path:
 import module_page  # noqa: E402
 
 LEVELS = {"HS": "High school", "BSc": "Bachelor", "MSc": "Master"}
-OPTIONS = dict(measure="panel", further=False, code=1, samples=None)
+OPTIONS = dict(measure="panel", further=False, code=1, samples=None, audience="bsc")
+
+SPEED, module_minutes = module_page.SPEED, module_page.module_minutes     # (the durations: module_page.py)
 PAGE = "experiment.ipynb"      # the page of a configuration (all its modules)
 
 
@@ -134,7 +136,7 @@ def _page_head(P, chosen):
     mounting and the list of the modules)."""
     exp = P.exp
     mods = [m for m in exp["modules"] if m["id"] in chosen]
-    total = sum(m["minutes"] for m in mods)
+    total = sum(module_minutes(m, P.opt.get("audience", "bsc"), P.opt["further"]) for m in mods)
     P.md(f"""
 # {exp['title']}
 
@@ -256,7 +258,11 @@ def normalize(exp, modules=None, options=None):
         if bad:
             raise ValueError(f"samples not offered by this experiment: {bad}; offered: {sorted(allowed)}")
     opt["further"] = bool(opt["further"])
-    opt["code"] = int(opt["code"])
+    if opt.get("audience") not in SPEED:
+        opt["audience"] = "bsc"
+    # no code in the modules (her decision of 2026-12-08: the levels 2 "Show this in Python" and 3 "Write your own
+    # analysis" are dropped): every page is built at level 1, whatever an older class or link asked for
+    opt["code"] = 1
     return chosen, opt
 
 
@@ -310,7 +316,8 @@ def build(exp_dir, modules=None, options=None, force=False):
         nbf.write(nb, path)
     with open(os.path.join(out_dir, "configuration.json"), "w", encoding="utf-8") as f:
         json.dump(dict(experiment=exp["rel"], modules=chosen, options=opt, pages=[rel],
-                       minutes=sum(m["minutes"] for m in exp["modules"] if m["id"] in chosen)), f, indent=1)
+                       minutes=sum(module_minutes(m, opt.get("audience", "bsc"), opt["further"])
+                                   for m in exp["modules"] if m["id"] in chosen)), f, indent=1)
     return [rel]
 
 
@@ -360,6 +367,7 @@ def offer_modules():
             exercise=e.get("exercise"), mission=" ".join(str(e["mission"]).split()), story=e.get("story") or {},
             modules=[dict(id=m["id"], title=m["title"], goal=" ".join(str(m["goal"]).split()), level=m["level"],
                           level_name=LEVELS.get(m["level"], m["level"]), minutes=m["minutes"], quiz=quiz_of(e, m["id"]),
+                          minutes_by={a: [module_minutes(m, a), module_minutes(m, a, True)] for a in SPEED},
                           questions=m.get("questions", []), further=m.get("further", []),
                           needs=m.get("needs", []), measures=bool(m.get("measures"))) for m in e["modules"]],
             grades={g: dict(zip(("modules", "options"), grade_choice(e, g))) for g in ("bsc", "msc", "beamtime")},

@@ -1117,9 +1117,56 @@ def odin_beam_size():
     return out
 
 
+def odin_diffuser():
+    """The diffuser of ODIN (her question of 2026-12-08): the open beam on the camera with and without it, recorded
+    runs of the twin (official McStas model, its Graphite_Diffuser just after the pinhole; natural mode, 3 cm pinhole,
+    128 x 128 pixels of 110 µm, 100 s at the power of the twin). Returns the numbers the text quotes."""
+    sys.path.insert(0, os.path.join(HERE, "odin"))
+    from odin_virtual import VirtualOdin
+    o = VirtualOdin(session="intro_diffuser")
+    imgs = {}
+    for d in ("out", "in"):
+        o.move(choppers="natural", pinhole=0.03, diffuser=d, shutter="open", stage_x=0.5, sample="none")
+        o.camera(100.0, write=False, pixels=128)
+        imgs[d] = (o.last_image.astype(float) - 2.0 * 100.0) / 100.0          # minus the dark of the camera, per s
+    c_in = imgs["in"][16:112, 16:112].mean()
+    fig = plt.figure(figsize=(13.5, 4.6))
+    ext = [-7.05, 7.05, -7.05, 7.05]
+    out = {}
+    for k, d in enumerate(("out", "in")):
+        ax = fig.add_axes([0.05 + 0.24 * k, 0.13, 0.20, 0.72])
+        c0 = imgs[d][16:112, 16:112].mean()                    # each image to its own mean: how even it is
+        im = ax.imshow(imgs[d] / c0, origin="lower", extent=ext, cmap="RdBu_r", vmin=0.85, vmax=1.15)
+        ax.set_title(f"({'a' if k == 0 else 'b'}) Diffuser {d}", color=INK, fontsize=12, fontweight="bold")
+        ax.set_xlabel("x on the camera (mm)")
+        if k == 0:
+            ax.set_ylabel("y (mm)")
+        c = imgs[d][16:112, 16:112]
+        out[d] = dict(mean=round(float(c.mean()), 1), std_pct=round(100 * float(c.std() / c.mean()), 1),
+                      edge_to_edge_pct=round(100 * float(np.ptp(c.mean(0)) / c.mean()), 1))
+    cb = fig.add_axes([0.505, 0.13, 0.01, 0.72])
+    fig.colorbar(im, cax=cb, label="neutrons / their mean on the image")
+    ax = fig.add_axes([0.63, 0.14, 0.35, 0.70])
+    xs = np.linspace(-7.05, 7.05, 128)
+    for d, col in (("out", ORANGE), ("in", GREEN)):
+        ax.plot(xs, imgs[d][40:88].mean(0) / c_in, color=col, lw=1.8, label=f"diffuser {d}")
+    ax.set(xlim=(-7.05, 7.05), ylim=(0, 2.2), xlabel="x on the camera (mm)", ylabel="neutrons per pixel (1 = diffuser in)")
+    ax.legend(frameon=False, fontsize=9.5)
+    ax.set_title("(c) Across the middle of the camera", color=INK, fontsize=12, fontweight="bold")
+    for s_ in ("top", "right"):
+        ax.spines[s_].set_visible(False)
+    _save(fig, "odin_diffuser.png")
+    plt.close(fig)
+    out["lost_pct"] = round(100 * (1 - out["in"]["mean"] / out["out"]["mean"]), 0)
+    return out
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     import sys
+    if sys.argv[1:] == ["odin_diffuser"]:
+        print(odin_diffuser())
+        raise SystemExit
     if sys.argv[1:] == ["odin_beam_size"]:
         print(odin_beam_size())
         raise SystemExit

@@ -233,6 +233,33 @@ q.choice("You change the pinhole from 3 cm to 1 cm, and count for the same time.
                      "have to count about 6 times longer.",
          hints=["How does the blur depend on D?", "How does the area of a hole depend on its width D?"],
          title="Q#. Sharp or bright?")
+"""), ("md", r"""
+**The diffuser.** Just behind the pinhole, ODIN can put a plate of graphite in the beam: the **diffuser**. Graphite
+scatters each neutron by a small random angle. The guide that brings the neutrons is made of mirrors: the beam that
+comes out of it is not even, brighter on one side, and can carry sharp images of the mirrors. The diffuser washes
+these out. As it sits right at the pinhole, the neutrons still come from the opening of the pinhole: the blur
+$l \cdot D / L$ stays the same. The price: neutrons scattered away from the camera.
+"""), ("fig", "odin_diffuser.png", "The open beam on the camera, in the twin (official McStas model with its graphite "
+       "diffuser; natural mode, 3 cm pinhole, 100 s). (a), (b) Each image divided by its own mean: red = more "
+       "neutrons, blue = fewer. (c) The neutrons per pixel across the middle of the camera, 1 = with the diffuser."), ("md", r"""
+**Read the figure.** **(a)**: without the diffuser, the beam is brighter on the left: about 9 % more from one edge of
+the camera to the other (red to blue). **(b)**: with the diffuser, it is even to about 2 %. **(c)**: but without the
+diffuser the camera gets 1.6 times more neutrons: the diffuser costs about 40 % of them. An open beam divides out an
+uneven beam as long as it stays the same in every image; an even beam is safer, and the same everywhere on the sample.
+"""), ("code", r"""
+q.choice("You need the sharpest image of a large sample, the same quality everywhere on it, and you have time. "
+         "Diffuser in or out?",
+         ["In: the beam is even over the whole camera, and the blur does not change (the diffuser sits at the pinhole); "
+          "it costs about 40 % of the neutrons, paid with a longer exposure.",
+          "Out: the diffuser blurs the image.",
+          "Out: an even beam does not matter, since the open beam divides everything out."],
+         answer=0, why={1: "It scatters the neutrons right at the pinhole: they still come from the opening of width D, "
+                           "so the blur l·D/L is the same.",
+                        2: "The open beam divides out what stays the same from one image to the next; an even beam "
+                           "also gives the same noise everywhere on the sample."},
+         explanation="With the diffuser, the beam is even to about 2 % instead of 9 %, for about 40 % fewer neutrons "
+                     "(the twin). Without it, more neutrons: useful when time is short and the sample small.",
+         hints=["Look at panels (a) and (b), then at (c)."], title="Q#. The diffuser")
 """))
 
 # ------------------------------------------------------------------------------------------------------------- 4
@@ -641,7 +668,7 @@ What sets a measurement on the twin's ODIN, and who decides: **you** (a setting 
 | | pinhole width D | 1, 2, 3, 4 cm (a square in the twin, an octagon on ODIN) | you | sharpness against flux (part 3) |
 | | distance pinhole → sample L | 10.5 m (L/D from 1050 to 262); real ODIN, position 2: 14 m | fixed | with D, the blur |
 | | beam on the sample | about 27 cm × 22 cm at position 1, even to 10 % over the 10 cm field | follows (guide, L) | every sample is lit whole (part 2) |
-| | diffuser | in, out | you | a more even beam |
+| | diffuser | in, out | you | a more even beam, about 40 % fewer neutrons (part 3) |
 | Sample | sample mounted | the samples of your proposal; none | you | — |
 | | stage translation x (across the beam) | −500 to +500 mm (beyond 20 mm: out of the field, open beam) | you | sample in or out of the beam |
 | | stage rotation | −180° to +180° | you | the angle (tomography) |

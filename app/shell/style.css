@@ -240,9 +240,13 @@ dialog { background: var(--card); color: var(--text); }
   margin-right: 6px; vertical-align: -1px; }
 #teach { border-top: 1px solid var(--line); border-radius: 0; margin-top: 2px; }
 
-/* ---------------------------------------------------------------- catalogue (catalogue.css): its pane in the app
+/* ---------------------------------------------------------------- catalogue (catalogue.css): its pane in the app */
 #pane-cat { overflow: hidden; }
 #pane-cat:has(.cat.wide) { overflow-y: auto; }      /* the requests on the whole width: the page scrolls */
+/* Full width: the bar of the requests (levels, Full width) and the head of the table stay at the top while the page
+   scrolls (her request of 2026-12-08) */
+.cat.wide .req-top { position: sticky; top: 0; z-index: 6; background: var(--bg); padding: 10px 0 8px; margin-top: -10px; }
+.cat.wide .r-head { position: sticky; top: var(--reqtop-h, 50px); z-index: 5; }
 @media (max-width: 1100px), (max-height: 540px) { #pane-cat { overflow-y: auto; } }
 
 /* ---------------------------------------------------------------- the opening screen (the instruments are loading) */

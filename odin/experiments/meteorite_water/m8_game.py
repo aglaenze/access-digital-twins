@@ -9,7 +9,7 @@ def make(P):
 
 The Mars team is delighted, and in a hurry: their ion probe is booked for the day after tomorrow. They send **a
 second piece of the same stone**, of the same size, and ask where to drill it too. ODIN is shared: Maja can give you
-**4 hours of beam tonight**, not the 10 hours of module 4.
+**4 hours of beam tonight**, not the 10 hours of module 2.
 
 **Your mission.** Plan the measurement yourself, run it, then put the cross on the richest clast you can find and
 send its position. The answer is checked against the piece itself:
@@ -36,13 +36,13 @@ q.choice("You found a bright spot. Its Σ is **1.8 times** that of the matrix ar
           "Yes: it is brighter than the matrix, so it holds water.",
           "Yes: any spot brighter than the matrix is a clast.",
           "No: water makes a spot darker."],
-         answer=0, why={1: "Iron oxides are brighter than the matrix too (module 5, the table of the minerals).",
+         answer=0, why={1: "Iron oxides are brighter than the matrix too (module 3, the table of the minerals).",
                         2: "Clasts without hydrogen are only 1.3 times the matrix; oxides 1.6 to 1.8 times.",
                         3: "Hydrogen removes neutrons: an H-rich region has a larger Σ, so it is brighter."},
-         explanation="The ratio to the matrix is the test of module 5: only hydrogen reaches 3 to 4 times. A bright grain "
+         explanation="The ratio to the matrix is the test of module 3: only hydrogen reaches 3 to 4 times. A bright grain "
                      "of 1.8 is an iron oxide: drilling it would bring back a dry grain.",
-         hints=["Module 5: the last column of the table of the minerals."], title="Q1. Bright is not enough")
-q.choice("With fewer neutrons than in module 4, the slices are noisier. How do you avoid sending a spot of noise?",
+         hints=["Module 3: the last column of the table of the minerals."], title="Q1. Bright is not enough")
+q.choice("With fewer neutrons than in module 2, the slices are noisier. How do you avoid sending a spot of noise?",
          ["Measure Σ in the ball around the cross (it averages about 40 voxels), and check the spot on the slices "
           "above and below: a clast is there in several slices, a speck of noise in one.",
           "Take the single brightest pixel of the slice.",
@@ -63,5 +63,5 @@ q.choice("The three large clasts of a piece are close to each other (within abou
                         2: "They are distinct clasts, of different sizes.",
                         3: "The water is bound in minerals: it does not wander through a rock."},
          explanation="Naver et al. found the H-rich phases in localized clusters: one bright H-rich spot is the best clue to "
-                     "where the large ones are.", hints=["Module 5, question 2."], title="Q3. Clusters")
+                     "where the large ones are.", hints=["Module 3, question 2."], title="Q3. Clusters")
 """)

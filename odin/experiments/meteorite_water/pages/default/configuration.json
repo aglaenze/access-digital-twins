@@ -2,8 +2,7 @@
  "experiment": "odin/experiments/meteorite_water",
  "modules": [
   "m1_camera",
-  "m3_sigma",
-  "m4_tomography",
+  "m2_inside",
   "m5_clasts",
   "m6_water",
   "m7_verdict",
@@ -13,10 +12,11 @@
   "measure": "panel",
   "further": false,
   "code": 1,
-  "samples": null
+  "samples": null,
+  "audience": "bsc"
  },
  "pages": [
   "odin/experiments/meteorite_water/pages/default/experiment.ipynb"
  ],
- "minutes": 200
+ "minutes": 195
 }

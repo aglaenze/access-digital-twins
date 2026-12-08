@@ -42,7 +42,23 @@ if ROOT not in sys.path:
 
 # what a section of a page of several modules takes from the context of the page (Experiment)
 _SHARED = ("exp", "opt", "instrument_name", "proposal", "folder", "state_file", "kit", "samples")
-DEFAULTS = dict(measure="panel", further=False, code=1, samples=None, sample_choice=False, notebook=False)
+
+# the duration of a module depends on who does it and on the "Going further" questions (her request of 2026-12-08):
+# experiment.yml gives `minutes` at the pace of a Bachelor student; a high-school student takes longer, a Master or PhD
+# student less; each "Going further" question adds FURTHER_MIN at that pace. Rounded to 5 minutes. (modules.py, the
+# app and the class wizard use the same numbers: modules.offer_modules gives them, minutes_by.)
+SPEED = {"hs": 1.3, "class": 1.0, "bsc": 1.0, "msc": 0.8, "beamtime": 0.7}
+FURTHER_MIN = 5
+
+
+def module_minutes(m, audience="bsc", further=False):
+    """The minutes of a module (a module of experiment.yml) for an audience (SPEED), with or without Going further."""
+    k = SPEED.get(audience, 1.0)
+    t = m["minutes"] + (FURTHER_MIN * len(m.get("further") or []) if further else 0)
+    return max(5, int(5 * round(k * t / 5)))
+
+DEFAULTS = dict(measure="panel", further=False, code=1, samples=None, sample_choice=False, notebook=False,
+                audience="bsc")
 
 CSS = """<style>
 .mp-box {border-radius: 12px; padding: 12px 16px; margin: 8px 0; line-height: 1.5}
@@ -176,6 +192,10 @@ def data_folder(instrument, proposal):
 
 
 class Module:
+    def _min(self, m):
+        """The minutes of module m for the audience of this page, with its Going further or not (module_minutes)."""
+        return module_minutes(m, self.opt.get("audience", "bsc"), self.opt.get("further"))
+
     def __init__(self, exp_dir, module_id, options=None, parent=None):
         if parent is not None:                 # a section of a page of several modules (Experiment.section)
             self.__dict__.update({k: v for k, v in parent.__dict__.items() if k in _SHARED})
@@ -613,9 +633,9 @@ class Experiment(Module):
             m = mods[mid]
             st, text = _status(self.quizzes[mid])
             rows.append(f"<tr><td style='white-space:nowrap'>{k + 1}</td><td><a href='#sec-{mid}'>"
-                        f"{html.escape(m['title'])}</a></td><td class='st'>about {m['minutes']} min</td>"
+                        f"{html.escape(m['title'])}</a></td><td class='st'>about {self._min(m)} min</td>"
                         f"<td class='st {st}'>{html.escape(text)}</td></tr>")
-        total = sum(mods[m]["minutes"] for m in self.chosen)
+        total = sum(self._min(mods[m]) for m in self.chosen)
         self.toc.value = (CSS + f"<div class='mp-box mp-mount mp-toc'><div class='mp-h'>The modules of this page "
                           f"({len(self.chosen)}, about {total} min)</div>Each module is a section below: its "
                           f"<b>Open</b> button unfolds it, a click on its title here brings you to it. You may start at "
@@ -724,7 +744,7 @@ class Section(Module):
         st, text = _status(self.X.quizzes[self.mod["id"]])
         return (CSS + f"<div id='sec-{self.mod['id']}' class='mp-sec-h'><span class='k'>Module {k + 1} of "
                 f"{len(self.X.chosen)}</span><span class='t'>{html.escape(self.mod['title'])}</span>"
-                f"<span class='m'>about {self.mod['minutes']} min</span><span class='st {st}'>{html.escape(text)}"
+                f"<span class='m'>about {self.X._min(self.mod)} min</span><span class='st {st}'>{html.escape(text)}"
                 f"</span></div>")
 
     def show(self):

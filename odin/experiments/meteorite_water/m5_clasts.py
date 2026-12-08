@@ -32,14 +32,14 @@ rec = M.kit.reconstruction(M)                        # rec.value(x, y, z, r): me
 s = M.kit.spot(M) or {}                              # the cross you placed with *Measure Σ*
 x, y, z = s.get("x"), s.get("y"), s.get("z")
 if x is None:
-    print("Place your measuring point on a clast in module 5 first (the cross on a bright spot, then *Measure Σ*), then run again.")
+    print("Place your measuring point on a clast in module 3 first (the cross on a bright spot, then *Measure Σ*), then run again.")
 else:
     print("your spot (mm):", x, y, z)
 ratio = None
 """
 OWN_SPOT_SOLUTION = r"""
 if x is None:
-    print("Place your measuring point on a clast in module 5 first (the cross on a bright spot, then *Measure Σ*), then run again.")
+    print("Place your measuring point on a clast in module 3 first (the cross on a bright spot, then *Measure Σ*), then run again.")
 else:
     spot = rec.value(x, y, z, 0.06)
     ring = [rec.value(x + d * np.cos(a), y, float(np.clip(z + d * np.sin(a), -0.85, 0.85)), 0.04)
@@ -58,7 +58,7 @@ Bright means a large $\Sigma$: a region that removes many neutrons. Move the thr
 bright spot (the height $y$ moves the horizontal slice, the depth $z$ the vertical one, $x$ the cross along both), then
 click **Measure Σ**. It gives the mean $\Sigma$ in a small ball (0.06 mm radius) around the cross, and $\Sigma$ of the
 matrix around it (0.4 to 0.6 mm away, the median: the clasts nearby do not count). Their **ratio** compares the spot
-with the matrix, almost independently of the spectrum of the beam (module 3). The sliders start at the height of the
+with the matrix, almost independently of the spectrum of the beam (module 2). The sliders start at the height of the
 largest clasts of this piece; there are others.
 """)
     P.code("XYZ = M.kit.explorer(M, measure=True)")
@@ -70,7 +70,7 @@ ignores the other grains). Put the ratio spot / matrix in `ratio`. Then run the 
 """, OWN_SPOT_GIVEN, "M.check('ratio', ratio, M.truth['ratio_true'], accept=(2.5, 1.05 * M.truth['ratio_true']))",
           OWN_SPOT_SOLUTION, name="spot", timeout=120)
     P.md(r"""
-**Reading the slices.** The matrix is a uniform orange-brown ($\Sigma$ of module 3). Darker grains have a smaller
+**Reading the slices.** The matrix is a uniform orange-brown ($\Sigma$ of module 2). Darker grains have a smaller
 $\Sigma$: plagioclase (a feldspar), the pores and the crack (empty). A few small grains are a little brighter: the
 iron-titanium oxides. And some regions of 0.1 to 0.4 mm are much brighter, in groups: these are the ones the Mars team
 is after.
@@ -81,7 +81,7 @@ t = M.truth
 q.number("**Σ of the matrix** in the slices (cm⁻¹, in ODIN's beam), two decimals:", value=t["sigma_matrix"],
          accept=(0.85 * t["sigma_matrix"], 1.15 * t["sigma_matrix"]), unit="cm⁻¹",
          hints=["*Measure Σ* prints it around the cross; or read the color of the slices far from the bright spots."],
-         explanation=f"About {t['sigma_matrix']:.2f} cm⁻¹, as from the radiograph (module 3); Naver et al. measured "
+         explanation=f"About {t['sigma_matrix']:.2f} cm⁻¹, as from the radiograph (module 2); Naver et al. measured "
                      f"{t['icon_matrix']:.2f} cm⁻¹ at ICON, whose neutrons are faster.", title="Q1. The matrix")
 q.choice("Where is the hydrogen?",
          ["In small bright regions (0.1–0.4 mm) grouped in clusters, not spread evenly.",

@@ -345,16 +345,16 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
   const unfolded = new Set();
   function modulesRow(r, ncols, locked, head) {
     const X = r.experiment;
-    const n = X.modules.filter((m) => ticked.has(m.id)).length, all = X.modules.reduce((a, m) => a + m.minutes, 0);
+    const n = X.modules.filter((m) => ticked.has(m.id)).length, all = X.modules.reduce((a, m) => a + minOf(m, X), 0);
     const open = n > 0 || unfolded.has(X.id);
     const mods = X.modules.map((m) => {
       const has = ticked.has(m.id), fixed = has && locked && editing.pages.includes(m.id);
-      return `<label class="nc-cell nc-mod" title="${esc(m.goal)}"><input type="checkbox" value="${esc(m.id)}" data-min="${m.minutes}"${has ? " checked" : ""}${fixed ? " disabled" : ""}>
-        <span><b>M${m.number} · ${esc(m.title)}</b><small>${esc(m.level_name)} · ${m.minutes} min${m.needs.length ? " · its data measured for the students if missing" : ""}</small></span></label>`;
+      return `<label class="nc-cell nc-mod" title="${esc(m.goal)}"><input type="checkbox" value="${esc(m.id)}" data-min="${minOf(m, X)}"${has ? " checked" : ""}${fixed ? " disabled" : ""}>
+        <span><b>M${m.number} · ${esc(m.title)}</b><small>${esc(m.level_name)} · ${minOf(m, X)} min${m.needs.length ? " · its data measured for the students if missing" : ""}</small></span></label>`;
     }).join("");
     const presets = X.presets.map((p) => `<button type="button" class="btn nc-preset" data-exp="${esc(X.id)}" data-ids="${esc(p.ids.join(","))}" title="${esc(p.ids.length + " modules")}">${esc(p.label)}</button>`).join("");
     return `<tr class="nc-mods${head && !r.modules_only ? " nc-intro" : ""}"><th>${head || '<span class="new-tag">New: modules</span>'}<small>${X.modules.length} modules, ${fmtMin(all)} in all: any of them${head ? "" : ", a page each"}</small></th>
-      <td colspan="${ncols}"><details data-exp="${esc(X.id)}"${open ? " open" : ""}><summary>${n ? `<b>${n} module(s) ticked</b> · ${fmtMin(X.modules.filter((m) => ticked.has(m.id)).reduce((a, m) => a + m.minutes, 0))}` : "Open the modules"}
+      <td colspan="${ncols}"><details data-exp="${esc(X.id)}"${open ? " open" : ""}><summary>${n ? `<b>${n} module(s) ticked</b> · ${fmtMin(X.modules.filter((m) => ticked.has(m.id)).reduce((a, m) => a + minOf(m, X), 0))}` : "Open the modules"}
         <span class="hint">· a <b>So far</b> box on each page recalls the earlier modules; their data are measured for the students if missing</span></summary>
         <div class="nc-presets"><span>Ready-made:</span>${presets}${locked ? "" : `<button type="button" class="btn nc-preset" data-exp="${esc(X.id)}" data-ids="">None</button>`}</div>
         <label class="nc-all"><input type="checkbox" data-allexp="${esc(X.id)}"${n === X.modules.length ? " checked" : ""}> All modules</label>
@@ -404,6 +404,13 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
   const experimentsTicked = () => experimentsAll().filter((X) => X.modules.some((m) => ticked.has(m.id)));
   // step 3: the settings of each experiment given in modules (classes.class_options: in a class, the panel and code 1-2, or 3 in the container)
   let modSet = {};              // {experiment: {further, code, samples: [..], choice: bool}}
+  // the minutes of a module for the audience of the class (step 1) and its Going further (step 3): modules.py,
+  // minutes_by (her request of 2026-12-08)
+  function minOf(m, X) {
+    const aud = (document.querySelector('input[name="nc-aud"]:checked') || {}).value || "bsc";
+    const b = (m.minutes_by || {})[aud];
+    return b ? b[X && setOf(X).further ? 1 : 0] : m.minutes;
+  }
   function setOf(X) {
     // several samples: the students choose by default, as outside a class (grades of experiment.yml; her remark of
     // 2026-12-07); the teacher may give one sample to everybody
@@ -439,14 +446,6 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
         <fieldset class="nc-sub"><legend>Questions</legend>
           <label><input type="checkbox" data-k="further"${s.further ? " checked" : ""}${lock}> "Going further" questions (a higher level)</label>
           <p class="hint">${nf ? `${nf} more question(s) on the modules ticked, at the end of each page.` : "No extra question on the modules ticked."}</p></fieldset>
-        <fieldset class="nc-sub"><legend>Code</legend>
-          <label><input type="radio" name="nc-code-${esc(X.id)}" data-k="code" value="1"${s.code === 1 ? " checked" : ""}${lock}> 1 · no code</label>
-          <label><input type="radio" name="nc-code-${esc(X.id)}" data-k="code" value="2"${s.code === 2 ? " checked" : ""}${lock}> <span>2 · <i>Show this in Python</i>: the code of each figure, folded, read only</span></label>
-          ${X.options && X.options.code3_in_class
-            ? `<label><input type="radio" name="nc-code-${esc(X.id)}" data-k="code" value="3"${s.code === 3 ? " checked" : ""}${lock}> <span>3 · <i>Write your own analysis</i>: an editor in the page, a test of the result, the solution folded</span></label>
-          <p class="hint">Level 3 runs the students' code on the server of the class: it runs in the container, which sees its own data only, not the files of this computer.</p>`
-            : `<label class="off"><input type="radio" disabled> 3 · write their own analysis</label>
-          <p class="hint">Level 3 runs the students' code on the server of the class: only when the class runs in the container (not on this computer as it is).</p>`}</fieldset>
         ${smp}</div></fieldset>`;
     }).join("");
     box.querySelectorAll(".nc-exp").forEach((f) => {
@@ -471,13 +470,13 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
     return experimentsTicked().map((X) => {
       const s = setOf(X);
       const samples = s.choice ? (s.samples.length ? s.samples : [X.default_sample]) : [s.samples[0] || X.default_sample];
-      return { experiment: X.id, options: { measure: "panel", further: !!s.further, code: s.code === 3 && X.options && X.options.code3_in_class ? 3 : s.code === 2 ? 2 : 1,
+      return { experiment: X.id, options: { measure: "panel", further: !!s.further, code: 1, audience: (document.querySelector('input[name="nc-aud"]:checked') || {}).value || "bsc",
         samples: samples.length === 1 && samples[0] === X.default_sample ? null : samples } };
     });
   }
   function optionsText(o, X) {
     const smp = o.samples && o.samples.length ? o.samples.map((id) => ((X && X.samples.find((x) => x.id === id)) || { label: id }).label) : null;
-    return [o.code === 3 ? "write your own analysis" : o.code === 2 ? "Show this in Python" : "no code", o.further ? "Going further" : "", "panel",
+    return [o.further ? "Going further" : "", "panel",
       smp ? (smp.length > 1 ? `samples to choose: ${smp.join(", ")}` : `sample: ${smp[0]}`) : ""].filter(Boolean).join(" · ");
   }
   function chosen() {
@@ -522,7 +521,11 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
     let m = 0;
     const cellsAll = (data.grid || []).flatMap((x) => [...x.intros, ...x.rows.flatMap((r) => Object.values(r.cells).flat()),
       ...experimentsAll().flatMap((X) => X.modules)]);
-    for (const id of v.pages) { const g = cellsAll.find((x) => x.id === id); m += (g && g.minutes) || 0; }
+    for (const id of v.pages) {
+      const X = experimentsAll().find((e) => e.modules.some((x) => x.id === id));
+      const g = cellsAll.find((x) => x.id === id);
+      m += X ? minOf(g, X) : (g && g.minutes) || 0;
+    }
     $("#nc-summary").innerHTML = `<dl>
       <dt>Title</dt><dd>${esc(v.title || "(none yet: step 1)")}</dd>
       <dt>Students</dt><dd>${v.identity === "named" ? "named" : "anonymous"} · source at ${v.power_mw} MW</dd>
