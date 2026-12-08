@@ -292,12 +292,60 @@ def files_box(M):
         show()
         fill_pick()
 
+    # deleting: the chosen file, or every file of the exercise (her request of 2026-12-08); a second click confirms
+    dele = w.Button(description="Delete this file", icon="trash", layout=w.Layout(width="auto"))
+    dele_all = w.Button(description="Delete all my files", icon="trash", button_style="danger",
+                        layout=w.Layout(width="auto"))
+    armed = {}
+
+    def ask(btn_, what, label):
+        if armed.get(what):
+            return True
+        armed.clear()
+        armed[what] = True
+        ren_msg.value = f"Click <b>{label}</b> again to confirm: it cannot be undone."
+        return False
+
+    def on_dele(_):
+        if not pick.value:
+            ren_msg.value = "Choose a file in the list first."
+            return
+        if not ask(dele, pick.value, "Delete this file"):
+            return
+        armed.clear()
+        ren_msg.value = f"{pick.value} deleted." if delete_files(M, [pick.value]) else "Nothing deleted."
+        refresh()
+
+    def on_dele_all(_):
+        if not ask(dele_all, "*", "Delete all my files"):
+            return
+        armed.clear()
+        n = delete_files(M, [r["file"] for r in rows(M)])
+        ren_msg.value = f"{n} files deleted: the folder of your proposal is empty."
+        refresh()
+
     btn.on_click(refresh)
     ren.on_click(on_ren)
+    dele.on_click(on_dele)
+    dele_all.on_click(on_dele_all)
     show()
     fill_pick()
     display(w.VBox([w.HTML("<b>Your files</b> (the folder of your proposal, read from the files):"), out,
-                    w.HBox([btn]), w.HBox([pick, new, ren]), ren_msg]))
+                    w.HBox([btn]), w.HBox([pick, new, ren, dele]), w.HBox([dele_all]), ren_msg]))
+
+
+def delete_files(M, files):
+    """Deletes files of the proposal folder (only there); forgets the files chosen in the transmission lab. Returns
+    how many were deleted."""
+    n = 0
+    for f in files:
+        path = os.path.join(M.folder, os.path.basename(f))
+        if os.path.isfile(path):
+            os.remove(path)
+            n += 1
+    if n:
+        M._save_state(transmission={})
+    return n
 
 
 def rename(M, file, title):
@@ -866,7 +914,7 @@ def plan(ctx, D, l_mm, px, t, t_open):
     ok = dict(blur=blur <= GRAIN_MM / 2, pixel=pix <= GRAIN_MM / 2, noise=noise_grain <= GRAIN_C / ROSE,
               room=l_mm >= ctx["radius"] + 1.0)
     return dict(D=D, l_mm=l_mm, px=px, t=t, t_open=t_open, rate=rate, n_sample=rate * ctx["T"] * t,
-                n_open=rate * t_open, geo=geo, scint=scint, blur=blur, pix=pix, noise_px=noise_px, n_grain=n_grain,
+                n_open=rate * t_open, T_rock=ctx["T"], geo=geo, scint=scint, blur=blur, pix=pix, noise_px=noise_px, n_grain=n_grain,
                 noise_grain=noise_grain, beam_s=2 * t + t_open, ok=ok, room=l_mm - ctx["radius"],
                 radius=ctx["radius"], seen=all(ok.values()))
 
@@ -894,7 +942,10 @@ def stars(ctx, p):
 
 
 def _fmt_t(s):
-    return f"{s / 60:.0f} min" if s >= 120 else f"{s:.0f} s"
+    if s < 120:
+        return f"{s:.0f} s"
+    m, r = divmod(int(round(s)), 60)
+    return f"{m} min {r} s" if r else f"{m} min"
 
 
 LAB_CSS = """<style>
@@ -926,25 +977,37 @@ def _card(key, value, rule, ok, tip_text="", blink=False):
             f"{tip(tip_text) if tip_text else ''}</div><div class='v'>{value}</div><div class='r'>{rule}</div></div>")
 
 
+def _thousands(x):
+    return f"{x:,.0f}".replace(",", " ")
+
+
 def gauges_html(p, blink=()):
     return LAB_CSS + "<div class='cl-g'>" + "".join([
-        _card("Blur", f"{1000 * p['blur']:.0f} µm", f"goal: at most {1000 * GRAIN_MM / 2:.0f} µm (half a grain)",
+        _card("Blur", f"{1000 * p['blur']:.1f} µm",
+              f"pinhole {1000 * p['geo']:.1f} µm and scintillator {1000 * p['scint']:.0f} µm, together "
+              f"√(a² + b²); goal: at most {1000 * GRAIN_MM / 2:.0f} µm (half a grain)",
               p["ok"]["blur"], "How much a point of the rock is spread on the camera: by the pinhole (its size D and "
               "the distance l from the rock to the scintillator) and by the scintillator itself (0.1 mm for the thick "
               "one, 0.02 mm for the thin one).", "blur" in blink),
-        _card("Pixel", f"{1000 * p['pix']:.1f} µm", f"goal: at most {1000 * GRAIN_MM / 2:.0f} µm", p["ok"]["pixel"],
+        _card("Pixel", f"{1000 * p['pix']:.1f} µm",
+              f"{FIELD_MM:g} mm ÷ {p['px']} pixels; goal: at most {1000 * GRAIN_MM / 2:.0f} µm", p["ok"]["pixel"],
               "The size of a pixel of the camera on the rock: at least two pixels across a grain.", "pixel" in blink),
         _card("Noise over a grain", f"{100 * p['noise_grain']:.2f} %",
-              f"goal: at most {100 * GRAIN_C / ROSE:.1f} % (contrast {100 * GRAIN_C:.0f} % ÷ {ROSE})", p["ok"]["noise"],
+              f"one pixel {100 * p['noise_px']:.1f} % ÷ √{p['n_grain']:.1f} pixels on a grain; goal: at most "
+              f"{100 * GRAIN_C / ROSE:.2f} % (contrast {100 * GRAIN_C:.0f} % ÷ {ROSE})", p["ok"]["noise"],
               f"A grain is about {100 * GRAIN_C:.0f} % darker than the rock around it. It is seen when this contrast is "
               f"at least {ROSE} times the noise (the Rose criterion of imaging). N counted neutrons fluctuate by √N: "
               "the noise falls with more neutrons, from longer exposures (the open beam too) or a larger pinhole, "
               "and when more pixels cover the grain.", "noise" in blink),
-        _card("Neutrons per pixel", f"{p['n_sample']:.0f}", f"in the radiograph (open beam: {p['n_open']:.0f})", None,
+        _card("Neutrons per pixel", _thousands(p['n_sample']),
+              f"in the radiograph, {p['rate'] * p['T_rock']:.1f} per s (open beam: {_thousands(p['n_open'])}, "
+              f"{p['rate']:.1f} per s)", None,
               "Counted by one pixel behind the rock during the exposure."),
-        _card("Beam time", _fmt_t(p["beam_s"]), "dark + open beam + radiograph", None,
+        _card("Beam time", _fmt_t(p["beam_s"]),
+              f"dark {_fmt_t(p['t'])} + open beam {_fmt_t(p['t_open'])} + radiograph {_fmt_t(p['t'])}", None,
               "The dark (shutter closed) lasts as long as the radiograph."),
-        _card("Room to turn", f"{p['room']:.1f} mm", "goal: at least 1 mm", p["ok"]["room"],
+        _card("Room to turn", f"{p['room']:.2f} mm",
+              f"l {p['l_mm']:g} mm − radius {p['radius']:.2f} mm; goal: at least 1 mm", p["ok"]["room"],
               f"The piece will turn for the tomography: it sweeps a circle of {p['radius']:.1f} mm radius around the "
               "axis. The scintillator must stay clear of it.", "room" in blink),
     ]) + "</div>"
@@ -1232,9 +1295,16 @@ def _row_label(r):
 
 def chosen_images(M):
     """(sample, open beam, dark): the paths the student chose in the transmission lab (None: not chosen)."""
-    c = (M._state().get("transmission") or {}).get("files") or {}
-    path = lambda k: os.path.join(M.folder, c[k]) if c.get(k) else None
-    return path("sample"), path("open beam"), path("dark")
+    c = dict((M._state().get("transmission") or {}).get("files") or {})
+    if not (c.get("sample") and c.get("open beam")):  # not chosen yet: the last three images recorded
+        c = {r["kind"]: r["file"] for r in rows(M)          # (rows: oldest first, so the last of each kind wins)
+             if not r["title"].startswith("tomography") and r["kind"] in ("sample", "open beam", "dark")}
+    path = lambda k: os.path.join(M.folder, os.path.basename(c[k])) if c.get(k) else None
+    S, O, D = path("sample"), path("open beam"), path("dark")
+    if not (S and O):
+        raise ValueError("Record your three images first (Record your three images, above), then choose them in "
+                         "Make the transmission.")
+    return S, O, D
 
 
 def transmission_lab(M, result=None):

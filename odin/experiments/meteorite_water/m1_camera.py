@@ -103,7 +103,11 @@ $T = I / I_0$: the neutrons that cross the rock, divided by those that arrive. *
     P.code("R1 = {}\nM.kit.transmission_lab(M, R1)")
     if int(P.opt["code"]) >= 2:
         P.code(r'''
-S_, O_, D_ = M.kit.chosen_images(M)
+try:
+    S_, O_, D_ = M.kit.chosen_images(M)
+except ValueError as e:
+    S_ = O_ = None
+    print(e)
 if S_ and O_:
     M.python("your transmission", f"""
 import numpy as np, matplotlib.pyplot as plt

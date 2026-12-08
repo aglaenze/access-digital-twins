@@ -301,9 +301,9 @@ class OwnAnalysis:
     def widget(self):
         import ipywidgets as w
         return w.VBox([self.head, self.given_out, self.ed,
-                       w.HBox([self.go, self.stop_btn, self.again, *self.teach, self.status],
+                       w.HBox([self.go, self.stop_btn, self.again, *self.teach[:1], self.status],
                               layout=w.Layout(align_items="center", flex_flow="row wrap", gap="8px")),
-                       self.out, self.test, self.sol])
+                       self.out, self.test, self.sol, *self.teach[1:]])
 
     def _load(self):
         """A fresh copy of the namespace of the module, with the given lines run in it (they print into given_out)."""

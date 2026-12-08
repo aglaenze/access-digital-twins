@@ -235,8 +235,7 @@ def _tail(P):
     P.mod, P.section = None, False
     P.md("## Your results\n\nYour score on the questions of each module of this page, and a report to download.")
     P.raw("X.results()")
-    if int(P.opt["code"]) >= 3:          # code level 3: the free block "My own analysis" (when the experiment has data)
-        P.raw("X.free_analysis();")
+    # (no free block "My own analysis" here: her remark of 2026-12-08, it belongs to the beamtime pages)
     P.md("## Submit\n\nWhen you are done, tell what you thought of these modules and submit your work: one file for "
          "the whole page.")
     P.raw("X.submit();")
