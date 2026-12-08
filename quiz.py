@@ -333,9 +333,23 @@ class Quiz:
         tolerance) and the tolerance accepted, without giving the value; the right answer is shown with them too.
         accept=(lo, hi): a value MEASURED by the student (her decision, 2026-12-02): every value a correct measurement
         can give is right, e.g. a ratio lowered by the blur, from 2.5 up to the true ratio. value stays the true value
-        (shown with the answer); tol then only recognizes the typical mistakes (default: half the width of the range)."""
+        (shown with the answer); tol then only recognizes the typical mistakes (default: half the width of the range).
+        value, mistakes and explanation may be functions (no argument), called at each check: a question on what the
+        student chose or measured in the page (e.g. the blur of the setup the student chose), whose answer is only known
+        when the student checks (give tol, rel and sig then; not with accept)."""
         _css()
         item = self._new("number", text)
+        dyn = callable(value)
+        V = value if callable(value) else (lambda: value)
+        E = explanation if callable(explanation) else (lambda: explanation)
+        MI = mistakes if callable(mistakes) else (lambda: mistakes)
+        if callable(value):
+            if accept is not None:
+                raise TypeError("number(): a value that is a function does not go with accept")
+            try:
+                value = float(V())
+            except Exception:                    # noqa: BLE001 (nothing chosen yet: only the number of figures)
+                value = 1.0
         if accept is not None:
             lo, hi = sorted(float(x) for x in accept)
             if tol is None:
@@ -357,11 +371,7 @@ class Quiz:
         reveal = w.Button(description="Show the answer", icon="eye", layout=w.Layout(display="none"))
         fb = w.HTMLMath()
         close = lambda x, v: abs(x - v) <= (tol * abs(v) if rel else tol)
-        good = (lambda x: lo - 1e-12 <= x <= hi + 1e-12) if accept is not None else (lambda x: close(x, value))
-        if accept is not None:              # "too large / too small": with respect to the range, not to the true value
-            ref_hi, ref_lo = hi, lo
-        else:
-            ref_hi = ref_lo = value
+        good = (lambda x: lo - 1e-12 <= x <= hi + 1e-12) if accept is not None else (lambda x: close(x, V()))
 
         def on_check(_):
             try:
@@ -369,15 +379,21 @@ class Quiz:
             except ValueError:
                 fb.value = _box("no", "Type a number first (for example 4.05).")
                 return
+            try:
+                v_now = float(V())
+            except Exception as e:                   # noqa: BLE001 (e.g. nothing chosen yet in the page)
+                fb.value = _box("no", str(e))
+                return
             ok = good(x)
             self._record(item, x, ok)
             if ok:
                 fb.value = _box("ok", (f"**Right**: {x:g} {unit} is a value a correct measurement can give (true "
                                        f"value {_round(value, sig)} {unit}). " if accept is not None else
-                                       f"**Right** ({_round(value, sig)} {unit}). ") + explanation)
+                                       f"**Right** ({_round(v_now, sig)} {unit}). ") + E())
                 reveal.layout.display = "none"
                 return
-            known = next((txt for v, txt in mistakes if close(x, v)), None)
+            known = next((txt for v, txt in MI() if close(x, v)), None)
+            ref_hi, ref_lo = (hi, lo) if accept is not None else (v_now, v_now)
             msg = known or ("too large." if x > ref_hi else "too small.")
             msg = msg if msg.rstrip()[-1:] in ".!?" else msg + "."
             fb.value = _box("no", f"**Not quite**: {x:g} {unit} is {msg}" + _hint(item, hints, THINK_NUMBER))
@@ -386,10 +402,13 @@ class Quiz:
         def show_answer():
             if accept is not None:
                 fb.value = _box("ans", f"Answer: any value from **{_round(lo, sig)} to {_round(hi, sig)} {unit}** (true "
-                                       f"value {_round(value, sig)} {unit}). {explanation}")
+                                       f"value {_round(value, sig)} {unit}). {E()}")
                 reveal.layout.display = "none"
                 return
-            fb.value = _box("ans", f"Answer: **{_round(value, sig)} {unit}**. {explanation}")
+            try:
+                fb.value = _box("ans", f"Answer: **{_round(float(V()), sig)} {unit}**. {E()}")
+            except Exception as e:                   # noqa: BLE001
+                fb.value = _box("no", str(e))
             reveal.layout.display = "none"
 
         def on_reveal(_):
@@ -402,7 +421,12 @@ class Quiz:
         b = self.before.get(item["id"])
         if item["state"] == "right":            # answered right in an earlier session
             box.value = f"{b['answer']:g}" if isinstance(b["answer"], (int, float)) else ""
-            fb.value = _box("ok", f"**Right** ({_round(value, sig)} {unit}, answered earlier). " + explanation)
+            shown = (f"{b['answer']:g}" if dyn and isinstance(b["answer"], (int, float)) else _round(value, sig))
+            try:
+                more = E()
+            except Exception:                        # noqa: BLE001 (e.g. the choice it depends on is gone)
+                more = ""
+            fb.value = _box("ok", f"**Right** ({shown} {unit}, answered earlier). " + more)
         elif item["state"] == "revealed":
             show_answer()
         elif teacher_view():

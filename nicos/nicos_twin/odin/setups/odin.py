@@ -41,6 +41,11 @@ devices = dict(
         description = 'graphite diffuser after the pinhole',
         twinurl = URL, twindevice = 'diffuser', states = ['in', 'out'],
     ),
+    detector_distance = device('nicos_twin.devices.TwinMotor',
+        description = 'distance from the sample (rotation axis) to the scintillator of the cameras: closer = less '
+                      'geometric blur (l·D/L); leave room for the sample to turn',
+        twinurl = URL, twindevice = 'detector_distance', unit = 'mm', scale = 1e-3, abslimits = (5, 100),
+    ),
     stage_x = device('nicos_twin.devices.TwinMotor',
         description = 'horizontal sample translation (out of the beam: 500 mm)',
         twinurl = URL, twindevice = 'stage_x', unit = 'mm', scale = 1e-3, abslimits = (-500, 500),

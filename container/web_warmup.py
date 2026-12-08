@@ -26,4 +26,11 @@ for a in range(0, 180, 6):
     odin.move(stage_rot=float(a))
     odin.camera(1, title="warm-up", write=False, pixels=512)
 odin.move(stage_rot=0.0)
+# module 1, "Build your camera" (2026-12-08): the student may choose any of the four pinholes, and the true values of
+# the page measure the open beam of each (kit.truth): the beam of each pinhole in the natural mode, prepared once
+for d in (0.01, 0.02, 0.03, 0.04):
+    odin.move(pinhole=d, stage_x=0.5)
+    odin.camera(1, title="warm-up", write=False)
+    odin.move(stage_x=0.0)
+    odin.camera(1, title="warm-up", write=False, pixels=512)
 print(f"online version ready (beam prepared in {time.time() - t:.0f} s)")

@@ -295,6 +295,7 @@ def measurements(folder):
                                      pixels=int(ins["camera/data"].shape[0]),
                                      t_s=float(e["duration"][()]), counts=int(ins["camera/data"][()].sum()),
                                      choppers=str(a.get("choppers")), pinhole_m=float(a.get("pinhole_m", 0)),
+                                     detector_distance_m=float(a.get("detector_distance_m", 0.05)),
                                      stage_x_m=round(x_mm / 1e3, 4),
                                      stage_rot_deg=round(float(e["sample/rotation_angle"][()]), 2)))
                     if "cycle_time_h" in a:                # an operando sample: the time of its cycle

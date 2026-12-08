@@ -166,7 +166,8 @@ def sample_info():
 def radiograph(t, title='', pixels=128):
     """One image with the integrating camera of ODIN (scintillator + camera, for radiography and tomography, in
     the natural mode): t seconds of exposure, no time of flight. The file (odin_NNNNNN.nxs, entry/instrument/camera/data)
-    goes to the folder of the proposal. pixels: 128 (110 µm, the standard camera) or 512 (27.5 µm, high resolution).
+    goes to the folder of the proposal. pixels: 128 (110 µm, a thick
+    scintillator), 256 (55 µm) or 512 (27.5 µm, high resolution: a thin scintillator).
 
     >>> move(choppers, 'natural', shutter, 'open', stage_x, 0)
     >>> radiograph(2, 'meteorite 0 deg')

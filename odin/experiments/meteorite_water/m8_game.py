@@ -18,7 +18,7 @@ send its position. The answer is checked against the piece itself:
   probe needs); **60 points** for a smaller H-rich clast; nothing if the drill hits dry rock;
 - with a hit, **1 point for every 2 minutes of beam you did not use**: beam time is precious.
 
-**What to weigh** (modules 2 to 4): the high-resolution setup sees small clasts but counts few neutrons per pixel;
+**What to weigh** (the camera lab and the tomography): the high-resolution setup sees small clasts but counts few neutrons per pixel;
 the standard setup counts many more but blurs 0.17 mm. The noise of the slices depends on the neutrons counted in all
 the projections together; fewer angles add streaks near the edges. And every image needs the dark and the open beam,
 which count in the budget too. Your tomography is taken once: think before you click.

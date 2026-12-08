@@ -19,7 +19,13 @@ mission: >-
   The Martian meteorite NWA 7034 holds water from early Mars. Where is it, and how much? Find the richest clast without
   cutting the meteorite, so that the Mars team can drill it out.
 proposal: {id: "1250", title: "Water in a Martian meteorite by neutron tomography", sheet: odin/exercises/meteorite_imaging/beamtime.md}
-# the scientific context of the request and its references: once at the top of the page (modules._page_head)
+# the scientific context of the request: a few lines and a figure at the top of the page, the full text and the
+# references folded under them (modules._page_head; her remark of 2026-12-04: far too much reading)
+summary: >-
+  Four billion years ago Mars had rivers and lakes. Part of its water is still locked in the rocks of its crust, such
+  as the meteorite NWA 7034, a breccia of broken clasts in a fine matrix. Is its water spread in the whole rock, or
+  held in a few clasts? The Mars team needs to know, and to drill out the wettest clast without cutting the stone.
+context_figure: meteorite_question.png
 context: >-
   **Where did the water of Mars go?** About 4 billion years ago Mars had rivers and lakes; today its surface is a frozen
   desert. Part of the water escaped to space. Part was taken into the rocks of the crust, bound inside their minerals,
@@ -61,7 +67,7 @@ samples:
       label: "The piece of NWA 7034 imaged by Naver et al. (2026), 12 × 8 × 2 mm"
       story: >-
         The sawn piece of 12 × 8 × 2 mm imaged by Naver et al. at ICON (PSI): a breccia of clasts in a fine matrix.
-        Maja has glued it on an aluminum pin on the rotation stage of ODIN; at 0° the beam crosses its 2 mm thickness.
+        Maja has glued it on an aluminum pin on the rotation stage of ODIN, as Naver et al. did ("glued to a stick, then placed on a rotation stage"); at 0° the beam crosses its 2 mm thickness.
       presentation: >-
         <b>This piece is real.</b> A piece of NWA 7034 of 12 × 8 × 2 mm³ was imaged with neutrons at the ICON instrument
         (PSI, Switzerland) and with X-rays at the ESRF by E. B. Naver, K. W. Nikolajsen <i>et al.</i> (2026). They found
@@ -85,11 +91,11 @@ mounting:
     stage: all your measurements will be of this piece. Where the hydrogen is, is not drawn: that is what you will find.
 catch_up:
   who: Maja
-presets:                    # ready-made selections (the former BSc and MSc versions become presets)
-  full: {label: "Whole experiment (about 3 h 35)", modules: [m1_radiograph, m2_resolution, m3_sigma, m4_tomography, m5_clasts, m6_water, m7_verdict, m8_game]}
-  bsc: {label: "Bachelor, about 2 h 45 (modules 1-5 and the game)", modules: [m1_radiograph, m2_resolution, m3_sigma, m4_tomography, m5_clasts, m8_game]}
-  bsc_90: {label: "Inside the rock, 90 min (from the tomography on, and the game)", modules: [m4_tomography, m5_clasts, m8_game]}
-  hs_60: {label: "High school, 75 min", modules: [m1_radiograph, m5_clasts, m8_game]}
+presets:                    # ready-made selections for a teacher (every module stays selectable): her four, 2026-12-08
+  full: {label: "Everything", modules: [m1_camera, m3_sigma, m4_tomography, m5_clasts, m6_water, m7_verdict, m8_game]}
+  bsc: {label: "Bachelor (modules up to the clasts, and the game)", modules: [m1_camera, m3_sigma, m4_tomography, m5_clasts, m8_game]}
+  msc: {label: "Master (with the water and the verdict)", modules: [m1_camera, m3_sigma, m4_tomography, m5_clasts, m6_water, m7_verdict, m8_game]}
+  hs: {label: "High school (the camera, the clasts, the game)", modules: [m1_camera, m5_clasts, m8_game]}
 # what a student of each grade gets in the catalogue of the app, outside a class (a teacher chooses for a class): the
 # preset of modules and the options (modules.OPTIONS: measure, further, code, samples). Modules 6 and 7 are of Master
 # level (her remark of 2026-11-27: harder end modules, no new ones): a Bachelor student does 1-5 and the game. The
@@ -97,46 +103,27 @@ presets:                    # ready-made selections (the former BSc and MSc vers
 # placed elsewhere) is not offered to choose (her decision of 2026-12-07: the same thing), only the game uses it
 grades:
   bsc: {preset: bsc}
-  msc: {preset: full, further: true}
+  msc: {preset: msc, further: true}
   beamtime: {preset: full, further: true, measure: nicos, code: 3}
 modules:
-  - id: m1_radiograph
-    title: Mount the sample and take a first radiograph
+  - id: m1_camera
+    title: Build your camera
     level: HS
-    minutes: 20
-    generator: m1_radiograph.py
+    minutes: 30
+    generator: m1_camera.py
     measures: true
     goal: >-
-      Mount the meteorite, take the three images of every radiograph (dark, open beam, sample) and read the
-      transmission T = I/I₀ of the rock.
+      Set up ODIN's camera (pinhole, distance to the scintillator, pixels, exposures) to see grains of 0.15 mm in the
+      rock with as little beam time as possible, then make the transmission from your own dark, open beam and
+      radiograph.
     learn:
-      - what a radiograph is, and why it needs a dark image and an open beam;
-      - "how much of the beam 2 mm of rock let through: the transmission T."
-    questions: [the transmission of the rock, what the dark image is for, can the standard setup show the clasts]
-    further: [per second or per proton]
+      - "why neutrons see hydrogen, and X-rays hardly;"
+      - "what blurs an image (the pinhole, l·D/L, and the scintillator) and what makes it noisy (1/√N);"
+      - "the trade-off between sharpness, noise and beam time;"
+      - "why a transmission T = I/I₀ needs an open beam and a dark of the same setup."
+    questions: [your blur, less noise, the transmission of the rock, are the dark grains water]
+    further: [per second]
     needs: []
-    makes: [radio_standard]
-  - id: m2_resolution
-    title: "Sharper: the high-resolution setup"
-    level: BSc
-    minutes: 25
-    generator: m2_resolution.py
-    measures: true
-    so_far: >-
-      In module 1 the piece of NWA 7034 was mounted on the rotation stage and imaged with the standard setup: it lets
-      about {t_matrix_pct:.0f} % of the neutrons through, and looks uniform: the clasts of 0.1-0.4 mm are as small as the blur and the
-      pixels.
-    goal: >-
-      Choose the setup that can see clasts of 0.1-0.4 mm, compute its blur, and take its dark, open beam and
-      radiograph, the open beam long enough.
-    learn:
-      - "the geometric blur of a pinhole camera, l·D/L, and the size of the pixels;"
-      - why a sharper setup counts fewer neutrons per pixel, and needs longer exposures;
-      - why the open beam must be measured longer than the images it divides.
-    questions: [the blur, neutrons per pixel, why a long open beam]
-    further: [the noise of one pixel]
-    needs: []
-    makes: [radio_hr]
   - id: m3_sigma
     title: "What the rock is made of: Σ from a radiograph"
     level: BSc
@@ -144,9 +131,10 @@ modules:
     generator: m3_sigma.py
     measures: true
     so_far: >-
-      Module 1 took a first radiograph (standard setup, {t_matrix_pct:.0f} % transmission, uniform). Module 2 took the same with the
-      high-resolution setup (27.5 µm pixels, 48 µm blur): small specks appear, but each pixel adds up the whole 2 mm
-      of rock along the beam.
+      Module 1 set up the camera of ODIN to see grains of 0.15 mm: the rock lets about {t_matrix_pct:.0f} % of the
+      neutrons through, and clusters of small dark grains appear; but each pixel adds up the whole 2 mm of rock along
+      the beam. From here on, the images are those of Maja's high-resolution setup (512 pixels, pinhole 1 cm,
+      scintillator 5 cm behind the rock).
     goal: >-
       Turn the transmission into the attenuation coefficient Σ of the matrix, and see why one radiograph cannot tell
       what the specks are; then take the same radiograph neutron by neutron with the Timepix3 and reduce it with the
@@ -169,7 +157,7 @@ modules:
     generator: m4_tomography.py
     measures: true
     so_far: >-
-      Modules 1-3 imaged the piece with the high-resolution setup (dark, open beam of 3000 s, radiograph): the matrix
+      The piece was imaged with the high-resolution setup (dark, open beam of 3000 s, radiograph): the matrix
       has Σ ≈ {sigma_matrix:.2f} cm⁻¹ in ODIN's beam, and the specks of a radiograph cannot be placed in depth.
     goal: >-
       Take a tomography (30 images over 180°), understand the sinogram and the filtered back-projection, and look

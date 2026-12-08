@@ -478,14 +478,14 @@ async function selftest(out) {
       await js(`(() => { const r = [...document.querySelectorAll("#requests .r-row")].find((x) => x.querySelector(".lv-chip.mod")); if (r) r.click(); return !!r; })()`);
       await new Promise((r) => setTimeout(r, 600));
       const nmod = await js(`document.querySelectorAll(".r-detail .mod-line").length + " lines, options " + !!document.querySelector(".r-detail .mod-opts")`);
-      check(`teacher view: the modules of the meteorite as its ways in (${nmod})`, /^8 lines, options true/.test(nmod), tm);
+      check(`teacher view: the modules of the meteorite as its ways in (${nmod})`, /^7 lines, options true/.test(nmod), tm);
       await js(`document.querySelector(".r-detail .mod-block").scrollIntoView({ block: "start" }); true`);
       await new Promise((r) => setTimeout(r, 400));
       await shot("2g_teacher_modules");
       await js(`document.querySelector('.r-detail .mod-go [data-act="module"]').click(); true`);
       const pageOk = await wait(`document.querySelectorAll(".pane .cover").length === 0 && !!document.querySelector(".pane.on webview")`, 300)
-        && await (async () => { for (let i = 0; i < 240; i++) { if (await js(`document.querySelector(".pane.on webview").executeJavaScript("/module 1 of 8/i.test(document.body.innerText) && document.body.innerText.includes('Mount this sample')")`).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; })();
-      check("teacher view: the 8 modules opened in one Voila page (Module 1 of 8, the step Sample mounting)", pageOk, tm);
+        && await (async () => { for (let i = 0; i < 240; i++) { if (await js(`document.querySelector(".pane.on webview").executeJavaScript("/module 1 of 7/i.test(document.body.innerText) && document.body.innerText.includes('Mount this sample')")`).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; })();
+      check("teacher view: the 7 modules opened in one Voila page (Module 1 of 7, the step Sample mounting)", pageOk, tm);
       if (!pageOk) log("  page text: " + JSON.stringify(await js(`document.querySelector(".pane.on webview") ? document.querySelector(".pane.on webview").executeJavaScript("document.body.innerText.slice(0, 3000)") : "no webview"`).catch((e) => String(e))));
       await new Promise((r) => setTimeout(r, 1500));
       await shot("2h_module_page");
@@ -500,7 +500,7 @@ async function selftest(out) {
       await js(`document.querySelector("#nc-title").value = "Self-test modules"; document.querySelector("#nc-next").click(); true`);
       await new Promise((r) => setTimeout(r, 600));
       const rowsM = await js(`document.querySelectorAll("#nc-pages tr.nc-mods").length`);
-      await js(`(() => { const b = [...document.querySelectorAll("#nc-pages .nc-preset")].find((x) => /90 min/.test(x.textContent)); if (b) b.click(); return !!b; })()`);
+      await js(`(() => { const b = [...document.querySelectorAll("#nc-pages .nc-preset")].find((x) => /High school/.test(x.textContent)); if (b) b.click(); return !!b; })()`);
       await new Promise((r) => setTimeout(r, 500));
       const tickedM = await js(`document.querySelectorAll("#nc-pages tr.nc-mods input:checked").length + " ticked; " + document.querySelector("#nc-total").innerText.split("\\n")[0]`);
       check(`class wizard: the requests in modules (${rowsM} rows), a ready-made selection ticks its modules (${tickedM})`, rowsM === 4 && /^3 ticked/.test(tickedM), tw);
@@ -526,7 +526,7 @@ async function selftest(out) {
         if (r) return r; await new Promise((res) => setTimeout(res, 1000)); } return ""; })();
       log("class with modules: " + made);
       check("class wizard: the class is created with its modules, built for its options (further, code 2)",
-        /meteorite_water/.test(made) && /"code":2/.test(made) && /"further":true/.test(made) && /experiment\.ipynb#m4_tomography/.test(made), tw);
+        /meteorite_water/.test(made) && /"code":2/.test(made) && /"further":true/.test(made) && /experiment\.ipynb#m5_clasts/.test(made), tw);
       await new Promise((r) => setTimeout(r, 1000));
       await shot("2l_class_detail");
       await js(`activate("cat"); true`);
@@ -535,7 +535,7 @@ async function selftest(out) {
       await new Promise((r) => setTimeout(r, 800));
     }
     await shot("2b_catalogue_bsc");
-    {   // a student (grade Trainee): the briefing of the meteorite offers the modules of the grade (bsc: modules 1-5 and the game)
+    {   // a student (grade Trainee): the briefing of the meteorite offers the modules of the grade (bsc: up to the clasts, and the game)
       const ts = Date.now();
       const before = await js(`JSON.stringify(openReq["odin:bsc"] || null)`);     // (the briefing open before: kept)
       await js(`instr = "odin"; renderCatalogue(); true`);
@@ -548,7 +548,7 @@ async function selftest(out) {
         nst = await js(`document.querySelectorAll(".r-detail .mod-line").length`);
         if (k === 0 || nst) log("student modules: " + info + " -> " + nst);
       }
-      check(`student (Trainee): the briefing of the meteorite offers its modules of the grade (${nst})`, nst === 6, ts);
+      check(`student (Trainee): the briefing of the meteorite offers its modules of the grade (${nst})`, nst === 5, ts);
       await js(`(document.querySelector(".r-detail .mod-block") || document.body).scrollIntoView({ block: "center" }); true`);
       await new Promise((r) => setTimeout(r, 400));
       await shot("2bm_student_modules");

@@ -146,8 +146,17 @@ def _page_head(P, chosen):
         # the scientific context of the request and its references (experiment.yml: context, references), once at the
         # top of the page, whatever the modules chosen (her rule of 2026-12-02)
         refs = "".join(f"\n{k + 1}. {r}" for k, r in enumerate(exp.get("references") or []))
-        P.md("## Why this request matters\n\n" + str(exp["context"]).strip()
-             + (f"\n\n**References**\n{refs}" if refs else ""))
+        if exp.get("summary"):
+            # (2026-12-08, her remark "far too much reading"): a few lines and a figure, the full context folded
+            P.md("## Why this request matters\n\n" + " ".join(str(exp["summary"]).split()))
+            if exp.get("context_figure"):
+                P.figure(exp["context_figure"])
+            P.md("<details><summary><b>Read more: the science behind the request, and the references</b></summary>"
+                 "\n\n" + str(exp["context"]).strip() + (f"\n\n**References**\n{refs}" if refs else "")
+                 + "\n\n</details>")
+        else:
+            P.md("## Why this request matters\n\n" + str(exp["context"]).strip()
+                 + (f"\n\n**References**\n{refs}" if refs else ""))
     quizzes = {m["id"]: quiz_of(exp, m["id"]) for m in mods}
     opts = dict(measure=P.opt["measure"], further=bool(P.opt["further"]), code=int(P.opt["code"]),
                 samples=P.opt["samples"] or ([exp["samples"]["default"]] if exp.get("samples") else []),

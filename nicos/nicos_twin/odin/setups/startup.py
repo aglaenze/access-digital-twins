@@ -18,7 +18,7 @@ if Exp._mode != SIMULATION:
         printwarning('could not prepare the session: %s' % err)
 printinfo("============================================================")
 printinfo("ODIN digital twin (ESS neutron imaging).")
-printinfo("Devices: choppers, wfm_delta, shutter, pinhole, diffuser, stage_x, stage_rot, load, cycle_time, polarizer, spin_in, spin_out, sample_holder, det.")
+printinfo("Devices: choppers, wfm_delta, shutter, pinhole, diffuser, detector_distance, stage_x, stage_rot, load, cycle_time, polarizer, spin_in, spin_out, sample_holder, det.")
 printinfo("Integrating camera (radiography, tomography; natural mode): radiograph(t, title), tomography(t, step)")
 printinfo("Timepix3 in histogram mode (long exposures, counts per wavelength): tof_histogram(t, title)")
 printinfo("Polarized imaging: move(polarizer, 'in', spin_in, '+y', spin_out, 'y'); polarimetry(t, title), polarization_matrix(t, title)")

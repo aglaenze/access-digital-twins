@@ -245,7 +245,7 @@ local app only (not the container mode). NICOS in a class: one or two students (
 
 **Modules in a class** (2026-11-27): the guide *Prepare a class* (`shell/classes.js`) shows, under a request given in
 modules (`../experiments/README.md`), a row **New: modules** that unfolds into a checkbox per module (any subset; the
-ready-made selections of the experiment, e.g. "Inside the rock, 90 min"), counted in the total time. Step 3 then sets,
+ready-made selections of the experiment, e.g. "High school (the camera, the clasts, the game)"), counted in the total time. Step 3 then sets,
 per experiment: the measuring step (the panel of the page; NICOS is disabled: it runs in the app, one per student,
 and a class sends web pages), the "Going further" questions, the code (1 none, 2 *Show this in Python*; 3 *write your
 own* is disabled: JupyterLab, the app only) and the samples (one for everybody, or a list each student chooses from

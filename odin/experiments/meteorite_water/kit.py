@@ -13,8 +13,9 @@ import re
 
 import numpy as np
 
-TRUTH_VERSION = 5                   # 5: the natural mode (the white beam was removed on 2026-11-30)
+TRUTH_VERSION = 6                   # 6: the open beam of every pinhole (module 1, "Build your camera", 2026-12-08)
 SETUPS = {"standard": (128, 0.03), "high resolution": (512, 0.01)}     # camera pixels, pinhole side (m)
+DET_DIST_M = 0.05                   # m: sample to scintillator of the fixed setups (the camera lab of module 1 moves it)
 CHOPPERS = "natural"                # the chopper mode of the camera images (band-pass + T0: the most neutrons)
 T_STD = 20.0                        # s: each image of the standard setup (module 1)
 T_HR = {"dark": 600.0, "open beam": 3000.0, "sample": 600.0}          # s: the high-resolution images (module 2)
@@ -50,7 +51,8 @@ def rows(M):
 
 def _setup_of(r):
     for name, (px, d) in SETUPS.items():
-        if r.get("pixels") == px and abs(r.get("pinhole_m", 0) - d) < 1e-6 and r.get("choppers") == CHOPPERS:
+        if (r.get("pixels") == px and abs(r.get("pinhole_m", 0) - d) < 1e-6 and r.get("choppers") == CHOPPERS
+                and abs(r.get("detector_distance_m", DET_DIST_M) - DET_DIST_M) < 1e-6):
             return name
     return "other"
 
@@ -120,7 +122,7 @@ def have(M, key):
 def _shoot(odin, setup, kind, t, title):
     px, d = SETUPS[setup]
     odin.move(choppers=CHOPPERS, pinhole=d, diffuser="in", shutter="closed" if kind == "dark" else "open",
-              stage_x=0.5 if kind == "open beam" else 0.0, stage_rot=0.0)
+              stage_x=0.5 if kind == "open beam" else 0.0, stage_rot=0.0, detector_distance=DET_DIST_M)
     return odin.camera(t, title=title, pixels=px)
 
 
@@ -142,7 +144,7 @@ def make(M, key, say):
         if not have(M, "radio_hr"):
             make(M, "radio_hr", say)
         px, d = SETUPS["high resolution"]
-        odin.move(choppers=CHOPPERS, pinhole=d, diffuser="in", shutter="open", stage_x=0.0)
+        odin.move(choppers=CHOPPERS, pinhole=d, diffuser="in", shutter="open", stage_x=0.0, detector_distance=DET_DIST_M)
         try:
             odin.tomography(ANGLES, T_TOMO, title="tomography", pixels=px,
                             progress=lambda k, n, f: say(f"Maja: tomography, image {k} of {n}"))
@@ -193,6 +195,15 @@ def truth(M):
         img = probe.last_image.astype(float)
         c = px // 2
         rates[setup] = float(img[c - px // 8:c + px // 8, c - px // 8:c + px // 8].mean() / 100.0)
+    # module 1 (the camera lab): the open beam of each pinhole, per pixel of 128 x 128 (110 µm), per second and MW
+    # (a pixel of n x n gets (128/n)² of it: the same scintillator efficiency in the twin, odin_hybrid.image)
+    rate_pinhole = {}
+    for d in PINHOLES:
+        probe.move(pinhole=d, stage_x=0.5, sample=M.sample)
+        probe.power_mw = 1.0
+        probe.camera(100.0, write=False, pixels=128)
+        img = probe.last_image.astype(float) - 2.0 * 100.0          # minus the mean dark of the camera
+        rate_pinhole[f"{d:.2f}"] = float(img[48:80, 48:80].mean() / 100.0)
     f_formula = (s_h1 - s_clast) / s_water
     return dict(
         sample=M.sample, lam_mean=lam_mean, thickness_mm=thick_mm,
@@ -204,6 +215,7 @@ def truth(M):
         water_mass_true=_water_mass_fraction(mats["H-rich region 1"]),
         water_mass_formula=f_formula / RHO_REGION,
         rate_std_per_mw=rates["standard"], rate_hr_per_mw=rates["high resolution"],
+        rate_pinhole_per_mw=rate_pinhole,
     )
 
 
@@ -253,9 +265,51 @@ def files_box(M):
             if n_tomo:
                 print(f"... and {n_tomo} images of tomography")
 
-    btn.on_click(show)
+    # renaming: the title written in the file (entry/title), as in the logbook (her request, repeated: 2026-12-04)
+    pick = w.Dropdown(description="Rename", layout=w.Layout(width="420px"), style={"description_width": "60px"})
+    new = w.Text(placeholder="new title", layout=w.Layout(width="260px"))
+    ren = w.Button(description="Rename", icon="pencil", layout=w.Layout(width="auto"))
+    ren_msg = w.HTML()
+
+    def fill_pick():
+        rs = [r for r in rows(M) if not r["title"].startswith("tomography")]
+        pick.options = [("(choose a file)", "")] + [(f"{r['file']}: {r['title'][:40]}", r["file"]) for r in reversed(rs)]
+
+    def on_ren(_):
+        if not pick.value or not new.value.strip():
+            ren_msg.value = "Choose a file and type its new title."
+            return
+        try:
+            rename(M, pick.value, new.value.strip())
+            ren_msg.value = f"{pick.value} is now <b>{new.value.strip()}</b>."
+            new.value = ""
+        except Exception as e:                       # noqa: BLE001
+            ren_msg.value = f"Not renamed: {e}"
+        show()
+        fill_pick()
+
+    def refresh(_=None):
+        show()
+        fill_pick()
+
+    btn.on_click(refresh)
+    ren.on_click(on_ren)
     show()
-    display(w.VBox([w.HTML("<b>Your files</b> (the folder of your proposal, read from the files):"), out, btn]))
+    fill_pick()
+    display(w.VBox([w.HTML("<b>Your files</b> (the folder of your proposal, read from the files):"), out,
+                    w.HBox([btn]), w.HBox([pick, new, ren]), ren_msg]))
+
+
+def rename(M, file, title):
+    """Gives a file of the proposal a new title (entry/title of the NeXus file: what the logbook shows)."""
+    import h5py
+    path = os.path.join(M.folder, os.path.basename(file))
+    times = os.stat(path)
+    with h5py.File(path, "r+") as f:
+        if "entry/title" in f:
+            del f["entry/title"]
+        f["entry/title"] = str(title)[:80]
+    os.utime(path, (times.st_atime, times.st_mtime))      # the logbook keeps the order in which the files were taken
 
 
 # --------------------------------------------------------------------------- figures
@@ -282,18 +336,11 @@ def so_far_figure(M, module):
     view = live_view.FigureImage()
     t = M.truth
     with view:
-        if module in ("m2_resolution",):
-            fig, ax = plt.subplots(figsize=(5.2, 4.2))
-            r = _radiograph(ax, M, "standard", "Module 1: the first radiograph (standard)")
+        if module in ("m3_sigma", "m4_tomography"):
+            fig, ax = plt.subplots(figsize=(5.6, 4.4))
+            r = _radiograph(ax, M, "high resolution", "The high-resolution radiograph")
             if r:
-                fig.colorbar(r[0], ax=ax, label="transmission T")
-        elif module in ("m3_sigma", "m4_tomography"):
-            fig, axs = plt.subplots(1, 2, figsize=(10.5, 4.2))
-            r1 = _radiograph(axs[0], M, "standard", "Module 1: standard setup")
-            r2 = _radiograph(axs[1], M, "high resolution", "Module 2: high resolution")
-            for r, a in ((r1, axs[0]), (r2, axs[1])):
-                if r:
-                    fig.colorbar(r[0], ax=a, label="T")
+                fig.colorbar(r[0], ax=ax, label="T")
         else:                                              # after the tomography: a slice through the largest clast
             rec = reconstruction(M)
             y = round(t["y1"] / 0.0275) * 0.0275
@@ -764,3 +811,585 @@ def game(M):
         msg.value = "Your tomography of the second piece is taken (one per student): find the target and send it."
         explore([os.path.join(gf, f) for f in st["files"]], os.path.join(gf, st["open"]),
                 os.path.join(gf, st["dark"]), st["beam"])
+
+
+# --------------------------------------------------------------------------- module 1: build your camera (2026-12-08)
+# The student chooses the setup (pinhole, distance to the scintillator, camera, exposures), sees at once what it gives
+# (gauges: blur, pixel, noise over a grain, beam time), takes test shots computed by the twin, then records the three
+# images and makes the transmission from the files the student chooses. Her decisions of 2026-12-08: free setting from
+# the start, help only when the student goes wrong; stars for the beam time.
+# The target, measured on the twin (2026-12-08): a single H-rich clast changes T by less than 1 % in a radiograph (it
+# is 2 mm of rock deep), but the clusters of small dark grains are seen with a sharp setup: about 3 % darker than the
+# rock (1.6 % with the former standard setup, whose blur washes them out).
+PINHOLES = (0.01, 0.02, 0.03, 0.04)          # m: the pinholes of ODIN (odin_virtual: device "pinhole")
+L_PINHOLE_MM = 10500.0                       # mm: pinhole to sample (position 1)
+FIELD_MM = 14.1                              # mm: the field of the camera (zoom lens)
+CAMERAS = {128: (0.100, "128 × 128 pixels of 110 µm, thick bright scintillator"),
+           256: (0.020, "256 × 256 pixels of 55 µm, thin scintillator"),
+           512: (0.020, "512 × 512 pixels of 27.5 µm, thin scintillator")}     # pixels: (blur of the scintillator, mm)
+DISTANCES_MM = (4, 6, 10, 20, 30, 50, 70, 100)
+EXPOSURES_S = (10, 20, 30, 60, 90, 120, 180, 300, 600, 900, 1200, 1800, 2400, 3600)
+GRAIN_MM = 0.15        # the grains to see: the dark grains of the clusters (the smallest clasts of Naver et al.: 0.1 mm)
+GRAIN_C = 0.03         # their contrast in a radiograph: about 3 % darker than the rock (measured on the twin)
+ROSE = 5               # Rose criterion: an object is seen when its contrast is at least 5 times the noise
+ZOOM = (-1.7, 0.9, 1.8, 4.0)                 # mm (x0, x1, y0, y1): the cluster of the largest H-rich clasts
+CALM = (1.0, 2.0, -1.5, -0.5)                # mm: a region of plain matrix, for the noise
+ZOOM_SMOOTH_MM = 0.035                       # mm: the averaging of the zoom (a Gaussian; about 70 µm across)
+STARS_BEST = (1.5, 5.0)                      # 3 stars within 1.5 times the shortest possible beam time, 2 within 5 times
+
+
+def turn_radius_mm(M):
+    """The radius of the circle the piece sweeps when it turns (half the diagonal of its width and thickness)."""
+    w, _h, th = M.spec["scene"]["bodies"][0]["shape"]["size"]
+    return float(np.hypot(w / 2, th / 2))
+
+
+def _ctx(M):
+    """What the rules of the gauges need, read once: the rates of the pinholes at the power now, T of the rock, the
+    room the piece needs to turn."""
+    pw = M.instrument.power_mw
+    return dict(rate={d: M.truth["rate_pinhole_per_mw"][f"{d:.2f}"] * pw for d in PINHOLES},
+                T=M.truth["t_matrix"], radius=turn_radius_mm(M))
+
+
+def plan(ctx, D, l_mm, px, t, t_open):
+    """What a setup gives, from the rules the gauges show (no image): the blur, the pixel, the noise of the
+    transmission in one pixel and over a grain of GRAIN_MM, the beam time, and whether the grains can be seen."""
+    rate = ctx["rate"][D] * (128 / px) ** 2           # neutrons per pixel and second, open beam
+    geo = l_mm * D * 1000 / L_PINHOLE_MM
+    scint = CAMERAS[px][0]
+    blur = float(np.hypot(geo, scint))
+    pix = FIELD_MM / px
+    noise_px = float(np.sqrt(1 / (rate * ctx["T"] * t) + 1 / (rate * t_open)))
+    n_grain = max(1.0, np.pi / 4 * (GRAIN_MM / pix) ** 2)
+    noise_grain = noise_px / np.sqrt(n_grain)
+    ok = dict(blur=blur <= GRAIN_MM / 2, pixel=pix <= GRAIN_MM / 2, noise=noise_grain <= GRAIN_C / ROSE,
+              room=l_mm >= ctx["radius"] + 1.0)
+    return dict(D=D, l_mm=l_mm, px=px, t=t, t_open=t_open, rate=rate, n_sample=rate * ctx["T"] * t,
+                n_open=rate * t_open, geo=geo, scint=scint, blur=blur, pix=pix, noise_px=noise_px, n_grain=n_grain,
+                noise_grain=noise_grain, beam_s=2 * t + t_open, ok=ok, room=l_mm - ctx["radius"],
+                radius=ctx["radius"], seen=all(ok.values()))
+
+
+def best_beam_s(ctx):
+    """The shortest beam time (dark + open beam + radiograph) with which the grains can be seen, over every setup."""
+    best = None
+    for D in PINHOLES:
+        for l in DISTANCES_MM:
+            for px in CAMERAS:
+                for t in EXPOSURES_S:
+                    for to in EXPOSURES_S:
+                        if best is not None and 2 * t + to >= best:
+                            continue
+                        if plan(ctx, D, l, px, t, to)["seen"]:
+                            best = 2 * t + to
+    return best
+
+
+def stars(ctx, p):
+    if not p["seen"]:
+        return 0
+    best = best_beam_s(ctx) or p["beam_s"]
+    return 3 if p["beam_s"] <= STARS_BEST[0] * best else 2 if p["beam_s"] <= STARS_BEST[1] * best else 1
+
+
+def _fmt_t(s):
+    return f"{s / 60:.0f} min" if s >= 120 else f"{s:.0f} s"
+
+
+LAB_CSS = """<style>
+.cl-g {display:flex; flex-wrap:wrap; gap:8px; margin:6px 0}
+.cl-c {border:1px solid #D5D9D1; border-radius:10px; padding:6px 10px; min-width:150px; background:#fff}
+.cl-c .k {font-size:12px; color:#566057} .cl-c .v {font-size:17px; font-weight:700}
+.cl-c .r {font-size:11.5px; color:#566057}
+.cl-ok {border-left:5px solid #2FB862} .cl-no {border-left:5px solid #C0392B} .cl-na {border-left:5px solid #BFC5BC}
+.cl-blink {animation: clb 1s ease-in-out 3}
+@keyframes clb {50% {background:#FDE2DE}}
+.cl-tip {cursor:help; color:#1B5E9A}
+.cl-say {background:#F4F5F1; border-left:5px solid #2FB862; border-radius:10px; padding:8px 12px; margin:6px 0;
+  line-height:1.5}
+.cl-maja {background:#FFF4D6; border-left:5px solid #F2C230; border-radius:10px; padding:8px 12px; margin:6px 0;
+  line-height:1.5}
+.cl-stars {font-size:22px; color:#F2B01E; letter-spacing:2px}
+</style>"""
+
+
+def tip(text):
+    """An info bubble: the text shows when the pointer rests on the ⓘ."""
+    import html as _h
+    return f"<span class='cl-tip' title='{_h.escape(text, quote=True)}'>ⓘ</span>"
+
+
+def _card(key, value, rule, ok, tip_text="", blink=False):
+    cls = "cl-na" if ok is None else ("cl-ok" if ok else "cl-no")
+    return (f"<div class='cl-c {cls}{' cl-blink' if blink else ''}'><div class='k'>{key} "
+            f"{tip(tip_text) if tip_text else ''}</div><div class='v'>{value}</div><div class='r'>{rule}</div></div>")
+
+
+def gauges_html(p, blink=()):
+    return LAB_CSS + "<div class='cl-g'>" + "".join([
+        _card("Blur", f"{1000 * p['blur']:.0f} µm", f"goal: at most {1000 * GRAIN_MM / 2:.0f} µm (half a grain)",
+              p["ok"]["blur"], "How much a point of the rock is spread on the camera: by the pinhole (its size D and "
+              "the distance l from the rock to the scintillator) and by the scintillator itself (0.1 mm for the thick "
+              "one, 0.02 mm for the thin one).", "blur" in blink),
+        _card("Pixel", f"{1000 * p['pix']:.1f} µm", f"goal: at most {1000 * GRAIN_MM / 2:.0f} µm", p["ok"]["pixel"],
+              "The size of a pixel of the camera on the rock: at least two pixels across a grain.", "pixel" in blink),
+        _card("Noise over a grain", f"{100 * p['noise_grain']:.2f} %",
+              f"goal: at most {100 * GRAIN_C / ROSE:.1f} % (contrast {100 * GRAIN_C:.0f} % ÷ {ROSE})", p["ok"]["noise"],
+              f"A grain is about {100 * GRAIN_C:.0f} % darker than the rock around it. It is seen when this contrast is "
+              f"at least {ROSE} times the noise (the Rose criterion of imaging). N counted neutrons fluctuate by √N: "
+              "the noise falls with more neutrons, from longer exposures (the open beam too) or a larger pinhole, "
+              "and when more pixels cover the grain.", "noise" in blink),
+        _card("Neutrons per pixel", f"{p['n_sample']:.0f}", f"in the radiograph (open beam: {p['n_open']:.0f})", None,
+              "Counted by one pixel behind the rock during the exposure."),
+        _card("Beam time", _fmt_t(p["beam_s"]), "dark + open beam + radiograph", None,
+              "The dark (shutter closed) lasts as long as the radiograph."),
+        _card("Room to turn", f"{p['room']:.1f} mm", "goal: at least 1 mm", p["ok"]["room"],
+              f"The piece will turn for the tomography: it sweeps a circle of {p['radius']:.1f} mm radius around the "
+              "axis. The scintillator must stay clear of it.", "room" in blink),
+    ]) + "</div>"
+
+
+def _setup_title(p):
+    return f"{p['px']} px, pinhole {100 * p['D']:.0f} cm, l {p['l_mm']:g} mm"
+
+
+def _shot(M, p, kind, t, write=False, title=""):
+    odin = M.instrument
+    odin.move(sample=M.sample, choppers=CHOPPERS, pinhole=p["D"], diffuser="in", detector_distance=p["l_mm"] / 1000,
+              shutter="closed" if kind == "dark" else "open", stage_x=0.5 if kind == "open beam" else 0.0,
+              stage_rot=0.0)
+    try:
+        f = odin.camera(float(t), title=title, write=write, pixels=p["px"])
+    finally:
+        odin.move(detector_distance=DET_DIST_M)
+    return f if write else odin.last_image.astype(float)
+
+
+def _region(T, box):
+    import odin_radiography as tomo
+    n = T.shape[0]
+    e = tomo.extent()
+    xs = np.linspace(e[0], e[1], n + 1)
+    xs = 0.5 * (xs[1:] + xs[:-1])
+    ix = (xs >= box[0]) & (xs <= box[1])
+    iy = (xs >= box[2]) & (xs <= box[3])
+    return T[np.ix_(iy, ix)]
+
+
+def draw_t(T, title):
+    """The transmission and a zoom on a cluster of grains (with a bar of the size of a grain)."""
+    import matplotlib.pyplot as plt
+    import odin_radiography as tomo
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11, 4.6), gridspec_kw=dict(width_ratios=[1, 1.15]))
+    im = a.imshow(T, origin="lower", extent=tomo.extent(), cmap="gray", vmin=0.8, vmax=1.0)
+    a.add_patch(plt.Rectangle((ZOOM[0], ZOOM[2]), ZOOM[1] - ZOOM[0], ZOOM[3] - ZOOM[2], fill=False, ec="tab:orange",
+                              lw=1.2))
+    a.set(xlabel="x (mm)", ylabel="y (mm)", title=title)
+    fig.colorbar(im, ax=a, label="transmission T", fraction=0.046)
+    # the zoom averaged over about half a grain (a Gaussian of 35 µm), as the eye does from a little further away: one
+    # pixel of a sharp setup holds a few % of noise, and the grains (3 % darker) appear once their pixels are averaged
+    # together (the Rose criterion counts the noise over a whole grain); the same averaging for every setup
+    from scipy.ndimage import gaussian_filter
+    Tz = gaussian_filter(np.nan_to_num(T, nan=1.0), ZOOM_SMOOTH_MM / tomo.pixel_mm(T.shape[0]))
+    im2 = b.imshow(Tz, origin="lower", extent=tomo.extent(), cmap="gray", vmin=0.84, vmax=0.94, interpolation="nearest")
+    b.set(xlim=ZOOM[:2], ylim=ZOOM[2:], xlabel="x (mm)",
+          title=f"Zoom (orange box), averaged over {2000 * ZOOM_SMOOTH_MM:.0f} µm")
+    b.plot([ZOOM[0] + 0.15, ZOOM[0] + 0.15 + GRAIN_MM], [ZOOM[2] + 0.15] * 2, color="tab:cyan", lw=3)
+    b.text(ZOOM[0] + 0.15, ZOOM[2] + 0.22, f"{1000 * GRAIN_MM:.0f} µm", color="tab:cyan", fontsize=9)
+    fig.colorbar(im2, ax=b, label="T", fraction=0.046)
+    plt.tight_layout()
+
+
+_WHY = {"blur": "the image is too <b>blurred</b>: a grain is smeared over its neighbors. The blur comes from the size of "
+                "the pinhole, from the distance between the rock and the scintillator (open <i>Why does the pinhole "
+                "blur?</i> below), and from the scintillator.",
+        "pixel": "the <b>pixels</b> are too large: a whole grain fits in one pixel.",
+        "noise": "the <b>noise</b> hides the grains: each pixel counts too few neutrons. More neutrons: a longer "
+                 "exposure, a larger pinhole, or a longer open beam (its noise is in every image it divides)."}
+
+
+def camera_lab(M):
+    """The workshop: sliders, gauges at once, test shots of the twin, help when the student goes wrong."""
+    import ipywidgets as w
+    import live_view
+    from IPython.display import display
+    ctx = _ctx(M)
+    st = dict(M._state().get("camera") or {})
+    lay = w.Layout(width="560px")
+    style = {"description_width": "210px"}
+    pin = w.ToggleButtons(options=[(f"{100 * d:.0f} cm", d) for d in PINHOLES], value=st.get("D", 0.03),
+                          description="Pinhole D", style={**style, "button_width": "70px"})
+    dist = w.SelectionSlider(options=[(f"{l:g} mm", l) for l in DISTANCES_MM], value=st.get("l_mm", 50),
+                             description="Distance rock → scintillator l", style=style, layout=lay)
+    cam = w.ToggleButtons(options=[(f"{px} px", px) for px in CAMERAS], value=st.get("px", 128),
+                          description="Camera", style={**style, "button_width": "80px"})
+    t = w.SelectionSlider(options=[(_fmt_t(x), x) for x in EXPOSURES_S], value=st.get("t", 20),
+                          description="Radiograph (and dark)", style=style, layout=lay)
+    t_open = w.SelectionSlider(options=[(_fmt_t(x), x) for x in EXPOSURES_S], value=st.get("t_open", 20),
+                               description="Open beam", style=style, layout=lay)
+    cam_txt = w.HTML()
+    gauges = w.HTML()
+    shoot = w.Button(description="Take a test shot", icon="camera", button_style="primary",
+                     layout=w.Layout(width="auto"))
+    say = w.HTML()
+    view = live_view.FigureImage()
+    fails = {"n": 0}
+
+    def current():
+        return plan(ctx, pin.value, dist.value, cam.value, t.value, t_open.value)
+
+    def update(blink=()):
+        p = current()
+        cam_txt.value = f"<span style='color:#566057;line-height:2.4'>{CAMERAS[cam.value][1]}</span>"
+        gauges.value = gauges_html(p, blink)
+        M._save_state(camera=dict(D=p["D"], l_mm=p["l_mm"], px=p["px"], t=p["t"], t_open=p["t_open"]))
+
+    def on_shoot(_):
+        p = current()
+        if not p["ok"]["room"]:
+            say.value = (LAB_CSS + "<div class='cl-maja'><b>Maja:</b> stop! At this distance the piece would hit the "
+                         f"scintillator when it turns: it sweeps {p['radius']:.1f} mm around the axis. Keep at least "
+                         "1 mm of room.</div>")
+            update(blink=("room",))
+            return
+        shoot.disabled = True
+        say.value = "Computing your test shot (the first one of a new pinhole can take half a minute)..."
+        try:
+            dark = 2.0 * (128 / p["px"]) ** 2                 # the mean dark of the camera per second (odin_virtual)
+            S = _shot(M, p, "sample", p["t"]) - dark * p["t"]
+            O = _shot(M, p, "open beam", p["t_open"]) - dark * p["t_open"]
+            T = (S / p["t"]) / (O / p["t_open"])
+            with view:
+                draw_t(T, f"Test shot: {_setup_title(p)}, {_fmt_t(p['t'])}")
+            calm = _region(T, CALM)
+            noise = float(np.nanstd(calm) / np.nanmean(calm))
+            fails["n"] = 0 if p["seen"] else fails["n"] + 1
+            bad = [k for k in ("blur", "pixel", "noise") if not p["ok"][k]]
+            msg = (f"Noise of one pixel, measured in plain rock: <b>{100 * noise:.1f} %</b> (the rule of the gauges: "
+                   f"{100 * p['noise_px']:.1f} %).")
+            if p["seen"]:
+                n = stars(ctx, p)
+                msg += ("<br><b>The grains of the cluster can be seen.</b> "
+                        f"<span class='cl-stars'>{'★' * n}{'☆' * (3 - n)}</span> for {_fmt_t(p['beam_s'])} of beam. "
+                        + ("Can you do it with less beam? " if n < 3 else "Hard to do better. ")
+                        + "When you are happy with your setup, record your three images below.")
+                M._save_state(camera_best=max(n, int(M._state().get("camera_best") or 0)))
+            elif fails["n"] >= 2:
+                msg += "<br>Not yet: " + " And ".join(_WHY[k] for k in bad)
+            else:
+                msg += ("<br>Look at the zoom: can you see grains of the size of the cyan bar? If not, what would you "
+                        "change?")
+            if p["beam_s"] > 3600:
+                msg += ("<div class='cl-maja'><b>Maja:</b> more than an hour of beam for one image? The Mars team has "
+                        "a few days of beam in all: find a quicker way.</div>")
+            say.value = LAB_CSS + f"<div class='cl-say'>{msg}</div>"
+            update(blink=bad if fails["n"] >= 2 else ())
+        except Exception as e:                       # noqa: BLE001
+            say.value = f"The test shot failed: {e}"
+        finally:
+            shoot.disabled = False
+
+    for c in (pin, dist, cam, t, t_open):
+        c.observe(lambda ch: update(), "value")
+    shoot.on_click(on_shoot)
+    update()
+    n = int(M._state().get("camera_best") or 0)
+    if n:                                            # back on the page: the best of the earlier test shots
+        say.value = (LAB_CSS + f"<div class='cl-say'>Your best so far: <span class='cl-stars'>{'★' * n}{'☆' * (3 - n)}"
+                     "</span>. Three stars: the grains seen with close to the least beam time possible.</div>")
+    display(w.VBox([pin, dist, w.HBox([cam, cam_txt]), t, t_open, gauges, w.HBox([shoot]), say, view]))
+
+
+def blur_drawing(M):
+    """Why does the pinhole blur? Two sliders (D, l) and the cone of a point of the rock lit from the whole pinhole."""
+    import ipywidgets as w
+    import matplotlib.pyplot as plt
+    import live_view
+    from IPython.display import display
+    st = dict(M._state().get("camera") or {})
+    D = w.ToggleButtons(options=[(f"{100 * d:.0f} cm", d) for d in PINHOLES], value=st.get("D", 0.03),
+                        description="Pinhole D", style={"button_width": "70px"})
+    l = w.SelectionSlider(options=[(f"{x:g} mm", x) for x in DISTANCES_MM], value=st.get("l_mm", 50),
+                          description="Distance l", layout=w.Layout(width="460px"))
+    view = live_view.FigureImage()
+    txt = w.HTMLMath()
+
+    def draw(_=None):
+        d_mm, l_mm = D.value * 1000, l.value
+        b = l_mm * d_mm / L_PINHOLE_MM
+        with view:
+            fig, ax = plt.subplots(figsize=(10, 3.0))
+            xp, xs = 0.0, 7.0                                       # not to scale: pinhole, rock
+            xd = xs + 0.4 + 2.6 * l_mm / 100                         # scintillator
+            hp = 0.15 + d_mm / 40 * 0.75                             # half the pinhole, drawn
+            ax.add_patch(plt.Rectangle((xp - 0.08, hp), 0.16, 1.6 - hp, color="#566057"))
+            ax.add_patch(plt.Rectangle((xp - 0.08, -1.6), 0.16, 1.6 - hp, color="#566057"))
+            ax.annotate("", (xp - 0.3, hp), (xp - 0.3, -hp), arrowprops=dict(arrowstyle="<->", color="#1B5E9A"))
+            ax.text(xp - 0.45, 0, f"D = {d_mm:.0f} mm", color="#1B5E9A", ha="right", va="center", fontsize=11)
+            ax.plot([xs, xs], [-1.3, 1.3], color="#8B5A2B", lw=7, alpha=0.45)
+            ax.text(xs - 0.15, -1.45, "rock", ha="right", va="center", color="#8B5A2B")
+            ax.plot([xd, xd], [-1.4, 1.4], color="#2FB862", lw=4)
+            ax.text(xd, 1.55, "scintillator", ha="center", color="#1E8A4A")
+            ys = 0.3
+            for y0 in (hp, -hp):
+                yd = ys + (ys - y0) * (xd - xs) / (xs - xp)
+                ax.plot([xp, xs, xd], [y0, ys, yd], color="#F2B01E", lw=1.3)
+            ax.plot(xs, ys, "o", color="#C0392B", ms=6, zorder=5)
+            spread = 2 * hp * (xd - xs) / (xs - xp)
+            ax.plot([xd + 0.12] * 2, [ys - spread / 2, ys + spread / 2], color="#C0392B", lw=4)
+            ax.text(xd + 0.3, ys, f"spot: {1000 * b:.0f} µm", color="#C0392B", va="center", fontsize=11)
+            ax.annotate("", (xs, -1.55), (xd, -1.55), arrowprops=dict(arrowstyle="<->"))
+            ax.text((xs + xd) / 2, -1.7, f"l = {l_mm:g} mm", ha="center", va="top")
+            ax.text(3.5, -1.7, "L = 10.5 m", ha="center", va="top")
+            ax.text(11.6, -2.15, "(not to scale)", ha="right", va="bottom", fontsize=8, color="#566057")
+            ax.set(xlim=(-2.2, 11.8), ylim=(-2.2, 1.85))
+            ax.axis("off")
+            plt.tight_layout()
+        txt.value = (f"Each point of the rock (red) is lit from the whole pinhole: on the scintillator it becomes a "
+                     f"spot of size $l \\cdot D / L$ = {l_mm:g} mm × {d_mm:.0f} mm / 10 500 mm = <b>{1000 * b:.0f} µm"
+                     "</b>. A smaller pinhole is sharper, but lets fewer neutrons through. A scintillator closer to the "
+                     "rock is sharper for free, as long as the rock still has room to turn.")
+
+    for c in (D, l):
+        c.observe(live_view.throttled(draw), "value")
+    draw()
+    display(w.VBox([D, l, view, txt]))
+
+
+def record_box(M):
+    """Records the three images of the setup chosen in the camera lab (dark, open beam, radiograph)."""
+    import ipywidgets as w
+    from IPython.display import display
+    go = w.Button(description="Record my three images", icon="save", button_style="success",
+                  layout=w.Layout(width="auto"))
+    msg = w.HTML()
+
+    def on_go(_):
+        c = M._state().get("camera")
+        if not c:
+            msg.value = "Choose your setup in the camera lab above first."
+            return
+        p = plan(_ctx(M), **c)
+        if not p["ok"]["room"]:
+            msg.value = "Maja: the piece would hit the scintillator when it turns. Change the distance first."
+            return
+        go.disabled = True
+        try:
+            for kind, tt in (("dark", p["t"]), ("open beam", p["t_open"]), ("sample", p["t"])):
+                msg.value = f"Recording the {kind} ({_fmt_t(tt)} of exposure)..."
+                _shot(M, p, kind, tt, write=True, title=f"{'meteorite' if kind == 'sample' else kind}, {_setup_title(p)}")
+            msg.value = (f"Done: three new files in the folder of your proposal ({_setup_title(p)}), listed below. Now "
+                         "make the transmission from them.")
+        except Exception as e:                       # noqa: BLE001
+            msg.value = f"Not recorded: {e}"
+        finally:
+            go.disabled = False
+
+    go.on_click(on_go)
+    display(w.VBox([w.HBox([go]), msg]))
+    files_box(M)
+
+
+def nicos_commands(M):
+    """The NICOS commands of the setup chosen in the camera lab (measurements in NICOS), with a Refresh button."""
+    import ipywidgets as w
+    from IPython.display import display
+    out = w.HTML()
+    btn = w.Button(description="Show the commands of my setup", icon="refresh", layout=w.Layout(width="auto"))
+
+    def show(_=None):
+        import html as _h
+        c = M._state().get("camera")
+        if not c:
+            out.value = "<i>Choose your setup in the camera lab above, then click the button.</i>"
+            return
+        p = plan(_ctx(M), **c)
+        cmds = f"""move(sample_holder, '{M.sample}')
+move(choppers, 'natural', pinhole, {p['D']:g}, diffuser, 'in', detector_distance, {p['l_mm']:g})
+move(shutter, 'closed', stage_x, 0, stage_rot, 0)
+radiograph({p['t']:g}, 'dark, {_setup_title(p)}', {p['px']})
+move(shutter, 'open', stage_x, 500)
+radiograph({p['t_open']:g}, 'open beam, {_setup_title(p)}', {p['px']})
+move(stage_x, 0)
+radiograph({p['t']:g}, 'meteorite, {_setup_title(p)}', {p['px']})
+move(detector_distance, {1000 * DET_DIST_M:g})"""
+        out.value = (f"In NICOS, tab <b>Experiment</b>: <b>Find my proposal</b>, choose proposal {M.proposal}, then "
+                     "<b>Apply</b>. Then tab <b>Instrument interaction</b>, one line at a time (your setup: "
+                     f"{_setup_title(p)}):<pre style='background:#F7F8F5;border:1px solid #D5D9D1;border-radius:8px;"
+                     f"padding:10px'>{_h.escape(cmds)}</pre>")
+
+    btn.on_click(show)
+    show()
+    display(w.VBox([w.HBox([btn]), out]))
+    files_box(M)
+
+
+def _row_label(r):
+    return (f"{r['file']}: {r['title'][:50]} ({r['kind']}, {r['pixels']} px, pinhole {100 * r.get('pinhole_m', 0):.0f} cm, "
+            f"l {1000 * r.get('detector_distance_m', DET_DIST_M):g} mm, {r['t_s']:g} s)")
+
+
+def chosen_images(M):
+    """(sample, open beam, dark): the paths the student chose in the transmission lab (None: not chosen)."""
+    c = (M._state().get("transmission") or {}).get("files") or {}
+    path = lambda k: os.path.join(M.folder, c[k]) if c.get(k) else None
+    return path("sample"), path("open beam"), path("dark")
+
+
+def transmission_lab(M, result=None):
+    """The student chooses the radiograph, the open beam and the dark among the files of the proposal, and sees what
+    each choice does (no open beam: counts, not a transmission; no dark: T too high; files of other setups...)."""
+    import ipywidgets as w
+    import matplotlib.pyplot as plt
+    import live_view
+    import odin_radiography as tomo
+    from IPython.display import display
+    names = {"sample": "Radiograph", "open beam": "Open beam", "dark": "Dark"}
+    sel = {k: w.Dropdown(description=names[k], layout=w.Layout(width="760px"), style={"description_width": "100px"})
+           for k in names}
+    refresh = w.Button(description="Refresh the lists", icon="refresh", layout=w.Layout(width="auto"))
+    go = w.Button(description="Show the transmission", icon="image", button_style="success",
+                  layout=w.Layout(width="auto"))
+    say = w.HTML()
+    view = live_view.FigureImage()
+
+    def fill(_=None):
+        rs = [r for r in rows(M) if not r["title"].startswith("tomography")]
+        old = (M._state().get("transmission") or {}).get("files") or {}
+        for k, dd in sel.items():
+            opts = [("(choose a file)" if k == "sample" else "(none)", "")]
+            opts += [(_row_label(r), r["file"]) for r in reversed(rs) if r["kind"] == k]
+            dd.options = opts
+            dd.value = old.get(k) if old.get(k) in [v for _, v in opts] else ""
+
+    def on_go(_):
+        f = {k: dd.value for k, dd in sel.items()}
+        if not f["sample"]:
+            say.value = "Choose first the radiograph of the rock."
+            return
+        info = {r["file"]: r for r in rows(M)}
+        rs, ro, rd = info.get(f["sample"]), info.get(f["open beam"]), info.get(f["dark"])
+        for r, name in ((ro, "open beam"), (rd, "dark")):
+            if r and r["pixels"] != rs["pixels"]:
+                say.value = (LAB_CSS + f"<div class='cl-maja'>Your {name} has {r['pixels']} × {r['pixels']} pixels, the "
+                             f"radiograph {rs['pixels']} × {rs['pixels']}: the pixels do not match, the images cannot be "
+                             f"divided pixel by pixel. Take the {name} of the same setup.</div>")
+                return
+        if not ro:
+            S = tomo.image(os.path.join(M.folder, f["sample"]))["data"]
+            with view:
+                fig, ax = plt.subplots(figsize=(5.8, 4.6))
+                im = ax.imshow(S, origin="lower", extent=tomo.extent(), cmap="gray")
+                fig.colorbar(im, ax=ax, label="counts per pixel")
+                ax.set(title="Your radiograph alone: counts", xlabel="x (mm)", ylabel="y (mm)")
+                plt.tight_layout()
+            say.value = (LAB_CSS + "<div class='cl-say'>Without an open beam you only have <b>counts</b>. Is "
+                         f"{np.median(S):.0f} counts a lot? It depends on how many neutrons arrived, and only the open "
+                         "beam (the beam without the rock) tells. The transmission T = I / I₀ needs both.</div>")
+            return
+        notes = []
+        if (abs(ro["pinhole_m"] - rs["pinhole_m"]) > 1e-6
+                or abs(ro.get("detector_distance_m", DET_DIST_M) - rs.get("detector_distance_m", DET_DIST_M)) > 1e-6):
+            notes.append("Your open beam was taken with <b>another pinhole or distance</b>: another number of neutrons, "
+                         "another shape of the beam. T is wrong: look at its value outside the rock, which should be 1.")
+        if not rd:
+            same = [r for r in info.values() if r["kind"] == "dark" and r["pixels"] == rs["pixels"]
+                    and abs(r["pinhole_m"] - rs["pinhole_m"]) < 1e-6
+                    and abs(r.get("detector_distance_m", DET_DIST_M) - rs.get("detector_distance_m", DET_DIST_M)) < 1e-6]
+            effect = ""
+            if same:
+                Td = tomo.transmission(os.path.join(M.folder, f["sample"]), os.path.join(M.folder, f["open beam"]),
+                                       os.path.join(M.folder, same[-1]["file"]))
+                effect = (f" With the dark of this setup, T would be {central_t(Td):.3f}: here the difference is small "
+                          "because your images hold many neutrons per second; with a small pinhole and small pixels, "
+                          "the camera's own signal weighs more.")
+            notes.append("<b>No dark</b>: the camera gives a small signal even without neutrons, counted here as if it "
+                         "were neutrons, in the radiograph and in the open beam alike: T is pulled toward 1." + effect)
+        elif rd["t_s"] != rs["t_s"] or rd["pinhole_m"] != rs["pinhole_m"]:
+            notes.append("Your dark does not match the radiograph (another exposure or setup). The reduction scales it "
+                         "by the exposure, but the rule is a dark of the same setup and as long as the radiograph.")
+        if ro["t_s"] < rs["t_s"]:
+            notes.append(f"Your open beam ({ro['t_s']:g} s) is shorter than the radiograph ({rs['t_s']:g} s): its noise "
+                         "is printed on every pixel of T. An open beam longer than the radiograph is the rule.")
+        T = tomo.transmission(os.path.join(M.folder, f["sample"]), os.path.join(M.folder, f["open beam"]),
+                              os.path.join(M.folder, f["dark"]) if f["dark"] else None)
+        tc = central_t(T)
+        outside = float(np.nanmean(_region(T, (-6.5, -5.0, -3.0, 3.0))))
+        if result is not None:
+            result["T"] = tc
+        with view:
+            draw_t(T, f"T = (S − D) / (O − D), {rs['pixels']} px")
+        M._save_state(transmission=dict(T=tc, files=f, clean=not notes))
+        say.value = (LAB_CSS + f"<div class='cl-say'>Mean transmission at the center (2 × 2 mm): <b>T = {tc:.3f}</b>; "
+                     f"beside the rock: {outside:.3f}."
+                     + "".join(f"<br>⚠ {n}" for n in notes)
+                     + ("" if notes else "<br>Radiograph, open beam and dark of the same setup: a clean transmission.")
+                     + "</div>")
+
+    refresh.on_click(fill)
+    go.on_click(on_go)
+    fill()
+    display(w.VBox([sel["sample"], sel["open beam"], sel["dark"], w.HBox([go, refresh]), say, view]))
+
+
+def neutrons_or_xrays():
+    """Predict, then see: how much one atom of H, O, Si and Fe removes from a beam of X-rays and of neutrons."""
+    import ipywidgets as w
+    import matplotlib.pyplot as plt
+    import live_view
+    from IPython.display import display
+    # per atom (barn). Neutrons at 1.8 Å: scattering (bound atom) + absorption, V. F. Sears, Neutron News 3, 26 (1992).
+    # X-rays of 50 keV: mass attenuation coefficients of NIST XCOM (cm²/g) × A / N_A.
+    el = ["H", "O", "Si", "Fe"]
+    neut = [82.02 + 0.33, 4.23, 2.17 + 0.17, 11.62 + 2.56]
+    xray = [0.3355 * 1.008 / 0.6022, 0.2132 * 15.999 / 0.6022, 0.4385 * 28.086 / 0.6022, 1.958 * 55.845 / 0.6022]
+    guess = w.ToggleButtons(options=["X-rays", "neutrons", "both alike"], value=None, description="Your guess:",
+                            style={"button_width": "110px"})
+    view = live_view.FigureImage()
+    txt = w.HTML()
+
+    def show(_=None):
+        if guess.value is None:
+            return
+        with view:
+            fig, axs = plt.subplots(1, 2, figsize=(9.5, 3.2), sharey=True)
+            for ax, v, name, col in ((axs[0], xray, "X-rays (50 keV)", "#1B5E9A"),
+                                     (axs[1], neut, "neutrons (1.8 Å)", "#2FB862")):
+                ax.bar(el, v, color=["#C0392B" if e == "H" else col for e in el])
+                ax.set_yscale("log")
+                ax.set_title(name)
+                for k, x in enumerate(v):
+                    ax.text(k, x * 1.2, f"{x:.2g}" if x < 100 else f"{x:.0f}", ha="center", fontsize=9)
+                for s in ("top", "right"):
+                    ax.spines[s].set_visible(False)
+            axs[0].set_ylabel("removed by one atom (barn)")
+            axs[0].set_ylim(0.2, 800)
+            plt.tight_layout()
+        txt.value = (("<b>Right.</b> " if guess.value == "neutrons" else "<b>Not quite.</b> ")
+                     + "X-rays are stopped by the electrons: hydrogen, with one electron, is almost invisible to them, "
+                     "and iron stands out. Neutrons are stopped by the nuclei: one atom of hydrogen removes more "
+                     "neutrons than an atom of any other element of the rock. With neutrons, the water of the "
+                     "meteorite shows up.")
+
+    guess.observe(show, "value")
+    display(w.VBox([w.HTML("<b>Water hides in some grains of the rock. With which beam would its hydrogen stand "
+                           "out?</b>"), guess, view, txt]))
+
+
+def blur_of_setup(M):
+    """The geometric blur l·D/L (µm) of the setup of the camera lab (the question of module 1)."""
+    c = M._state().get("camera")
+    if not c:
+        raise ValueError("Choose your setup in the camera lab first.")
+    return c["l_mm"] * c["D"] * 1000 / L_PINHOLE_MM * 1000
+
+
+def beamtime_note(M):
+    """The proposal of the beamtime and how the piece is mounted (Naver et al., Methods: "glued to a stick, then placed
+    on a rotation stage"; her question of 2026-12-04 on the glue)."""
+    import ipywidgets as w
+    from IPython.display import display
+    display(w.HTML(LAB_CSS + f"<div class='cl-say'><b>Your beamtime.</b> Proposal {M.proposal} of the Mars team, "
+                   f"accepted: <i>{M.exp['proposal']['title']}</i>. Your files go to its folder. The piece is mounted "
+                   "as Naver <i>et al.</i> mounted theirs: “glued to a stick, then placed on a rotation stage”.</div>"))

@@ -681,6 +681,7 @@ class VirtualOdin:
                 for k in ("shutter", "choppers", "diffuser", "position", "lens"):   # the state during the image
                     cam.attrs[k] = str(state[k])
                 cam.attrs["pinhole_m"] = float(state["pinhole"])
+                cam.attrs["detector_distance_m"] = float(state.get("detector_distance", tw.DET_DIST))
                 cam.attrs["wfm_delta_m"] = float(state["wfm_delta"])
                 if self.samples()[state["sample"]].get("operando"):
                     cam.attrs["cycle_time_h"] = float(state["cycle_time"])
@@ -753,6 +754,7 @@ class VirtualOdin:
                 for k in ("shutter", "choppers", "diffuser", "polarizer", "spin_in", "spin_out", "position", "lens"):
                     cam.attrs[k] = str(state[k])
                 cam.attrs["pinhole_m"] = float(state["pinhole"])
+                cam.attrs["detector_distance_m"] = float(state.get("detector_distance", tw.DET_DIST))
                 d = cam.create_dataset("data", data=self.last_cube, compression="gzip")
                 d.attrs["units"] = "counts"
                 d.attrs["axes"] = "wavelength, y, x"
@@ -827,6 +829,7 @@ class VirtualOdin:
                 for k in ("shutter", "choppers", "diffuser", "position", "lens"):
                     cam.attrs[k] = str(state[k])
                 cam.attrs["pinhole_m"] = float(state["pinhole"])
+                cam.attrs["detector_distance_m"] = float(state.get("detector_distance", tw.DET_DIST))
                 cam.attrs["wfm_delta_m"] = float(state["wfm_delta"])
                 d = cam.create_dataset("data", data=self.last_cube, compression="gzip")
                 d.attrs["units"] = "counts"

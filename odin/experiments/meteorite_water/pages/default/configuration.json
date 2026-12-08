@@ -1,8 +1,7 @@
 {
  "experiment": "odin/experiments/meteorite_water",
  "modules": [
-  "m1_radiograph",
-  "m2_resolution",
+  "m1_camera",
   "m3_sigma",
   "m4_tomography",
   "m5_clasts",
@@ -19,5 +18,5 @@
  "pages": [
   "odin/experiments/meteorite_water/pages/default/experiment.ipynb"
  ],
- "minutes": 215
+ "minutes": 200
 }

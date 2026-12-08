@@ -68,7 +68,7 @@ from all the profiles, the slice is rebuilt, and the two clasts appear separatel
 each angle: 30 images, **10 hours of beam** (the twin computes them in two to three minutes). Why 30 long images rather
 than 60 short ones? The noise of the slices depends on the neutrons counted in all, the same in both cases (10 hours):
 the twin gives the same contrast for the clasts either way. Fewer angles only add faint streaks near the edges of the
-slices, and the computer has half the images to make. Your dark and open beam of module 2 divide every image. For comparison, Naver *et al.* took 1125 images of 4 minutes at ICON (75 hours), with pixels of
+slices, and the computer has half the images to make. The dark and the long open beam of the high-resolution setup divide every image. For comparison, Naver *et al.* took 1125 images of 4 minutes at ICON (75 hours), with pixels of
 6.2 µm.
 """)
     P.measure(r"""
@@ -269,7 +269,7 @@ q.choice("Where do the **rings** centered on the rotation axis come from?",
                         3: "The dark is small and also the same in all images, but it is subtracted from both S and O."},
          explanation="A pixel that is always a little too bright (the noise of the open beam that divides every image) "
                      "is at the same distance from the axis at every angle: back-projected, it draws a circle. Hence "
-                     "the long open beam of module 2.", hints=["What is the same in all the projections?"],
+                     "a long open beam.", hints=["What is the same in all the projections?"],
          title="Q6. The rings")
 """)
     P.md(r"""
