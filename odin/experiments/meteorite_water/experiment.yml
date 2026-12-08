@@ -109,20 +109,19 @@ modules:
   - id: m1_camera
     title: Build your camera
     level: HS
-    minutes: 30
+    minutes: 45
     generator: m1_camera.py
     measures: true
     goal: >-
-      Set up ODIN's camera (pinhole, distance to the scintillator, pixels, exposures) to see grains of 0.15 mm in the
-      rock with as little beam time as possible, then make the transmission from your own dark, open beam and
-      radiograph.
+      Find why ODIN and not X-rays, turn Maja's criteria into numbers, set up the camera in the control room to see
+      grains of 0.15 mm, count your own images, and find by yourself how to make the transmission from them.
     learn:
       - "why neutrons see hydrogen, and X-rays hardly;"
-      - "what blurs an image (the pinhole, l·D/L, and the scintillator) and what makes it noisy (1/√N);"
+      - "where the criteria of an image come from (blur, pixel, noise) and how the pinhole blurs, l·D/L;"
       - "the trade-off between sharpness, noise and beam time;"
-      - "why a transmission T = I/I₀ needs an open beam and a dark of the same setup."
-    questions: [your blur, less noise, the transmission of the rock, are the dark grains water]
-    further: [per second]
+      - "why a transmission T = (S − D)/(O − D) needs an open beam and a dark, each per proton charge."
+    questions: [why ODIN, the blur allowed, the pixel allowed, the noise allowed, the rule of the pinhole, your blur, less noise, one image enough, through the rock, the dark grains, water, how to know]
+    further: [per proton charge]
     needs: []
   - id: m2_inside
     title: "Inside the rock: Σ and the tomography"
