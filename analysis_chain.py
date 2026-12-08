@@ -123,6 +123,11 @@ def _tree(path, max_lines=60):
             cls = obj.attrs.get("NX_class", b"")
             cls = cls.decode() if isinstance(cls, bytes) else str(cls)
             lines.append(f"{pad}{base}/" + (f"   ({cls})" if cls else ""))
+            if cls == "NXcite" and base == "daq_publication":     # (her question of 2026-12-08: which paper?)
+                lines.append(f"{pad}  -> not a paper on your experiment: the paper to cite for the data system of ESS "
+                             f"that recorded this file")
+                lines.append(f"{pad}     (Mukai et al., JINST 2018). The file writer of ESS puts it in every file, "
+                             f"as one credits an instrument.")
         else:
             units = obj.attrs.get("units", b"")
             units = units.decode() if isinstance(units, bytes) else str(units)
