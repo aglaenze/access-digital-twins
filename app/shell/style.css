@@ -379,6 +379,7 @@ dialog { background: var(--card); color: var(--text); }
 .mod-tick { display: flex; align-items: center; gap: 8px; cursor: pointer; justify-self: start; }
 .mod-tick input { width: 16px; height: 16px; margin: 0; accent-color: var(--mission); cursor: pointer; }
 .mod-line .t-acts:empty { display: none; }
+.mod-all { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer; padding: 0 14px; }
 .mod-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; }
 .mod-sum { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
 

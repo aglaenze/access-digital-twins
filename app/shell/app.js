@@ -740,7 +740,7 @@ function modularBlock(e, lvl) {
   const open = modOpen.has(X.id);
   return `<details class="mod-block" data-exp="${esc(X.id)}"${open ? " open" : ""}><summary class="mod-head"><span class="new-tag">New: modules</span>
     <span><b>${mods.length} modules${user && user.teacher ? ` · ${fmtMinutes(total)}` : ""}</b> <span class="mod-more">${open ? "hide" : "show"} ›</span></span></summary>
-    <p class="mod-note">${head}</p>${opts}<div class="t-lines">${lines}</div>${goBtn}</details>${beamtimeBlock(X, lvl)}`;
+    <p class="mod-note">${head}</p>${opts}<label class="mod-all" title="Tick or untick every module at once"><input type="checkbox" data-tickall${off.size ? "" : " checked"}> All modules</label><div class="t-lines">${lines}</div>${goBtn}</details>${beamtimeBlock(X, lvl)}`;
 }
 // the beamtime of an experiment made of modules (her request of 2026-12-08): the page of the free beamtime, on the
 // proposal of the experiment, accepted and read-only, its sample mounted, no proposal coach (modules.beamtime_of,
@@ -761,6 +761,8 @@ function modSync(block) {
   const b = block.querySelector('.mod-go [data-act="module"]');
   if (!b) return;
   const ticks = [...block.querySelectorAll("input[data-tick]")], on = ticks.filter((i) => i.checked);
+  const all = block.querySelector("input[data-tickall]");      // (her request of 2026-12-08: tick or untick all)
+  if (all) { all.checked = on.length === ticks.length; all.indeterminate = on.length > 0 && on.length < ticks.length; }
   modOff[block.dataset.exp] = new Set(ticks.filter((i) => !i.checked).map((i) => i.dataset.tick));
   b.dataset.mods = on.map((i) => i.dataset.tick).join(",");
   b.dataset.label = `${b.dataset.base} · ${on.length === ticks.length ? (ticks.length > 1 ? "all modules" : "M" + on[0].dataset.n) : on.map((i) => "M" + i.dataset.n).join(" ")}`;
@@ -771,7 +773,11 @@ function modSync(block) {
 }
 document.addEventListener("change", (e) => {
   const i = e.target;
-  if (i.matches && i.matches("input[data-tick]")) modSync(i.closest(".mod-block"));
+  if (i.matches && i.matches("input[data-tickall]")) {
+    const b = i.closest(".mod-block");
+    b.querySelectorAll("input[data-tick]").forEach((t) => { t.checked = i.checked; });
+    modSync(b);
+  } else if (i.matches && i.matches("input[data-tick]")) modSync(i.closest(".mod-block"));
 });
 // (a block drawn again: its button follows its ticks at once)
 new MutationObserver(() => document.querySelectorAll(".mod-block").forEach((b) => {

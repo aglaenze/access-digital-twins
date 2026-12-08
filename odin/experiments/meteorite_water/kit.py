@@ -1392,4 +1392,4 @@ def beamtime_note(M):
     from IPython.display import display
     display(w.HTML(LAB_CSS + f"<div class='cl-say'><b>Your beamtime.</b> Proposal {M.proposal} of the Mars team, "
                    f"accepted: <i>{M.exp['proposal']['title']}</i>. Your files go to its folder. The piece is mounted "
-                   "as Naver <i>et al.</i> mounted theirs: “glued to a stick, then placed on a rotation stage”.</div>"))
+                   "as Naver <i>et al.</i> mounted theirs: glued to a stick on the rotation stage.</div>"))
