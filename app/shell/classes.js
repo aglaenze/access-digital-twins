@@ -357,6 +357,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
       <td colspan="${ncols}"><details data-exp="${esc(X.id)}"${open ? " open" : ""}><summary>${n ? `<b>${n} module(s) ticked</b> · ${fmtMin(X.modules.filter((m) => ticked.has(m.id)).reduce((a, m) => a + m.minutes, 0))}` : "Open the modules"}
         <span class="hint">· a <b>So far</b> box on each page recalls the earlier modules; their data are measured for the students if missing</span></summary>
         <div class="nc-presets"><span>Ready-made:</span>${presets}${locked ? "" : `<button type="button" class="btn nc-preset" data-exp="${esc(X.id)}" data-ids="">None</button>`}</div>
+        <label class="nc-all"><input type="checkbox" data-allexp="${esc(X.id)}"${n === X.modules.length ? " checked" : ""}> All modules</label>
         <div class="nc-modlist">${mods}</div></details></td></tr>`;
   }
   function renderGrid(locked) {
@@ -379,7 +380,11 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
         <tbody>${intro}${rows}</tbody></table></div>`;
     }).join("") || '<p class="hint">No page can be given yet.</p>';
     box.querySelectorAll("input[type=checkbox]").forEach((i) => i.onchange = () => {
-      i.checked ? ticked.add(i.value) : ticked.delete(i.value);
+      if (i.dataset.allexp) {                       // All modules: tick or untick every module (her request of 2026-12-08)
+        const X = experimentOf(i.dataset.allexp);
+        for (const m of X.modules) if (!(locked && editing.pages.includes(m.id))) i.checked ? ticked.add(m.id) : ticked.delete(m.id);
+        unfolded.add(X.id);
+      } else i.checked ? ticked.add(i.value) : ticked.delete(i.value);
       if (i.closest(".nc-mods")) { const keep = box.scrollTop; renderGrid(locked); box.scrollTop = keep; } else total();
     });
     box.querySelectorAll(".nc-mods details").forEach((d) => d.ontoggle = () => { d.open ? unfolded.add(d.dataset.exp) : unfolded.delete(d.dataset.exp); });

@@ -487,6 +487,12 @@ async function selftest(out) {
       check(`teacher view: the modules of the meteorite as its ways in (${nmod})`, /^7 lines, options true/.test(nmod), tm);
       check("teacher view: the beamtime of the meteorite offered under its modules (Open the beamtime, proposal 1250)",
         await js(`(() => { const b = document.querySelector('.r-detail .bt-block [data-act="file"]'); return !!b && b.dataset.proposal === "1250"; })()`), Date.now());
+      // the list unfolded, and its All modules box: unticks, then ticks every module (her request of 2026-12-08)
+      await js(`document.querySelector(".r-detail .mod-block").open = true; true`);
+      const tickAll = await js(`(() => { const a = document.querySelector(".r-detail .mod-block input[data-tickall]"); if (!a) return "no box";
+        const n = () => document.querySelectorAll(".r-detail .mod-block input[data-tick]:checked").length;
+        a.click(); const off = n(); a.click(); return off + " then " + n(); })()`);
+      check(`teacher view: the box All modules unticks, then ticks every module (${tickAll})`, tickAll === "0 then 7", Date.now());
       await js(`document.querySelector(".r-detail .mod-block").scrollIntoView({ block: "start" }); true`);
       await new Promise((r) => setTimeout(r, 400));
       await shot("2g_teacher_modules");
@@ -512,7 +518,16 @@ async function selftest(out) {
       await new Promise((r) => setTimeout(r, 500));
       const tickedM = await js(`document.querySelectorAll("#nc-pages tr.nc-mods input:checked").length + " ticked; " + document.querySelector("#nc-total").innerText.split("\\n")[0]`);
       check(`class wizard: the requests in modules (${rowsM} rows), a ready-made selection ticks its modules (${tickedM})`, rowsM === 4 && /^3 ticked/.test(tickedM), tw);
-      await js(`document.querySelector("#nc-pages tr.nc-mods").scrollIntoView({ block: "center" }); true`);
+      const allBox = await js(`(() => { const r = [...document.querySelectorAll("#nc-pages tr.nc-mods")].find((t) => t.querySelector("details[open]"));
+        const a = r && r.querySelector("input[data-allexp]"); if (!a) return "no box"; a.click();
+        const on = document.querySelectorAll("#nc-pages tr.nc-mods details[open] .nc-modlist input:checked").length;
+        const all = document.querySelectorAll("#nc-pages tr.nc-mods details[open] .nc-modlist input").length;
+        document.querySelector("#nc-pages tr.nc-mods details[open] input[data-allexp]").click();
+        return on + " of " + all + " then " + document.querySelectorAll("#nc-pages tr.nc-mods details[open] .nc-modlist input:checked").length; })()`);
+      check(`class wizard: the box All modules ticks every module of the request, then none (${allBox})`, /^(\d+) of \1 then 0$/.test(allBox), Date.now());
+      await js(`(() => { const b = [...document.querySelectorAll("#nc-pages .nc-preset")].find((x) => /High school/.test(x.textContent)); if (b) b.click(); return true; })()`);
+      await new Promise((r) => setTimeout(r, 300));
+      await js(`document.querySelector("#nc-pages tr.nc-mods details[open]").scrollIntoView({ block: "center" }); true`);
       await new Promise((r) => setTimeout(r, 300));
       await shot("2i_wizard_modules");
       await js(`document.querySelector("#nc-next").click(); true`);

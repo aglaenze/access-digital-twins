@@ -913,7 +913,19 @@ function renderFree(lvl) {
         <button class="ib-badge again2" data-act="import" title="Your real proposal (e.g. at ESS), to try it on the twin: same number, same data folder">IMPORT A PROPOSAL</button></span></div>
     ${rows ? `<ul class="props">${rows}</ul>` : ""}` : "";
   $("#free").querySelectorAll("[data-act]").forEach((b) => b.onclick = () => act(b.dataset));
+  fitFree();
 }
+// the free beamtime gives way to the requests when the column is full (style.css), but never below its head and about
+// three proposals (or its whole content, when shorter)
+function fitFree() {
+  const box = $("#free"), head = box.querySelector(".fb-head"), list = box.querySelector(".props");
+  box.style.minHeight = "";
+  if (!head || box.classList.contains("hidden")) return;
+  const pad = box.offsetHeight - box.clientHeight + parseFloat(getComputedStyle(box).paddingTop) + parseFloat(getComputedStyle(box).paddingBottom);
+  const rows = list ? Math.min(list.scrollHeight, 100) + 8 : 0;
+  box.style.minHeight = Math.ceil(head.offsetHeight + rows + pad) + "px";
+}
+window.addEventListener("resize", () => fitFree());
 
 // the title of a request, short enough for a tab; FULL keeps the whole title for the loading screen (fullLabel)
 const FULL = new Map();
