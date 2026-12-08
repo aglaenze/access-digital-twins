@@ -453,20 +453,26 @@ async function selftest(out) {
       check("teacher view opened", tv === true, Date.now());
       await new Promise((r) => setTimeout(r, 1200));
       // the students' table with the chips of the levels; a row opens one line per level; the filter above
-      check("teacher view: the table of the requests, each with the chips of its levels",
-        await js(`document.querySelectorAll("#requests.teacher .r-row").length > 0 && document.querySelectorAll("#requests .lv-chips .lv-chip").length > 2 && !!document.querySelector("#req-filter .tf")`), Date.now());
-      await js(`[...document.querySelectorAll("#requests .r-row")].find((r) => r.querySelector(".lv-chip.msc")).click(); true`);
-      await new Promise((r) => setTimeout(r, 600));
-      const lines = await js(`[...document.querySelectorAll(".r-detail .t-line")].map((l) => l.dataset.k).join(",")`);
-      check(`teacher view: a row opens one line per level (${lines})`, /bsc/.test(lines) && /msc/.test(lines), Date.now());
-      await shot("2e_teacher_light");
-      await js(`document.querySelector('#req-filter [data-tf="msc"]').click(); true`);
-      await new Promise((r) => setTimeout(r, 600));
-      const only = await js(`[...new Set([...document.querySelectorAll("#requests .lv-chip, .r-detail .t-line")].map((c) => c.classList.contains("t-line") ? c.dataset.k : [...c.classList].find((k) => k !== "lv-chip" && k !== "started" && k !== "done")))].join(",")`);
-      check(`teacher view: the filter MSc shows only the MSc chips and lines (${only})`, only === "msc", Date.now());
-      await shot("2e2_teacher_msc");
-      await js(`document.querySelector('#req-filter [data-tf="all"]').click(); true`);
-      await new Promise((r) => setTimeout(r, 400));
+      // (the requests without modules are hidden since 2026-12-08: the table may have no request with level chips)
+      const withLevels = await js(`[...document.querySelectorAll("#requests .r-row")].some((r) => r.querySelector(".lv-chip.msc"))`);
+      if (!withLevels) log("teacher view: no request with level chips shown (requests without modules hidden): the table checks are skipped");
+      else {
+        const tt = await js(`[document.querySelectorAll("#requests.teacher .r-row").length, document.querySelectorAll("#requests .lv-chips .lv-chip").length, !!document.querySelector("#req-filter .tf")].join(" ")`);
+        check(`teacher view: the table of the requests, each with the chips of its levels (rows, chips, filter: ${tt})`,
+          /^[1-9]\d* ([2-9]|\d\d+) true$/.test(tt), Date.now());
+        await js(`[...document.querySelectorAll("#requests .r-row")].find((r) => r.querySelector(".lv-chip.msc")).click(); true`);
+        await new Promise((r) => setTimeout(r, 600));
+        const lines = await js(`[...document.querySelectorAll(".r-detail .t-line")].map((l) => l.dataset.k).join(",")`);
+        check(`teacher view: a row opens one line per level (${lines})`, /bsc/.test(lines) && /msc/.test(lines), Date.now());
+        await shot("2e_teacher_light");
+        await js(`document.querySelector('#req-filter [data-tf="msc"]').click(); true`);
+        await new Promise((r) => setTimeout(r, 600));
+        const only = await js(`[...new Set([...document.querySelectorAll("#requests .lv-chip, .r-detail .t-line")].map((c) => c.classList.contains("t-line") ? c.dataset.k : [...c.classList].find((k) => k !== "lv-chip" && k !== "started" && k !== "done")))].join(",")`);
+        check(`teacher view: the filter MSc shows only the MSc chips and lines (${only})`, only === "msc", Date.now());
+        await shot("2e2_teacher_msc");
+        await js(`document.querySelector('#req-filter [data-tf="all"]').click(); true`);
+        await new Promise((r) => setTimeout(r, 400));
+      }
       await js(`pref("theme", "dark"); applyTheme("dark"); renderMenu(); true`);
       await new Promise((r) => setTimeout(r, 800));
       await shot("2f_teacher_dark");
@@ -479,6 +485,8 @@ async function selftest(out) {
       await new Promise((r) => setTimeout(r, 600));
       const nmod = await js(`document.querySelectorAll(".r-detail .mod-line").length + " lines, options " + !!document.querySelector(".r-detail .mod-opts")`);
       check(`teacher view: the modules of the meteorite as its ways in (${nmod})`, /^7 lines, options true/.test(nmod), tm);
+      check("teacher view: the beamtime of the meteorite offered under its modules (Open the beamtime, proposal 1250)",
+        await js(`(() => { const b = document.querySelector('.r-detail .bt-block [data-act="file"]'); return !!b && b.dataset.proposal === "1250"; })()`), Date.now());
       await js(`document.querySelector(".r-detail .mod-block").scrollIntoView({ block: "start" }); true`);
       await new Promise((r) => setTimeout(r, 400));
       await shot("2g_teacher_modules");
@@ -573,6 +581,7 @@ async function selftest(out) {
       check(`the catalogue fits the window, the requests in view (${res.join(" | ")})`, res.every((x) => /: ok \(/.test(x)), ts);
     }
     if (process.env.TWIN_APP_SELFTEST_ONLY === "catalogue") throw { stack: "TWIN_APP_SELFTEST_ONLY=catalogue: the catalogue only", resume: true };
+    await js(`showAllRequests(); true`);       // (the former pages, hidden in the catalogue since 2026-12-08)
     const t1 = Date.now();
     await pagedRequest("bsc");
     await js(`document.querySelector('[data-act="open"][data-mode="bsc"]').click(); true`);

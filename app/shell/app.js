@@ -307,9 +307,15 @@ $("#handin").onclick = async () => {
 // ------------------------------------------------------------------ catalogue
 const LEVEL = { bsc: "BSc", msc: "MSc", beamtime: "Beamtime", all: "All levels" };
 
+// the self-test only (main.js): the requests without modules again, for its checks of the former pages
+function showAllRequests() { showAllRequests.on = true; if (catalogue) catalogue.exercises = catalogue.allExercises; renderCatalogue(); }
 async function loadCatalogue() {
   try {
     catalogue = await T.api("GET", "/twin/catalogue");
+    // only the requests already made of modules, and the introductions; the others come back once redone in modules
+    // (her request of 2026-12-08)
+    catalogue.allExercises = catalogue.exercises;
+    if (!showAllRequests.on) catalogue.exercises = catalogue.exercises.filter((e) => e.kind === "introduction" || e.modular);
   } catch (e) {
     $("#requests").innerHTML = `<p class="error" style="padding:16px">The catalogue could not be read: ${esc(e.message)}</p>`;
     return;
@@ -430,6 +436,7 @@ function requestCards(ex, lvl) {
 }
 
 let cards = [];          // the requests of the table now shown
+let wideRequests = false;      // the teacher's Full width, never remembered from one opening to the next
 function renderCatalogue() {
   if (!catalogue) return;
   const c = catalogue;
@@ -440,7 +447,7 @@ function renderCatalogue() {
   $("#req-filter").innerHTML = "";
   // Teacher, All levels: the table of the requests can take the whole width (the hall, the beam and the clients folded
   // away; her request of 2026-11-30); never without an instrument (the hall is where it is chosen)
-  const wide = !!instr && lvl === "all" && pref("wideRequests") === "1";
+  const wide = !!instr && lvl === "all" && wideRequests;     // (for this session only: Two columns at each opening, 2026-12-08)
   const catMain = $("#pane-cat").querySelector("main.cat");
   if (catMain) catMain.classList.toggle("wide", wide);
   let wb = $("#req-wide");
@@ -452,7 +459,7 @@ function renderCatalogue() {
     }
     wb.textContent = wide ? "⇤ Two columns" : "⇔ Full width";
     wb.title = wide ? "Show the hall, the beam and the clients again" : "The table of the requests on the whole width";
-    wb.onclick = () => { pref("wideRequests", wide ? "0" : "1"); renderCatalogue(); };
+    wb.onclick = () => { wideRequests = !wide; renderCatalogue(); };
   } else if (wb) wb.remove();
   if (!instr) {            // nothing chosen yet: the hall, the beam and the clients; on the right, how to choose
     cards = [];
@@ -733,7 +740,19 @@ function modularBlock(e, lvl) {
   const open = modOpen.has(X.id);
   return `<details class="mod-block" data-exp="${esc(X.id)}"${open ? " open" : ""}><summary class="mod-head"><span class="new-tag">New: modules</span>
     <span><b>${mods.length} modules${user && user.teacher ? ` · ${fmtMinutes(total)}` : ""}</b> <span class="mod-more">${open ? "hide" : "show"} ›</span></span></summary>
-    <p class="mod-note">${head}</p>${opts}<div class="t-lines">${lines}</div>${goBtn}</details>`;
+    <p class="mod-note">${head}</p>${opts}<div class="t-lines">${lines}</div>${goBtn}</details>${beamtimeBlock(X, lvl)}`;
+}
+// the beamtime of an experiment made of modules (her request of 2026-12-08): the page of the free beamtime, on the
+// proposal of the experiment, accepted and read-only, its sample mounted, no proposal coach (modules.beamtime_of,
+// free_beamtime_page.accepted_proposal); for the Beamtime grade and the teacher
+function beamtimeBlock(X, lvl) {
+  const B = X.beamtime;
+  if (!B || !(lvl === "beamtime" || lvl === "all")) return "";
+  const label = `${catalogue.instruments[X.instrument].name} · ${B.proposal} · beamtime`;
+  return `<div class="bt-block"><span class="new-tag">New: beamtime</span><span class="bt-txt"><b>Beamtime, proposal ${esc(B.proposal)}</b>
+      <small>As a free beamtime, on the accepted proposal of this request: read it, the sample is mounted, the rest is yours.</small></span>
+    <button class="btn go" data-act="file" data-file="${esc(B.page)}" data-kind="page" data-proposal="${esc(B.proposal)}"
+      data-label="${esc(label)}">Open the beamtime ›</button></div>`;
 }
 const modOpen = new Set();
 const modOff = {};          // experiment -> the modules unticked (while the app runs)

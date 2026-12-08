@@ -18,7 +18,7 @@ role: >-
 mission: >-
   The Martian meteorite NWA 7034 holds water from early Mars. Where is it, and how much? Find the richest clast without
   cutting the meteorite, so that the Mars team can drill it out.
-proposal: {id: "1250", title: "Water in a Martian meteorite by neutron tomography", sheet: odin/exercises/meteorite_imaging/beamtime.md}
+proposal: {id: "1250", title: "Water in a Martian meteorite by neutron tomography", sheet: odin/exercises/meteorite_imaging/beamtime.md, sample: meteorite_nwa7034}
 # the scientific context of the request: a few lines and a figure at the top of the page, the full text and the
 # references folded under them (modules._page_head; her remark of 2026-12-04: far too much reading)
 summary: >-

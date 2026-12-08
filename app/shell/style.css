@@ -312,6 +312,8 @@ dialog { background: var(--card); color: var(--text); }
 .fb-head { display: flex; align-items: center; gap: 12px; }
 .fb-head .ib-txt { flex: 1; min-width: 0; white-space: normal; }
 .freebox .props { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 128px; overflow-y: auto; }
+/* Full width: the whole page scrolls, no scroll bar of its own (her request of 2026-12-08) */
+.cat.wide .freebox .props { max-height: none; overflow: visible; }
 .freebox .props li { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto auto auto; align-items: center; gap: 10px;
   padding: 6px 0; border-top: 1px solid var(--line); }
 .freebox .pid { font-family: var(--mono); font-size: 12.5px; font-weight: 600; }
@@ -357,6 +359,10 @@ dialog { background: var(--card); color: var(--text); }
 /* the modular version of a request (modules.py, "New: modules"): its modules as the ways in, under the briefing */
 .lv-chip.mod { color: var(--mission); }
 .lv-chip.mod.done { background: var(--mission); border-color: var(--mission); color: var(--card); }
+/* the beamtime of a request made of modules (app.js beamtimeBlock, 2026-12-08) */
+.bt-block { margin-top: 10px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--panel); }
+.bt-block .bt-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bt-block .bt-txt small { color: var(--muted); }
 .mod-block { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
 .mod-head { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px; color: var(--muted); line-height: 1.45; cursor: pointer; list-style: none; }
 .mod-head::-webkit-details-marker { display: none; }

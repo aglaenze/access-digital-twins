@@ -45,6 +45,8 @@ import time
 import ipywidgets as w
 from IPython.display import display
 
+import nb_tools
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 NAMES = {"odin": "ODIN", "loki": "LoKI"}
 MIN_CHARS = 15            # a question and a plan of a few words at least (besides the instructions) before the proposal
@@ -255,6 +257,37 @@ _PLACEHOLDER = ("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'
                 "stroke-width='3'/><path d='M84 44l8 6-8 6z' fill='%23E8B9A4'/></svg>")
 
 
+def accepted_proposal(record):
+    """The beamtime of an exercise made of modules (the app's "Beamtime", 2026-12-08): the same page as a free
+    beamtime, on the proposal of the exercise (user_office.exercise_proposals, kind "exercise"), already written and
+    accepted: <experiment>/proposal.md, in the sections of SECTIONS ("## 0. ...", the same format as a free proposal),
+    and its sample (experiment.yml: proposal.sample) already on the sample changer. None for any other proposal."""
+    if (record or {}).get("kind") != "exercise" or not record.get("exercise"):
+        return None
+    d = os.path.join(ROOT, record["exercise"])
+    path = os.path.join(d, "proposal.md")
+    if not os.path.isfile(path):
+        return None
+    import re
+    import yaml
+    sections, key = {}, None
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            m = re.match(r"## (\d)\. ", line)
+            if m:
+                key = f"s{m.group(1)}"
+                sections[key] = []
+            elif key:
+                sections[key].append(line.rstrip())
+    sections = {k: chr(10).join(v).strip() for k, v in sections.items()}
+    with open(os.path.join(d, "experiment.yml"), encoding="utf-8") as f:
+        e = yaml.safe_load(f) or {}
+    p, lib = e.get("proposal") or {}, e.get("samples") or {}
+    samples = p.get("samples") or [p.get("sample") or lib.get("default") or next(iter(lib.get("library") or {}), "")]
+    return dict(title=record.get("title", ""), sections=sections, samples=[x for x in samples if x],
+                experiment=record["exercise"])
+
+
 class FreeBeamtime:
     @classmethod
     def from_address(cls, instrument):
@@ -282,10 +315,16 @@ class FreeBeamtime:
             self.state.setdefault("title", rec.get("title", ""))
         else:
             self.record = {}
+        self.accepted = accepted_proposal(self.record)          # a beamtime: its proposal written, its sample mounted
+        if self.accepted:
+            self.state.update(title=self.accepted["title"], **self.accepted["sections"])
+            sample = None
         self._listeners = []            # what to redraw when the proposal or the samples change
         self.panel = None
         self._panel_lock = threading.Lock()
         self.library = self._load_library()
+        if self.accepted:                 # the samples of the proposal, on the sample changer (those of the library)
+            self.state["samples"] = [k for k in self.accepted["samples"] if k in self.library]
         # a sample asked for by the address (e.g. "Which instrument for my sample?"): on the sample changer at once
         if sample and sample in self.library and sample not in (self.state.get("samples") or []):
             self.state["samples"] = list(self.state.get("samples") or []) + [sample]
@@ -536,6 +575,8 @@ class FreeBeamtime:
         s.update(question=self.written("s2"), why=self.written("s0"), plan=self.written("s5"))
 
     def question(self):
+        if self.accepted:
+            return self._accepted_question()
         s = self.state
         self._migrate_texts()
         title = w.Text(value=s.get("title", ""), layout=w.Layout(width="100%"),
@@ -544,8 +585,8 @@ class FreeBeamtime:
         self._fields = {}
         cards = []
         for k, t, prompts, what in SECTIONS:
-            box = w.Textarea(value=s.get(k) or template(k, self.instrument),
-                             layout=w.Layout(width="100%", height=f"{max(64, 26 * len(prompts) + 20)}px"))
+            box = nb_tools.autogrow(w.Textarea(value=s.get(k) or template(k, self.instrument),
+                                               layout=w.Layout(width="100%")))
             self._fields[k] = box
             need = ' <span class="fb-req">needed</span>' if k in ("s2", "s5") else ""
             extra = f"<ul class='fb-hints'>{hints}</ul>" if k == "s5" else ""
@@ -623,6 +664,24 @@ class FreeBeamtime:
         display(_box(
             w.HTML("<b>Title</b>"), title, w.HTML(judged), *cards, count,
             w.HBox([go]), msg))
+
+    def _accepted_question(self):
+        """The proposal of a beamtime: the same sections as a free proposal, filled and read-only (accepted)."""
+        self._save()
+        self.save_proposal_file()
+        title = w.Text(value=self.state.get("title", ""), disabled=True, layout=w.Layout(width="100%"))
+        cards = []
+        for k, t, prompts, what in SECTIONS:
+            text = self.state.get(k) or ""
+            box = nb_tools.autogrow(w.Textarea(value=text, disabled=True, layout=w.Layout(width="100%")))
+            card = w.VBox([w.HTML(f'<div class="fb-sec-h">{html.escape(t)}</div>'), box])
+            card.add_class("fb-sec")
+            cards.append(card)
+        msg = w.HTML(f'<div class="fb-ok">Your proposal was <b>accepted</b>: number <b>{self.proposal}</b> in the user '
+                     f'office of the twin. It cannot be changed any more. Your files go to its folder '
+                     f'(<code>{self.instrument}/{self.proposal}/raw</code>), and NICOS finds it with <i>Find my '
+                     f'proposal</i>.</div>')
+        display(_box(w.HTML("<b>Title</b>"), title, *cards, msg))
 
     # ------------------------------------------------------------------ 2. samples
     def samples(self):
@@ -769,6 +828,13 @@ class FreeBeamtime:
         picker = w.VBox([head, summary, body, views])
         picker.add_class("fb-picker")
         self._picker = dict(head=head, body=body, box=box, toggle=toggle, build=build, views=views)  # (for the tests)
+        if self.accepted:                  # a beamtime: the sample of the proposal, mounted by the instrument team
+            head.layout.display = "none"
+            picker.children = [head, summary, w.HTML('<div class="fb-note">Mounted by the instrument team, as '
+                                                     'written in section 4 of your proposal.</div>'), views]
+            display(picker)
+            draw_views()
+            return
         display(picker)
         start()
         draw_views()
@@ -864,7 +930,9 @@ class FreeBeamtime:
     def coach(self):
         """The proposal coach (proposal_coach.py), optional: how long the plan would take at ESS, and what to measure
         first. Opened on demand (its first computation takes some seconds), once the proposal has its number (the
-        plan it writes goes to the folder of the proposal)."""
+        plan it writes goes to the folder of the proposal). Not in a beamtime: its proposal is already written."""
+        if self.accepted:
+            return
         box = w.VBox()
         out = w.Output()
         wait = w.VBox()
@@ -1002,8 +1070,9 @@ class FreeBeamtime:
     # ------------------------------------------------------------------ 5. answer and submit
     def answer(self):
         self.figures()
-        a = w.Textarea(value=self.state.get("answer") or template("answer", self.instrument),
-                       layout=w.Layout(width="100%", height="130px"))
+        import nb_tools
+        a = nb_tools.autogrow(w.Textarea(value=self.state.get("answer") or template("answer", self.instrument),
+                                         layout=w.Layout(width="100%")))
         keep = w.Button(description="Save my answer", icon="save", layout=w.Layout(width="auto"))
         msg = w.HTML()
 
@@ -1062,6 +1131,7 @@ _CSS = """<style>
 .tw-card {background: #fff; border: 1px solid #D5D9D1; border-radius: 12px; padding: 12px 14px 14px; gap: 6px;
   box-shadow: 0 1px 3px rgba(11, 22, 38, .05)}
 .tw-card textarea {font: inherit; font-size: 15px; line-height: 1.5}
+.tw-autogrow textarea {field-sizing: content; height: auto !important; min-height: 3.2em; overflow-y: auto; resize: vertical}
 .tw-card input[type=text] {font: inherit; font-size: 15px}
 .fb-hints {margin: 4px 0 6px; padding-left: 20px; color: #566057; font-size: 14px; line-height: 1.45}
 .fb-ok {background: #E9F6EE; border-left: 4px solid #2FB862; border-radius: 8px; padding: 8px 12px; line-height: 1.45}

@@ -15,7 +15,7 @@ role: >-
 mission: >-
   Fyr toughens the epoxy of its turbine blades with silica nanoparticles. Measure the average size of the billions of
   particles of a batch, in the liquid, and decide whether it can be released (radius between 4.5 and 5.5 nm).
-proposal: {id: "3001", title: "Size of silica nanoparticles for toughened turbine-blade epoxy"}
+proposal: {id: "3001", title: "Size of silica nanoparticles for toughened turbine-blade epoxy", samples: [silica_spheres, d2o]}
 # the scientific context of the request and its references: once at the top of the page (modules._page_head)
 context: >-
   The blades of a wind turbine are made of glass fibers in an epoxy resin. Epoxy is stiff but brittle: under the

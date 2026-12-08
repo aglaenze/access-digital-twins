@@ -336,6 +336,19 @@ def _code3_in_class():
         return False
 
 
+def beamtime_of(e):
+    """The beamtime of an experiment (the app's "Beamtime", 2026-12-08): the page of the free beamtime of its
+    instrument in its beamtime form (gen_free_beamtime_class.py: <NAME>_beamtime_class.ipynb), on the proposal of the
+    experiment, accepted and read-only (proposal.md next to experiment.yml: free_beamtime_page.accepted_proposal).
+    None without a proposal.md."""
+    p = e.get("proposal") or {}
+    if not p.get("id") or not os.path.isfile(os.path.join(ROOT, e["rel"], "proposal.md")):
+        return None
+    name = {"odin": "ODIN", "loki": "LoKI"}.get(e["instrument"])
+    page = f"{e['instrument']}/exercises/free_beamtime/{name}_beamtime_class.ipynb"
+    return dict(proposal=str(p["id"]), title=p.get("title", ""), page=page) if name else None
+
+
 def offer_modules():
     """What a class can be given, per experiment (for the class wizard): its modules (with level, minutes, questions,
     "Going further", data needs), the samples a teacher may offer, the presets, and the options."""
@@ -353,7 +366,7 @@ def offer_modules():
             grades={g: dict(zip(("modules", "options"), grade_choice(e, g))) for g in ("bsc", "msc", "beamtime")},
             samples=[dict(id=n, label=v.get("label", n)) for n, v in lib.items()] or
                     ([dict(id=smp["default"], label=smp["default"])] if smp else []),
-            default_sample=smp.get("default"), kind=e.get("kind", "experiment"),
+            default_sample=smp.get("default"), kind=e.get("kind", "experiment"), beamtime=beamtime_of(e),
             presets=e.get("presets", {}),
             options=dict(measure=["panel", "nicos"], nicos_needs_app=True, code=[1, 2, 3], code3_in_class=_code3_in_class(),
                          further=[False, True])))

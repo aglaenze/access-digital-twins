@@ -128,6 +128,30 @@ STEPS = [
      "submit", "_ = page.submit()"),
 ]
 
+# The beamtime of an experiment made of modules (the app's "Beamtime", 2026-12-08): the same page, the same steps
+# and texts, but the proposal is the experiment's, already written and accepted (read-only: free_beamtime_page.
+# accepted_proposal), its samples already on the sample changer, and no proposal coach. Any change to the free
+# beamtime above is made here too: the two pages stay the same format.
+BEAMTIME_INTRO = """# Beamtime on {NAME}
+
+You are a user of ESS with a beamtime on **{NAME}**, {what}. Your **proposal** was accepted by the review committee:
+it is below, it cannot be changed any more, and your sample is already on the sample changer. The rest is yours: plan,
+measure, look into your files and answer the question of your proposal. Your files go to the folder of your proposal.
+
+1. **Your proposal**: accepted, read it first (what you promised to measure, and the beam time you have).
+2. **Your samples**: on the sample changer, mounted by the instrument team.
+3. **Measure**: the panel of the instrument, as in NICOS (set the devices, then count).
+4. **Look into your files**: what each file contains (its metadata), and its raw image.
+5. **Your answer**, then submit it to your teacher.
+"""
+BEAMTIME_TEXTS = {
+    "proposal": "## 1. Your proposal\n\nAccepted by the review committee, as in a real beamtime at ESS: its sections 0 to "
+                "7, read-only. Read the **proposed experiment** (section 2) and the **plan and the beam time** (section "
+                "5): they are what you measure now.",
+    "samples": "## 2. Your samples\n\nThe samples of your proposal (section 4), already on the sample changer.",
+}
+
+
 SETUP = """import sys, os, warnings
 warnings.filterwarnings("ignore")
 sys.path[:0] = [os.path.abspath("../../.."), os.path.abspath("../..")]     # twin/ and twin/{instr}/
@@ -138,10 +162,14 @@ page = fb.FreeBeamtime.from_address("{instr}")   # the app: ?proposal=<number>[&
 
 
 def main():
-    for instr, name in NAMES.items():
-        cells = [nbf.v4.new_markdown_cell(INTRO.format(NAME=name, what=WHAT[instr])),
+    for (instr, name), beamtime in [(x, b) for b in (False, True) for x in NAMES.items()]:
+        intro = BEAMTIME_INTRO if beamtime else INTRO
+        cells = [nbf.v4.new_markdown_cell(intro.format(NAME=name, what=WHAT[instr])),
                  nbf.v4.new_code_cell(SETUP.format(instr=instr))]
         for text, key, code in STEPS:
+            if beamtime and key == "coach":
+                continue
+            text = BEAMTIME_TEXTS.get(key, text) if beamtime else text
             tip = help_tip(HELP[key.format(instr=instr)].format(instr=instr, image=IMAGE[instr]))
             cells += [nbf.v4.new_markdown_cell(text.format(NAME=name, refs=REFS[instr]) + "\n\n" + tip),
                       nbf.v4.new_code_cell(code)]
@@ -153,7 +181,8 @@ def main():
         nb = nbf.v4.new_notebook()
         nb["cells"] = cells
         nb["metadata"]["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
-        out = os.path.join(ROOT, instr, "exercises", "free_beamtime", f"{name}_free_beamtime_class.ipynb")
+        page = f"{name}_beamtime_class.ipynb" if beamtime else f"{name}_free_beamtime_class.ipynb"
+        out = os.path.join(ROOT, instr, "exercises", "free_beamtime", page)
         os.makedirs(os.path.dirname(out), exist_ok=True)
         nbf.write(nb, out)
         print("written", os.path.relpath(out, ROOT))
