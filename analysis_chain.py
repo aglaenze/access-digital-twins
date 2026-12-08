@@ -129,7 +129,12 @@ def _tree(path, max_lines=60):
             if obj.shape == ():
                 v = obj[()]
                 v = v.decode() if isinstance(v, bytes) else v
-                desc = f"= {v}"
+                # a long text (the citation of the paper on the data system of ESS, written by its file writer in
+                # every file, entry/daq_publication; a description...): its first line only, and its length
+                if isinstance(v, str) and (len(v) > 90 or chr(10) in v):
+                    desc = f"= {v.splitlines()[0][:80].rstrip()} ... (a text of {len(v)} characters)"
+                else:
+                    desc = f"= {v}"
             else:
                 n = int(np.prod(obj.shape))
                 first = obj[tuple(slice(0, min(3, s)) for s in obj.shape)] if n else []

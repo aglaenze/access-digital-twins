@@ -55,6 +55,13 @@ body { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
 .jupyter-button.mod-warning { background: #B4562B; color: #fff; border-color: #B4562B; }
 .jupyter-button.mod-active, .widget-toggle-button.mod-active { background: #1B1F24; color: #fff; border-color: #1B1F24; }
 .widget-toggle-buttons .widget-toggle-button { border-radius: 6px; margin-right: 6px; }
+/* every button shows its whole text (her remark of 2026-12-08: "Selected", the buttons next to Replay the
+   measurement... were cut with "..."): a button never shrinks below its text, and a row of widgets wraps to the next
+   line instead of squeezing them */
+.jupyter-button, .widget-toggle-button { flex-shrink: 0 !important; min-width: max-content !important;
+  overflow: visible !important; text-overflow: clip !important; white-space: nowrap; }
+.jp-OutputArea-output .widget-hbox { flex-wrap: wrap; row-gap: 6px; }
+.widget-play .jupyter-button { padding: 0 12px; }
 .widget-dropdown select, .widget-text input, .widget-textarea textarea {
   height: 36px; border-radius: 8px; border: 1px solid var(--tw-line2); font-family: inherit; font-size: var(--tw-text-size); padding: 0 10px; background: #fff; }
 .widget-dropdown select:focus, .widget-text input:focus { outline: 2px solid var(--tw-teal); outline-offset: 1px; }
