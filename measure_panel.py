@@ -583,7 +583,7 @@ class Panel:
             raise ValueError("detectors: 'timepix' and/or 'camera'")
         self.tomography = bool(tomography)
         self.detector = detector if detector in self.detectors else self.detectors[0]     # chosen first
-        self.samples = list(samples or [])
+        self.samples = None if samples is None else list(samples)    # [] : nothing but the open beam (none)
         self.folder = (folder or proposal_folder(instrument, proposal)).replace(os.sep, "/")
         if how not in (None, "panel", "nicos"):
             raise ValueError("how: None (the student chooses), 'panel' or 'nicos'")
@@ -675,7 +675,7 @@ class Panel:
         st = odin.status()
         # nothing mounted for the student: mounting the sample is the first step (a sample of another exercise
         # still on the stage is taken off)
-        samples = self.samples or [n for n in odin.samples() if n != "none"]
+        samples = self.samples if self.samples is not None else [n for n in odin.samples() if n != "none"]
         if st["sample"] not in samples and st["sample"] != "none":
             odin.move(sample="none")
             st = odin.status()
@@ -1123,7 +1123,7 @@ class Panel:
             lib_all = sl.load("loki", self.folder)
         except Exception:                                # noqa: BLE001 (the ids, then)
             lib_all = {}
-        samples = self.samples or list(ch["sample"])
+        samples = self.samples if self.samples is not None else list(ch["sample"])
         if "empty_beam" not in samples:            # nothing in the beam: the start, and the empty-beam measurement
             samples = ["empty_beam"] + samples
         if st["sample"] not in samples:
