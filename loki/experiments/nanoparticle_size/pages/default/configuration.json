@@ -12,7 +12,8 @@
   "measure": "panel",
   "further": false,
   "code": 1,
-  "samples": null
+  "samples": null,
+  "audience": "bsc"
  },
  "pages": [
   "loki/experiments/nanoparticle_size/pages/default/experiment.ipynb"

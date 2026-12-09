@@ -144,6 +144,12 @@ def _page_head(P, chosen):
 
 **Your role.** {' '.join(str(exp['role']).split())}
 """)
+    if exp.get("proposal"):
+        # the proposal of the beamtime, once in the introduction before the modules (her remark of 2026-12-09: it was
+        # in module 1 of the meteorite)
+        pr = exp["proposal"]
+        P.md(f"**Your beamtime.** Proposal {pr['id']}, accepted: *{pr['title']}*. All your measurements go to its "
+             f"folder (`data/{exp['instrument']}/{pr['id']}/raw`), as at ESS.")
     if exp.get("context"):
         # the scientific context of the request and its references (experiment.yml: context, references), once at the
         # top of the page, whatever the modules chosen (her rule of 2026-12-02)

@@ -1148,16 +1148,6 @@ def blur_of_setup(M):
     return c["l_mm"] * c["D"] * 1000 / L_PINHOLE_MM * 1000
 
 
-def beamtime_note(M):
-    """The proposal of the beamtime and how the piece is mounted (Naver et al., Methods: "glued to a stick, then placed
-    on a rotation stage"; her question of 2026-12-04 on the glue)."""
-    import ipywidgets as w
-    from IPython.display import display
-    display(w.HTML(LAB_CSS + f"<div class='cl-say'><b>Your beamtime.</b> Proposal {M.proposal} of the Mars team, "
-                   f"accepted: <i>{M.exp['proposal']['title']}</i>. Your files go to its folder. The piece is mounted "
-                   "as Naver <i>et al.</i> mounted theirs: glued to a stick on the rotation stage.</div>"))
-
-
 # --------------------------------------------------------------------------- module 1: her plan of 2026-12-08
 # Why neutrons (beams_guess), the criteria Maja gives and the student turns into numbers (page questions), the blur
 # found from a drawing (blur_drawing, formula=False), the control room where the student sets everything and counts

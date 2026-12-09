@@ -14,7 +14,6 @@ The tools are in kit.py ("module 1: her plan of 2026-12-08")."""
 
 
 def make(P):
-    P.code("M.kit.beamtime_note(M)")
     P.md(r"""
 ## 1. Why neutrons?
 
