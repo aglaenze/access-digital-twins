@@ -1,0 +1,14 @@
+# The dead times of ODIN's imaging station: the time to change the setup between two images, in which nothing is
+# measured but the beam time runs (odin_console.dead_time_s). Her request of 2026-12-09: a number computed from the
+# moves needed, to be adjusted when real data are available (for example the logs of the motors in NICOS at ESS).
+# ESTIMATES, not measured values: replace them, and set "source" to where the new numbers come from.
+source: "estimates of the twin (2026-12-09), orders of magnitude of motorized stages; not measured on ODIN"
+overhead_s: 10            # every new image: start the count, write the file
+shutter_s: 5              # open or close the shutter
+stage_x_mm_per_s: 10      # the sample stage that moves the rock out of the beam (500 mm away)
+stage_x_out_mm: 500
+rotation_deg_per_s: 10    # the rotation stage
+pinhole_s: 20             # turn the pinhole wheel to another hole
+detector_mm_per_s: 2      # move the scintillator (distance l)
+camera_s: 120             # change the camera and its scintillator
+parallel: true            # the motors move at the same time: the longest move counts (false: they add up)

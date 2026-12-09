@@ -116,11 +116,14 @@ def _blur_mistakes():
     return [(b / 1000, "that is the blur in mm; the question asks µm (× 1000)"),
             (b * 1000, "too large by 1000: put l, D and L in the same unit first"),
             (b / 100, "check the units: L = 10.5 m = 10 500 mm")]
-q.number("**Your blur.** For the pinhole and the distance now set in the control room, what is the blur made by the "
-         "pinhole, in µm?",
+q.number("**The blur of your pinhole.** The *Blur* gauge of the control room shows the total blur: the pinhole and "
+         "the scintillator together. Leave the scintillator aside: for the pinhole D and the distance l now set in the "
+         "control room, what is the blur made by the **pinhole alone**, in µm?",
          value=lambda: M.kit.blur_of_setup(M), tol=0.05, rel=True, sig=2, unit="µm", mistakes=_blur_mistakes,
          hints=["The rule you found above.", "Put l, D and L in mm, then convert the result to µm."],
-         explanation=_blur_expl, title="Q4. Your blur")
+         explanation=lambda: _blur_expl() + " The gauge combines it with the blur of the scintillator "
+                     f"({1000 * M.kit.CAMERAS[M.kit._room_state(M)['px']][0]:.0f} µm for your camera): two blurs "
+                     "add as √(a² + b²), so the larger one dominates.", title="Q4. The blur of your pinhole")
 q.choice("**Less noise.** Which change **halves** the noise over a grain?",
          ["Counting four times longer.",
           "Counting twice as long.",

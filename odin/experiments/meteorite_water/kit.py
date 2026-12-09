@@ -1157,54 +1157,6 @@ def beams_guess(M):
                     w.HTML("<b>With neutrons?</b>"), pick["neutrons"], w.HBox([see]), view, txt]))
 
 
-DEAD_S = 60.0          # s: changing the setup between two images (close the shutter, move the rock out...): about a
-                       # minute on the twin (an assumption of the order of the motor moves, not a measured value)
-
-
-def image_gauges_html(p, blink=()):
-    """The gauges of the control room, for the ONE image being set (her remark of 2026-12-09: the student finds later
-    that a transmission needs three images; the time of the set of three is told then, with the dead times)."""
-    n1 = p["rate"] * p["T_rock"] * p["t"]                          # neutrons per pixel behind the rock
-    noise_px = 1 / np.sqrt(n1)
-    noise_grain = noise_px / np.sqrt(p["n_grain"])
-    return LAB_CSS + "<div class='cl-g'>" + "".join([
-        _card("Blur", f"{1000 * p['blur']:.1f} µm",
-              f"pinhole {1000 * p['geo']:.1f} µm and scintillator {1000 * p['scint']:.0f} µm, together "
-              f"√(a² + b²); Maja: at most {1000 * GRAIN_MM / 2:.0f} µm", p["ok"]["blur"],
-              "How much a point of the rock is spread on the camera: by the pinhole (its size D and the distance l "
-              "from the rock to the scintillator) and by the scintillator itself (0.1 mm for the thick one, 0.02 mm "
-              "for the thin one).", "blur" in blink),
-        _card("Pixel", f"{1000 * p['pix']:.1f} µm",
-              f"{FIELD_MM:g} mm ÷ {p['px']} pixels; Maja: at most {1000 * GRAIN_MM / 2:.0f} µm", p["ok"]["pixel"],
-              "The size of a pixel of the camera on the rock.", "pixel" in blink),
-        _card("Noise over a grain", f"{100 * noise_grain:.2f} %",
-              f"one pixel {100 * noise_px:.1f} % (1/√{_thousands(n1)}) ÷ √{p['n_grain']:.1f} pixels on a grain; "
-              f"Maja: at most {100 * GRAIN_C / ROSE:.2f} %", noise_grain <= GRAIN_C / ROSE,
-              "N counted neutrons fluctuate by √N, so the relative noise of a pixel is 1/√N: more neutrons (a longer "
-              "exposure, a larger pinhole) mean less noise, and more pixels on a grain average it.", "noise" in blink),
-        _card("Neutrons per pixel", _thousands(n1), f"behind the rock, {p['rate'] * p['T_rock']:.1f} per s", None,
-              "Counted by one pixel behind the rock during the exposure."),
-        _card("Exposure of this image", _fmt_t(p["t"]), "the time the camera counts", None,
-              "The time of this image alone. Every second of it is taken from the beam time of the Mars team."),
-        _card("Room to turn", f"{p['room']:.2f} mm",
-              f"l {p['l_mm']:g} mm − radius {p['radius']:.2f} mm; at least 1 mm", p["ok"]["room"],
-              f"The piece will turn for the tomography: it sweeps a circle of {p['radius']:.1f} mm radius around the "
-              "axis. The scintillator must stay clear of it.", "room" in blink),
-    ]) + "</div>"
-
-
-def time_account(M, files=None):
-    """The instrument time of the images (all of them, or the files given, in the order taken): their exposures, and
-    a dead time DEAD_S each time the setup changed between two images. (exposures s, changes, total s)."""
-    rs = [r for r in rows(M) if not r["title"].startswith("tomography")]
-    if files is not None:
-        rs = [r for r in rs if r["file"] in files]
-    key = lambda r: (r["kind"], r["pixels"], r.get("pinhole_m"), r.get("detector_distance_m"), r.get("stage_rot_deg"))
-    expo = sum(r["t_s"] for r in rs)
-    changes = sum(1 for a, b in zip(rs, rs[1:]) if key(a) != key(b))
-    return expo, changes, expo + changes * DEAD_S
-
-
 def criteria_lab(M):
     """Maja's criteria made visible: grains of GRAIN_MM, GRAIN_C darker than the rock, seen through a camera of the
     blur, pixel and noise (over a grain) the student sets; the three rules of Maja light green or red."""
@@ -1280,201 +1232,22 @@ def _room_state(M):
     return st
 
 
-def _room_drawing(st, radius_mm, rock_mm):
-    """The beamline seen from above, as on the screen of the control room (not to scale, except around the rock)."""
-    import matplotlib.pyplot as plt
-    from matplotlib.patches import Circle, Polygon, Rectangle
-    bg, ink, beam = "#14202B", "#DCE6EE", "#F2C230"
-    fig, ax = plt.subplots(figsize=(10.5, 3.0))
-    fig.patch.set_facecolor(bg)
-    ax.set_facecolor(bg)
-    k = 1.25 / 7.05                                   # drawing units per mm around the rock (the field is 14.1 mm)
-    xp, xsh, xs = 0.6, 2.0, 6.0                       # pinhole, shutter, rotation axis
-    # l: to scale up to 20 mm (the rock and its circle of rotation too), then shortened (logarithmic) up to 100 mm,
-    # so that every distance looks different (her remark of 2026-12-09: beyond 50 mm the drawing did not change)
-    l_draw = k * min(st["l_mm"], 20) + (2.6 * np.log(st["l_mm"] / 20) / np.log(5) if st["l_mm"] > 20 else 0)
-    xd = xs + l_draw
-    hp = 0.12 + st["D"] * 1000 / 40 * 0.35            # half the pinhole, drawn
-    opened = st["shutter"] == "open"
-    ax.annotate("", (xp - 0.15, 0), (-0.6, 0), arrowprops=dict(arrowstyle="-|>", color=beam, lw=2))
-    ax.text(-0.6, 0.25, "from the\nsource", color=ink, fontsize=8, va="bottom")
-    for s in (1, -1):
-        ax.add_patch(Rectangle((xp - 0.06, s * hp), 0.12, s * (1.5 - hp), color="#8A97A3"))
-    ax.text(xp, -1.75, f"pinhole\nD = {100 * st['D']:.0f} cm", color=ink, ha="center", va="top", fontsize=8.5)
-    end = xd if opened else xsh - 0.12
-    ax.add_patch(Polygon([(xp, hp), (end, 1.25 if opened else hp + 0.1), (end, -1.25 if opened else -hp - 0.1),
-                          (xp, -hp)], closed=True, color=beam, alpha=0.22, lw=0))
-    ax.add_patch(Rectangle((xsh - 0.12, -1.4 if not opened else 1.05), 0.24, 2.8 if not opened else 0.5,
-                           color="#C0392B" if not opened else "#566573"))
-    ax.text(xsh, -1.75, "shutter\n" + st["shutter"], color="#FF8A7A" if not opened else ink, ha="center", va="top",
-            fontsize=8.5)
-    ax.plot([xsh + 0.6, xs - 1.6], [0, 0], color=ink, lw=0.6, ls=(0, (2, 3)))
-    ax.text((xsh + xs - 1.0) / 2, 0.12, "L = 10.5 m", color=ink, ha="center", fontsize=8)
-    yc = 0.0 if st["place"] == "in" else 2.1                # the stage moves the rock out of the beam
-    w_, th = rock_mm[0] * k, rock_mm[1] * k
-    a = np.radians(st["rot"])
-    c, s_ = np.cos(a), np.sin(a)
-    pts = [(-th / 2, -w_ / 2), (th / 2, -w_ / 2), (th / 2, w_ / 2), (-th / 2, w_ / 2)]
-    ax.add_patch(Polygon([(xs + x * c - y * s_, yc + x * s_ + y * c) for x, y in pts], closed=True, color="#B07A4A",
-                         ec="#E9C9A0", lw=1, zorder=4))
-    hit = st["l_mm"] < radius_mm + 1.0
-    ax.add_patch(Circle((xs, yc), radius_mm * k, fill=False, ec="#FF5A4A" if hit else "#6C7A86", ls="--", lw=1))
-    ax.text(xs, yc - radius_mm * k - 0.12, f"rock, {st['rot']:.0f}°" + (" (out of the beam)" if st["place"] != "in"
-                                                                       else ""),
-            color=ink, ha="center", va="top", fontsize=8.5)
-    ax.plot([xd, xd], [-1.35, 1.35], color="#2FB862", lw=4)
-    ax.add_patch(Rectangle((xd + 0.35, -0.55), 1.1, 1.1, color="#2B3A47", ec="#8A97A3"))
-    ax.text(xd + 0.9, 0, f"camera\n{st['px']} px", color=ink, ha="center", va="center", fontsize=8)
-    ax.text(xd, 1.45, "scintillator", color="#7FE0A3", ha="center", fontsize=8.5)
-    ax.annotate("", (xs, -1.55), (xd, -1.55), arrowprops=dict(arrowstyle="<->", color=ink))
-    ax.text((xs + xd) / 2, -1.65, f"l = {st['l_mm']:g} mm" + (" (drawn shorter)" if st["l_mm"] > 20 else ""),
-            color=ink, ha="center", va="top", fontsize=8.5)
-    if hit:
-        ax.text(xd + 0.2, 1.75, "the rock would hit the scintillator when it turns!", color="#FF8A7A", fontsize=9,
-                ha="center")
-    ax.set(xlim=(-0.8, 13.8), ylim=(-2.45, 3.4 if st["place"] != "in" else 2.0), aspect="equal")
-    ax.axis("off")
-    plt.tight_layout()
-
-
-def _kind_of(st):
-    return "dark" if st["shutter"] == "closed" else ("open beam" if st["place"] != "in" else "sample")
-
-
 def control_room(M, nicos=False):
-    """The control room: the student sets the shutter, the place and angle of the rock, the pinhole, the distance, the
-    camera and the exposure, sees the beamline and the gauges of his setup, then counts each image himself and watches
-    it fill (NICOS: the command of each image instead of Count)."""
-    import html as _h
-    import ipywidgets as w
-    import matplotlib.pyplot as plt
-    import live_view
+    """The control room (odin_console: an animated beamline, the controls, dial gauges, the screen of the camera
+    filling during the count; her request of 2026-12-09). The title of each file is set from the settings."""
+    import odin_console
     from IPython.display import display
     ctx = _ctx(M)
-    st = _room_state(M)
     size = M.spec["scene"]["bodies"][0]["shape"]["size"]
-    rock_mm = (float(size[0]), float(size[2]))
-    style = {"description_width": "150px"}
-    lay = w.Layout(width="520px")
-    shutter = w.ToggleButtons(options=["open", "closed"], value=st["shutter"], description="Shutter", style=style)
-    place = w.ToggleButtons(options=[("in the beam", "in"), ("out of the beam", "out")], value=st["place"],
-                            description="Rock", style=style)
-    rot = w.IntSlider(value=st["rot"], min=0, max=180, step=15, description="Rotation (°)", style=style, layout=lay)
-    pin = w.ToggleButtons(options=[(f"{100 * d:.0f} cm", d) for d in PINHOLES], value=st["D"],
-                          description="Pinhole D", style=style)
-    dist = w.SelectionSlider(options=[(f"{l:g} mm", l) for l in DISTANCES_MM], value=st["l_mm"],
-                             description="Distance l", style=style, layout=lay)
-    cam = w.ToggleButtons(options=[(f"{px} px", px) for px in CAMERAS], value=st["px"], description="Camera",
-                          style=style)
-    t = w.SelectionSlider(options=[(_fmt_t(x), x) for x in EXPOSURES_S], value=st["t"], description="Exposure",
-                          style=style, layout=lay)
-    title = w.Text(description="Title of the file", style=style, layout=lay)
-    count = w.Button(description="Count", icon="play", button_style="success", layout=w.Layout(width="auto"))
-    cam_txt = w.HTML()
-    scheme = live_view.FigureImage()
-    gauges = w.HTML()
-    screen = live_view.FigureImage()
-    say = w.HTML()
-    used = w.HTML()
-    auto = {"title": ""}
-
-    def cur():
-        return dict(D=pin.value, l_mm=dist.value, px=cam.value, t=t.value, shutter=shutter.value, place=place.value,
-                    rot=rot.value)
-
-    def setup_txt(s):
-        return f"{s['px']} px, pinhole {100 * s['D']:.0f} cm, l {s['l_mm']:g} mm"
-
-    def beam_used():
-        expo, changes, total = time_account(M)
-        used.value = (LAB_CSS + f"<div class='cl-say'>Beam time used so far: <b>{_fmt_t(total)}</b> (the exposures of "
-                      f"your images {_fmt_t(expo)}, and {changes} change{'s' if changes != 1 else ''} of the setup "
-                      f"between two images, about {DEAD_S / 60:g} min each).</div>")
-
-    def draw(_=None):
-        s = cur()
-        M._save_state(room=s)
-        name = {"dark": "dark", "open beam": "open beam", "sample": "meteorite"}[_kind_of(s)]
-        suggestion = f"{name}, {setup_txt(s)}" + (f", {s['rot']}°" if s["rot"] and name == "meteorite" else "")
-        if title.value in ("", auto["title"]):          # the title follows the settings until the student writes one
-            title.value = suggestion
-        auto["title"] = suggestion
-        cam_txt.value = f"<span style='color:#566057;line-height:2.4'>{CAMERAS[s['px']][1]}</span>"
-        with scheme:
-            _room_drawing(s, ctx["radius"], rock_mm)
-        gauges.value = image_gauges_html(plan(ctx, s["D"], s["l_mm"], s["px"], s["t"], s["t"]))
-        if nicos:
-            cmd = (f"move(sample_holder, '{M.sample}', choppers, 'natural', pinhole, {s['D']:g}, diffuser, 'in')\n"
-                   f"move(detector_distance, {s['l_mm']:g}, shutter, '{s['shutter']}', "
-                   f"stage_x, {500 if s['place'] != 'in' else 0}, stage_rot, {s['rot']})\n"
-                   f"radiograph({s['t']:g}, '{title.value}', {s['px']})")
-            say.value = ("In NICOS (tab <b>Instrument interaction</b>, your proposal chosen in the tab <b>Experiment</b>), "
-                         "the commands of this image:<pre style='background:#F7F8F5;border:1px solid #D5D9D1;"
-                         f"border-radius:8px;padding:10px'>{_h.escape(cmd)}</pre>")
-
-    def on_count(_):
-        s = cur()
-        if s["l_mm"] < ctx["radius"] + 1.0:
-            say.value = (LAB_CSS + "<div class='cl-maja'><b>Maja:</b> stop! At this distance the rock hits the "
-                         f"scintillator when it turns: it sweeps {ctx['radius']:.1f} mm around the axis. Keep at least "
-                         "1 mm of room.</div>")
-            return
-        count.disabled = True
-        odin = M.instrument
-        try:
-            odin.move(sample=M.sample, choppers=CHOPPERS, pinhole=s["D"], diffuser="in",
-                      detector_distance=s["l_mm"] / 1000, shutter=s["shutter"],
-                      stage_x=0.5 if s["place"] != "in" else 0.0, stage_rot=float(s["rot"]))
-            say.value = "Counting..."
-
-            def live(img, t_done, t_total, step):
-                with screen:
-                    fig, ax = plt.subplots(figsize=(5.6, 4.6))
-                    fig.patch.set_facecolor("#14202B")
-                    im = ax.imshow(img, origin="lower", cmap="gray", extent=(-7.05, 7.05, -7.05, 7.05),
-                                   vmin=0, vmax=max(1.0, float(np.percentile(img, 99.5))))
-                    cb = fig.colorbar(im, ax=ax, fraction=0.046)
-                    cb.set_label("counts per pixel", color="#DCE6EE")
-                    cb.ax.tick_params(colors="#DCE6EE")
-                    ax.tick_params(colors="#DCE6EE")
-                    ax.set_xlabel("x (mm)", color="#DCE6EE")
-                    ax.set_ylabel("y (mm)", color="#DCE6EE")
-                    ax.set_title(f"{'Counting' if step == 'counting' else 'Writing the file'}: "
-                                 f"{_fmt_t(t_done)} of {_fmt_t(t_total)}", color="#DCE6EE")
-                    plt.tight_layout()
-                say.value = (f"Counting: {_fmt_t(t_done)} of {_fmt_t(t_total)} (the twin plays a long exposure "
-                             "faster than the real one).")
-
-            f = odin.camera(float(s["t"]), title=title.value or auto["title"], write=True, pixels=s["px"],
-                            progress=live)
-            q = odin.last_n_counts
-            say.value = (LAB_CSS + f"<div class='cl-say'>File <b>{os.path.basename(f)}</b> written: "
-                         f"<i>{_h.escape(title.value)}</i>, {_thousands(q)} counts in all. It holds the counts of each "
-                         "pixel, the settings of the instrument, and the <b>proton charge</b> the target received during "
-                         "the exposure.</div>")
-            for fn in list(_AFTER_COUNT):
-                try:
-                    fn()
-                except Exception:                    # noqa: BLE001
-                    pass
-            beam_used()
-        except Exception as e:                       # noqa: BLE001
-            say.value = f"Not counted: {_h.escape(str(e))}"
-        finally:
-            odin.move(detector_distance=DET_DIST_M)
-            count.disabled = False
-
-    for c in (shutter, place, rot, pin, dist, cam, t):
-        c.observe(live_view.throttled(draw), "value")
-    if nicos:
-        title.observe(lambda ch: draw(), "value")
-    count.on_click(on_count)
-    draw()
-    beam_used()
-    panel = w.VBox([shutter, place, rot, pin, dist, w.HBox([cam, cam_txt]), t, title]
-                   + ([] if nicos else [w.HBox([count])]),
-                   layout=w.Layout(border="1px solid #D5D9D1", padding="10px", border_radius="10px"))
-    display(w.VBox([scheme, panel, gauges, say, screen, used]))
+    c = dict(rate={f"{d:.2f}": r for d, r in ctx["rate"].items()}, T=ctx["T"], radius_mm=ctx["radius"],
+             rock_mm=[float(size[0]), float(size[2])], L_mm=L_PINHOLE_MM, field_mm=FIELD_MM,
+             scint={str(px): v[0] for px, v in CAMERAS.items()}, grain_mm=GRAIN_MM, contrast=GRAIN_C, rose=ROSE,
+             pinholes=list(PINHOLES), distances=list(DISTANCES_MM), exposures=list(EXPOSURES_S))
+    display(odin_console.console(
+        M.instrument, M.sample, c, state=_room_state(M), save=lambda st: M._save_state(room=st),
+        after_count=[lambda: [f() for f in list(_AFTER_COUNT)]],
+        rows=lambda: [r for r in rows(M) if not r["title"].startswith("tomography")], nicos=nicos,
+        home_distance=DET_DIST_M, choppers=CHOPPERS))
 
 
 def _allowed(tok):
@@ -1523,11 +1296,12 @@ def _three_images_note(M, files):
     setup between them (her remark of 2026-12-09)."""
     info = {r["file"]: r for r in rows(M)}
     D, O, S = (info[f] for f in files)
-    expo = D["t_s"] + O["t_s"] + S["t_s"]
+    import odin_console
+    expo, dead, total = odin_console.time_account([D, O, S])
     return ("<br><br><b>Three images for one transmission, so three times the beam time.</b> Yours: dark "
             f"{_fmt_t(D['t_s'])} + open beam {_fmt_t(O['t_s'])} + radiograph {_fmt_t(S['t_s'])} = {_fmt_t(expo)} of "
             "exposures, plus the time to change the setup between them (close or open the shutter, move the rock out "
-            f"of the beam and back): about {DEAD_S / 60:g} min each, {_fmt_t(expo + 2 * DEAD_S)} in all at best. This "
+            f"of the beam and back) and to write each file: {_fmt_t(dead)} here, so {_fmt_t(total)} in all at best. This "
             "dead time counts too: it is beam time in which nothing is measured. And the noise of the transmission is "
             "that of the radiograph and of the open beam together: an open beam at least as long as the radiograph "
             "keeps it low, and the same open beam and dark serve every radiograph of the same setup.")
