@@ -252,17 +252,43 @@ q.choice("Circles centered on the rotation axis appear in the slices. Where do t
          title="Q15. The rings")
 """)
     P.md(r"""
-## 6. Look inside
+## 6. Look inside: a plan for the Mars team
 
 Your whole tomography, filtered, slice by slice: a horizontal slice at the height you choose (seen from above), and a
-vertical slice at the depth you choose. Look for the grain you followed in the sinogram.
+vertical slice at the depth you choose. **Your mission**: the Mars team wants to cut out the grain you followed, without
+wasting the rest of the meteorite. They need its position on the piece, in millimeters ($x$ across, 0 on the rotation
+axis; $y$ the height, 0 at the middle of the field; $z$ the depth along the beam at 0°, from −1 mm, the face the beam
+enters, to +1 mm, the back face), and how deep to drill. Find it with the cross, check it with *Measure Σ*, and read
+its coordinates on the sliders.
 """)
-    P.code("M.kit.explorer_when_ready(M, measure=False)")
+    P.code("M.kit.explorer_when_ready(M, measure=True)")
     P.code(r"""
-M.kit.maja("Now you know Σ at every point inside the piece, and where each bright spot sits. Which of them hold "
-           "hydrogen? That is the next step.")
+t = M.truth
+d_face = 1 - abs(t["z1"])
+q.numbers("**The drilling plan.** Your grain: at which **height y** is it, and how deep (mm) must the drill go, from the "
+          "face nearest to it, to reach its **center**? (each to one decimal)",
+          [dict(label="y", value=t["y1"], tol=0.3, unit="mm", sig=2),
+           dict(label="depth", value=d_face, tol=0.1, unit="mm", sig=2)],
+          hints=["The horizontal slice is at the height of its slider: move it until the grain is brightest.",
+                 "The piece is 2 mm thick, its faces at z = −1 and +1 mm: from the nearest face, depth = 1 − |z|."],
+          explanation=f"y = {t['y1']:.2f} mm; z = {t['z1']:.2f} mm, so {d_face:.2f} mm under the "
+                      f"{'back' if t['z1'] > 0 else 'front'} face (from the other one it would be {1 + abs(t['z1']):.2f} "
+                      "mm). The tomogram places it to a few hundredths of a millimeter: the drill can aim at a region "
+                      "of 0.3 mm.", title="Q16. The drilling plan")
+q.choice("**Alone or not?** Move through the slices around your grain. The bright grains of the piece are:",
+         ["Grouped in clusters: several small grains close together, and large regions with none.",
+          "Spread evenly through the whole piece.",
+          "Only one: your grain.",
+          "Along the edges of the piece."],
+         answer=0, why={1: "Move the height slider: are there bright grains everywhere?",
+                        2: "Look around it: there are others, close by.",
+                        3: "Look at the middle of the slices too."},
+         explanation="The bright grains come in clusters, as Naver et al. found in the real meteorite: whatever makes "
+                     "them bright is concentrated in a few places. Which of them hold hydrogen is the next step.",
+         title="Q17. Alone or not?")
 """)
-    P.further("Two more questions: how many angles, and the beam hardening of neutrons.", r"""
+    P.further("Three more questions: how many angles, the beam hardening of neutrons, and how precisely your grain is "
+              "placed.", r"""
 N = 8 / 0.0275
 q.number("A rule of thumb: a tomography needs about (π/2) × N projections over 180°, N the number of pixels across the "
          "object. The piece is 8 mm wide and the pixels 27.5 µm. How many projections?",
@@ -281,4 +307,18 @@ q.choice("For X-rays in a white beam, a thick sample hardens the beam (the soft 
          explanation="A Σ measured with the camera is an average over the spectrum, which changes with the thickness "
                      "crossed. ODIN can avoid it by selecting the wavelength (time of flight).",
          title="X2. Beam hardening, for neutrons")
+q.choice("Your position comes from slices of 27.5 µm voxels, with a blur of 0.05 mm. How precisely is the center of a "
+         "grain of 0.3 mm known?",
+         ["Better than the blur: the center of a blurred spot is found from all its voxels, to a fraction of the blur "
+          "(a few hundredths of a millimeter), as long as the spot stands well above the noise.",
+          "Only to the size of the grain, 0.3 mm.",
+          "Only to the blur of the standard setup, 0.17 mm.",
+          "Exactly: a tomogram has no error."],
+         answer=0, why={1: "The size of the grain limits what is drilled, not how well its center is known.",
+                        2: "Your tomography was taken with the sharp setup.",
+                        3: "Every measurement has an error: noise and blur."},
+         explanation="A centroid averages over the many voxels of the spot: its error is about the blur divided by the "
+                     "square root of the signal-to-noise. The blur limits the smallest grain that can be seen and the "
+                     "value of Σ in it, much less the position of a large one.",
+         hints=["What is the center of a blurred spot computed from?"], title="X3. How precise")
 """)

@@ -126,27 +126,29 @@ modules:
   - id: m2_inside
     title: "Inside the rock: Σ and the tomography"
     level: BSc
-    minutes: 60
+    minutes: 70
     generator: m2_inside.py
     measures: true
     so_far: >-
       Module 1 set up the camera of ODIN to see grains of 0.15 mm: the rock lets about {t_matrix_pct:.0f} % of the
       neutrons through, and clusters of small dark grains appear; but each pixel adds up the whole 2 mm of rock along
-      the beam. From here on, the images are those of Maja's high-resolution setup (512 pixels, pinhole 1 cm,
-      scintillator 5 cm behind the rock).
+      the beam. The tomography is taken with Maja's high-resolution setup (512 pixels, pinhole 1 cm, scintillator
+      5 cm behind the rock).
     goal: >-
       Find the law of attenuation and Σ of the rock from slabs of it, find out why one radiograph cannot place the
-      grains, then take a tomography, follow a grain in its sinogram, rebuild a slice yourself and look inside.
+      grains, then take a tomography, follow a grain in its sinogram, rebuild a slice yourself, look inside, and give the Mars
+      team a drilling plan for your grain.
     learn:
       - "the law of attenuation T = exp(−Σ L), found from slabs, and Σ of the matrix;"
       - why Σ measured on ODIN differs from the value measured at ICON (the spectrum of the beam);
       - why one radiograph cannot place a grain in depth, nor tell one grain from two in a row;
       - what a sinogram is, and why 180° are enough with a parallel beam;
-      - "how back-projection, the ramp filter and the number of angles make a slice."
+      - "how back-projection, the ramp filter and the number of angles make a slice;"
+      - how to turn a tomogram into coordinates on the sample.
     questions: [one millimeter, the rule of the slabs, Σ of the rock, the piece, two instruments, the depth is lost,
                 one peak, a faint shadow, why 180°, the price, your grain, plain back-projection, the filters,
-                too few angles, the rings]
-    further: [how many angles, beam hardening for neutrons]
+                too few angles, the rings, the drilling plan, alone or not]
+    further: [how many angles, beam hardening for neutrons, how precise]
     needs: [radio_hr]
     makes: [tomography]
   - id: m5_clasts
