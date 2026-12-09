@@ -154,10 +154,10 @@ def _frame(img, t_done, t_total, n=128):
 
 
 def console(odin, sample, ctx, state, save, after_count=(), rows=None, nicos=False, home_distance=0.05,
-            choppers="natural"):
+            choppers="natural", on_written=None):
     """The control room. ctx: what the gauges need (rate per pinhole, T of the rock, radius, rock size, lists of
     settings...); state: the settings to start from; save(settings): keeps them; after_count: functions called after
-    each count; rows(): the images recorded (for the beam time used)."""
+    each count; rows(): the images recorded (for the beam time used); on_written(file): each file written."""
     if anywidget is None:
         raise RuntimeError("the control room needs the package anywidget")
     w = Console(ctx=dict(ctx, sample=sample), settings=dict(state), nicos=nicos)
@@ -197,6 +197,8 @@ def console(odin, sample, ctx, state, save, after_count=(), rows=None, nicos=Fal
 
             f = odin.camera(float(s["t"]), title=title_of(s), write=True, pixels=s["px"], progress=live)
             n = odin.last_n_counts
+            if on_written:
+                on_written(os.path.basename(f))
             w.status = (f"<b>{os.path.basename(f)}</b> written: <i>{title_of(s)}</i><br><small>"
                         f"{n:,} counts in all. ".replace(",", " ") + "The file holds the counts of each pixel, the "
                         "settings, and the proton charge the target received during the exposure.</small>")

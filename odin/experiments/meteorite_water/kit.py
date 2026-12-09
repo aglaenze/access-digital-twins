@@ -487,7 +487,8 @@ def radiograph_box(M, setup, y0=0.0, result=None):
     txt = w.HTML()
 
     def show(_=None):
-        S, O, D = images(M, setup)
+        own = own_images(M) if setup == "own" else None
+        S, O, D = own or images(M, "high resolution" if setup == "own" else setup)
         if not (S and O):
             txt.value = (f"Not possible yet: take first an open beam and a radiograph with the {setup} setup "
                          f"(the measurements above), then click again.")
@@ -503,14 +504,18 @@ def radiograph_box(M, setup, y0=0.0, result=None):
             fig.colorbar(im, ax=a, label="transmission T")
             a.axhline(height.value, color="tab:orange", lw=1)
             a.add_patch(plt.Rectangle((-1, -1), 2, 2, fill=False, ec="tab:cyan", lw=1))
-            a.set(xlabel="x (mm)", ylabel="y (mm)", title=f"T, {setup} ({n} px)")
+            a.set(xlabel="x (mm)", ylabel="y (mm)",
+                  title=f"T, {'your images of module 1' if own else ('Maja' + chr(39) + 's images' if setup == 'own' else setup)} ({n} px)")
             row = int(np.clip(round(height.value / tomo.pixel_mm(n) + (n - 1) / 2), 0, n - 1))
             b.plot(np.linspace(tomo.extent()[0], tomo.extent()[1], n), T[row], color="tab:orange", lw=0.8)
             b.set(xlabel="x (mm)", ylabel="transmission T", title=f"Profile at y = {height.value:.2f} mm",
                   ylim=(0.75, 1.05), xlim=(-5, 5))
             b.grid(alpha=0.3)
             plt.tight_layout()
-        txt.value = (f"Files: radiograph {os.path.basename(S)}, open beam {os.path.basename(O)}, dark "
+        txt.value = (("" if own or setup != "own" else
+                      "<i>You have not found the transmission in module 1: these are Maja's images (512 pixels, "
+                      "pinhole 1 cm).</i><br>")
+                     + f"Files: radiograph {os.path.basename(S)}, open beam {os.path.basename(O)}, dark "
                      f"{os.path.basename(D) if D else '(none: not subtracted)'}. Mean transmission in the cyan "
                      f"square (2 × 2 mm at the center): <b>T = {tc:.3f}</b>.")
 
@@ -1073,6 +1078,16 @@ def _row_label(r):
             f"l {1000 * r.get('detector_distance_m', DET_DIST_M):g} mm, {r['t_s']:g} s)")
 
 
+def own_images(M):
+    """(sample, open beam, dark): the student's own images with which he found the transmission in module 1 (their
+    files still in the proposal), or None."""
+    f = (M._state().get("transmission") or {}).get("files") or {}
+    if not (M._state().get("calc_found") and f.get("sample") and f.get("open beam")):
+        return None
+    paths = [os.path.join(M.folder, f[k]) if f.get(k) else None for k in ("sample", "open beam", "dark")]
+    return tuple(paths) if all(p is None or os.path.isfile(p) for p in paths) else None
+
+
 def chosen_images(M):
     """(sample, open beam, dark): the paths the student chose in the transmission lab (None: not chosen)."""
     c = dict((M._state().get("transmission") or {}).get("files") or {})
@@ -1330,7 +1345,12 @@ def image_calculator(M, result=None):
     say = w.HTML()
 
     def files():
-        return [r for r in rows(M) if not r["title"].startswith("tomography")][-12:]
+        # only the images the student counted himself in the control room (her remark of 2026-12-09: no images of
+        # unknown origin, such as the images Maja makes for a later module)
+        # unknown origin, such as the images Maja makes for a later module): the titles the control room writes (in
+        # the panel or by the commands it gives for NICOS), never those of Maja
+        mine = lambda r: (r["title"].startswith(("dark, ", "open beam, ", "meteorite, ")) and "Maja" not in r["title"])
+        return [r for r in rows(M) if mine(r)][-12:]
 
     def show_expr():
         txt = " ".join(st["tokens"]) or "<span style='color:#8A97A3'>(press the keys of your images and signs)</span>"

@@ -52,10 +52,11 @@ q.number("**The slope.** Plot your points in ln T: they fall on a straight line 
                      "tells what a region is made of.", title="Q3. Σ of the rock")
 """)
     P.md(r"""
-**Your own piece.** Now the piece of the Mars team itself, 2 mm thick along the beam: its high-resolution radiograph
-(Maja's setup: 512 pixels, pinhole 1 cm). Check that its matrix has the same $\Sigma$ as the slabs.
+**Your own piece.** Now the piece of the Mars team itself, 2 mm thick along the beam: the transmission you made in
+module 1, from your own images (if you did not do module 1, Maja's: 512 pixels, pinhole 1 cm). Check that its matrix
+has the same $\Sigma$ as the slabs.
 """)
-    P.code("R2 = {}\nM.kit.radiograph_box(M, 'high resolution', 0.0, R2)")
+    P.code("R2 = {}\nM.kit.radiograph_box(M, 'own', 0.0, R2)")
     P.code(r"""
 t = M.truth
 q.number("**Σ of the matrix of the piece.** From the mean T in the cyan square of your radiograph (L = 0.2 cm), which "
