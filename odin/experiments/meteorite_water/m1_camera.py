@@ -7,8 +7,8 @@
    exposure) and watches it fill; the files are per proton charge in the reduction (said why);
 4. the transmission: from one image alone? then he combines his images in the image calculator until he finds
    T = (S − D) / (O − D), Maja guiding him; then the same from the reduction, with a probe;
-5. conclusion: T of the rock, of the dark grains, can we tell what they are, and how to know (he finds that turning
-   the rock is needed: the tomography of module 2), and Going further.
+5. conclusion: T of the rock, of the dark grains, can we tell what they are (the question "how to know?" and Going
+   further removed, her decisions of 2026-12-09).
 The sample is mounted at the top of the page (module_page: Sample mounting), before every module.
 The tools are in kit.py ("module 1: her plan of 2026-12-08")."""
 
@@ -204,18 +204,4 @@ q.choice("**What are they?** Can you tell from this image that the dark grains h
               2: "Noise changes from one image to the next; the grains stay at the same place in every image."},
          explanation="One image cannot tell what a dark grain is, nor how deep it sits in the rock: each pixel adds up "
                      "the whole 2 mm along the beam.", title="Q9. Water?")
-q.choice("**How to know?** What would let you find where a dark grain sits inside the rock, and how much it stops "
-         "by itself?",
-         ["Images of the rock turned to many angles: a grain that sits deep moves differently from one at the front.",
-          "A longer exposure.",
-          "A smaller pinhole.",
-          "A second image at the same angle, to average."],
-         answer=0,
-         why={1: "Less noise, but each pixel still adds up the whole rock along the beam.",
-              2: "Sharper, but each pixel still adds up the whole rock along the beam.",
-              3: "Less noise, but the same view: the depth stays hidden."},
-         explanation="Turn the rock in the control room and look: the grains move across the image, each by an amount "
-                     "set by its depth. From images at many angles a computer rebuilds the rock slice by slice: that "
-                     "is a <b>tomography</b>, the next module.",
-         hints=["Try the rotation of the control room: count the rock at 0° and at 90°."], title="Q10. How to know?")
 """)

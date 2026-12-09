@@ -120,7 +120,7 @@ modules:
       - "where the criteria of an image come from (blur, pixel, noise) and how the pinhole blurs, l·D/L;"
       - "the trade-off between sharpness, noise and beam time;"
       - "why a transmission T = (S − D)/(O − D) needs an open beam and a dark, each per proton charge."
-    questions: [why ODIN, your limits, the rule of the pinhole, your blur, less noise, one image enough, through the rock, the dark grains, water, how to know]
+    questions: [why ODIN, your limits, the rule of the pinhole, your blur, less noise, one image enough, through the rock, the dark grains, water]
     further: []
     needs: []
   - id: m2_inside
