@@ -1893,65 +1893,66 @@ def sino_tracer(M):
     return px, pz, ys
 
 
+def _grain_answer(M):
+    """(x, z) the student gave for the grain of the sinogram (the question "Your grain"), or None."""
+    q = getattr(M, "q", None)
+    for it in (q.items if q else []):
+        if it["kind"] == "numbers" and "Your grain" in str(it["text"]):
+            a = it["answers"][-1] if it["answers"] else (q.before.get(it["id"]) or {}).get("answer")
+            if it["state"] == "right" and isinstance(a, list) and len(a) == 2:
+                return [float(a[0]), float(a[1])]
+            if it["state"] == "revealed":
+                return [float(M.truth["x1"]), float(M.truth["z1"])]
+    return None
+
+
 def backprojection_lab(M):
-    """The slice rebuilt by the student: the projections smeared back one after the other (up to the angle he
-    chooses), with no filter, the ramp, or the ramp and the window, all the angles or one in two or four. Σ of the
-    matrix at the center and its noise printed under it."""
+    """Rebuild the slice yourself (odin_console.BackProjection, her decision of 2026-12-09: the goal said first, one
+    thing at a time): 1. the shadows smeared back one by one (the shadow, it smeared, the sum), 2. the filters, 3. fewer
+    angles and the beam time, 4. the grain clicked in the slice, compared with the one found from its sine curve.
+    Python filters the projections of the slice at the height of the grain; the back-projection is done in the page."""
+    import base64
     import ipywidgets as w
-    import matplotlib.pyplot as plt
-    import live_view
+    import odin_console
     import odin_radiography as tomo
     from IPython.display import display
-    y0 = round(M.truth["y1"] / 0.0275) * 0.0275
-    upto = w.IntSlider(value=1, min=1, max=60, description="Projections smeared back", layout=w.Layout(width="560px"),
-                       style={"description_width": "180px"})
-    flt = w.ToggleButtons(options=list(tomo.FILTERS), value="none", description="Filter")
-    every = w.ToggleButtons(options=[("all angles", 1), ("1 in 2", 2), ("1 in 4", 4)], value=1, description="Angles")
-    view = live_view.FigureImage()
-    txt = w.HTML()
-    data = {}
+    from page_output import into
+    out = w.Output()
+    btn = w.Button(description="Rebuild the slice (once the tomography is taken)", icon="cube", button_style="success",
+                   layout=w.Layout(width="auto"))
+    msg = w.HTML()
+    st = M._state().get("backprojection") or {}
 
-    def draw(_=None):
+    def go(_=None):
         files = tomography(M)
         _, O, D = images(M, "high resolution")
         if len(files) < 10 or O is None:
-            txt.value = "No tomography in your folder yet: take it above, then move a slider."
+            msg.value = "No tomography in your folder yet: take it above, then click again."
             return
-        if data.get("files") != files:
-            txt.value = "Reading the images of your tomography..."
-            n = tomo.image(files[0])["data"].shape[0]
-            row = int(round(y0 / tomo.pixel_mm(n) + (n - 1) / 2))
-            a, p = tomo.sinogram(files, O, D)
-            data.update(files=files, angles=a, sino=p[:, row, :], n=n)
-        a, p, n = data["angles"][::every.value], data["sino"][::every.value], data["n"]
-        upto.max = len(a)
-        k = min(upto.value, len(a))
-        if k == 1:                                     # (fbp needs two angles for its step: the second one empty)
-            sl = tomo.fbp(a[:2], np.vstack([p[:1], np.zeros_like(p[:1])]), pixel_mm=tomo.pixel_mm(n), filter=flt.value)
-        else:
-            sl = tomo.fbp(a[:k], p[:k], pixel_mm=tomo.pixel_mm(n), filter=flt.value)
-        if flt.value == "none":
-            sl = sl * len(a) / k                       # (the same scale whatever the number smeared back)
-        with view:
-            fig, (s_, b) = plt.subplots(1, 2, figsize=(12.5, 4.0), gridspec_kw=dict(width_ratios=[0.8, 1.5]))
-            s_.plot(np.linspace(*tomo.extent()[:2], p.shape[1]), p[k - 1], color="#C9A227", lw=0.9)
-            s_.set(xlim=(-5, 5), xlabel="x′ (mm)", ylabel="−ln T", title=f"The last projection added: θ = {a[k - 1]:g}°")
-            s_.grid(alpha=0.3)
-            im = b.imshow(sl, origin="lower", extent=tomo.extent(), cmap="magma",
-                          **({} if flt.value == "none" else dict(vmin=0, vmax=2.0)))
-            th = np.radians(a[k - 1])
-            b.annotate("", xy=(-4.3 - 0.5 * np.sin(th), -1.35 + 0.5 * np.cos(th)), xytext=(-4.3, -1.35),
-                       arrowprops=dict(arrowstyle="->", color="#C9A227", lw=1.5))
-            fig.colorbar(im, ax=b, label="Σ (cm⁻¹)" if flt.value != "none" else "(not yet Σ)")
-            b.set(xlim=(-4.6, 4.6), ylim=(-1.6, 1.6), xlabel="x (mm)", ylabel="depth z (mm)",
-                  title=f"Your slice: {k} of {len(a)} projections, {flt.value}")
-            plt.tight_layout()
-        m = sl[n // 2 - 15:n // 2 + 15, n // 2 - 60:n // 2 + 60]
-        txt.value = ((f"Matrix at the center: Σ = <b>{m.mean():.3f}</b> cm⁻¹, noise (std) <b>{m.std():.3f}</b>"
-                      if flt.value != "none" else "No filter: the values are not Σ yet (a blurred sum).")
-                     + f" &nbsp; Height y = {y0:.2f} mm.")
+        msg.value = "Reading the shadows of your tomography (a few seconds)..."
+        n = tomo.image(files[0])["data"].shape[0]
+        y0 = round(M.truth["y1"] / tomo.pixel_mm(n)) * tomo.pixel_mm(n)
+        row = int(round(y0 / tomo.pixel_mm(n) + (n - 1) / 2))
+        a, p = tomo.sinogram(files, O, D)
+        p = p[:, row, :]
+        k = np.fft.fftfreq(2 * n)
+        filt = {}
+        for f in tomo.FILTERS:                     # as tomo.fbp: each shadow filtered before it is smeared back
+            if f == "none":
+                q = p
+            else:
+                ramp = np.abs(k) * ((0.54 + 0.46 * np.cos(2 * np.pi * k)) if "Hamming" in f else 1.0)
+                q = np.real(np.fft.ifft(np.fft.fft(p, 2 * n, axis=1) * ramp, axis=1))[:, :n]
+            filt[f] = base64.b64encode(np.ascontiguousarray(q, dtype=np.float32).tobytes()).decode()
+        ctx = dict(n=int(n), px=float(tomo.pixel_mm(n)), angles=[float(x) for x in a], filt=filt, t_image=T_TOMO,
+                   y=float(y0), vmax=2.0, sigma_part1=float(M.truth["sigma_matrix"]), grain=_grain_answer(M))
+        g = odin_console.BackProjection(ctx=ctx, step=int(st.get("step", 0)), mark=st.get("mark"))
+        g.observe(lambda _=None: M._save_state(backprojection=dict(step=g.step, mark=g.mark)), ["step", "mark"])
+        with into(out):
+            display(g)
+        msg.value = ""
+        btn.layout.display = "none"
 
-    for c_ in (upto, flt, every):
-        c_.observe(live_view.throttled(draw), "value")
-    display(w.VBox([upto, flt, every, view, txt]))
-    draw()
+    btn.on_click(go)
+    display(w.VBox([btn, msg, out]))
+    go()

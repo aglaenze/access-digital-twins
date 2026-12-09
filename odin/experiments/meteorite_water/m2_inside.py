@@ -205,9 +205,18 @@ q.numbers("**Your grain.** Follow the brightest thin trace at this height, from 
     P.md(r"""
 ## 5. Rebuild the slice yourself
 
-Smear each projection back across the slice, along the direction it was taken from, and add them up: that is
-**back-projection**. Start with one projection, then add them one by one. Then try the filters and fewer angles: watch
-the grains, the edges, and the noise printed under the slice.
+**The goal.** Your tomography is a pile of 30 shadows, one per angle. The Mars team wants a **map**: Σ at every point
+of a slice of the piece, seen from above, to see where the grains are. Turning shadows into a map is the
+**reconstruction**. In part 2 you did it by hand, guessing grains until the shadows fitted; in part 4, for one grain,
+from its sine curve. Here you do it for every point at once, as tomography software does, in four steps:
+
+1. **Smear the shadows back**: each shadow is sent back across the slice along the path of the neutrons, and they are
+   added. Where the lines of all the angles cross, there is a grain.
+2. **Sharpen**: the filter that turns the blurred sum into Σ.
+3. **Fewer angles**: what you would lose by saving beam time.
+4. **Find your grain**: click on it, and compare with what its sine curve told you.
+
+Move the mouse over the slice to read x, z and Σ.
 """)
     P.code("M.kit.backprojection_lab(M)")
     P.code(r"""

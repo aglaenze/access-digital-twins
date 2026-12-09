@@ -128,6 +128,15 @@ if anywidget is not None:
         hidden = traitlets.List().tag(sync=True)
 
 
+    class BackProjection(anywidget.AnyWidget):
+        """Rebuild the slice yourself (odin_backproj.js)."""
+        _esm = HERE / "odin_backproj.js"
+        _css = HERE / "odin_console.css"
+        ctx = traitlets.Dict().tag(sync=True)
+        step = traitlets.Int(0).tag(sync=True)
+        mark = traitlets.List(allow_none=True, default_value=None).tag(sync=True)
+
+
 def t_explorer(T, half_mm, grain_mm=0.15, smooth_mm=0.035, probe=None, save=None):
     """The explorer of a transmission image T (rows y from the bottom), of half-width half_mm; save(probe) keeps the
     place of the box and the probe and the % darker read there."""
