@@ -1296,8 +1296,10 @@ def _room_drawing(st, radius_mm, rock_mm):
     fig.patch.set_facecolor(bg)
     ax.set_facecolor(bg)
     k = 1.25 / 7.05                                   # drawing units per mm around the rock (the field is 14.1 mm)
-    xp, xsh, xs = 0.6, 2.0, 7.0                       # pinhole, shutter, rotation axis
-    l_draw = min(st["l_mm"], 30) * k
+    xp, xsh, xs = 0.6, 2.0, 6.0                       # pinhole, shutter, rotation axis
+    # l: to scale up to 20 mm (the rock and its circle of rotation too), then shortened (logarithmic) up to 100 mm,
+    # so that every distance looks different (her remark of 2026-12-09: beyond 50 mm the drawing did not change)
+    l_draw = k * min(st["l_mm"], 20) + (2.6 * np.log(st["l_mm"] / 20) / np.log(5) if st["l_mm"] > 20 else 0)
     xd = xs + l_draw
     hp = 0.12 + st["D"] * 1000 / 40 * 0.35            # half the pinhole, drawn
     opened = st["shutter"] == "open"
@@ -1332,12 +1334,12 @@ def _room_drawing(st, radius_mm, rock_mm):
     ax.text(xd + 0.9, 0, f"camera\n{st['px']} px", color=ink, ha="center", va="center", fontsize=8)
     ax.text(xd, 1.45, "scintillator", color="#7FE0A3", ha="center", fontsize=8.5)
     ax.annotate("", (xs, -1.55), (xd, -1.55), arrowprops=dict(arrowstyle="<->", color=ink))
-    ax.text((xs + xd) / 2, -1.65, f"l = {st['l_mm']:g} mm" + (" (drawn shorter)" if st["l_mm"] > 30 else ""),
+    ax.text((xs + xd) / 2, -1.65, f"l = {st['l_mm']:g} mm" + (" (drawn shorter)" if st["l_mm"] > 20 else ""),
             color=ink, ha="center", va="top", fontsize=8.5)
     if hit:
         ax.text(xd + 0.2, 1.75, "the rock would hit the scintillator when it turns!", color="#FF8A7A", fontsize=9,
                 ha="center")
-    ax.set(xlim=(-0.8, 13.2), ylim=(-2.45, 3.4 if st["place"] != "in" else 2.0), aspect="equal")
+    ax.set(xlim=(-0.8, 13.8), ylim=(-2.45, 3.4 if st["place"] != "in" else 2.0), aspect="equal")
     ax.axis("off")
     plt.tight_layout()
 
