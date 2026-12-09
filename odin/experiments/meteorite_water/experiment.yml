@@ -121,7 +121,7 @@ modules:
       - "the trade-off between sharpness, noise and beam time;"
       - "why a transmission T = (S − D)/(O − D) needs an open beam and a dark, each per proton charge."
     questions: [why ODIN, your limits, the rule of the pinhole, your blur, less noise, one image enough, through the rock, the dark grains, water, how to know]
-    further: [per proton charge]
+    further: []
     needs: []
   - id: m2_inside
     title: "Inside the rock: Σ and the tomography"

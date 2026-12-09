@@ -219,17 +219,3 @@ q.choice("**How to know?** What would let you find where a dark grain sits insid
                      "is a <b>tomography</b>, the next module.",
          hints=["Try the rotation of the control room: count the rock at 0° and at 90°."], title="Q10. How to know?")
 """)
-    P.further("One more question, on the normalization of the images.", r"""
-t = M.truth
-q.number("Your open beam lasted 300 s and your radiograph 600 s. Suppose you divided the counts of the two images "
-         "without dividing each of them by its proton charge. Which transmission would you find for the rock (its "
-         f"true T is {t['t_matrix']:.2f})?",
-         value=t["t_matrix"] * 2, tol=0.05,
-         mistakes=[(t["t_matrix"] / 2, "the other way round: the radiograph lasted longer, so it got more neutrons"),
-                   (t["t_matrix"], "that is the true value, found only when each image is divided by its charge")],
-         hints=["The radiograph lasted twice as long: how many more neutrons did it get, for the same beam?"],
-         explanation=f"The radiograph got twice the beam: {t['t_matrix']:.2f} × 600 / 300 = {2 * t['t_matrix']:.2f}, a "
-                     "transmission above 1, impossible. Each image must be divided by what it received: its proton "
-                     "charge (or its exposure, if the source never changed). The reduction does it for you.",
-         title="X1. Per proton charge")
-""")
