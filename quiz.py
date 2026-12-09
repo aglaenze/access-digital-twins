@@ -156,6 +156,11 @@ def _previous(log):
                 except ValueError:
                     continue
                 s = out.setdefault(e.get("question"), dict(right=False, revealed=False, answer=None, tries=0))
+                if e.get("key") and s.get("key") and e["key"] != s["key"]:     # the question changed: start again
+                    s.clear()
+                    s.update(right=False, revealed=False, answer=None, tries=0)
+                if e.get("key"):
+                    s["key"] = e["key"]
                 if e.get("answer") == "revealed":
                     s["revealed"] = True
                     continue
@@ -187,7 +192,7 @@ class Quiz:
             os.makedirs(os.path.dirname(self.log), exist_ok=True)
             with open(self.log, "a", encoding="utf-8") as f:
                 f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M:%S"), "question": item["id"],
-                                    "answer": answer, "right": right}) + "\n")
+                                    "key": item.get("key"), "answer": answer, "right": right}) + "\n")
         except OSError:
             pass
 
@@ -199,7 +204,7 @@ class Quiz:
                 os.makedirs(os.path.dirname(self.log), exist_ok=True)
                 with open(self.log, "a", encoding="utf-8") as f:
                     f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M:%S"), "question": item["id"],
-                                        "answer": "revealed", "right": False}) + "\n")
+                                        "key": item.get("key"), "answer": "revealed", "right": False}) + "\n")
             except OSError:
                 pass
 
@@ -209,7 +214,8 @@ class Quiz:
         # shown) would otherwise land on the wrong question (2026-12-03)
         pre = getattr(self, "prefix", "Q")
         n = 1 + sum(1 for i in self.items if (i["id"][:1] == "X") == (pre == "X"))
-        item = dict(id=f"{pre}{n}", kind=kind, text=text, state="open", tries=0, answers=[])
+        item = dict(id=f"{pre}{n}", kind=kind, text=text, state="open", tries=0, answers=[],
+                    key=hashlib.md5(str(text).encode("utf-8")).hexdigest()[:10])
         self.items.append(item)
         if kind != "solution":          # the number of questions, for the progress shown in the catalogue of the app
             n = sum(i["kind"] != "solution" for i in self.items)
@@ -226,6 +232,16 @@ class Quiz:
             except (OSError, ValueError):
                 pass
         b = self.before.get(item["id"])
+        # an earlier answer counts only for the same question: the questions are numbered (Q1, Q2...), and a module
+        # rewritten puts another question under the same number (her error of 2026-12-09: the number answered to the
+        # former Q1 given to the new Q1, a choice). The logbook keeps a key of the text of each question; without one
+        # (older logbooks), at least an answer of the right type
+        if b and ((b.get("key") and b["key"] != item["key"])
+                  or (not b.get("key") and b["answer"] is not None
+                      and ((kind == "choice" and not isinstance(b["answer"], list))
+                           or (kind == "number" and not isinstance(b["answer"], (int, float)))))):
+            self.before.pop(item["id"], None)
+            b = None
         if b:
             item["tries"] = b["tries"]
             item["state"] = "right" if b["right"] else ("revealed" if b["revealed"] else "open")
