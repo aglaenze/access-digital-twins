@@ -80,7 +80,7 @@ how the size of the spot depends on $D$ and $l$.
     P.code("M.kit.blur_drawing(M, formula=False)")
     P.code(r"""
 q.choice("**The rule.** Which formula gives the size of the spot made by the pinhole?",
-         ["$l \\cdot D / L$", "$D \\cdot L / l$", "$l / D$", "$D$, whatever $l$"],
+         ["l · D / L", "D · L / l", "l / D", "D, whatever l"],
          answer=0,
          why={1: "Try it on your table: when l doubles, does the spot double or halve?",
               2: "Try it on your table: when D doubles, does the spot double or halve?",
