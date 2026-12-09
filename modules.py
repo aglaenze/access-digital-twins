@@ -2,7 +2,7 @@
 
     python modules.py offer                                         # the experiments, their modules and options
     python modules.py build odin/experiments/meteorite_water        # the default configuration (all modules)
-    python modules.py build odin/experiments/meteorite_water --modules m4_tomography,m5_clasts --measure nicos \
+    python modules.py build odin/experiments/meteorite_water --modules m3_tomography,m4_water --measure nicos \
                             --further --code 2
     python modules.py build loki/experiments/nanoparticle_size --samples batch_a,batch_b,batch_c
 

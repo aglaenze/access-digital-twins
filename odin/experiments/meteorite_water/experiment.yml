@@ -91,11 +91,11 @@ mounting:
     stage: all your measurements will be of this piece. Where the hydrogen is, is not drawn: that is what you will find.
 catch_up:
   who: Maja
-presets:                    # ready-made selections for a teacher (every module stays selectable): her four, 2026-12-08
-  full: {label: "Everything", modules: [m1_camera, m2_inside, m5_clasts, m6_water, m7_verdict, m8_game]}
-  bsc: {label: "Bachelor (modules up to the clasts, and the game)", modules: [m1_camera, m2_inside, m5_clasts, m8_game]}
-  msc: {label: "Master (with the water and the verdict)", modules: [m1_camera, m2_inside, m5_clasts, m6_water, m7_verdict, m8_game]}
-  hs: {label: "High school (the camera, the clasts, the game)", modules: [m1_camera, m5_clasts, m8_game]}
+presets:                    # ready-made selections for a teacher (every module stays selectable): her plan of 2026-12-09
+  full: {label: "Everything", modules: [m1_camera, m2_radiograph, m3_tomography, m4_water, m5_amount, m8_game]}
+  bsc: {label: "Bachelor (the camera, the radiograph, the tomography, and the game)", modules: [m1_camera, m2_radiograph, m3_tomography, m8_game]}
+  msc: {label: "Master (with the water: is it, and how much)", modules: [m1_camera, m2_radiograph, m3_tomography, m4_water, m5_amount, m8_game]}
+  hs: {label: "High school (the camera, and the game)", modules: [m1_camera, m8_game]}
 # what a student of each grade gets in the catalogue of the app, outside a class (a teacher chooses for a class): the
 # preset of modules and the options (modules.OPTIONS: measure, further, code, samples). Modules 6 and 7 are of Master
 # level (her remark of 2026-11-27: harder end modules, no new ones): a Bachelor student does 1-5 and the game. The
@@ -120,90 +120,93 @@ modules:
       - "where the criteria of an image come from (blur, pixel, noise) and how the pinhole blurs, l·D/L;"
       - "the trade-off between sharpness, noise and beam time;"
       - "why a transmission T = (S − D)/(O − D) needs an open beam and a dark, each per proton charge."
-    questions: [why ODIN, your limits, the rule of the pinhole, your blur, less noise, one image enough, through the rock, the dark grains, water]
+    questions: [why ODIN, your limits, the rule of the pinhole, your blur, less noise, one image enough, through the rock]
     further: []
     needs: []
-  - id: m2_inside
-    title: "Inside the rock: Σ and the tomography"
+  - id: m2_radiograph
+    title: Read a radiograph
     level: BSc
-    minutes: 70
-    generator: m2_inside.py
-    measures: true
+    minutes: 50
+    generator: m2_radiograph.py
+    measures: false
     so_far: >-
-      Module 1 set up the camera of ODIN to see grains of 0.15 mm: the rock lets about {t_matrix_pct:.0f} % of the
-      neutrons through, and clusters of small dark grains appear; but each pixel adds up the whole 2 mm of rock along
-      the beam. The tomography is taken with Maja's high-resolution setup (512 pixels, pinhole 1 cm, scintillator
-      5 cm behind the rock).
+      Module 1 set up the camera of ODIN to see grains of 0.15 mm, and found the transmission of the rock from your own
+      images: it lets about {t_matrix_pct:.0f} % of the neutrons through, and clusters of small dark grains appear.
+      The same setup is used in every module.
     goal: >-
-      Find the law of attenuation and Σ of the rock from slabs of it, find out why one radiograph cannot place the
-      grains, then take a tomography, follow a grain in its sinogram, rebuild a slice yourself, look inside, and give the Mars
-      team a drilling plan for your grain.
+      Find the law of attenuation and Σ of the rock from slabs of it, why the paper gives another value, measure the
+      dark grains of your radiograph, and find out what one radiograph cannot tell: what they are, and where they sit.
     learn:
       - "the law of attenuation T = exp(−Σ L), found from slabs, and Σ of the matrix;"
       - why Σ measured on ODIN differs from the value measured at ICON (the spectrum of the beam);
+      - how much darker the grains are, and why that alone does not prove water;
       - why one radiograph cannot place a grain in depth, nor tell one grain from two in a row;
-      - what a sinogram is, and why 180° are enough with a parallel beam;
+      - why 180° are enough with a parallel beam.
+    questions: [one millimeter, the rule of the slabs, Σ of the rock, the piece, two values, the dark grains, water,
+                the depth is lost, one peak, a faint shadow, why 180°]
+    further: []
+    needs: [radio]
+  - id: m3_tomography
+    title: The tomography
+    level: BSc
+    minutes: 60
+    generator: m3_tomography.py
+    measures: true
+    so_far: >-
+      Module 2 showed that one radiograph adds up the whole rock along the beam: the dark grains cannot be placed in
+      depth. The tomography is taken with the setup of module 1 (the figure: your radiograph).
+    goal: >-
+      Take the tomography with your setup of module 1, follow a grain in its sinogram, rebuild a slice yourself, look
+      inside, and give the Mars team a drilling plan for your grain.
+    learn:
+      - what a tomography costs in beam time;
+      - what a sinogram is, and how a grain draws a sine curve in it;
       - "how back-projection, the ramp filter and the number of angles make a slice;"
       - how to turn a tomogram into coordinates on the sample.
-    questions: [one millimeter, the rule of the slabs, Σ of the rock, the piece, two instruments, the depth is lost,
-                one peak, a faint shadow, why 180°, the price, your grain, plain back-projection, the filters,
-                too few angles, the rings, the drilling plan, alone or not]
+    questions: [the price, your grain, plain back-projection, the filters, too few angles, the rings, the drilling plan,
+                alone or not]
     further: [how many angles, beam hardening for neutrons, how precise]
-    needs: [radio_hr]
+    needs: [radio]
     makes: [tomography]
-  - id: m5_clasts
-    title: Find the clasts that hold hydrogen
-    level: BSc
-    minutes: 25
-    generator: m5_clasts.py
-    so_far: >-
-      Module 2 took a tomography of the piece (30 images of 1200 s over 180°, 10 hours of beam) and reconstructed it by
-      filtered back-projection: Σ is known at every point inside. The figure is a horizontal slice of it.
-    goal: >-
-      Explore the slices, put the cross on a bright spot, measure its Σ and compare it with the minerals of the
-      meteorite: which element can attenuate that much?
-    learn:
-      - how to read Σ in a tomogram, and compare a spot with the matrix around it (a ratio);
-      - "the argument of Naver et al.: no anhydrous mineral of the rock reaches the Σ of the bright spots;"
-      - why a small spot looks fainter than it is (the blur of the instrument).
-    questions: [Σ of the matrix in the slices, where the hydrogen is, the ratio, which element]
-    further: [the contrast of a clast in one radiograph, compared with X-rays]
-    needs: [tomography]
-  - id: m6_water
-    title: How much water?
+  - id: m4_water
+    title: Is it water?
     level: MSc
-    minutes: 30
-    generator: m6_water.py
+    minutes: 40
+    generator: m4_water.py
+    measures: true
     so_far: >-
-      Module 5 found small bright regions (0.1-0.4 mm) in clusters, with a Σ several times that of the matrix, which
-      only hydrogen can explain. The cross on the slice is the spot measured there (or the largest clast if you start
-      here).
+      Module 3 took a tomography of the piece with the setup of module 1 and reconstructed it: Σ is known at every point
+      inside, and bright grains come in clusters. The figure is a horizontal slice of it.
     goal: >-
-      Turn the excess attenuation of a bright spot into an amount of water, then judge the estimate as a Master
-      student: its bias (the blur, corrected with the ratio measured at ICON), its noise, and what it means for the stone.
+      Measure your grains and compare them with the minerals of the rock, measure the blur of your tomography on an
+      edge to see why a small grain looks fainter, and prove the hydrogen with the colors of the neutrons.
     learn:
-      - "how an excess of Σ becomes a fraction of water: f = (Σ_spot − Σ_clast) / Σ_water;"
-      - from a fraction of volume to a fraction of mass;
-      - why the estimate is lower than the truth in a small region.
-    questions: [the water in the spot, why lower, the share of these clasts, correcting for the blur, the noise,
-                the reservoir in the whole stone]
-    further: [tune the wavelength for contrast, the catch at long wavelengths]
+      - how to read Σ in a tomogram, and compare a grain with the matrix around it (a ratio);
+      - "the argument of Naver et al.: no mineral of the rock without hydrogen reaches the Σ of the bright grains;"
+      - how the resolution is measured on an edge, and why a small grain looks fainter (a lower bound);
+      - how wavelength-resolved imaging tells hydrogen from a dry mineral.
+    questions: [the ratio, which element, bright is not enough, your blur, a lower bound, why it works,
+                the verdict of the colors]
+    further: [the catch of long wavelengths, no magnification]
     needs: [tomography]
-  - id: m7_verdict
-    title: The verdict for the Mars team
+  - id: m5_amount
+    title: How much water, and how sure?
     level: MSc
-    minutes: 20
-    generator: m7_verdict.py
+    minutes: 40
+    generator: m5_amount.py
     so_far: >-
-      The tomography showed clusters of small clasts whose Σ only hydrogen explains (module 5); turned into water, the
-      richest of them hold several % of water by mass (module 6). The figure is the slice through the largest of them.
+      Module 4 showed that the bright grains hold hydrogen: their Σ is 3 to 4 times that of the matrix, more than any
+      dry mineral, and it grows with the wavelength as only hydrogen does. The cross on the slice is your grain.
     goal: >-
-      Give the Mars team a drilling plan for the richest clast (its three coordinates, from which face and how deep,
-      how precisely), and what the measurement says.
+      Turn the Σ of your grain into an amount of water, answer the objections of a referee (the blur, the error bar,
+      the whole stone), write the report, and open the box.
     learn:
-      - how to turn a tomogram into coordinates on the sample;
-      - "what neutron imaging found: a reservoir of water held in a few clasts, without cutting the meteorite."
-    questions: [the clast, how deep to drill, how precise, the report]
+      - "how an excess of Σ becomes a fraction of water: the attenuations of a mixture add up by volume;"
+      - how to correct a bias in two independent ways, and check that they agree;
+      - how to measure the noise and choose the size of a measurement (noise against dilution);
+      - how to write a result with its error bar and the direction of its bias.
+    questions: [how much water, corrected for the blur, the noise, what limits you, a reservoir, their share,
+                the report]
     further: []
     needs: [tomography]
   - id: m8_game

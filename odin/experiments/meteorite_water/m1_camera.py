@@ -165,7 +165,6 @@ dark scaled to the exposure and subtracted, the radiograph divided by the open b
 the transmission with, and measure the rock and its grains with the probe.
 """)
     P.code("M.kit.reduction_view(M, R1)")
-    P.md("## 5. What do we know now?")
     P.code(r"""
 t = M.truth
 q.number("**The transmission of the rock.** Which fraction of the neutrons crosses the 2 mm of rock? Give the mean T "
@@ -176,22 +175,8 @@ q.number("**The transmission of the rock.** Which fraction of the neutrons cross
          explanation=f"T ≈ {t['t_matrix']:.2f}: about nine neutrons in ten cross 2 mm of this rock (the twin computes "
                      f"{t['t_matrix']:.3f} for its matrix). Rocks are almost transparent to neutrons: what stands out is "
                      "what holds hydrogen.", title="Q7. Through the rock")
-q.number("**The dark grains.** Put the probe on one of the darkest grains of the zoom. How much darker is it than the "
-         "rock around it, in %?", value=2.5, tol=1.0,
-         unit="%", hints=["Drag the orange box onto a cluster, then click a dark grain in the zoom: the darker "
-                          "the grain, the larger the %."],
-         explanation="The darkest grains are 2 to 3 % darker than the rock around them: what Maja expected from her "
-                     "quick image. With a noise over a grain of 0.2 %, each is measured to about ±0.2 %: why Maja wanted "
-                     "it 15 times smaller than the contrast.", title="Q8. The dark grains")
-q.choice("**What are they?** Can you tell from this image that the dark grains hold water?",
-         ["No. They stop more neutrons than the rock, as hydrogen would. But one image adds up all the rock along the "
-          "beam: a grain of iron oxide, or two grains one behind the other, would look the same.",
-          "Yes: only hydrogen can make a grain darker.",
-          "No: they are noise."],
-         answer=0,
-         why={1: "Iron stops neutrons too (look at the chart of section 1), and so does a grain that is simply thicker "
-                 "along the beam.",
-              2: "Noise changes from one image to the next; the grains stay at the same place in every image."},
-         explanation="One image cannot tell what a dark grain is, nor how deep it sits in the rock: each pixel adds up "
-                     "the whole 2 mm along the beam.", title="Q9. Water?")
+""")
+    P.code(r"""
+M.kit.maja("Nine neutrons in ten cross the rock, and yet your camera shows the grains. Whether they are the water, "
+           "and where they sit inside the rock: that is the next module.")
 """)

@@ -29,7 +29,11 @@ WATER = "stdlib::LiquidWaterH2O_T293.6K.ncmat"
 # students waited 5 min. Fewer angles only add streaks near the edges of the slices (rule (π/2)·N).
 ANGLES = np.arange(0, 180, 6.0)
 T_TOMO = 1200.0                     # s per image of the tomography
-TOMOGRAPHY_MODULES = ("m2_inside",)     # the modules whose panel offers the tomography
+TOMOGRAPHY_MODULES = ("m3_tomography",)   # the modules whose panel offers the tomography
+# ONE setup through the whole series (her decision of 2026-12-09: "the same parameters in every module, those found in
+# module 1"): the setup with which the student found the transmission in module 1 (saved then), else Maja's, which
+# meets her limits (blur 26 µm, pixel 27.5 µm, noise over a grain 0.17 % in 600 s)
+MAJA_SETUP = dict(px=512, D=0.03, l_mm=6.0, t=600.0)
 N_TOMO = len(ANGLES)
 
 
@@ -69,15 +73,59 @@ def images(M, setup):
     return out["sample"], out["open beam"], out["dark"]
 
 
+def the_setup(M):
+    """The setup of the series: dict(px, D, l_mm, t), the student's of module 1, else Maja's."""
+    st = M._state().get("setup")
+    return dict(st) if st else dict(MAJA_SETUP)
+
+
+def setup_key(s):
+    return (int(s["px"]), round(float(s["D"]), 3), round(float(s["l_mm"]), 1))
+
+
+def row_key(r):
+    return (int(r["pixels"]), round(float(r.get("pinhole_m") or 0), 3),
+            round(1000 * float(r.get("detector_distance_m") or 0), 1))
+
+
+def setup_text(s):
+    return f"{s['px']} pixels, pinhole {100 * s['D']:g} cm, l = {s['l_mm']:g} mm, {_fmt_t(s['t'])} per image"
+
+
+def images_of(M, key):
+    """(sample, open beam, dark) of a setup key (pixels, pinhole, distance): the last ones, the student's own first
+    (Maja's only when he has none); the tomography and turned images are not counted."""
+    out = {}
+    for own in (True, False):
+        for r in rows(M):
+            if row_key(r) != key or r["title"].startswith("tomography") or r["kind"] not in ("sample", "open beam", "dark"):
+                continue
+            if (("Maja" not in r["title"]) != own) or (r["kind"] == "sample" and (r.get("stage_rot_deg") or 0) != 0):
+                continue
+            out.setdefault(own, {})[r["kind"]] = os.path.join(M.folder, r["file"])
+    a, b = out.get(True, {}), out.get(False, {})
+    pick = lambda k: a.get(k) or b.get(k)
+    return pick("sample"), pick("open beam"), pick("dark")
+
+
 def tomography(M):
-    """The images of the last high-resolution tomography (from its image at 0° on), sorted by angle."""
+    """The images of the last tomography (from its image at 0° on), sorted by angle."""
     files = []
     for r in rows(M):
-        if _setup_of(r) == "high resolution" and r["title"].startswith("tomography") and r["kind"] == "sample":
+        if r["title"].startswith("tomography") and r["kind"] == "sample":
             if r["stage_rot_deg"] == 0:
                 files = []
             files.append(os.path.join(M.folder, r["file"]))
     return files
+
+
+def tomography_key(M):
+    """The setup key of the last tomography (None without one)."""
+    files = set(os.path.basename(f) for f in tomography(M))
+    for r in rows(M):
+        if r["file"] in files:
+            return row_key(r)
+    return None
 
 
 _REC = {}
@@ -87,7 +135,7 @@ def reconstruction(M):
     """The filtered back-projection of the last tomography (kept while the page is open)."""
     import odin_radiography as tomo
     files = tomography(M)
-    _, O, D = images(M, "high resolution")
+    _, O, D = images_of(M, tomography_key(M)) if files else (None, None, None)
     if len(files) < 10 or O is None:
         raise ValueError("no tomography in your proposal folder yet")
     key = (tuple(files), O, D)
@@ -103,9 +151,10 @@ NEEDS = {
                                 f"each, standard setup"),
     "radio_hr": dict(text=f"the high-resolution images (Maja's setup): a dark of {T_HR['dark']:g} s, an open beam of "
                           f"{T_HR['open beam']:g} s and a radiograph of {T_HR['sample']:g} s"),
-    "tomography": dict(text=f"the tomography (module 2): {len(ANGLES)} high-resolution images of {T_TOMO:g} s, one every "
-                            f"{180 / len(ANGLES):g}° over "
-                            f"180°"),
+    "radio": dict(text="the images of module 1 with the setup of the series: a dark, an open beam and a radiograph of "
+                       "the rock"),
+    "tomography": dict(text=f"the tomography (module 3): {len(ANGLES)} images over 180°, one every "
+                            f"{180 / len(ANGLES):g}°, with the setup of the series"),
 }
 
 
@@ -114,8 +163,11 @@ def have(M, key):
         return all(images(M, "standard")[:2])
     if key == "radio_hr":
         return all(images(M, "high resolution")[:2])
+    if key == "radio":
+        return all(images_of(M, setup_key(the_setup(M)))[:2])
     if key == "tomography":
-        return len(tomography(M)) >= 30 and have(M, "radio_hr")
+        k = tomography_key(M)
+        return len(tomography(M)) >= 10 and k is not None and all(images_of(M, k)[1:2])
     raise KeyError(key)
 
 
@@ -140,13 +192,21 @@ def make(M, key, say):
             say(f"Maja: {kind}, high resolution, {t} s")
             _shoot(odin, "high resolution", kind, t,
                    f"{'meteorite 0 deg' if kind == 'sample' else kind} (high resolution, Maja)")
+    elif key == "radio":
+        s = the_setup(M)
+        for kind in ("dark", "open beam", "sample"):
+            say(f"Maja: {kind}, {setup_text(s)}")
+            odin.move(choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="closed" if kind == "dark" else "open",
+                      stage_x=0.5 if kind == "open beam" else 0.0, stage_rot=0.0, detector_distance=s["l_mm"] / 1000)
+            odin.camera(s["t"], title=f"{'meteorite' if kind == 'sample' else kind} (Maja)", pixels=s["px"])
     elif key == "tomography":
-        if not have(M, "radio_hr"):
-            make(M, "radio_hr", say)
-        px, d = SETUPS["high resolution"]
-        odin.move(choppers=CHOPPERS, pinhole=d, diffuser="in", shutter="open", stage_x=0.0, detector_distance=DET_DIST_M)
+        s = the_setup(M)
+        if not all(images_of(M, setup_key(s))[1:2]):
+            make(M, "radio", say)
+        odin.move(choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="open", stage_x=0.0,
+                  detector_distance=s["l_mm"] / 1000)
         try:
-            odin.tomography(ANGLES, T_TOMO, title="tomography", pixels=px,
+            odin.tomography(ANGLES, s["t"], title="tomography (Maja)", pixels=s["px"],
                             progress=lambda k, n, f: say(f"Maja: tomography, image {k} of {n}"))
         finally:
             odin.move(stage_rot=0.0)
@@ -363,7 +423,7 @@ def rename(M, file, title):
 # --------------------------------------------------------------------------- figures
 def _radiograph(ax, M, setup, title):
     import odin_radiography as tomo
-    S, O, D = images(M, setup)
+    S, O, D = (own_images(M) or images_of(M, setup_key(the_setup(M)))) if setup == "own" else images(M, setup)
     if not (S and O):
         ax.text(0.5, 0.5, f"no {setup} radiograph", ha="center", va="center", transform=ax.transAxes)
         ax.set_axis_off()
@@ -384,9 +444,9 @@ def so_far_figure(M, module):
     view = live_view.FigureImage()
     t = M.truth
     with view:
-        if module == "m2_inside":
+        if module in ("m2_radiograph", "m3_tomography"):
             fig, ax = plt.subplots(figsize=(5.6, 4.4))
-            r = _radiograph(ax, M, "high resolution", "The high-resolution radiograph")
+            r = _radiograph(ax, M, "own", "Your radiograph of module 1")
             if r:
                 fig.colorbar(r[0], ax=ax, label="T")
         else:                                              # after the tomography: a slice through the largest clast
@@ -395,9 +455,9 @@ def so_far_figure(M, module):
             fig, ax = plt.subplots(figsize=(9, 3.6))
             im = ax.imshow(rec.horizontal(y), origin="lower", extent=_ext(), cmap="magma", vmin=0, vmax=2.0)
             ax.set(xlim=(-4.6, 4.6), ylim=(-1.6, 1.6), xlabel="x (mm)", ylabel="depth z (mm)",
-                   title=f"Module 2: a horizontal slice of your tomography, at y = {y:.2f} mm")
+                   title=f"Module 3: a horizontal slice of your tomography, at y = {y:.2f} mm")
             spot = M._state().get("spot")
-            if spot and module != "m5_clasts":
+            if spot:
                 ax.plot(spot["x"], spot["z"], "c+", ms=14, mew=1.5)
             fig.colorbar(im, ax=ax, label="Σ (cm⁻¹)")
         plt.tight_layout()
@@ -488,7 +548,7 @@ def radiograph_box(M, setup, y0=0.0, result=None):
 
     def show(_=None):
         own = own_images(M) if setup == "own" else None
-        S, O, D = own or images(M, "high resolution" if setup == "own" else setup)
+        S, O, D = own or (images_of(M, setup_key(the_setup(M))) if setup == "own" else images(M, setup))
         if not (S and O):
             txt.value = (f"Not possible yet: take first an open beam and a radiograph with the {setup} setup "
                          f"(the measurements above), then click again.")
@@ -513,8 +573,8 @@ def radiograph_box(M, setup, y0=0.0, result=None):
             b.grid(alpha=0.3)
             plt.tight_layout()
         txt.value = (("" if own or setup != "own" else
-                      "<i>You have not found the transmission in module 1: these are Maja's images (512 pixels, "
-                      "pinhole 1 cm).</i><br>")
+                      f"<i>You have not found the transmission in module 1: these are Maja's images "
+                      f"({setup_text(the_setup(M))}).</i><br>")
                      + f"Files: radiograph {os.path.basename(S)}, open beam {os.path.basename(O)}, dark "
                      f"{os.path.basename(D) if D else '(none: not subtracted)'}. Mean transmission in the cyan "
                      f"square (2 × 2 mm at the center): <b>T = {tc:.3f}</b>.")
@@ -1495,8 +1555,7 @@ def image_calculator(M, result=None):
         show_expr()
 
     def tell(msg, maja=True):
-        say.value = LAB_CSS + (f"<div class='cl-maja'><b>Maja:</b> {msg}</div>" if maja else
-                               f"<div class='cl-say'>{msg}</div>")
+        say.value = LAB_CSS + (maja_html(msg) if maja else f"<div class='cl-say'>{msg}</div>")
 
     def on_go(_):
         toks = list(st["tokens"])
@@ -1549,7 +1608,9 @@ def image_calculator(M, result=None):
             O = next(r for r in rs.values() if r["kind"] == "open beam")
             D = next(r for r in rs.values() if r["kind"] == "dark")
             M._save_state(transmission=dict(T=rock, files={"sample": S["file"], "open beam": O["file"],
-                                                          "dark": D["file"]}, clean=True), calc_found=True)
+                                                          "dark": D["file"]}, clean=True), calc_found=True,
+                          setup=dict(px=int(S["pixels"]), D=round(float(S["pinhole_m"]), 3),
+                                     l_mm=round(1000 * float(S["detector_distance_m"]), 1), t=float(S["t_s"])))
             if result is not None:
                 result["T"] = rock
             tell(head + "<b>You found it.</b> Beside the rock, 1: all the neutrons that arrive come through. In the "
@@ -1655,98 +1716,81 @@ SLABS_MM = (0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0)      # the offcuts of the same ro
 SLAB_NOISE = 0.002                                   # the noise of T measured on a slab (a long exposure, a large area)
 
 
+# the characters who speak in the pages (her remark of 2026-12-09: Maja must appear as a person who really talks to
+# the student, to enter the role play): a portrait, a name, a role, and a speech bubble
+_FACE = ('<svg viewBox="0 0 64 64" width="58" height="58"><circle cx="32" cy="32" r="32" fill="{bg}"/>'
+         '<path d="M10 64c2-13 11-19 22-19s20 6 22 19z" fill="{shirt}"/>'
+         '<rect x="27" y="38" width="10" height="9" rx="3" fill="#E9B48E"/>'
+         '<path d="M17 30c0-12 7-19 15-19s15 7 15 19c0 9-2 14-2 14l-3-12H22l-3 12s-2-5-2-14z" fill="{hair}"/>'
+         '<ellipse cx="32" cy="29" rx="10.5" ry="12" fill="#F2C6A0"/>'
+         '<path d="M21 26c3-7 8-10 11-10s9 3 11 9c-5-2-12-3-22 1z" fill="{hair}"/>'
+         '<circle cx="28" cy="29" r="1.4" fill="#2B2B2B"/><circle cx="36" cy="29" r="1.4" fill="#2B2B2B"/>'
+         '<path d="M28.5 35c2 1.6 5 1.6 7 0" stroke="#B5634B" stroke-width="1.5" fill="none" stroke-linecap="round"/>'
+         '<rect x="38" y="51" width="8" height="5" rx="1" fill="#fff" opacity=".85"/></svg>')
+_MARS = ('<svg viewBox="0 0 64 64" width="58" height="58"><circle cx="32" cy="32" r="32" fill="#2A1712"/>'
+         '<circle cx="32" cy="32" r="18" fill="#C1440E"/><circle cx="26" cy="27" r="4" fill="#9E3A12"/>'
+         '<circle cx="38" cy="38" r="3" fill="#E0703A"/><circle cx="36" cy="24" r="2" fill="#E0703A"/>'
+         '<ellipse cx="32" cy="32" rx="27" ry="7" fill="none" stroke="#F2C230" stroke-width="1.5" opacity=".6"/></svg>')
+CHARACTERS = {
+    "Maja": dict(name="Maja Holm", role="instrument scientist of ODIN, your mentor",
+                 face=_FACE.format(bg="#DCE9F5", shirt="#1B5E9A", hair="#8A4B2A"), color="#1B5E9A"),
+    "The Mars team": dict(name="The Mars team", role="planetary scientists, your client", face=_MARS, color="#C1440E"),
+    "The referee": dict(name="The referee", role="anonymous reviewer of the paper of the Mars team",
+                        face=_FACE.format(bg="#EDE7F6", shirt="#5B4B8A", hair="#4A4A4A"), color="#5B4B8A"),
+}
+CHAR_CSS = """<style>
+.ch {display:flex; gap:12px; align-items:flex-start; margin:10px 0; max-width:980px}
+.ch-av {flex:0 0 58px; filter:drop-shadow(0 2px 4px rgba(0,0,0,.18))}
+.ch-b {position:relative; background:#fff; border:1px solid #D5D9D1; border-radius:14px; padding:9px 14px;
+  line-height:1.55; box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.ch-b:before {content:""; position:absolute; left:-8px; top:18px; width:14px; height:14px; background:#fff;
+  border-left:1px solid #D5D9D1; border-bottom:1px solid #D5D9D1; transform:rotate(45deg)}
+.ch-n {font-weight:700; font-size:13px} .ch-n span {font-weight:400; color:#6C7A86; margin-left:6px; font-size:12px}
+</style>"""
+
+
+def maja_html(text, who="Maja"):
+    """The speech bubble of a character, with its portrait, name and role."""
+    c = CHARACTERS.get(who) or dict(name=who, role="", face=_FACE.format(bg="#EEE", shirt="#888", hair="#555"),
+                                    color="#555")
+    return (CHAR_CSS + f"<div class='ch'><div class='ch-av'>{c['face']}</div><div class='ch-b'>"
+            f"<div class='ch-n' style='color:{c['color']}'>{c['name']}<span>{c['role']}</span></div>"
+            f"<div>{text}</div></div></div>")
+
+
 def maja(text, who="Maja"):
-    """A message of a character (Maja, the Mars team...), in the yellow box of the pages."""
+    """A message of a character (Maja, the Mars team, the referee...): a portrait and a speech bubble."""
     import ipywidgets as w
     from IPython.display import display
-    display(w.HTML(LAB_CSS + f"<div class='cl-maja'><b>{who}:</b> {text}</div>"))
+    display(w.HTML(maja_html(text, who)))
 
 
 def slab_lab(M):
-    """Slabs of the same rock, of the thicknesses SLABS_MM: the student measures T of the ones he wants, as often as he
-    wants; the points go on a plot whose vertical axis can be linear or logarithmic. T = exp(−Σ L) with Σ of the
-    matrix in ODIN's beam (truth), plus the noise of the measurement."""
-    import ipywidgets as w
-    import matplotlib.pyplot as plt
-    import live_view
+    """The bench of the slabs (odin_console.SlabBench, her remark of 2026-12-09: as sophisticated as the control
+    room): slabs of the same rock, of the thicknesses SLABS_MM; the student measures T of the ones he wants, as often
+    as he wants (T = exp(−Σ L) with Σ of the matrix in ODIN's beam, plus the noise of the measurement, computed here:
+    Σ never reaches the page); the points go on a plot in T or ln T with a line through 0 he turns by hand."""
+    import odin_console
     from IPython.display import display
     st = M._state().get("slabs") or {}
-    pts = [tuple(p) for p in st.get("points", [])]
-    rng = np.random.default_rng(len(pts) + 7)
-    pick = w.ToggleButtons(options=[(f"{x:g} mm", x) for x in SLABS_MM], value=1.0, description="Slab",
-                           style={"button_width": "64px"})
-    go = w.Button(description="Put it in the beam and measure T", icon="play", button_style="success",
-                  layout=w.Layout(width="auto"))
-    scale = w.ToggleButtons(options=[("T", "lin"), ("ln T", "log")], value=st.get("scale", "lin"),
-                            description="Plot", style={"button_width": "70px"})
-    clear = w.Button(description="Clear my points", icon="eraser", layout=w.Layout(width="auto"))
-    view = live_view.FigureImage()
-    txt = w.HTML()
     sig = M.truth["sigma_matrix"]
+    w = odin_console.SlabBench(slabs=list(SLABS_MM), points=[list(p) for p in st.get("points", [])],
+                               scale=st.get("scale", "lin"), slope=float(st.get("slope", 0.0)),
+                               selected=float(st.get("selected", 1.0)))
+    rng = np.random.default_rng(len(w.points) + 7)
 
-    def draw():
-        with view:
-            fig, (a, b) = plt.subplots(1, 2, figsize=(11.5, 4.0), gridspec_kw=dict(width_ratios=[1, 1.35]))
-            # the bench: the beam from the left, the slab in the holder, the camera
-            L = pick.value
-            a.add_patch(plt.Rectangle((0, -1), 1.2, 2, color="#F2C230", alpha=0.25))
-            for yy in np.linspace(-0.8, 0.8, 5):
-                a.annotate("", xy=(3.0, yy), xytext=(0.2, yy), arrowprops=dict(arrowstyle="->", color="#C9A227", lw=1.2))
-            a.add_patch(plt.Rectangle((3.0, -1.1), 0.25 * L, 2.2, color="#8C6A4A"))
-            last = [p for p in pts if p[0] == L]
-            tl = last[-1][1] if last else None
-            for yy in np.linspace(-0.8, 0.8, 5):
-                a.annotate("", xy=(6.2, yy), xytext=(3.05 + 0.25 * L, yy),
-                           arrowprops=dict(arrowstyle="->", color="#C9A227", lw=1.2, alpha=tl if tl else 0.25))
-            a.add_patch(plt.Rectangle((6.3, -1.3), 0.35, 2.6, color="#2F3A44"))
-            a.text(0.6, 1.25, "neutrons", ha="center", fontsize=9, color="#8A6D00")
-            a.text(3.0 + 0.125 * L, -1.45, f"slab {L:g} mm", ha="center", fontsize=9)
-            a.text(6.47, 1.45, "camera", ha="center", fontsize=9)
-            if tl:
-                a.text(4.7, 0, f"T = {tl:.3f}", ha="center", va="center", fontsize=13, fontweight="bold",
-                       bbox=dict(fc="white", ec="#BFC5BC"))
-            a.set(xlim=(-0.2, 7.2), ylim=(-1.7, 1.7))
-            a.axis("off")
-            if pts:
-                x = np.array([p[0] for p in pts])
-                y = np.array([p[1] for p in pts])
-                if scale.value == "log":
-                    b.plot(x, np.log(y), "o", color="#8C6A4A")
-                    b.set(ylabel="ln T", ylim=(min(-0.4, float(np.log(y).min()) - 0.05), 0.05))
-                else:
-                    b.plot(x, y, "o", color="#8C6A4A")
-                    b.set(ylabel="transmission T", ylim=(0.6, 1.02))
-            else:
-                b.text(0.5, 0.5, "Your measurements will appear here", transform=b.transAxes, ha="center",
-                       color="#777")
-                b.set(ylabel="transmission T" if scale.value == "lin" else "ln T")
-            b.axhline(0 if scale.value == "log" else 1, color="#999", lw=0.6)
-            b.set(xlim=(0, 6.5), xlabel="thickness of the slab L (mm)",
-                  title="Your slabs" + (" (logarithmic: ln T)" if scale.value == "log" else ""))
-            b.grid(alpha=0.3)
-            plt.tight_layout()
-        rows_ = "".join(f"<tr><td>{p[0]:g} mm</td><td>{p[1]:.3f}</td></tr>" for p in sorted(pts))
-        txt.value = (f"<table style='border-collapse:collapse'><tr><th style='padding-right:18px'>slab</th>"
-                     f"<th>T</th></tr>{rows_}</table>" if pts else "")
+    def save(_=None):
+        M._save_state(slabs=dict(points=w.points, scale=w.scale, slope=w.slope, selected=w.selected))
 
     def measure(_=None):
-        L = pick.value
+        L = w.selected
         t = float(np.exp(-sig * L / 10) + rng.normal(0, SLAB_NOISE))
-        pts.append((L, round(t, 4)))
-        M._save_state(slabs=dict(points=pts, scale=scale.value))
-        draw()
+        w.points = list(w.points) + [[L, round(t, 4)]]
+        save()
 
-    def wipe(_=None):
-        pts.clear()
-        M._save_state(slabs=dict(points=[], scale=scale.value))
-        draw()
-
-    go.on_click(measure)
-    clear.on_click(wipe)
-    pick.observe(lambda _: draw(), "value")
-    scale.observe(lambda _: (M._save_state(slabs=dict(points=pts, scale=scale.value)), draw()), "value")
-    display(w.VBox([pick, w.HBox([go, clear]), view, scale, txt]))
-    draw()
+    w.observe(measure, "request")
+    w.observe(save, ["scale", "slope", "selected", "points"])
+    display(w)
 
 
 def slab_t(M, L):
@@ -1936,7 +1980,7 @@ def sino_tracer(M):
 
     def load():
         files = tomography(M)
-        _, O, D = images(M, "high resolution")
+        _, O, D = images_of(M, tomography_key(M)) if files else (None, None, None)
         if len(files) < 10 or O is None:
             return False
         if data.get("files") != files:
@@ -2016,7 +2060,7 @@ def backprojection_lab(M):
 
     def go(_=None):
         files = tomography(M)
-        _, O, D = images(M, "high resolution")
+        _, O, D = images_of(M, tomography_key(M)) if files else (None, None, None)
         if len(files) < 10 or O is None:
             msg.value = "No tomography in your folder yet: take it above, then click again."
             return
@@ -2047,3 +2091,660 @@ def backprojection_lab(M):
     btn.on_click(go)
     display(w.VBox([btn, msg, out]))
     go()
+
+
+# --------------------------------------------------------------------------- module 3: the tomography room
+def _png(arr, cmap="gray", vmin=None, vmax=None):
+    import io
+    import matplotlib.pyplot as plt
+    buf = io.BytesIO()
+    plt.imsave(buf, np.asarray(arr, float), cmap=cmap, vmin=vmin, vmax=vmax, origin="lower", format="png")
+    return buf.getvalue()
+
+
+def tomography_room(M):
+    """The tomography, with the setup of the series locked (her decision of 2026-12-09: the same parameters in every
+    module, those found in module 1): the student chooses how many angles, sees what they cost in beam time, and runs
+    it; each image appears as it comes."""
+    import base64
+    import ipywidgets as w
+    from IPython.display import display
+    s = the_setup(M)
+    own = bool(M._state().get("setup"))
+    head = w.HTML(LAB_CSS + "<div class='cl-g'>" + "".join(
+        f"<div class='cl-c cl-ok'><div class='k'>{k}</div><div class='v'>{v}</div><div class='r'>{r}</div></div>"
+        for k, v, r in (("Camera", f"{s['px']} px", f"pixel {14.08 / s['px'] * 1000:.1f} µm"),
+                        ("Pinhole D", f"{100 * s['D']:g} cm", "L = 10.5 m"),
+                        ("Distance l", f"{s['l_mm']:g} mm", "rock to scintillator"),
+                        ("Each image", _fmt_t(s["t"]), "as in module 1"))) + "</div>"
+        + ("<small>Your setup of module 1, locked: the whole series uses it.</small>" if own else
+           "<small>You have not found the transmission in module 1: Maja's setup, which meets her limits.</small>"))
+    n = w.ToggleButtons(options=[("10", 10), ("15", 15), ("30", 30), ("60", 60)], value=30,
+                        description="Angles", style={"button_width": "60px"})
+    cost = w.HTML()
+    go = w.Button(description="Run the tomography", button_style="success", icon="play", layout=w.Layout(width="auto"))
+    bar = w.IntProgress(min=0, max=30, layout=w.Layout(width="320px"))
+    line = w.HTML()
+    pic = w.HTML()
+
+    def show_cost(_=None):
+        bar.max = n.value
+        cost.value = (f"{n.value} images, one every {180 / n.value:g}° over 180°: {n.value} × {_fmt_t(s['t'])} = "
+                      f"<b>{_fmt_t(n.value * s['t'])} of beam</b> (the turns of the stage take none).")
+
+    def run(_=None):
+        go.disabled = True
+        odin = M.instrument
+        try:
+            odin.reset_cancel()
+            odin.move(sample=M.sample, choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="open", stage_x=0.0,
+                      detector_distance=s["l_mm"] / 1000)
+            angles = np.arange(0, 180, 180 / n.value)
+
+            def prog(k, nn, f):
+                bar.value = k
+                line.value = f"Image {k} of {nn}, at {angles[k - 1]:.0f}°: <b>{os.path.basename(f)}</b>"
+                img = odin.last_image.astype(float)
+                lo, hi = np.percentile(img, [1, 99])
+                pic.value = (f"<img src='data:image/png;base64,{base64.b64encode(_png(img, 'gray', lo, hi)).decode()}'"
+                             " style='width:260px;border-radius:8px'>")
+            odin.tomography(angles, s["t"], title="tomography", pixels=s["px"], progress=prog)
+            line.value += " &nbsp; <b>Done</b>: the rest of the page uses this tomography."
+        except Exception as e:                       # noqa: BLE001
+            line.value = f"Not taken: {e}"
+        finally:
+            odin.move(stage_rot=0.0, detector_distance=DET_DIST_M)
+            go.disabled = False
+
+    n.observe(show_cost, "value")
+    go.on_click(run)
+    show_cost()
+    k = len(tomography(M))
+    display(w.VBox([head, n, cost, w.HBox([go, bar]), line, pic]
+                   + ([w.HTML(f"<i>Your folder already holds a tomography of {k} images: the page uses it until you "
+                              "take another.</i>")] if k >= 10 else [])))
+
+
+# --------------------------------------------------------------------------- module 4: is it water?
+# the minerals of NWA 7034 as suspects: Σ / Σ(matrix) at 25 meV (Naver et al., Table S1, matrix 0.45 cm⁻¹ at ICON);
+# the ratios change little with the spectrum (module 2)
+SUSPECTS = [("plagioclase", 0.6, "#8DA0B3"), ("pyroxenes", 0.8, "#6C8A5C"), ("chlorapatite", 0.8, "#A3A35A"),
+            ("ilmenite", 1.6, "#9C7A5A"), ("magnetite, maghemite", 1.8, "#C9C9C9"),
+            ("H-rich regions (ICON)", 4.1, "#4E9CCB"), ("liquid water", 8.0, "#2A9FD6")]
+
+
+def _cards(M):
+    return list(M._state().get("cards") or [])
+
+
+def grain_cards(M):
+    """The slices with Measure Σ (explorer); each measure can be kept as a card (position, Σ, ratio, a thumbnail of
+    the slice around it); the cards are then laid on the ruler of the suspects (suspects_ruler)."""
+    import base64
+    import ipywidgets as w
+    keep = w.Button(description="Keep it as a card", icon="id-card", button_style="info", layout=w.Layout(width="auto"))
+    clear = w.Button(description="Remove my cards", icon="trash", layout=w.Layout(width="auto"))
+    shelf = w.HTML()
+
+    def show():
+        cs = _cards(M)
+        if not cs:
+            shelf.value = "<i>No card yet: put the cross on a grain, Measure Σ, then Keep it as a card.</i>"
+            return
+        shelf.value = LAB_CSS + "<div class='cl-g'>" + "".join(
+            f"<div class='cl-c' style='width:150px'><div class='k'>Card {k + 1}</div>"
+            f"<img src='data:image/png;base64,{c['png']}' style='width:128px;border-radius:6px'>"
+            f"<div class='r'>x {c['x']:.2f}, y {c['y']:.2f}, z {c['z']:.2f} mm</div>"
+            f"<div class='r'>Σ {c['sigma']:.2f}, matrix {c['matrix']:.2f} cm⁻¹</div>"
+            f"<div class='v'>ratio {c['sigma'] / c['matrix']:.2f}</div></div>" for k, c in enumerate(cs)) + "</div>"
+
+    xs, ys, zs, last = explorer(M, measure=True, extra=[w.HBox([keep, clear]), shelf])
+    rec = reconstruction(M)
+
+    def on_keep(_):
+        if not last:
+            shelf.value = "<b>Measure Σ first</b> (the green button), then keep it."
+            return
+        h = rec.horizontal(last["y"])
+        ext = _ext()
+        nz, nx = h.shape
+        jx = int(round((last["x"] - ext[0]) / (ext[1] - ext[0]) * nx))
+        jz = int(round((last["z"] - ext[2]) / (ext[3] - ext[2]) * nz))
+        r = max(4, int(round(0.4 / rec.pixel)))
+        crop = h[max(0, jz - r):jz + r, max(0, jx - r):jx + r]
+        png = base64.b64encode(_png(crop, "magma", 0, 2.0)).decode()
+        cs = _cards(M) + [dict({k: round(float(v), 4) for k, v in last.items()}, png=png)]
+        M._save_state(cards=cs[-8:])
+        show()
+
+    def on_clear(_):
+        M._save_state(cards=[])
+        show()
+
+    keep.on_click(on_keep)
+    clear.on_click(on_clear)
+    show()
+
+
+def suspects_ruler(M):
+    """The ruler of the ratios Σ / Σ(matrix): the suspects of Naver et al. above it, the student's cards below it."""
+    import ipywidgets as w
+    from IPython.display import display
+    out = w.HTML()
+    btn = w.Button(description="Lay my cards on the ruler", icon="arrows-h", button_style="primary",
+                   layout=w.Layout(width="auto"))
+
+    def draw(_=None):
+        X = lambda r: 40 + r / 9.0 * 900
+        svg = ["<svg viewBox='0 0 980 250' style='width:100%;max-width:980px;background:#0E1620;border-radius:14px'>",
+               "<rect x='40' y='118' width='900' height='10' rx='5' fill='#243344'/>",
+               f"<rect x='{X(0)}' y='118' width='{X(1.85) - X(0)}' height='10' rx='5' fill='#5C6E5C'/>",
+               f"<text x='{X(0.95)}' y='150' fill='#AFC0CF' font-size='12' text-anchor='middle'>no hydrogen: up to 1.8"
+               "</text>"]
+        for v in range(10):
+            svg.append(f"<line x1='{X(v)}' x2='{X(v)}' y1='112' y2='134' stroke='#4E6378'/>"
+                       f"<text x='{X(v)}' y='170' fill='#8FA3B5' font-size='11' text-anchor='middle'>{v}</text>")
+        for k, (name, r, col) in enumerate(SUSPECTS):
+            yy = 22 + (k % 4) * 22
+            svg.append(f"<line x1='{X(r)}' x2='{X(r)}' y1='{yy + 6}' y2='116' stroke='{col}' stroke-dasharray='3 3'/>"
+                       f"<circle cx='{X(r)}' cy='{yy}' r='6' fill='{col}' stroke='#fff'/>"
+                       f"<text x='{X(r) + 10}' y='{yy + 4}' fill='#DCE6EE' font-size='12'>{name} {r:g}</text>")
+        for k, c in enumerate(_cards(M)):
+            r = c["sigma"] / c["matrix"]
+            yy = 192 + (k % 3) * 18
+            svg.append(f"<line x1='{X(r)}' x2='{X(r)}' y1='130' y2='{yy - 6}' stroke='#F2C230'/>"
+                       f"<rect x='{X(r) - 9}' y='{yy - 7}' width='18' height='14' rx='3' fill='#F2C230'/>"
+                       f"<text x='{X(r)}' y='{yy + 4}' font-size='10' font-weight='700' text-anchor='middle'>{k + 1}</text>"
+                       f"<text x='{X(r) + 13}' y='{yy + 4}' fill='#F2C230' font-size='11'>{r:.2f}</text>")
+        svg.append("<text x='490' y='246' fill='#AFC0CF' font-size='12' text-anchor='middle'>Σ / Σ(matrix): above, the "
+                   "suspects (Naver et al., Table S1); below, your cards</text></svg>")
+        out.value = "".join(svg) + ("" if _cards(M) else "<br><i>Keep cards above first.</i>")
+
+    btn.on_click(draw)
+    display(w.VBox([btn, out]))
+    draw()
+
+
+def _edge_profile(M, y=None):
+    """Σ across the side face of the piece (x from 3.3 to 4.7 mm), the median over the depths |z| < 0.7 mm of 15
+    slices around height y: the edge spread of the tomography, as the resolution is measured in practice (on an
+    edge). (The faces at z = ±1 mm carry the overshoot of the filter, as the beam grazes them at 90°: not used.)"""
+    rec = reconstruction(M)
+    yy = y if y is not None else (spot(M) or {}).get("y", M.truth["y1"])
+    key = ("edge", round(float(yy), 3), id(rec))
+    if key not in _EDGE:
+        h = np.mean([rec.horizontal(v) for v in yy + np.linspace(-0.4, 0.4, 15)], axis=0)
+        ext = _ext()
+        nz, nx = h.shape
+        zc = np.linspace(ext[2], ext[3], nz + 1)
+        zc = 0.5 * (zc[1:] + zc[:-1])
+        xc = np.linspace(ext[0], ext[1], nx + 1)
+        xc = 0.5 * (xc[1:] + xc[:-1])
+        cols = (xc > 3.3) & (xc < 4.7)
+        _EDGE.clear()
+        _EDGE[key] = (xc[cols], np.median(h[np.ix_(np.abs(zc) < 0.7, cols)], axis=0))
+    return _EDGE[key]
+
+
+_EDGE = {}
+
+
+def _edge_fit(z, p):
+    from scipy.optimize import curve_fit
+    from scipy.special import erfc
+    f = lambda z, a, z0, s: a / 2 * erfc((z - z0) / (np.sqrt(2) * s))
+    (a, z0, s), _ = curve_fit(f, z, p, p0=(float(np.median(p[:5])), 4.0, 0.03), maxfev=5000)
+    return float(a), float(z0), abs(float(s)) * 2.3548
+
+
+def edge_blur(M):
+    """(Σ of the matrix, face position, blur FWHM in mm) fitted on the edge: the blur of the student's tomography."""
+    return _edge_fit(*_edge_profile(M))
+
+
+def edge_lab(M):
+    """The blur of the tomography measured on the side face of the piece (her question of 2026-12-09: in practice the
+    resolution is measured on an edge, not with a phantom): the measured profile, a model edge blurred by b that the
+    student fits by eye, then the size of the grain and the fraction of its contrast its center keeps
+    (1 − 2^−(d/b)², module 1)."""
+    import ipywidgets as w
+    import matplotlib.pyplot as plt
+    import live_view
+    from scipy.special import erfc
+    from IPython.display import display
+    st = M._state().get("edge") or {}
+    z, p = _edge_profile(M)
+    a, z0, b_fit = _edge_fit(z, p)
+    b = w.FloatSlider(value=st.get("b", 200.0), min=10, max=300, step=2, description="Blur b (µm)",
+                      readout_format=".0f", continuous_update=True, layout=w.Layout(width="460px"))
+    d = w.FloatSlider(value=st.get("d", 0.3), min=0.03, max=0.5, step=0.01, description="Grain d (mm)",
+                      readout_format=".2f", continuous_update=True, layout=w.Layout(width="460px"))
+    view = live_view.FigureImage()
+    txt = w.HTML()
+
+    def draw(_=None):
+        bb = b.value / 1000
+        s_ = bb / 2.3548
+        zz = np.linspace(z.min(), z.max(), 400)
+        keep = 1 - 2 ** (-(d.value / bb) ** 2)
+        M._save_state(edge=dict(b=b.value, d=d.value, keep=keep))
+        with view:
+            fig, (ax, bx) = plt.subplots(1, 2, figsize=(12, 3.8), gridspec_kw=dict(width_ratios=[1.4, 1]))
+            ax.plot(z, p, "o", color="#B5634B", ms=4, label="your tomogram (median along the face)")
+            ax.plot(zz, a / 2 * erfc((zz - z0) / (np.sqrt(2) * s_)), color="#1B5E9A", lw=2,
+                    label=f"a sharp face, blurred by b = {b.value:.0f} µm")
+            ax.plot(zz, np.where(zz < z0, a, 0), color="#999", lw=1, ls="--", label="a perfectly sharp face")
+            ax.set(xlabel="x (mm)", ylabel="Σ (cm⁻¹)", title="The side face of the piece, in your slices")
+            ax.legend(fontsize=8.5, loc="lower left")
+            ax.grid(alpha=0.3)
+            dd = np.linspace(0.02, 0.5, 200)
+            bx.plot(dd, 100 * (1 - 2 ** (-(dd / bb) ** 2)), color="#1B5E9A", lw=2)
+            bx.plot(d.value, 100 * keep, "o", color="#F2B01E", ms=10, mec="k")
+            bx.set(xlabel="grain size d (mm)", ylabel="contrast kept at its center (%)", ylim=(0, 105),
+                   title=f"With your blur b = {b.value:.0f} µm")
+            bx.grid(alpha=0.3)
+            plt.tight_layout()
+        txt.value = (f"A grain of <b>{d.value:.2f} mm</b> keeps at its center <b>{100 * keep:.0f} %</b> of its "
+                     f"excess of Σ over the matrix (1 − 2^−(d/b)², module 1).")
+
+    for s_ in (b, d):
+        s_.observe(live_view.throttled(draw), "value")
+    display(w.VBox([b, view, d, txt]))
+    draw()
+    return b_fit
+
+
+def _sigma_of(M, name, lams):
+    import NCrystal as NC
+    import sample_library as sl
+    cfg = WATER if name == "water" else sl.material_cfgs(M.spec)[name]
+    m = NC.load(cfg)
+    n = m.info.getNumberDensity()
+    return np.array([(m.scatter.xsect(wl=float(L)) + m.absorption.xsect(wl=float(L))) * n for L in lams])
+
+
+COLOR_EDGES = np.arange(1.0, 8.01, 0.5)
+COLOR_BANDS = [(0, 2), (2, 4), (4, 7), (7, 10), (10, 14)]      # the slices of 0.5 Å grouped: 1-2, 2-3, 3-4.5, 4.5-6, 6-8 Å
+
+
+def color_lab(M):
+    """The color test: two wavelength-resolved images (Timepix3 in histogram mode, the rock and the open beam), the
+    contrast of the student's grain against the matrix around it in each slice of wavelength, beside what a grain of
+    each suspect would give (NCrystal, scaled to fit at best): hydrogen grows fast with λ, a dry oxide does not."""
+    import h5py
+    import ipywidgets as w
+    import matplotlib.pyplot as plt
+    import live_view
+    from IPython.display import display
+    st = M._state().get("color") or {}
+    t_ = w.ToggleButtons(options=[("30 min each", 1800), ("1 h each", 3600)], value=3600, description="Exposure")
+    go = w.Button(description="Take the two color images", button_style="success", icon="camera",
+                  layout=w.Layout(width="auto"))
+    say = w.HTML()
+    view = live_view.FigureImage()
+    lc = 0.5 * (COLOR_EDGES[1:] + COLOR_EDGES[:-1])
+    sm, sh, so = (_sigma_of(M, n, lc) for n in ("matrix", "H-rich region 1", "Fe-Ti oxide"))
+
+    def analyse():
+        files = st.get("files")
+        if not files or not all(os.path.isfile(os.path.join(M.folder, f)) for f in files):
+            return False
+        cube = []
+        for f in files:
+            with h5py.File(os.path.join(M.folder, f)) as h:
+                cube.append(h["entry/instrument/camera/data"][()].astype(float))
+        S, O = cube
+        sp = spot(M) or dict(x=M.truth["x1"], y=M.truth["y1"])
+        px = 14.08 / S.shape[2]
+        ix = int(round(sp["x"] / px + S.shape[2] / 2 - 0.5))
+        iy = int(round(sp["y"] / px + S.shape[1] / 2 - 0.5))
+        # the grain: the pixels of a 7 x 7 box around the measure that are darker than the rock around (all λ
+        # together); the rock: a ring of 15 x 15 pixels without the box. Five wide bands of λ, for the statistics
+        Sg = np.array([S[a:b].sum(0) for a, b in COLOR_BANDS])
+        Og = np.array([O[a:b].sum(0) for a, b in COLOR_BANDS])
+        box, ring = (slice(iy - 3, iy + 4), slice(ix - 3, ix + 4)), (slice(iy - 7, iy + 8), slice(ix - 7, ix + 8))
+        Tall = S.sum(0) / np.maximum(O.sum(0), 1)
+        ref = float(np.median(Tall[ring]))
+        mask = np.zeros(Tall.shape, bool)
+        mask[box] = Tall[box] < 0.985 * ref
+        if mask.sum() < 3:
+            vals = np.sort(Tall[box].ravel())
+            mask[box] = Tall[box] <= vals[2]
+        rmask = np.zeros(Tall.shape, bool)
+        rmask[ring] = True
+        rmask[box] = False
+        Tg = Sg[:, mask].sum(1) / Og[:, mask].sum(1)
+        Tr = Sg[:, rmask].sum(1) / Og[:, rmask].sum(1)
+        c = 100 * (1 - Tg / Tr)
+        err = 100 * np.sqrt(1 / Sg[:, mask].sum(1) + 1 / Og[:, mask].sum(1))
+        lb = np.array([lc[a:b].mean() for a, b in COLOR_BANDS])
+        lf = np.linspace(1.0, 8.0, 60)
+        sm_b, sm_f = _sigma_of(M, "matrix", lb), _sigma_of(M, "matrix", lf)
+        fits = []
+        for name, mat, col in (("if it holds hydrogen", "H-rich region 1", "#1B5E9A"),
+                               ("if it is a dry Fe-Ti oxide", "Fe-Ti oxide", "#3A3A3A")):
+            d_b = _sigma_of(M, mat, lb) - sm_b                     # contrast ≈ ΔΣ × thickness: scaled to fit at best
+            k = float(np.sum(c * d_b / err ** 2) / np.sum(d_b ** 2 / err ** 2))
+            chi = float(np.mean(((c - k * d_b) / err) ** 2))
+            fits.append((name, k * (_sigma_of(M, mat, lf) - sm_f), chi, col))
+        M._save_state(color=dict(st, misfit={n: round(ch, 2) for n, _, ch, _ in fits}))
+        with view:
+            fig, ax = plt.subplots(figsize=(9, 4.2))
+            ax.errorbar(lb, c, err, fmt="o", color="#B5634B", ms=7, capsize=3, label="your grain, against the rock around")
+            for name, curve, chi, col in fits:
+                ax.plot(lf, curve, color=col, lw=2, label=f"{name} (best scale; misfit {chi:.1f})")
+            ax.set(xlabel="wavelength λ (Å)", ylabel="contrast of the grain (%)",
+                   title="How dark your grain is, color by color")
+            ax.axhline(0, color="#999", lw=0.8)
+            ax.grid(alpha=0.3)
+            ax.legend(fontsize=9)
+            plt.tight_layout()
+        say.value = ("The <b>misfit</b>: near 1, the curve passes through your points within their error bars; much "
+                     "larger, it does not.")
+        return True
+
+    def take(_=None):
+        go.disabled = True
+        odin = M.instrument
+        files = []
+        try:
+            s = the_setup(M)
+            for kind, sx in (("meteorite", 0.0), ("open beam", 0.5)):
+                say.value = f"Counting the {kind}, {_fmt_t(t_.value)}, Timepix3 in histogram mode..."
+                odin.move(sample=M.sample, choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="open",
+                          stage_x=sx, stage_rot=0.0, detector_distance=s["l_mm"] / 1000)
+                f = odin.tof_image(float(t_.value), title=f"color {kind}", pixels=128,
+                                   lam_range=(float(COLOR_EDGES[0]), float(COLOR_EDGES[-1])), lam_bin=0.5)
+                files.append(os.path.basename(f))
+            st["files"] = files
+            M._save_state(color=dict(st))
+            analyse()
+        except Exception as e:                       # noqa: BLE001
+            say.value = f"Not taken: {e}"
+        finally:
+            odin.move(detector_distance=DET_DIST_M)
+            go.disabled = False
+
+    go.on_click(take)
+    display(w.VBox([t_, go, say, view]))
+    analyse()
+
+
+def color_contrast(M, lam, d_mm=0.3, name="H-rich region 1"):
+    """% by which a grain of d_mm of `name` lowers T against the matrix at wavelength lam (NCrystal)."""
+    ds = _sigma_of(M, name, [lam])[0] - _sigma_of(M, "matrix", [lam])[0]
+    return 100 * (1 - np.exp(-ds * d_mm / 10))
+
+
+# --------------------------------------------------------------------------- module 5: how much water, and how sure?
+def best_card(M):
+    """The brightest card of module 4 (else the spot measured)."""
+    cs = _cards(M)
+    if cs:
+        return max(cs, key=lambda c: c["sigma"] / c["matrix"])
+    return spot(M)
+
+
+def water_pct(M, sigma):
+    t = M.truth
+    return 100 * (sigma - t["sigma_clast"]) / t["sigma_water"] / 3
+
+
+def mixer(M):
+    """The mixer: the dry clast plus a fraction f of its volume filled with water; the bar of Σ grows with f, beside
+    the Σ of the student's grain; he finds the f that matches."""
+    import ipywidgets as w
+    from IPython.display import display
+    t = M.truth
+    c = best_card(M)
+    f = w.FloatSlider(value=float(M._state().get("mixer") or 0.0), min=0, max=0.6, step=0.005, description="f (water)",
+                      readout_format=".3f", continuous_update=True, layout=w.Layout(width="520px"))
+    out = w.HTML()
+
+    def draw(_=None):
+        M._save_state(mixer=f.value)
+        s_mix = t["sigma_clast"] + f.value * t["sigma_water"]
+        tgt = c["sigma"] if c else None
+        X = lambda v: 30 + v / 3.5 * 820
+        svg = ["<svg viewBox='0 0 900 150' style='width:100%;max-width:900px;background:#0E1620;border-radius:14px'>"]
+        for v in np.arange(0, 3.6, 0.5):
+            svg.append(f"<line x1='{X(v)}' x2='{X(v)}' y1='40' y2='100' stroke='#1F2D3B'/><text x='{X(v)}' y='118' "
+                       f"fill='#8FA3B5' font-size='11' text-anchor='middle'>{v:g}</text>")
+        svg.append(f"<rect x='{X(0)}' y='50' width='{X(t['sigma_clast']) - X(0)}' height='34' fill='#9C7A5A'/>"
+                   f"<rect x='{X(t['sigma_clast'])}' y='50' width='{X(s_mix) - X(t['sigma_clast'])}' height='34' "
+                   "fill='#2A9FD6'/>"
+                   f"<text x='{X(0) + 4}' y='42' fill='#E2B988' font-size='12'>dry clast, 1.27 × the matrix: "
+                   f"{t['sigma_clast']:.2f}</text>"
+                   f"<text x='{X(t['sigma_clast']) + 4}' y='100' fill='#7FD0F5' font-size='12'>+ water filling "
+                   f"{100 * f.value:.1f} % of the volume</text>")
+        if tgt:
+            svg.append(f"<line x1='{X(tgt)}' x2='{X(tgt)}' y1='26' y2='104' stroke='#F2C230' stroke-width='3'/>"
+                       f"<text x='{X(tgt)}' y='20' fill='#F2C230' font-size='12' text-anchor='middle'>your grain "
+                       f"{tgt:.2f}</text>")
+        svg.append(f"<text x='450' y='142' fill='#AFC0CF' font-size='12' text-anchor='middle'>Σ (cm⁻¹) in ODIN's beam: "
+                   f"the mixture gives {s_mix:.2f}</text></svg>")
+        ok = tgt is not None and abs(s_mix - tgt) < 0.03
+        out.value = LAB_CSS + "".join(svg) + (
+            f"<div class='cl-say' style='margin-top:6px'>Matched: Σ = {t['sigma_clast']:.2f} + {f.value:.3f} × "
+            f"{t['sigma_water']:.2f} = {s_mix:.2f} cm⁻¹. The parts of a mixture add up, each weighted by its share of "
+            "the volume: <b>f = (Σ_grain − Σ_clast) / Σ_water</b>. By mass, water (1.0 g/cm³) in a region of about "
+            f"3.0 g/cm³: <b>f / 3 = {100 * f.value / 3:.1f} %</b>.</div>" if ok else "")
+
+    f.observe(draw, "value")
+    display(w.VBox([f, out]))
+    draw()
+
+
+def noise_lab(M):
+    """The error bar: the student measures the matrix at points of his choice (single voxels); their scatter is the
+    noise σ of a voxel. Then the radius of the ball of Measure Σ: σ/√N falls, but the ball spills over the matrix and
+    the value of the grain falls too."""
+    import ipywidgets as w
+    import matplotlib.pyplot as plt
+    import live_view
+    from IPython.display import display
+    t = M.truth
+    rec = reconstruction(M)
+    pts = list(M._state().get("noise_pts") or [])
+    add = w.Button(description="Add this point of matrix", icon="plus", button_style="info",
+                   layout=w.Layout(width="auto"))
+    clr = w.Button(description="Start again", icon="undo", layout=w.Layout(width="auto"))
+    res = w.HTML()
+    xs, ys, zs, _ = explorer(M, measure=False, keep=False, extra=[w.HBox([add, clr]), res])
+
+    def show():
+        if len(pts) < 2:
+            res.value = f"{len(pts)} point(s). Put the cross in plain matrix, away from any grain, and add 5 points."
+            return
+        sd = float(np.std(pts, ddof=1))
+        M._save_state(noise_pts=pts, noise_sigma=sd)
+        res.value = (f"{len(pts)} points: " + ", ".join(f"{v:.2f}" for v in pts) + " cm⁻¹. Their scatter: "
+                     f"<b>σ = {sd:.2f} cm⁻¹</b> per voxel (standard deviation).")
+
+    def on_add(_):
+        h = rec.horizontal(ys.value)
+        ext = _ext()
+        jx = int((xs.value - ext[0]) / (ext[1] - ext[0]) * h.shape[1])
+        jz = int((zs.value - ext[2]) / (ext[3] - ext[2]) * h.shape[0])
+        pts.append(round(float(h[jz, jx]), 4))              # one voxel
+        show()
+
+    def on_clr(_):
+        pts.clear()
+        M._save_state(noise_pts=[])
+        show()
+
+    add.on_click(on_add)
+    clr.on_click(on_clr)
+    show()
+    c = best_card(M) or dict(x=t["x1"], y=t["y1"], z=t["z1"])
+    radii = np.array([0.02, 0.03, 0.04, 0.06, 0.08, 0.1, 0.13, 0.16, 0.2])
+    vals = np.array([rec.value(c["x"], c["y"], c["z"], r) for r in radii])
+    r_ = w.FloatSlider(value=float(M._state().get("radius") or 0.06), min=0.02, max=0.2, step=0.01,
+                       description="Ball radius (mm)", readout_format=".2f", continuous_update=True,
+                       style={"description_width": "120px"}, layout=w.Layout(width="480px"))
+    view = live_view.FigureImage()
+    txt = w.HTML()
+
+    def draw(_=None):
+        sd = M._state().get("noise_sigma") or 0.3
+        nv = 4 / 3 * np.pi * (radii / rec.pixel) ** 3
+        err = sd / np.sqrt(nv)
+        v_at = float(np.interp(r_.value, radii, vals))
+        e_at = float(np.interp(r_.value, radii, err))
+        with view:
+            fig, ax = plt.subplots(figsize=(9, 3.8))
+            ax.fill_between(radii, vals - err, vals + err, color="#1B5E9A", alpha=0.25, label="± σ/√N (the noise)")
+            ax.plot(radii, vals, "o-", color="#1B5E9A", label="Σ measured at your grain")
+            ax.axvline(r_.value, color="#F2B01E", lw=2)
+            ax.set(xlabel="radius of the ball (mm)", ylabel="Σ (cm⁻¹)",
+                   title="Small ball: noisy. Large ball: diluted by the matrix.")
+            ax.grid(alpha=0.3)
+            ax.legend(fontsize=9)
+            plt.tight_layout()
+        txt.value = (f"Radius {r_.value:.2f} mm: Σ = <b>{v_at:.2f} ± {e_at:.2f}</b> cm⁻¹, water "
+                     f"<b>{water_pct(M, v_at):.1f} ± {100 * e_at / t['sigma_water'] / 3:.1f} %</b> by mass.")
+        M._save_state(radius=r_.value)
+
+    r_.observe(live_view.throttled(draw), "value")
+    display(w.VBox([w.HTML("<b>The radius of the ball of <i>Measure Σ</i></b>, at your brightest grain:"), r_, view,
+                    txt]))
+    draw()
+
+
+def report_builder(M):
+    """The report to the Mars team, assembled from pieces with the student's own numbers; checked piece by piece."""
+    import ipywidgets as w
+    from IPython.display import display
+    t = M.truth
+    c = best_card(M) or dict(x=t["x1"], y=t["y1"], z=t["z1"], sigma=t["sigma_h1"] * 0.8, matrix=t["sigma_matrix"])
+    raw = water_pct(M, c["sigma"])
+    corr = water_pct(M, t["ratio_icon"] * t["sigma_matrix"])
+    ppm = 1e6 * 0.004 * corr / 100
+    far = "front" if c["z"] > 0 else "back"
+    slots = [
+        ("Our brightest grain holds", [(f"at least {raw:.1f} %", True), (f"{3 * raw:.1f} %", False),
+                                       (f"{raw / 3:.1f} %", False)], "of water by mass,"),
+        ("a lower bound because", [("the blur of the tomography lowers Σ in a small grain", True),
+                                   ("the noise lowers Σ", False), ("water evaporated in the beam", False)], ";"),
+        ("corrected with the ratio measured at ICON (no blur), about", [(f"{corr:.0f} %", True), (f"{raw:.0f} %", False),
+                                                                       (f"{100 * t['ratio_icon']:.0f} %", False)], "."),
+        ("The noise adds", [("much less than the blur: a fraction of a point", True),
+                            ("more than the blur", False)], "."),
+        ("These grains fill 0.4 % of the stone, which gives it", [(f"{ppm:.0f} ppm", True), (f"{ppm / 100:.1f} ppm", False),
+                                                                  (f"{100 * ppm:.0f} ppm", False)], "of water."),
+        ("Drill at", [(f"x = {c['x']:.2f}, y = {c['y']:.2f} mm, {1 - abs(c['z']):.2f} mm under the "
+                       f"{'back' if c['z'] > 0 else 'front'} face", True),
+                      (f"x = {c['x']:.2f}, y = {c['y']:.2f} mm, {1 - abs(c['z']):.2f} mm under the {far} face", False),
+                      (f"x = {c['z']:.2f}, y = {c['y']:.2f} mm, {1 - abs(c['x']):.2f} mm under the front face", False)],
+         "."),
+    ]
+    rng = np.random.default_rng(3)
+    dds = []
+    for head, opts, tail in slots:
+        o = list(opts)
+        rng.shuffle(o)
+        dds.append((head, w.Dropdown(options=[("choose...", None)] + [(a, a) for a, _ in o], value=None,
+                                     layout=w.Layout(width="auto")), tail, {a for a, r in opts if r}))
+    item = M.q._new("numbers", "The report to the Mars team: assemble it from your own numbers")
+    check = w.Button(description="Send the report", button_style="success", icon="paper-plane",
+                     layout=w.Layout(width="auto"))
+    out = w.HTML()
+
+    def on_check(_):
+        marks = [d.value in good for _, d, _, good in dds]
+        M.q._record(item, [d.value for _, d, _, _ in dds], all(marks))
+        out.value = (maja_html("Accepted. A referee cannot shoot that down: a value, the direction of its error, its "
+                               "size, and where to drill.", "The Mars team") if all(marks) else
+                     maja_html(f"{sum(marks)} of {len(marks)} pieces hold. Look again at: "
+                               + "; ".join(f"<i>{h}</i>" for (h, _, _, _), m in zip(dds, marks) if not m) + ".",
+                               "The referee"))
+
+    check.on_click(on_check)
+    display(w.VBox([w.HBox([w.HTML(f"<b>{h}</b>&nbsp;"), d, w.HTML(f"&nbsp;{tl}")],
+                           layout=w.Layout(flex_flow="row wrap", align_items="center"))
+                    for h, d, tl, _ in dds] + [check, out]))
+
+
+def open_box(M):
+    """Open the box: the twin knows the truth; the student's values beside it."""
+    import ipywidgets as w
+    from IPython.display import display
+    t = M.truth
+    btn = w.Button(description="Open the box", icon="unlock", button_style="warning", layout=w.Layout(width="auto"))
+    out = w.HTML()
+
+    def show(_=None):
+        c = best_card(M)
+        raw = water_pct(M, c["sigma"]) if c else None
+        corr = water_pct(M, t["ratio_icon"] * t["sigma_matrix"])
+        out.value = LAB_CSS + "<div class='cl-g'>" + "".join(
+            f"<div class='cl-c {cls}'><div class='k'>{k}</div><div class='v'>{v}</div><div class='r'>{r}</div></div>"
+            for k, v, r, cls in (
+                ("Your grain, as measured", f"{raw:.1f} %" if raw is not None else "—", "a lower bound", "cl-na"),
+                ("Corrected with the ICON ratio", f"{corr:.1f} %", "your best estimate", "cl-na"),
+                ("The formula on the true Σ", f"{100 * t['water_mass_formula']:.1f} %", "no blur, no noise", "cl-ok"),
+                ("The water put in the model", f"{100 * t['water_mass_true']:.1f} %",
+                 "what the twin holds (Naver et al.: up to 15 wt% OH)", "cl-ok"))) + "</div>"
+        M._save_state(box_opened=True)
+
+    btn.on_click(show)
+    display(w.VBox([btn, out]))
+    if M._state().get("box_opened"):
+        show()
+
+
+def two_corrections(M):
+    """Objection 1 of the referee: the measured Σ of the grain corrected for the blur in two independent ways, with
+    the edge of module 4 (excess / k) and with the ratio of ICON (no blur there)."""
+    import ipywidgets as w
+    from IPython.display import display
+    t = M.truth
+    c = best_card(M)
+    if not c:
+        display(w.HTML("<i>Measure Σ at a bright grain first (module 4, or the slices below in module 4).</i>"))
+        return
+    e = M._state().get("edge") or {}
+    if e.get("keep"):
+        k, src = float(e["keep"]), f"your edge of module 4 (b = {e['b']:.0f} µm, d = {e['d']:.2f} mm)"
+    else:
+        b = edge_blur(M)[2]
+        k, src = 1 - 2 ** (-(0.12 / b) ** 2), f"the edge of your tomography (b = {1000 * b:.0f} µm, d = 0.12 mm)"
+    s_edge = c["matrix"] + (c["sigma"] - c["matrix"]) / k
+    s_icon = t["ratio_icon"] * t["sigma_matrix"]
+    cards = (("Measured", c["sigma"], "your brightest card", "cl-na"),
+             ("Corrected with the edge", s_edge, f"excess / k, k = {k:.2f} from {src}", "cl-ok"),
+             ("Corrected with ICON", s_icon, f"{t['ratio_icon']:.2f} × {t['sigma_matrix']:.2f}", "cl-ok"))
+    display(w.HTML(LAB_CSS + "<div class='cl-g'>" + "".join(
+        f"<div class='cl-c {cls}'><div class='k'>{h}</div><div class='v'>Σ = {v:.2f} cm⁻¹</div>"
+        f"<div class='v'>{water_pct(M, v):.1f} % water</div><div class='r'>{r}</div></div>"
+        for h, v, r, cls in cards) + "</div>"))
+
+
+def whole_stone(M):
+    """Objection 3: the water the H-rich grains bring to the whole stone, for the volume fraction of the slider."""
+    import ipywidgets as w
+    from IPython.display import display
+    t = M.truth
+    wc = water_pct(M, t["ratio_icon"] * t["sigma_matrix"]) / 100
+    f = w.FloatSlider(value=0.4, min=0.0, max=2.0, step=0.05, description="Volume (%)", readout_format=".2f",
+                      continuous_update=True, layout=w.Layout(width="460px"))
+    out = w.HTML()
+
+    def draw(_=None):
+        ppm = 1e6 * f.value / 100 * wc
+        X = lambda v: 20 + v / 8000 * 840
+        out.value = (f"<svg viewBox='0 0 880 90' style='width:100%;max-width:880px;background:#0E1620;border-radius:12px'>"
+                     f"<rect x='{X(0)}' y='30' width='{X(6000) - X(0)}' height='24' fill='#243344'/>"
+                     f"<rect x='{X(0)}' y='30' width='{X(ppm) - X(0)}' height='24' fill='#2A9FD6'/>"
+                     f"<line x1='{X(635)}' x2='{X(635)}' y1='22' y2='62' stroke='#F2C230' stroke-width='2'/>"
+                     f"<text x='{X(635) + 4}' y='20' fill='#F2C230' font-size='12'>Naver et al.: 635 ppm</text>"
+                     f"<text x='{X(6000)}' y='76' fill='#AFC0CF' font-size='12' text-anchor='end'>the whole meteorite: "
+                     f"about 6000 ppm</text><text x='{X(0)}' y='76' fill='#7FD0F5' font-size='12'>these grains: "
+                     f"{ppm:.0f} ppm</text></svg><br>"
+                     f"With {100 * wc:.1f} % of water by mass in grains filling {f.value:.2f} % of the volume: "
+                     f"<b>{ppm:.0f} ppm</b> of the stone.")
+
+    f.observe(draw, "value")
+    display(w.VBox([f, out]))
+    draw()

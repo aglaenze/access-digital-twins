@@ -137,6 +137,18 @@ if anywidget is not None:
         mark = traitlets.List(allow_none=True, default_value=None).tag(sync=True)
 
 
+    class SlabBench(anywidget.AnyWidget):
+        """The bench of the slabs (odin_slabs.js)."""
+        _esm = HERE / "odin_slabs.js"
+        _css = HERE / "odin_console.css"
+        slabs = traitlets.List().tag(sync=True)
+        selected = traitlets.Float(1.0).tag(sync=True)
+        points = traitlets.List().tag(sync=True)
+        scale = traitlets.Unicode("lin").tag(sync=True)
+        slope = traitlets.Float(0.0).tag(sync=True)
+        request = traitlets.Int(0).tag(sync=True)
+
+
 def t_explorer(T, half_mm, grain_mm=0.15, smooth_mm=0.035, probe=None, save=None):
     """The explorer of a transmission image T (rows y from the bottom), of half-width half_mm; save(probe) keeps the
     place of the box and the probe and the % darker read there."""

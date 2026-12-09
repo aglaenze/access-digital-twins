@@ -2,10 +2,10 @@
  "experiment": "odin/experiments/meteorite_water",
  "modules": [
   "m1_camera",
-  "m2_inside",
-  "m5_clasts",
-  "m6_water",
-  "m7_verdict",
+  "m2_radiograph",
+  "m3_tomography",
+  "m4_water",
+  "m5_amount",
   "m8_game"
  ],
  "options": {
@@ -18,5 +18,5 @@
  "pages": [
   "odin/experiments/meteorite_water/pages/default/experiment.ipynb"
  ],
- "minutes": 195
+ "minutes": 265
 }

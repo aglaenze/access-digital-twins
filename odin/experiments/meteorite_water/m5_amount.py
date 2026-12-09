@@ -1,0 +1,157 @@
+"""Module 5 of the meteorite (MSc): "How much water, and how sure?" (her plan of 2026-12-09, the former modules 6
+and 7). A skeptical referee raises objections; each is settled by an experiment of the student: the mixer (from Σ to
+water), the blur (two independent corrections), the noise (his own points of matrix, the radius of the ball), the
+whole stone; then the report assembled from his own numbers, and the box opened (the truth of the twin). No code."""
+
+
+def make(P):
+    P.code(r"""
+M.kit.maja("Your grains hold hydrogen. We want to put a number in our paper: how much water, and with which error "
+           "bar? Our referee will read every line.", "The Mars team")
+M.kit.maja("I have read the abstract. Before I believe a number, I want to know how it was obtained, what lowers or "
+           "raises it, and how large its error is. I will have objections.", "The referee")
+""")
+    P.md(r"""
+## 1. From Σ to water
+
+Your brightest grain is a dry clast with part of its volume filled by water (the hydrogen of the oxyhydroxides counted
+as the water it would make). **Fill the clast with water**: move $f$, the fraction of its volume filled with water,
+until the bar reaches the $\Sigma$ of your grain (the yellow line, your brightest card of module 4). Both $\Sigma$ are in
+ODIN's beam: the dry clast is 1.27 times the matrix, as at ICON (Naver *et al.*), and water is computed by NCrystal for
+the spectrum of ODIN's camera.
+""")
+    P.code("M.kit.mixer(M)")
+    P.code(r"""
+t = M.truth
+hi = 100 * t["water_mass_formula"] * 1.1
+q.number("**How much water?** The water by mass in your brightest grain (%, one decimal):",
+         value=100 * t["water_mass_formula"], accept=(1.0, hi), unit="%",
+         mistakes=[(300 * t["water_mass_formula"], "that is f, the fraction of the volume; by mass divide by 3")],
+         hints=["Move f until the mixer says *Matched*: it prints the % by mass."],
+         explanation=f"The formula applied to the true Σ of the largest H-rich region ({t['sigma_h1']:.2f} cm⁻¹) gives "
+                     f"{100 * t['water_mass_formula']:.1f} %. Your grain gives less: module 4 told you why.",
+         title="Q1. How much water?")
+""")
+    P.code(r"""
+M.kit.maja("Objection 1. <i>Your grain is small and your tomography blurred. Isn't your number too low?</i>",
+           "The referee")
+""")
+    P.md(r"""
+## 2. Objection 1: the blur
+
+Two independent ways to correct the blur, and the referee will believe the result if they agree.
+
+- **With your edge.** In module 4 you measured the blur $b$ of your tomography on an edge, and the fraction $k$ of its
+  excess that the center of a grain keeps. The true excess is the measured one divided by $k$.
+- **With ICON.** At ICON the voxels were 6 µm: almost no blur. The **ratio** grain / matrix measured there (1.9 / 0.45)
+  changes little with the spectrum (module 2): that ratio times $\Sigma$ of the matrix in ODIN's beam estimates the
+  unblurred grain.
+""")
+    P.code("M.kit.two_corrections(M)")
+    P.code(r"""
+t = M.truth
+s_est = t["ratio_icon"] * t["sigma_matrix"]
+w_icon = 100 * (s_est - t["sigma_clast"]) / t["sigma_water"] / 3.0
+q.number(f"**Corrected with ICON.** With the ICON ratio ({t['icon_h1']:.1f} / {t['icon_matrix']:.2f}) and Σ of the "
+         f"matrix in ODIN's beam ({t['sigma_matrix']:.2f} cm⁻¹), what is the water by mass of the grain without blur "
+         "(%, one decimal)?",
+         value=w_icon, tol=0.06, rel=True, unit="%",
+         mistakes=[(3 * w_icon, "that is f, the fraction of the volume; by mass divide by 3"),
+                   (100 * (t["icon_h1"] - t["icon_clast"]) / t["sigma_water"] / 3.0,
+                    "you mixed ICON's Σ with ODIN's Σ of water: all the values must be in the same beam")],
+         hints=["Σ ≈ (1.9 / 0.45) × Σ_matrix(ODIN), then the mixer: f = (Σ − Σ_clast) / Σ_water, and by mass f / 3."],
+         explanation=f"Σ ≈ {t['ratio_icon']:.2f} × {t['sigma_matrix']:.2f} = {s_est:.2f} cm⁻¹, water ≈ {w_icon:.1f} % "
+                     f"by mass. The ratio is only nearly the same in both beams (here {t['ratio_true']:.2f} against "
+                     f"{t['ratio_icon']:.2f}), and the correction with your edge depends on the shape of the grain: if "
+                     "the two agree within a few points, the referee accepts that the blur is understood.",
+         title="Q2. Corrected for the blur")
+""")
+    P.code(r"""
+M.kit.maja("Objection 2. <i>What is your error bar? A number without one is not a measurement.</i>", "The referee")
+""")
+    P.md(r"""
+## 3. Objection 2: the error bar
+
+The noise of the tomogram makes $\Sigma$ change from voxel to voxel. **Measure it yourself**: put the cross on plain
+matrix, away from any grain, and add 5 points; their scatter $\sigma$ is the noise of one voxel. *Measure Σ* averages
+the $N$ voxels of a ball, which divides the noise by $\sqrt{N}$. Then **choose the radius of the ball**: a small ball
+is noisy, a large one spills over the matrix around the grain. Find the best compromise.
+""")
+    P.code("M.kit.noise_lab(M)")
+    P.code(r"""
+import odin_radiography as tomo
+t = M.truth
+s = M.kit.best_card(M) or {"y": t["y1"]}
+rec = M.kit.reconstruction(M)
+sl_ = rec.horizontal(s["y"])
+n_ = sl_.shape[1]
+noise = float(np.nanstd(sl_[sl_.shape[0] // 2 - 15:sl_.shape[0] // 2 + 15, n_ // 2 - 60:n_ // 2 + 60]))
+nvox = 4 / 3 * np.pi * (0.06 / tomo.pixel_mm(n_)) ** 3
+sig_w = 100 * noise / np.sqrt(nvox) / t["sigma_water"] / 3.0
+q.number(f"**The noise.** With your σ per voxel and a ball of 0.06 mm (about {nvox:.0f} voxels of "
+         f"{1000 * tomo.pixel_mm(n_):.1f} µm), and the voxels taken as independent, what is the uncertainty of the "
+         "water by mass of your grain, in **percentage points**?",
+         value=sig_w, tol=0.4, rel=True, unit="%",
+         mistakes=[(100 * noise / t["sigma_water"] / 3.0, "that is the noise of one voxel; the ball averages many"),
+                   (100 * noise / np.sqrt(nvox) / t["sigma_water"], "that is the uncertainty of f (by volume); by mass "
+                                                                     "divide by 3")],
+         hints=["σ / √N, then divide by Σ_water, and by 3 for the mass.",
+                "The panel under the radius slider prints it for the radius you choose."],
+         explanation=f"The matrix of the slice scatters by σ ≈ {noise:.2f} cm⁻¹ per voxel; {noise:.2f} / √{nvox:.0f} / "
+                     f"{t['sigma_water']:.2f} / 3 ≈ {sig_w:.2f} points. Your 5 points give σ to about ±30 %. Neighboring "
+                     "voxels are not independent (the filter and the blur correlate them): the true uncertainty is "
+                     "about twice larger.", title="Q3. The noise")
+q.choice("**What limits you?** Compare the noise with the correction of the blur.",
+         ["The blur: it moves the value by several points of water, the noise by a fraction of a point.",
+          "The noise: a longer count would fix everything.",
+          "Neither: the number is exact."],
+         answer=0, why={1: "A longer count lowers the noise, not the blur.",
+                        2: "Both are there; one is much larger."},
+         explanation="The blur dominates and always lowers the value: smaller pixels, a smaller pinhole or a shorter "
+                     "distance would help more than longer counts. That is what the referee wanted to read.",
+         title="Q4. What limits you?")
+""")
+    P.code(r"""
+M.kit.maja("Objection 3. <i>A few grains in a piece of 2 mm: what does it mean for the whole meteorite?</i>",
+           "The referee")
+""")
+    P.md(r"""
+## 4. Objection 3: the whole stone
+
+Naver *et al.* found that the H-rich regions fill about **0.4 %** of the volume of the meteorite. Move the slider to see
+what such grains bring to the whole stone, with your corrected water.
+""")
+    P.code("M.kit.whole_stone(M)")
+    P.code(r"""
+t = M.truth
+ppm = 1e6 * 0.004 * t["water_mass_true"]
+q.number(f"**A reservoir in the whole stone.** Regions filling 0.4 % of the volume, holding "
+         f"{100 * t['water_mass_true']:.1f} % of water by mass (the model of the twin), with the same density as the "
+         "rock: how much water do they bring to the whole stone, in **ppm** by mass?",
+         value=ppm, tol=0.05, rel=True, unit="ppm",
+         mistakes=[(ppm / 1e6 * 100, "that is in %; 1 % = 10 000 ppm"),
+                   (1e6 * t["water_mass_true"], "times 0.4 % of the volume")],
+         hints=["Volume fraction × water by mass in them, then × 10⁶ for ppm."],
+         explanation=f"0.004 × {t['water_mass_true']:.3f} = {ppm:.0f} ppm. Naver et al. estimate 635 ppm, with the "
+                     "smaller H-bearing grains counted too.", title="Q5. A reservoir")
+q.number("Naver et al. estimate that these regions hold 635 ppm of water, of the about 6000 ppm of the whole "
+         "meteorite. What share is that (%)?", value=100 * 635 / 6000, tol=1.0, unit="%",
+         hints=["Share = part / whole, × 100 for %."],
+         explanation=f"635 / 6000 = {100 * 635 / 6000:.1f} %: a macroscopic reservoir, while most of the water is spread "
+                     "in the fine matrix.", title="Q6. Their share")
+""")
+    P.md(r"""
+## 5. The report, and open the box
+
+Assemble your report to the Mars team from your own numbers: each piece has one right choice. Then **open the box**: a
+twin knows the truth, which a real experiment never does. Was your error bar honest?
+""")
+    P.code("M.kit.report_builder(M)")
+    P.code("M.kit.open_box(M)")
+    P.md(r"""
+**Limits of the twin.** The piece is a model: its size, the amounts, sizes and attenuations of its H-rich regions (each
+of the three largest with its own measured $\Sigma$) are those published by Naver *et al.*; their tomograms are not
+public yet, so where the clusters and grains are is drawn at random (fixed), as are the lumpy shapes of the grains. The
+hydrogen is represented by an equivalent amount of water (NCrystal). The minerals are mixed at the scale of each region
+(no crystal, no Bragg edge). The camera is modeled by its mean signal, its noise and its blur.
+""")

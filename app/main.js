@@ -559,7 +559,7 @@ async function selftest(out) {
         if (r) return r; await new Promise((res) => setTimeout(res, 1000)); } return ""; })();
       log("class with modules: " + made);
       check("class wizard: the class is created with its modules, built for its options (further, no code)",
-        /meteorite_water/.test(made) && /"code":1/.test(made) && /"further":true/.test(made) && /experiment\.ipynb#m5_clasts/.test(made), tw);
+        /meteorite_water/.test(made) && /"code":1/.test(made) && /"further":true/.test(made) && /experiment.ipynb#m3_tomography/.test(made), tw);
       await new Promise((r) => setTimeout(r, 1000));
       await shot("2l_class_detail");
       await js(`activate("cat"); true`);
