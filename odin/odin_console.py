@@ -107,6 +107,29 @@ if anywidget is not None:
         used = traitlets.Unicode("").tag(sync=True)
 
 
+    class TExplorer(anywidget.AnyWidget):
+        """The transmission with a draggable zoom box and a probe (odin_texplorer.js)."""
+        _esm = HERE / "odin_texplorer.js"
+        _css = HERE / "odin_console.css"
+        data = traitlets.Dict().tag(sync=True)
+        probe = traitlets.Dict().tag(sync=True)
+        grain_mm = traitlets.Float(0.15).tag(sync=True)
+        smooth_mm = traitlets.Float(0.035).tag(sync=True)
+
+
+def t_explorer(T, half_mm, grain_mm=0.15, smooth_mm=0.035, probe=None, save=None):
+    """The explorer of a transmission image T (rows y from the bottom), of half-width half_mm; save(probe) keeps the
+    place of the box and the probe and the % darker read there."""
+    if anywidget is None:
+        raise RuntimeError("the explorer needs the package anywidget")
+    a = np.nan_to_num(np.asarray(T, dtype=np.float32), nan=1.0)
+    w = TExplorer(data=dict(n=int(a.shape[0]), half_mm=float(half_mm), b64=base64.b64encode(a.tobytes()).decode()),
+                  probe=dict(probe or {}), grain_mm=grain_mm, smooth_mm=smooth_mm)
+    if save:
+        w.observe(lambda ch: save(dict(ch["new"])), "probe")
+    return w
+
+
 def _frame(img, t_done, t_total, n=128):
     """The image as the screen shows it: 128 x 128 (blocks averaged), on the scale of the FINAL image (the counts so
     far scaled up by t_total / t_done give its estimate): the screen starts dark and grainy and fills up (her remark

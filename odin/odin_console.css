@@ -97,3 +97,14 @@
 .oc-maja { display: block; background: #3A3010; border-left: 4px solid #F2C230; padding: 6px 8px; border-radius: 6px; color: #FFE9A8; }
 .oc-used { margin-top: 6px; font-size: 12.5px; border-top: 1px solid #243344; padding-top: 6px; }
 .oc-busy .oc-sb, .oc-busy .oc-hole, .oc-busy .oc-switch, .oc-busy .oc-range { opacity: .55; pointer-events: none; }
+
+/* the transmission explorer (odin_texplorer.js) */
+.tx { background: #F7F8F5; border: 1px solid #D5D9D1; border-radius: 12px; padding: 12px; max-width: 900px; color: #1B1F24;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 13.5px; }
+.tx-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.tx-h { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #566057; margin-bottom: 6px; }
+.tx-cv { width: 100%; border-radius: 8px; display: block; touch-action: none; cursor: grab; background: #000; }
+.tx-zoom { cursor: crosshair; }
+.tx-leg { font-size: 11.5px; color: #566057; margin-top: 6px; }
+.tx-out { margin-top: 8px; background: #fff; border-left: 5px solid #2FB862; border-radius: 8px; padding: 8px 12px; }
+.tx-d { color: #C0392B; }

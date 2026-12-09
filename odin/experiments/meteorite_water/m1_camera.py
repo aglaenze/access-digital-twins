@@ -189,7 +189,7 @@ q.number("**The transmission of the rock.** Which fraction of the neutrons cross
                      "what holds hydrogen.", title="Q7. Through the rock")
 q.number("**The dark grains.** Put the probe on one of the darkest grains of the zoom. How much darker is it than the "
          "rock around it, in %?", value=2.5, tol=1.0,
-         unit="%", hints=["Move the probe with its two sliders until the red circle sits on a dark grain: the darker "
+         unit="%", hints=["Drag the orange box onto a cluster, then click a dark grain in the zoom: the darker "
                           "the grain, the larger the %."],
          explanation="The darkest grains are 2 to 3 % darker than the rock around them: what Maja expected from her "
                      "quick image, and why the noise over a grain had to stay below 0.6 %.", title="Q8. The dark grains")

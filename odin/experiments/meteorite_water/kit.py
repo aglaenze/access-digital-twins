@@ -1497,42 +1497,16 @@ def image_calculator(M, result=None):
 
 def reduction_view(M, result=None):
     """The transmission of the files the student found it with, from the reduction (dark scaled to the exposure,
-    per proton charge, divided by the open beam), with a probe: two sliders put a circle of one grain on the zoom and
-    give T inside it, and how much darker than the rock around it is."""
+    per proton charge, divided by the open beam), in the explorer of odin_console (her remark of 2026-12-09: the
+    sliders of the probe did not work; drag the orange box itself): the whole image with the box to drag, its zoom,
+    and a probe of one grain put on the zoom, giving T inside it and how much darker than around it."""
     import ipywidgets as w
-    import matplotlib.pyplot as plt
-    import live_view
+    import odin_console
     import odin_radiography as tomo
     from IPython.display import display
     go = w.Button(description="Run the reduction", icon="cogs", button_style="primary", layout=w.Layout(width="auto"))
     say = w.HTML()
-    view = live_view.FigureImage()
-    px = w.FloatSlider(value=-0.75, min=ZOOM[0], max=ZOOM[1], step=0.02, description="Probe x (mm)",
-                       layout=w.Layout(width="460px"), style={"description_width": "110px"})
-    py = w.FloatSlider(value=2.85, min=ZOOM[2], max=ZOOM[3], step=0.02, description="Probe y (mm)",
-                       layout=w.Layout(width="460px"), style={"description_width": "110px"})
-    probe = w.HTML()
-    data = {}
-
-    def draw(_=None):
-        T = data["T"]
-        n = T.shape[0]
-        xs = np.linspace(*tomo.extent()[:2], n + 1)
-        xs = 0.5 * (xs[1:] + xs[:-1])
-        X, Y = np.meshgrid(xs, xs)
-        r = np.hypot(X - px.value, Y - py.value)
-        inside = float(np.nanmean(T[r <= GRAIN_MM / 2]))
-        ring = float(np.nanmean(T[(r > GRAIN_MM) & (r <= 2.5 * GRAIN_MM)]))
-        with view:
-            draw_t(T, data["title"])
-            fig = plt.gcf()
-            b = fig.axes[1]
-            b.add_patch(plt.Circle((px.value, py.value), GRAIN_MM / 2, fill=False, ec="tab:red", lw=1.5))
-            b.add_patch(plt.Circle((px.value, py.value), 2.5 * GRAIN_MM, fill=False, ec="tab:red", lw=0.8, ls="--"))
-        probe.value = (LAB_CSS + f"<div class='cl-say'>Inside the red circle (one grain, {1000 * GRAIN_MM:.0f} µm): "
-                       f"<b>T = {inside:.3f}</b>; around it (dashed ring): {ring:.3f}; so <b>"
-                       f"{100 * (1 - inside / ring):.1f} %</b> darker than around it.</div>")
-        M._save_state(probe=dict(x=px.value, y=py.value, dark_pct=100 * (1 - inside / ring)))
+    box = w.VBox()
 
     def run(_=None):
         try:
@@ -1540,24 +1514,23 @@ def reduction_view(M, result=None):
         except ValueError as e:
             say.value = f"<i>{e}</i>"
             return
-        if not (M._state().get("calc_found")):
+        if not M._state().get("calc_found"):
             say.value = "<i>Find the transmission with your image calculator first.</i>"
             return
         T = tomo.transmission(S, O, D)
-        data.update(T=T, title=f"Transmission from the reduction ({T.shape[0]} px)")
         tc = central_t(T)
         if result is not None:
             result["T"] = tc
         say.value = (LAB_CSS + f"<div class='cl-say'>The reduction used your files {os.path.basename(S)} (radiograph), "
                      f"{os.path.basename(O)} (open beam) and {os.path.basename(D) if D else 'no dark'} (dark). Mean "
-                     f"transmission in the 2 × 2 mm square at the center: <b>T = {tc:.3f}</b>. Move the probe onto a "
-                     "dark grain of the zoom.</div>")
-        draw()
+                     f"transmission in the 2 × 2 mm square at the center: <b>T = {tc:.4f}</b>. Drag the orange box onto "
+                     "a cluster of dark grains, then put the probe on one of them.</div>")
+        box.children = [odin_console.t_explorer(T, tomo.extent()[1], GRAIN_MM, ZOOM_SMOOTH_MM,
+                                                probe=M._state().get("probe"),
+                                                save=lambda p: M._save_state(probe=p))]
 
-    for s in (px, py):
-        s.observe(live_view.throttled(lambda ch: draw() if "T" in data else None), "value")
     go.on_click(run)
-    display(w.VBox([w.HBox([go]), say, view, px, py, probe]))
+    display(w.VBox([w.HBox([go]), say, box]))
 
 
 # --------------------------------------------------------------------------- module 2: inside the rock (2026-12-08)
