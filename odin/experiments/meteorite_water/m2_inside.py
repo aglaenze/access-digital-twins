@@ -100,8 +100,10 @@ q.choice(f"**Two values.** Naver et al. give Σ = {t['icon_matrix']:.2f} cm⁻¹
 ## 2. Where are the grains?
 
 The camera adds up everything along the beam. Here is one slice of a piece (8 mm wide, 2 mm thick, seen from above)
-with grains hidden in it, and what the camera measures through it. **Build a model of the slice**: add grains, move
-them, change their kind and size, until your model gives what the camera sees. Then **turn the rock** and look again.
+with grains hidden in it, and what the camera measures through it. **Build a model of the slice**: click in the rock
+to put a grain (choose first its kind: with water or without), drag it to move it, and size it with the mouse wheel
+or the *Size* slider, until your model (blue line) follows what the camera measured (gray dots). Then **turn the
+rock** (*Turn*, or the slider) and look again: does your model still fit at every angle?
 """)
     P.code("M.kit.shadow_lab(M)")
     P.code(r"""

@@ -1770,151 +1770,34 @@ def shadow_misfit(M, grains, angles=SHADOW_ANGLES):
 
 
 def shadow_lab(M):
-    """Where are the grains? The student builds a model of the slice (grains: kind, x, z, size), compares its profile
-    with the one the camera measures, then turns the rock. The hidden slice is shown when he asks for it."""
-    import ipywidgets as w
-    import matplotlib.pyplot as plt
-    import live_view
+    """Where are the grains? (odin_console.ShadowGame; her remarks of 2026-12-09: the grains could not be placed, and
+    she wants them put and moved in the picture itself): the student clicks in the slice to put a grain, drags it,
+    sizes it with the wheel or the slider, turns the rock (slider or play), and compares the profile of his model with
+    the one the camera measured at each angle. The true slice is shown when he asks for it."""
+    import odin_console
     from IPython.display import display
     st = M._state().get("shadow") or {}
-    grains = [tuple(g) for g in st.get("grains", [])]
-    sel = {"i": len(grains) - 1}
-    lay = w.Layout(width="430px")
-    kind = w.ToggleButtons(options=[("H-rich grain", "H"), ("Clast without H", "dry")], value="H",
-                           description="Kind", style={"button_width": "130px"})
-    gx = w.FloatSlider(value=0.0, min=-3.9, max=3.9, step=0.05, description="Across x (mm)", layout=lay,
-                       readout_format=".2f", style={"description_width": "110px"})
-    gz = w.FloatSlider(value=0.0, min=-0.9, max=0.9, step=0.05, description="Depth z (mm)", layout=lay,
-                       readout_format=".2f", style={"description_width": "110px"})
-    gr = w.FloatSlider(value=0.15, min=0.05, max=0.5, step=0.01, description="Radius (mm)", layout=lay,
-                       readout_format=".2f", style={"description_width": "110px"})
-    add = w.Button(description="Add a grain", icon="plus", button_style="success", layout=w.Layout(width="auto"))
-    rem = w.Button(description="Remove this grain", icon="trash", layout=w.Layout(width="auto"))
-    which = w.Dropdown(description="Grain", layout=w.Layout(width="230px"), style={"description_width": "50px"})
-    theta = w.IntSlider(value=int(st.get("theta", 0)), min=0, max=180, step=5, description="Turn the rock θ (°)",
-                        layout=w.Layout(width="520px"), style={"description_width": "140px"})
-    reveal = w.Button(description="Show the true slice", icon="eye", layout=w.Layout(width="auto"))
-    view = live_view.FigureImage()
-    say = w.HTML()
-    shown = {"truth": bool(st.get("revealed"))}
+    ds = _shadow_sigmas(M)
+    ctx = dict(W=SHADOW_W, T=SHADOW_T, step=SHADOW_STEP, sigma_matrix=M.truth["sigma_matrix"], ds=ds,
+               bins=[float(b) for b in SHADOW_BINS], noise=SHADOW_NOISE, angles=[int(a) for a in SHADOW_ANGLES],
+               measured={str(int(a)): [float(v) for v in _shadow_measured(M, a)] for a in SHADOW_ANGLES})
+    hidden = lambda: [list(g) for g in SHADOW_HIDDEN]
+    g = odin_console.ShadowGame(ctx=ctx, grains=[list(x) for x in st.get("grains", [])], theta=int(st.get("theta", 0)),
+                                revealed=bool(st.get("revealed")), hidden=hidden() if st.get("revealed") else [])
 
-    def save():
-        M._save_state(shadow=dict(grains=grains, theta=theta.value, revealed=shown["truth"],
-                                  best=min(st.get("best", 99.0), shadow_misfit(M, grains)) if grains else st.get("best")))
+    def save(_=None):
+        grains = [tuple(x) for x in g.grains]
+        best = st.get("best")
+        if grains:
+            m = shadow_misfit(M, grains)
+            best = m if best is None else min(best, m)
+            st["best"] = best
+        M._save_state(shadow=dict(grains=[list(x) for x in grains], theta=g.theta, revealed=g.revealed, best=best))
+        if g.revealed and not g.hidden:
+            g.hidden = hidden()
 
-    def fill_which():
-        which.unobserve(on_which, "value")
-        which.options = [(f"{k + 1}: {'H-rich' if g[0] == 'H' else 'no H'}, x {g[1]:.2f}", k) for k, g in
-                         enumerate(grains)] or [("(none yet)", -1)]
-        which.value = sel["i"] if grains else -1
-        which.observe(on_which, "value")
-
-    def draw():
-        th = theta.value
-        with view:
-            fig, (a, b) = plt.subplots(1, 2, figsize=(12.5, 5.4), gridspec_kw=dict(width_ratios=[1, 1.1]))
-            # the slice seen from above, turned by θ on the stage; the beam stays put (from the bottom, the camera at
-            # the top): a point (x, z) of the rock is seen at x' = x cos θ + z sin θ, at the height
-            # −x sin θ + z cos θ along the beam; the shadow of each grain goes up to the camera
-            ang = np.radians(th)
-            rot = lambda x, z: (x * np.cos(ang) + z * np.sin(ang), -x * np.sin(ang) + z * np.cos(ang))
-            corners = [rot(x, z) for x, z in ((-4, -1), (4, -1), (4, 1), (-4, 1))]
-            a.add_patch(plt.Polygon(corners, closed=True, fc="#D9B48F", ec="#8C6A4A", lw=1.5))
-            for xx in np.linspace(-4.6, 4.6, 12):
-                a.annotate("", xy=(xx, -4.3), xytext=(xx, -5.3), arrowprops=dict(arrowstyle="->", color="#C9A227", lw=1))
-            a.text(-4.9, -5.0, "neutrons", fontsize=8.5, color="#8A6D00", ha="left", va="center",
-                   bbox=dict(fc="white", ec="none", alpha=0.8))
-            a.add_patch(plt.Rectangle((-5.0, 4.6), 10.0, 0.45, color="#2F3A44"))
-            a.text(0, 5.3, "camera", ha="center", fontsize=9)
-            for k, (kd, x, z, r) in enumerate(grains):
-                cx, cz = rot(x, z)
-                col = "#1B9AAA" if kd == "H" else "#E07A1F"
-                a.add_patch(plt.Rectangle((cx - r, cz), 2 * r, 4.6 - cz, color=col, alpha=0.12, lw=0))
-                a.add_patch(plt.Circle((cx, cz), r, fc=col, ec="black" if k == sel["i"] else col,
-                                       lw=2.0 if k == sel["i"] else 0.8, alpha=0.9))
-            if shown["truth"]:
-                for kd, x, z, r in SHADOW_HIDDEN:
-                    a.add_patch(plt.Circle(rot(x, z), r, fill=False, ec="#222", ls="--", lw=1.4))
-            a.plot(*rot(-4, 0), "k^", ms=5)                     # the edge x = −4 mm marked, to follow the turn
-            a.set(xlim=(-5.1, 5.1), ylim=(-5.6, 5.6), aspect="equal", xlabel="x′ (mm), as on the camera")
-            a.set_yticks([])
-            a.set_title(f"The rock turned by θ = {th}° (seen from above)" + ("; dashed: the true grains"
-                                                                            if shown["truth"] else ""), fontsize=10.5)
-            xc = 0.5 * (SHADOW_BINS[1:] + SHADOW_BINS[:-1])
-            b.plot(xc, _shadow_measured(M, th), ".", ms=3.5, color="#555", label="measured by the camera")
-            if grains:
-                b.plot(xc, _shadow_profile(M, grains, th), color="#1B9AAA", lw=1.8, label="your model")
-            else:
-                b.plot(xc, _shadow_profile(M, [], th), color="#1B9AAA", lw=1.2, ls=":", label="the rock without grains")
-            b.set(xlim=(-5, 5), xlabel="x′ on the camera (mm)", ylabel="−ln T  (Σ × length crossed)",
-                  title=f"What the camera sees at θ = {th}°")
-            b.legend(loc="upper right", fontsize=8)
-            b.grid(alpha=0.3)
-            plt.tight_layout()
-        m_here = shadow_misfit(M, grains, [th])
-        m_all = shadow_misfit(M, grains)
-        bar = lambda v: max(0, min(100, int(100 * (1.0 / max(v, 1.0)))))
-        say.value = (LAB_CSS + "<div class='cl-g'>"
-                     + _card(f"Match at θ = {th}°", f"{bar(m_here)} %", "100 %: as good as the noise allows",
-                             m_here < 1.3)
-                     + _card("Match at every angle", f"{bar(m_all)} %", "0°, 15°, 30° ... 180°", m_all < 1.3)
-                     + "</div>")
-
-    def from_sliders(_=None):
-        if 0 <= sel["i"] < len(grains):
-            grains[sel["i"]] = (kind.value, round(gx.value, 2), round(gz.value, 2), round(gr.value, 2))
-            fill_which()
-            save()
-        draw()
-
-    def on_which(_=None):
-        if which.value is None or which.value < 0:
-            return
-        sel["i"] = which.value
-        g = grains[sel["i"]]
-        for c_ in (kind, gx, gz, gr):
-            c_.unobserve(slid, "value")
-        kind.value, gx.value, gz.value, gr.value = g
-        for c_ in (kind, gx, gz, gr):
-            c_.observe(slid, "value")
-        draw()
-
-    slid = live_view.throttled(from_sliders)
-
-    def on_add(_):
-        grains.append((kind.value, round(gx.value, 2), round(gz.value, 2), round(gr.value, 2)))
-        sel["i"] = len(grains) - 1
-        fill_which()
-        save()
-        draw()
-
-    def on_rem(_):
-        if 0 <= sel["i"] < len(grains):
-            grains.pop(sel["i"])
-            sel["i"] = len(grains) - 1
-            fill_which()
-            save()
-            draw()
-
-    def on_reveal(_):
-        shown["truth"] = True
-        save()
-        draw()
-
-    for c_ in (kind, gx, gz, gr):
-        c_.observe(slid, "value")
-    which.observe(on_which, "value")
-    theta.observe(live_view.throttled(lambda _=None: (save(), draw())), "value")
-    add.on_click(on_add)
-    rem.on_click(on_rem)
-    reveal.on_click(on_reveal)
-    fill_which()
-    if grains:
-        on_which()
-    display(w.VBox([theta, view, say,
-                    w.HTML("<b>Your model</b>: add grains, choose one in the list to move it."),
-                    w.HBox([add, which, rem]), kind, gx, gz, gr, w.HBox([reveal])]))
-    draw()
+    g.observe(save, ["grains", "theta", "revealed"])
+    display(g)
 
 
 def sino_tracer(M):
