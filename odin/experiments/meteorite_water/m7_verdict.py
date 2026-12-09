@@ -15,18 +15,15 @@ Find the brightest region with the cross, check it with *Measure Σ*, and read i
     P.code("XYZ = M.kit.explorer(M, measure=True)")
     P.code(r"""
 t = M.truth
-q.number("At which **height y** (mm) is the richest clast? (one decimal)", value=t["y1"], tol=0.3, unit="mm",
-         hints=["The sliders start at its height; move x and z to find its brightest point."],
-         explanation=f"Its H-rich region is centered at y = {t['y1']:.2f} mm (and x = {t['x1']:.2f}, z = {t['z1']:.2f} mm) "
-                     "in the twin's model of the piece.", title="Q1. The height")
-q.number("And at which **x** (mm)? (one decimal)", value=t["x1"], tol=0.3, unit="mm",
-         hints=["On the horizontal slice, the cross moves along x with the third slider."],
-         explanation=f"x = {t['x1']:.2f} mm in the twin's model of the piece.", title="Q2. Across")
-q.number("And at which **depth z** (mm)? (one decimal; z = −1 mm is the face the beam enters at 0°, +1 mm the "
-         "back face)", value=t["z1"], tol=0.15, unit="mm",
-         hints=["On the horizontal slice, z is the vertical axis; the vertical slice is at the depth of its slider."],
-         explanation=f"z = {t['z1']:.2f} mm: the clast is {1 - abs(t['z1']):.2f} mm under the "
-                     f"{'back' if t['z1'] > 0 else 'front'} face.", title="Q3. In depth")
+q.numbers("Where is the **richest clast** in the piece? Its **height y**, its position **across x**, and its **depth z** "
+          "(z = −1 mm is the face the beam enters at 0°, +1 mm the back face), each to one decimal.",
+          [dict(label="y", value=t["y1"], tol=0.3, unit="mm", sig=2), dict(label="x", value=t["x1"], tol=0.3, unit="mm", sig=2),
+           dict(label="z", value=t["z1"], tol=0.15, unit="mm", sig=2)],
+          hints=["The sliders start at its height; move x and z to find its brightest point.",
+                 "On the horizontal slice, x is the horizontal axis and z the vertical one."],
+          explanation=f"Its H-rich region is centered at y = {t['y1']:.2f}, x = {t['x1']:.2f}, z = {t['z1']:.2f} mm in "
+                      f"the twin's model of the piece: {1 - abs(t['z1']):.2f} mm under the "
+                      f"{'back' if t['z1'] > 0 else 'front'} face.", title="Q1. The clast")
 d_face = 1 - abs(t["z1"])
 q.number("**Master level: the drilling plan.** The team drills from the face nearest to the clast. How deep (mm) must "
          "the drill go to reach the **center** of the clast? (two decimals)", value=d_face, tol=0.1, unit="mm",
@@ -34,7 +31,7 @@ q.number("**Master level: the drilling plan.** The team drills from the face nea
          hints=["The piece is 2 mm thick: its faces are at z = −1 and z = +1 mm.", "Depth = 1 − |z|."],
          explanation=f"1 − |{t['z1']:.2f}| = {d_face:.2f} mm, from the {'back' if t['z1'] > 0 else 'front'} face. The "
                      "tomogram places the clast to about ±0.05 mm (the blur of the setup, two pixels): the drill can "
-                     "aim at a region of 0.3 mm.", title="Q4. How deep")
+                     "aim at a region of 0.3 mm.", title="Q2. How deep")
 q.choice("**Master level.** Your position comes from slices of 27.5 µm voxels, with a blur of 0.05 mm. How precisely "
          "is the center of a clast of 0.3 mm known?",
          ["Better than the blur: the center of a blurred spot is found from all its voxels, to a fraction of the blur "
@@ -48,7 +45,7 @@ q.choice("**Master level.** Your position comes from slices of 27.5 µm voxels, 
          explanation="A centroid averages over the many voxels of the spot: its error is about the blur divided by the "
                      "square root of the signal-to-noise. The blur limits the smallest clast that can be seen and the "
                      "value of Σ in it (module 6), much less the position of a large one.",
-         hints=["What is the center of a blurred spot computed from?"], title="Q5. How precise")
+         hints=["What is the center of a blurred spot computed from?"], title="Q3. How precise")
 q.choice("**Your report to the Mars team.**",
          ["The water is concentrated in small clasts (0.1–0.4 mm) grouped in clusters; their attenuation can only be "
           f"explained by hydrogen, at least about {100 * t['water_mass_formula']:.0f} % water by mass (a lower bound: the "
@@ -60,7 +57,7 @@ q.choice("**Your report to the Mars team.**",
                         3: "Neutrons are the right probe for hydrogen; X-rays see the Fe-Ti oxides."},
          explanation="Your conclusion is that of Naver et al. (2026): a new macroscopic crustal water reservoir on early "
                      "Mars, found without cutting the meteorite.", hints=["Modules 5 and 6 together."],
-         title="Q6. The report")
+         title="Q4. The report")
 """)
     P.md(r"""
 **Limits of the twin.** The piece is a model: its size, the amounts, sizes and attenuations of its H-rich clasts (each

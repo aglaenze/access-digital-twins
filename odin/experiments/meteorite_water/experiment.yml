@@ -144,7 +144,7 @@ modules:
       - what a sinogram is, and why 180° are enough with a parallel beam;
       - "how back-projection, the ramp filter and the number of angles make a slice."
     questions: [one millimeter, the rule of the slabs, Σ of the rock, the piece, two instruments, the depth is lost,
-                one peak, a faint shadow, why 180°, the price, across, its depth, plain back-projection, the filters,
+                one peak, a faint shadow, why 180°, the price, your grain, plain back-projection, the filters,
                 too few angles, the rings]
     further: [how many angles, beam hardening for neutrons]
     needs: [radio_hr]
@@ -201,7 +201,7 @@ modules:
     learn:
       - how to turn a tomogram into coordinates on the sample;
       - "what neutron imaging found: a reservoir of water held in a few clasts, without cutting the meteorite."
-    questions: [the height, across, the depth, how deep to drill, how precise, the report]
+    questions: [the clast, how deep to drill, how precise, the report]
     further: []
     needs: [tomography]
   - id: m8_game

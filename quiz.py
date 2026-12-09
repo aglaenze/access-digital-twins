@@ -239,7 +239,8 @@ class Quiz:
         if b and ((b.get("key") and b["key"] != item["key"])
                   or (not b.get("key") and b["answer"] is not None
                       and ((kind == "choice" and not isinstance(b["answer"], list))
-                           or (kind == "number" and not isinstance(b["answer"], (int, float)))))):
+                           or (kind == "number" and not isinstance(b["answer"], (int, float)))
+                           or (kind == "numbers" and not isinstance(b["answer"], list))))):
             self.before.pop(item["id"], None)
             b = None
         if b:
@@ -453,6 +454,71 @@ class Quiz:
         elif b and b["tries"] >= REVEAL_AFTER:
             reveal.layout.display = ""
         display(w.VBox([head, w.HBox([box, w.Label(unit)]), w.HBox([check, reveal]), fb]).add_class("twq"))
+
+    def numbers(self, text, parts, hints=(), explanation="", title=None):
+        """Several values in one question, checked together (her remark of 2026-12-09: "x" and "z" of the same grain
+        were two questions). parts: [dict(label, value, tol, unit="", sig=None)], one box each; right when every value
+        is within its tolerance; the feedback says which are right."""
+        _css()
+        item = self._new("numbers", text)
+        P = [dict(unit="", sig=None) | dict(p) for p in parts]
+        for p in P:
+            p["sig"] = p["sig"] or _sig_figures(p["value"], p["tol"])
+        rule = ('<div class="twq-fmt">' + "; ".join(
+            f"{html.escape(p['label'])}: <b>{p['sig']} significant figure{'s' if p['sig'] > 1 else ''}</b> (accepted "
+            f"within ±{p['tol']:g}{' ' + p['unit'] if p['unit'] else ''})" for p in P) + ".</div>")
+        head = w.HTMLMath(f'<div class="twq-q">{html.escape(title or item["id"])}</div>{_md(text)}{rule}')
+        boxes = [w.Text(placeholder="your value", layout=w.Layout(width="120px")) for _ in P]
+        row = w.HBox([w.HBox([w.Label(p["label"]), b_, w.Label(p["unit"])], layout=w.Layout(margin="0 18px 0 0"))
+                      for p, b_ in zip(P, boxes)])
+        check = w.Button(description="Check", button_style="primary", icon="check")
+        reveal = w.Button(description="Show the answer", icon="eye", layout=w.Layout(display="none"))
+        fb = w.HTMLMath()
+        ans = lambda: ", ".join(f"{p['label']} = **{_round(p['value'], p['sig'])}{' ' + p['unit'] if p['unit'] else ''}**"
+                                for p in P)
+
+        def on_check(_):
+            try:
+                xs = [float(b_.value.strip().replace(",", ".").replace(" ", "").replace("−", "-")) for b_ in boxes]
+            except ValueError:
+                fb.value = _box("no", "Type a number in every box first (for example 1.25).")
+                return
+            oks = [abs(x - p["value"]) <= p["tol"] for x, p in zip(xs, P)]
+            self._record(item, xs, all(oks))
+            if all(oks):
+                fb.value = _box("ok", f"**Right** ({ans()}). {explanation}")
+                reveal.layout.display = "none"
+                return
+            each = "; ".join(f"{p['label']}: " + ("right" if ok else ("too large" if x > p["value"] else "too small"))
+                             for p, x, ok in zip(P, xs, oks))
+            fb.value = _box("no", f"**Not quite**: {each}." + _hint(item, hints, THINK_NUMBER))
+            reveal.layout.display = "" if _can_reveal(item) or teacher_view() else "none"
+
+        def show_answer():
+            fb.value = _box("ans", f"Answer: {ans()}. {explanation}")
+            reveal.layout.display = "none"
+
+        def on_reveal(_):
+            if not teacher_view():
+                self._revealed(item)
+            show_answer()
+
+        check.on_click(on_check)
+        reveal.on_click(on_reveal)
+        b = self.before.get(item["id"])
+        if item["state"] == "right":
+            if isinstance(b["answer"], list):
+                for b_, x in zip(boxes, b["answer"]):
+                    b_.value = f"{x:g}"
+            fb.value = _box("ok", f"**Right** ({ans()}, answered earlier). {explanation}")
+        elif item["state"] == "revealed":
+            show_answer()
+        elif teacher_view():
+            reveal.description = "Show the answer (teacher)"
+            reveal.layout.display = ""
+        elif b and b["tries"] >= REVEAL_AFTER:
+            reveal.layout.display = ""
+        display(w.VBox([head, row, w.HBox([check, reveal]), fb]).add_class("twq"))
 
     def solution(self, title, code="", explanation=""):
         """A worked solution behind a button (MSc notebooks: after a check cell). Opening it is recorded."""

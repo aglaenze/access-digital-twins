@@ -193,14 +193,14 @@ of the thick piece, so that the thin traces of the grains stand out.
     P.code("SX, SZ, SY = M.kit.sino_tracer(M)")
     P.code(r"""
 t = M.truth
-q.number("**Your grain.** Follow the brightest thin trace at this height, from 0° to 180°. Where is its grain across the "
-         "piece, x (mm)?", value=t["x1"], tol=0.2, unit="mm",
-         hints=["Move *Point x* until the curve starts on the trace at θ = 0°.", "At θ = 0°, x′ = x."],
-         explanation=f"x ≈ {t['x1']:.2f} mm: at θ = 0° the curve starts at x′ = x.", title="Q11. Across")
-q.number("**Its depth.** And its depth z (mm), front (−) or back (+) of the slice?", value=t["z1"], tol=0.2, unit="mm",
-         hints=["At θ = 90°, x′ = z: move *Point z* until the curve meets the trace there."],
-         explanation=f"z ≈ {t['z1']:.2f} mm: at 90° the beam runs along x and the camera sees the depth. This is what "
-                     "one radiograph could never tell.", title="Q12. Its depth")
+q.numbers("**Your grain.** Follow the brightest thin trace at this height, from 0° to 180°. Where is its grain in the "
+          "slice: across the piece (x) and in depth (z: front −, back +)?",
+          [dict(label="x", value=t["x1"], tol=0.2, unit="mm"), dict(label="z", value=t["z1"], tol=0.2, unit="mm")],
+          hints=["Move *Point x* until the curve starts on the trace at θ = 0°: there x′ = x.",
+                 "At θ = 90°, x′ = z: move *Point z* until the curve meets the trace there."],
+          explanation=f"x ≈ {t['x1']:.2f} mm: at θ = 0° the curve starts at x′ = x. z ≈ {t['z1']:.2f} mm: at 90° the "
+                      "beam runs along x and the camera sees the depth. This is what one radiograph could never tell.",
+          title="Q11. Your grain")
 """)
     P.md(r"""
 ## 5. Rebuild the slice yourself
@@ -217,7 +217,7 @@ q.choice("**Without a filter**, with all the projections smeared back: what does
          answer=0, why={1: "Choose *none* and compare with *ramp*: edges and values.",
                         2: "The piece is there, but blurred."},
          explanation="Back-projection puts each value along a whole line: a point gets the right sum, but so do its "
-                     "neighbors, less and less with the distance (as 1/r).", title="Q13. Plain back-projection")
+                     "neighbors, less and less with the distance (as 1/r).", title="Q12. Plain back-projection")
 q.choice("What do the **ramp** and the **window** do?",
          ["The ramp removes the blur (sharp edges, Σ in cm⁻¹) but raises the noise; the window lowers the noise for a "
           "little sharpness.",
@@ -225,14 +225,14 @@ q.choice("What do the **ramp** and the **window** do?",
          answer=0, why={1: "The other way round: compare the noise printed for *ramp* and for the window.",
                         2: "Compare the values of Σ printed."},
          explanation="The ramp |k| gives back to the fine details the weight back-projection takes from them; the "
-                     "finest details are mostly noise, which the window rolls off.", title="Q14. The filters")
+                     "finest details are mostly noise, which the window rolls off.", title="Q13. The filters")
 q.choice("With **1 in 4** (about 8 angles over 180°), what happens?",
          ["Streaks cross the slice: too few directions to cancel each other; the small grains drown in them.",
           "Nothing changes.", "The slice gets sharper."],
          answer=0, why={1: "Look at the straight lines across the slice.",
                         2: "Sharpness comes from the pixels and the pinhole, not from the angles."},
          explanation="Each projection leaves a line across the slice; with few angles, the lines show. Fewer angles "
-                     "save beam time but add artifacts.", title="Q15. Too few angles")
+                     "save beam time but add artifacts.", title="Q14. Too few angles")
 q.choice("Circles centered on the rotation axis appear in the slices. Where do they come from?",
          ["The open beam: its noise is the same in every projection, and a pixel always a little off, back-projected "
           "from every angle, draws a circle around the axis.",
@@ -240,7 +240,7 @@ q.choice("Circles centered on the rotation axis appear in the slices. Where do t
          answer=0, why={1: "They are centered on the axis whatever the sample.",
                         2: "A wobble would blur, not draw circles."},
          explanation="Hence a long open beam (3000 s): its noise divides every image of the tomography.",
-         title="Q16. The rings")
+         title="Q15. The rings")
 """)
     P.md(r"""
 ## 6. Look inside
