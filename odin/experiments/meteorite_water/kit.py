@@ -1201,7 +1201,11 @@ def beams_guess(M):
                      + ("<b>Both right.</b> " if all(ok.values()) else "<b>Look at the red bars.</b> ")
                      + "X-rays are stopped by the <b>electrons</b>: iron, with 26 of them, stands out, and hydrogen, with "
                      "one, is almost invisible. Neutrons are stopped by the <b>nuclei</b>: one atom of hydrogen removes "
-                     "six times more neutrons than one of iron, and twenty times more than one of oxygen.</div>")
+                     "six times more neutrons than one of iron, and twenty times more than one of oxygen. And unlike X-rays, "
+                     "this does <b>not grow with the atomic number Z</b>: it jumps around from one element to the next "
+                     "(silicon, Z = 14, stops fewer neutrons than oxygen, Z = 8), and even between isotopes of one "
+                     "element (hydrogen 82 barn, its heavy isotope deuterium 7.6 barn), because it depends on the "
+                     "forces inside each nucleus.</div>")
 
     see.on_click(show)
     display(w.VBox([w.HTML("<b>With X-rays, which atom of the rock stops the beam the most?</b>"), pick["X-rays"],
