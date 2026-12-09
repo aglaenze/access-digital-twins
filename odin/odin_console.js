@@ -19,7 +19,11 @@ function el(tag, attrs = {}, parent = null, ns = false) {
 }
 const svg = (tag, attrs, parent) => el(tag, attrs, parent, true);
 
+// Maja's limits (kit: BLUR_MAX_MM, PIX_MAX_MM, NOISE_MAX)
+const limits = c => c.limits || { blur_mm: c.grain_mm / 2, pix_mm: c.grain_mm / 2, noise: c.contrast / c.rose };
+
 export function plan(c, s) {
+  const LIM = limits(c);
   const rate = c.rate[s.D.toFixed(2)] * (128 / s.px) ** 2;
   const geo = s.l_mm * s.D * 1000 / c.L_mm, scint = c.scint[s.px];
   const blur = Math.hypot(geo, scint), pix = c.field_mm / s.px;
@@ -27,7 +31,7 @@ export function plan(c, s) {
   const nGrain = Math.max(1, Math.PI / 4 * (c.grain_mm / pix) ** 2);
   const noise = noisePx / Math.sqrt(nGrain);
   return { rate, geo, scint, blur, pix, n1, noisePx, nGrain, noise, room: s.l_mm - c.radius_mm,
-           ok: { blur: blur <= c.grain_mm / 2, pix: pix <= c.grain_mm / 2, noise: noise <= c.contrast / c.rose,
+           ok: { blur: blur <= LIM.blur_mm + 1e-9, pix: pix <= LIM.pix_mm + 1e-9, noise: noise <= LIM.noise,
                  room: s.l_mm >= c.radius_mm + 1 } };
 }
 function kindOf(s) { return s.shutter === "closed" ? "dark" : (s.place !== "in" ? "open beam" : "meteorite"); }
@@ -39,6 +43,7 @@ export function titleOf(s) {
 
 function render({ model, el: root }) {
   const c = model.get("ctx");
+  const LIM = limits(c);
   let s = Object.assign({}, model.get("settings"));
   root.classList.add("oc");
 
@@ -220,10 +225,10 @@ function render({ model, el: root }) {
       val.title = detail;
     };
   }
-  const gBlur = dialGauge("Blur", 200, 75, "µm", 1, "How much a point of the rock is spread on the camera: by the pinhole " +
+  const gBlur = dialGauge("Blur", 150, 1000 * LIM.blur_mm, "µm", 1, "How much a point of the rock is spread on the camera: by the pinhole " +
     "(its size D and the distance l) and by the scintillator itself (100 µm for the thick one, 20 µm for the thin one).");
-  const gPix = dialGauge("Pixel", 120, 75, "µm", 1, "The size of one pixel of the camera on the rock.");
-  const gNoise = dialGauge("Noise over a grain", 0.02, c.contrast / c.rose, "%", 2,
+  const gPix = dialGauge("Pixel", 120, 1000 * LIM.pix_mm, "µm", 1, "The size of one pixel of the camera on the rock.");
+  const gNoise = dialGauge("Noise over a grain", 0.008, LIM.noise, "%", 2,
     "N counted neutrons fluctuate by √N: the relative noise of one pixel is 1/√N. Longer exposures and larger pinholes " +
     "give more neutrons; more pixels on a grain average the noise.");
   const rd = el("div", { class: "oc-reads" }, pg);

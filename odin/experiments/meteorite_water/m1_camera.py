@@ -48,27 +48,9 @@ q.choice("**So, why ODIN?** What would the X-ray scanner of the lab show of this
 M.kit.maja("Let's agree on what the image must do. In the paper of Naver <i>et al.</i>, the grains that hold water are "
            "0.1 to 0.4 mm across: we aim at <b>grains of 0.15 mm</b>. On my quick image of last night they are only "
            "<b>3 % darker</b> than the rock. Three things decide if we see them: the <b>blur</b>, the <b>pixel</b> and "
-           "the <b>noise</b>. Move the sliders: how bad can each one get before the grains vanish?")
+           "the <b>noise</b>. We must see the grains clearly, and measure how much darker each one is: how loose can each "
+           "of the three be?")
 M.kit.criteria_lab(M)
-""")
-    P.code(r"""
-q.choice("**Your limits.** What camera do we need to see grains of 150 µm, 3 % darker than the rock?",
-         ["Blur at most 75 µm, pixels at most 75 µm, noise over a grain at most 0.6 %.",
-          "Blur at most 150 µm, pixels at most 150 µm, noise over a grain at most 3 %.",
-          "Blur at most 75 µm, pixels at most 150 µm, noise over a grain at most 3 %.",
-          "Blur at most 300 µm, pixels at most 75 µm, noise over a grain at most 15 %."],
-         answer=0,
-         why={1: "Set these values in the sliders: is a grain still a clear dark spot? A grain must cover at least two "
-                 "pixels, the blur must not spread it beyond half its size, and a 3 % contrast drowns in a 3 % noise.",
-              2: "One pixel per grain, and a noise as large as the contrast: try it with the sliders.",
-              3: "Try it with the sliders: the grains are gone."},
-         explanation="Half a grain of blur (75 µm), two pixels across a grain (75 µm each), and a noise five times "
-                     "smaller than the contrast (3 % ÷ 5 = 0.6 %, the Rose criterion of imaging). In a real "
-                     "experiment the limits come from what is known before the beamtime: the size of the objects to "
-                     "see (here the paper), their contrast (a first quick image, or the attenuation of their "
-                     "materials) and these rules of thumb of imaging. A fourth limit: the rock must keep room to turn "
-                     "without touching the scintillator.",
-         hints=["Put each slider at the value of an answer and look at the grains."], title="Q2. Your limits")
 """)
     P.md(r"""
 ### How does the pinhole blur?
@@ -98,8 +80,8 @@ than they can accept, and the Mars team has a few days of beam for all its measu
 module alone takes 10 hours). So the
 goal is not only to meet the criteria, but to meet them **with the shortest beam time possible**: every minute you
 save is a minute for another measurement. Set the **pinhole**, the **distance** $l$ and the **camera**, watch the
-beamline and the gauges, until the gauges are green, and keep an eye on the gauge *Beam time*. Then take your images: choose what is in the beam (shutter, rock in or out),
-the exposure, and press **Count**. The scintillator also blurs a little by itself (the thick one of the 128-pixel
+beamline and the gauges, until the gauges are green, and keep an eye on the gauge *Beam time*. Then choose the exposure and press **Count**:
+the image of the rock fills on the screen of the camera. The scintillator also blurs a little by itself (the thick one of the 128-pixel
 camera 100 µm, the thin one 20 µm): the blur gauge adds it. Rest the pointer on ⓘ to learn what a gauge means.
 """)
     if P.opt["measure"] == "nicos":
@@ -163,9 +145,16 @@ q.choice("**One image enough?** From your image of the rock alone, can you tell 
 ## 4. Find the transmission
 
 The **transmission** $T$ is the fraction of the neutrons that cross the rock: 1 where nothing stops them, 0 where
-nothing comes through. Find how to make it from your images. Count any image you need in the control room (it
-appears here), combine your images with the signs, press **Compute**, and look at the result: beside the rock it
-should be 1. Try as many things as you like.
+nothing comes through. One image of the rock is not enough: **take the images you think you need**, here in the
+control room. Keep the setup of your image of the rock (pinhole, distance, camera, exposure) and change only what is
+in the beam: the shutter, the rock in or out. Each image appears in the calculator below.
+""")
+    if P.opt["measure"] == "nicos":
+        P.md("You measure in **NICOS**: the control room gives you the commands of each image; type them in NICOS.")
+    P.code(f"M.kit.control_room(M, nicos={P.opt['measure'] == 'nicos'})")
+    P.md(r"""
+Then combine your images with the signs, press **Compute**, and look at the result: beside the rock it should be 1.
+Try as many things as you like; count more images if you need them.
 """)
     P.code("R1 = {}\nM.kit.image_calculator(M, R1)")
     P.md(r"""
@@ -192,7 +181,8 @@ q.number("**The dark grains.** Put the probe on one of the darkest grains of the
          unit="%", hints=["Drag the orange box onto a cluster, then click a dark grain in the zoom: the darker "
                           "the grain, the larger the %."],
          explanation="The darkest grains are 2 to 3 % darker than the rock around them: what Maja expected from her "
-                     "quick image, and why the noise over a grain had to stay below 0.6 %.", title="Q8. The dark grains")
+                     "quick image. With a noise over a grain of 0.2 %, each is measured to about ±0.2 %: why Maja wanted "
+                     "it 15 times smaller than the contrast.", title="Q8. The dark grains")
 q.choice("**What are they?** Can you tell from this image that the dark grains hold water?",
          ["No. They stop more neutrons than the rock, as hydrogen would. But one image adds up all the rock along the "
           "beam: a grain of iron oxide, or two grains one behind the other, would look the same.",

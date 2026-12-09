@@ -885,6 +885,13 @@ EXPOSURES_S = (10, 20, 30, 60, 90, 120, 180, 300, 600, 900, 1200, 1800, 2400, 36
 GRAIN_MM = 0.15        # the grains to see: the dark grains of the clusters (the smallest clasts of Naver et al.: 0.1 mm)
 GRAIN_C = 0.03         # their contrast in a radiograph: about 3 % darker than the rock (measured on the twin)
 ROSE = 5               # Rose criterion: an object is seen when its contrast is at least 5 times the noise
+# Maja's limits for the camera (her remark of 2026-12-09: the former ones, half a grain of blur, two pixels across a
+# grain and the Rose criterion, gave an image where the grains hardly show): a third of a grain of blur, three pixels
+# across a grain, and a noise 15 times smaller than the contrast, so that how much darker each grain is can be
+# measured, not only guessed
+BLUR_MAX_MM = 0.05
+PIX_MAX_MM = 0.05
+NOISE_MAX = 0.002
 ZOOM = (-1.7, 0.9, 1.8, 4.0)                 # mm (x0, x1, y0, y1): the cluster of the largest H-rich clasts
 CALM = (1.0, 2.0, -1.5, -0.5)                # mm: a region of plain matrix, for the noise
 ZOOM_SMOOTH_MM = 0.035                       # mm: the averaging of the zoom (a Gaussian; about 70 µm across)
@@ -915,7 +922,7 @@ def plan(ctx, D, l_mm, px, t, t_open):
     noise_px = float(np.sqrt(1 / (rate * ctx["T"] * t) + 1 / (rate * t_open)))
     n_grain = max(1.0, np.pi / 4 * (GRAIN_MM / pix) ** 2)
     noise_grain = noise_px / np.sqrt(n_grain)
-    ok = dict(blur=blur <= GRAIN_MM / 2, pixel=pix <= GRAIN_MM / 2, noise=noise_grain <= GRAIN_C / ROSE,
+    ok = dict(blur=blur <= BLUR_MAX_MM + 1e-9, pixel=pix <= PIX_MAX_MM + 1e-9, noise=noise_grain <= NOISE_MAX,
               room=l_mm >= ctx["radius"] + 1.0)
     return dict(D=D, l_mm=l_mm, px=px, t=t, t_open=t_open, rate=rate, n_sample=rate * ctx["T"] * t,
                 n_open=rate * t_open, T_rock=ctx["T"], geo=geo, scint=scint, blur=blur, pix=pix, noise_px=noise_px, n_grain=n_grain,
@@ -1172,12 +1179,19 @@ def beams_guess(M):
                     w.HTML("<b>With neutrons?</b>"), pick["neutrons"], w.HBox([see]), view, txt]))
 
 
-def criteria_lab(M):
-    """Maja's criteria made visible: grains of GRAIN_MM, GRAIN_C darker than the rock, seen through a camera of the
-    blur, pixel and noise (over a grain) the student sets; the three rules of Maja light green or red."""
+CRIT_BANDS = dict(blur=(35, 65), pix=(35, 65), noise=(0.15, 0.30))   # what "Check" accepts around Maja's limits (µm, %)
+
+
+def criteria_lab(M, title="Your limits"):
+    """Maja's criteria found by the student: grains of GRAIN_MM, GRAIN_C darker than the rock, seen through a camera
+    of the blur, pixel and noise (over a grain) the student sets; "Check" (her decision of 2026-12-09, in place of a
+    multiple choice) says for each slider whether it is at the loosest value that still shows the grains clearly
+    (CRIT_BANDS), too loose or stricter than needed; then Maja gives her limits, those of the gauges of the control
+    room. Recorded as a question of the module."""
     import ipywidgets as w
     import matplotlib.pyplot as plt
     import live_view
+    import quiz
     from IPython.display import display
     from scipy.ndimage import gaussian_filter
     step = 0.005                                                  # mm: the fine grid of the true rock
@@ -1193,11 +1207,29 @@ def criteria_lab(M):
     lay = w.Layout(width="560px")
     blur = w.IntSlider(value=200, min=10, max=300, step=5, description="Blur (µm)", style=style, layout=lay)
     pix = w.IntSlider(value=200, min=10, max=300, step=5, description="Pixel (µm)", style=style, layout=lay)
-    noise = w.FloatSlider(value=2.0, min=0.1, max=3.0, step=0.1, description="Noise over a grain (%)", style=style,
-                          layout=lay, readout_format=".1f")
+    noise = w.FloatSlider(value=2.0, min=0.05, max=3.0, step=0.05, description="Noise over a grain (%)", style=style,
+                          layout=lay, readout_format=".2f")
     view = live_view.FigureImage()
-    cards = w.HTML()
+    q = M.q
+    item = q._new("numbers", "Maja's limits: the loosest blur, pixel and noise over a grain that still show the "
+                             "grains clearly")
+    quiz._css()
+    head = w.HTMLMath(f'<div class="twq-q">Q{item["id"][1:]}. {title}</div>'
+                      "Set each slider to the <b>loosest</b> value at which the grains are still <b>clear dark "
+                      "spots</b>, clear enough to measure how much darker each one is. Looser, and we lose the "
+                      "grains; stricter, and we pay for it in beam time. Then press <b>Check</b>.")
+    check = w.Button(description="Check", button_style="primary", icon="check")
+    reveal = w.Button(description="Show Maja's limits", icon="eye", layout=w.Layout(display="none"))
+    fb = w.HTMLMath()
     rng = np.random.default_rng(3)
+    lim = (f"<b>blur at most {1000 * BLUR_MAX_MM:.0f} µm</b> (a third of a grain), <b>pixels at most "
+           f"{1000 * PIX_MAX_MM:.0f} µm</b> (three pixels across a grain), and a <b>noise over a grain at most "
+           f"{100 * NOISE_MAX:.1f} %</b> (15 times smaller than the contrast of 3 %: then the darkness of each grain is "
+           "measured to a few %, not only guessed)")
+    explain = (f"Maja: agreed, these are my limits too: {lim}. They are the limits of the gauges in the control room. "
+               "In a real experiment they come from what is known before the beamtime: the size of the objects (here "
+               "the paper), their contrast (a first quick image) and rules of thumb of imaging. A fourth limit: the "
+               "rock must keep room to turn without touching the scintillator.")
 
     def draw(_=None):
         b, p, s = blur.value / 1000, pix.value / 1000, noise.value / 100
@@ -1206,7 +1238,7 @@ def criteria_lab(M):
         m = n // k
         img = img[:m * k, :m * k].reshape(m, k, m, k).mean(axis=(1, 3))
         n_grain = max(1.0, np.pi / 4 * (GRAIN_MM / p) ** 2)        # pixels on a grain
-        img = img + rng.normal(0, s * np.sqrt(n_grain), img.shape)  # the noise of one pixel
+        img = img + np.random.default_rng(3).normal(0, s * np.sqrt(n_grain), img.shape)   # the noise of one pixel
         with view:
             fig, (a0, a1, a2) = plt.subplots(1, 3, figsize=(12.5, 4.0), gridspec_kw=dict(width_ratios=[1, 1, 1.25]))
             kw = dict(origin="lower", cmap="gray", vmin=1 - 1.6 * GRAIN_C, vmax=1 + 0.6 * GRAIN_C,
@@ -1214,7 +1246,7 @@ def criteria_lab(M):
             a0.imshow(truth_, **kw)
             a0.set_title(f"The rock: grains of {1000 * GRAIN_MM:.0f} µm, {100 * GRAIN_C:.0f} % darker")
             a1.imshow(img, **kw)
-            a1.set_title("What your camera sees")
+            a1.set_title(f"What your camera sees ({blur.value} µm, {pix.value} µm, {noise.value:.2f} %)", fontsize=10.5)
             for a in (a0, a1):
                 a.set(xticks=[], yticks=[])
                 a.plot([0.05, 0.05 + GRAIN_MM], [0.05, 0.05], color="tab:cyan", lw=3)
@@ -1228,23 +1260,69 @@ def criteria_lab(M):
             for sp in ("top", "right"):
                 a2.spines[sp].set_visible(False)
             plt.tight_layout()
-        ok = dict(blur=b <= GRAIN_MM / 2, pix=p <= GRAIN_MM / 2, noise=s <= GRAIN_C / ROSE)
-        cards.value = LAB_CSS + "<div class='cl-g'>" + "".join([
-            _card("Blur", f"{blur.value} µm", "Maja: at most half a grain", ok["blur"]),
-            _card("Pixel", f"{pix.value} µm", "Maja: at least two pixels across a grain", ok["pix"]),
-            _card("Noise over a grain", f"{noise.value:.1f} %", "Maja: the contrast at least 5 times the noise",
-                  ok["noise"])]) + "</div>"
 
+    LOOSE = dict(blur="too loose: the blur spreads each grain into the rock",
+                 pix="too loose: a grain covers too few pixels to look like a grain",
+                 noise="too loose: the grains drown in the noise")
+    STRICT = dict(blur="stricter than needed (a smaller pinhole lets fewer neutrons through; a shorter distance leaves the "
+                       "rock less room to turn)",
+                  pix="stricter than needed (smaller pixels collect fewer neutrons each)",
+                  noise="stricter than needed: it would cost much more beam time")
+    NAME = dict(blur="Blur", pix="Pixel", noise="Noise")
+
+    def on_check(_):
+        vals = dict(blur=blur.value, pix=pix.value, noise=noise.value)
+        res = {k: ("ok" if lo <= vals[k] <= hi else ("loose" if vals[k] > hi else "strict"))
+               for k, (lo, hi) in CRIT_BANDS.items()}
+        right = all(r == "ok" for r in res.values())
+        q._record(item, [blur.value, pix.value, noise.value], right)
+        if right:
+            fb.value = quiz._box("ok", "**Right.** " + explain)
+            reveal.layout.display = "none"
+            return
+        lines = "; ".join(f"{NAME[k]}: " + ("right" if r == "ok" else LOOSE[k] if r == "loose" else STRICT[k])
+                          for k, r in res.items())
+        fb.value = quiz._box("no", f"**Not yet.** {lines}.")
+        reveal.layout.display = "" if quiz._can_reveal(item) or quiz.teacher_view() else "none"
+
+    def on_reveal(_):
+        if not quiz.teacher_view():
+            q._revealed(item)
+        blur.value, pix.value, noise.value = int(1000 * BLUR_MAX_MM), int(1000 * PIX_MAX_MM), 100 * NOISE_MAX
+        fb.value = quiz._box("ans", explain)
+        reveal.layout.display = "none"
+
+    check.on_click(on_check)
+    reveal.on_click(on_reveal)
+    b0 = q.before.get(item["id"])
+    if item["state"] == "right" and b0 and isinstance(b0.get("answer"), list) and len(b0["answer"]) == 3:
+        blur.value, pix.value, noise.value = int(b0["answer"][0]), int(b0["answer"][1]), float(b0["answer"][2])
+        fb.value = quiz._box("ok", "**Right** (answered earlier). " + explain)
+    elif item["state"] == "revealed":
+        on_reveal(None)
+    elif quiz.teacher_view():
+        reveal.description = "Show Maja's limits (teacher)"
+        reveal.layout.display = ""
+    elif b0 and b0["tries"] >= quiz.REVEAL_AFTER:
+        reveal.layout.display = ""
     for c in (blur, pix, noise):
         c.observe(live_view.throttled(draw), "value")
     draw()
-    display(w.VBox([blur, pix, noise, cards, view]))
+    display(w.VBox([head, blur, pix, noise, view, w.HBox([check, reveal]), fb]).add_class("twq"))
 
 
 def _room_state(M):
     st = dict(D=0.03, l_mm=50, px=128, t=60, shutter="open", place="in", rot=0)
     st.update(M._state().get("room") or {})
     return st
+
+
+def own_rows(M):
+    """The images the student counted in the control room (the titles it writes, in the panel or by the commands it
+    gives for NICOS), never those Maja makes for a later module: what the calculator offers and the beam time used
+    counts (her remark of 2026-12-09: "85 min used" for one image of 60 s, Maja's images counted)."""
+    mine = lambda r: r["title"].startswith(("dark, ", "open beam, ", "meteorite, ")) and "Maja" not in r["title"]
+    return [r for r in rows(M) if mine(r)]
 
 
 def control_room(M, nicos=False):
@@ -1257,11 +1335,12 @@ def control_room(M, nicos=False):
     c = dict(rate={f"{d:.2f}": r for d, r in ctx["rate"].items()}, T=ctx["T"], radius_mm=ctx["radius"],
              rock_mm=[float(size[0]), float(size[2])], L_mm=L_PINHOLE_MM, field_mm=FIELD_MM,
              scint={str(px): v[0] for px, v in CAMERAS.items()}, grain_mm=GRAIN_MM, contrast=GRAIN_C, rose=ROSE,
+             limits=dict(blur_mm=BLUR_MAX_MM, pix_mm=PIX_MAX_MM, noise=NOISE_MAX),
              pinholes=list(PINHOLES), distances=list(DISTANCES_MM), exposures=list(EXPOSURES_S))
     display(odin_console.console(
         M.instrument, M.sample, c, state=_room_state(M), save=lambda st: M._save_state(room=st),
         after_count=[lambda: [f() for f in list(_AFTER_COUNT)]],
-        rows=lambda: [r for r in rows(M) if not r["title"].startswith("tomography")], nicos=nicos,
+        rows=lambda: own_rows(M), nicos=nicos,
         home_distance=DET_DIST_M, choppers=CHOPPERS))
 
 
@@ -1345,12 +1424,8 @@ def image_calculator(M, result=None):
     say = w.HTML()
 
     def files():
-        # only the images the student counted himself in the control room (her remark of 2026-12-09: no images of
-        # unknown origin, such as the images Maja makes for a later module)
-        # unknown origin, such as the images Maja makes for a later module): the titles the control room writes (in
-        # the panel or by the commands it gives for NICOS), never those of Maja
-        mine = lambda r: (r["title"].startswith(("dark, ", "open beam, ", "meteorite, ")) and "Maja" not in r["title"])
-        return [r for r in rows(M) if mine(r)][-12:]
+        # only the images the student counted himself (her remark of 2026-12-09), see own_rows
+        return own_rows(M)[-12:]
 
     def show_expr():
         txt = " ".join(st["tokens"]) or "<span style='color:#8A97A3'>(press the keys of your images and signs)</span>"
