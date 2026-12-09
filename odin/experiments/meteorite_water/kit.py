@@ -1429,7 +1429,10 @@ def image_calculator(M, result=None):
         kinds = {k: r["kind"] for k, r in rs.items()}
         fk = formula_kind(toks, kinds)
         same = len({(r["pinhole_m"], r.get("detector_distance_m"), r["pixels"]) for r in rs.values()}) == 1
-        head = f"Beside the rock your result is <b>{out:.3g}</b>; in the middle of the rock <b>{rock:.3g}</b>. "
+        # four decimals (her remark of 2026-12-09: "1 is close to 1" said nothing): the dark changes T by a few
+        # ten-thousandths to thousandths
+        num = lambda x: f"{x:.4f}" if 0.01 <= abs(x) < 100 else f"{x:.4g}"
+        head = f"Beside the rock your result is <b>{num(out)}</b>; in the middle of the rock <b>{num(rock)}</b>. "
         if fk == "T" and same:
             S = next(r for r in rs.values() if r["kind"] == "sample")
             O = next(r for r in rs.values() if r["kind"] == "open beam")
@@ -1447,22 +1450,32 @@ def image_calculator(M, result=None):
         st["fails"] += 1
         have = {r["kind"] for r in st["letters"].values()}
         if fk == "T":
-            msg = ("the right operations! But your images were not all taken with the same pinhole, distance and "
+            msg = ("The right operations! But your images were not all taken with the same pinhole, distance and "
                    "camera: the beam is not the same in each, and beside the rock the result is not 1. Use images of "
                    "one setup.")
         elif fk == "T without dark":
-            msg = ("nearly! Beside the rock you are close to 1. But the camera gives a small signal even when no "
-                   "neutron arrives, and it sits in every image. "
+            darks = [r for r in st["letters"].values() if r["kind"] == "dark" and r["pixels"] == rs[used[0]]["pixels"]]
+            S_ = next(r for r in rs.values() if r["kind"] == "sample")
+            O_ = next(r for r in rs.values() if r["kind"] == "open beam")
+            off = ""
+            if darks:
+                Td = tomo.transmission(os.path.join(M.folder, S_["file"]), os.path.join(M.folder, O_["file"]),
+                                       os.path.join(M.folder, darks[-1]["file"]))
+                d = rock - float(np.nanmean(_region(Td, (-1.0, 1.0, -1.0, 1.0))))
+                off = f" (by {abs(d):.4f}, about {100 * abs(d) / rock:.2f} %)"
+            msg = ("Nearly! Beside the rock you get 1: right, nothing stops the neutrons there. But in the rock your "
+                   f"value is a little too {'high' if not darks or d > 0 else 'low'}{off}: the camera gives a small "
+                   "signal even when no neutron arrives, and it sits in every image. "
                    + ("You have an image with the shutter closed: what does it hold, and where else is it hidden?"
                       if "dark" in have else "Close the shutter, count, and look at what the camera gives."))
         elif "open beam" not in kinds.values():
-            msg = ("beside the rock nothing stops the neutrons: what should the transmission be there? Your result "
+            msg = ("Beside the rock nothing stops the neutrons: what should the transmission be there? Your result "
                    "is not a fraction yet. Which image would tell how many neutrons arrive when there is no rock? "
                    + ("" if "open beam" in have else "Move the rock out of the beam in the control room, and count."))
         elif rock > 1.02 * out:
-            msg = "your rock lets more neutrons through than arrive... Look at which image you divide by which."
+            msg = "Your rock lets more neutrons through than arrive... Look at which image you divide by which."
         else:
-            msg = "beside the rock, where nothing stops the neutrons, the transmission must be 1. Try again."
+            msg = "Beside the rock, where nothing stops the neutrons, the transmission must be 1. Try again."
         if st["fails"] >= 4 and fk != "T":
             msg += (" <br><b>A help:</b> divide what crosses the rock by what arrives without it, and remove the "
                     "camera's own signal from both.")
