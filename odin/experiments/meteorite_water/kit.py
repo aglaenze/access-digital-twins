@@ -19,7 +19,7 @@ DET_DIST_M = 0.05                   # m: sample to scintillator of the fixed set
 CHOPPERS = "natural"                # the chopper mode of the camera images (band-pass + T0: the most neutrons)
 T_STD = 20.0                        # s: each image of the standard setup (module 1)
 T_HR = {"dark": 600.0, "open beam": 3000.0, "sample": 600.0}          # s: the high-resolution images (module 2)
-# Naver et al. (2026), Table S2, at ICON (1.8 Å): the matrix, the clasts without and with hydrogen (cm⁻¹)
+# Naver et al. (2026), Table S2, quoted at 25 meV (1.8 Å; ICON's own beam is cold, mean about 2.6 Å): the matrix, the clasts without and with hydrogen (cm⁻¹)
 ICON = dict(matrix=0.45, clast_no_h=0.57, h_rich=1.9)
 RHO_REGION = 3.0                    # g/cm³, the density of an H-rich region taken by the page (part "How much water")
 WATER = "stdlib::LiquidWaterH2O_T293.6K.ncmat"
@@ -1647,6 +1647,81 @@ def slab_t(M, L):
 # 0°), with hidden grains: two H-rich grains one behind the other at 0°, a small H-rich one, a large clast without
 # hydrogen. The camera sees, at the angle θ, the profile p(x') = ∫ Σ along the beam, x' = x cos θ + z sin θ.
 SHADOW_W, SHADOW_T = 8.0, 2.0                        # mm
+# ICON's cold source, the model of Giller et al. (2008) used in the ICON series of the twins (ICON_formation): three
+# Maxwellians (temperature K, intensity)
+ICON_SOURCE = ((103.972, 4.035e12), (25.56, 2.503e12), (151.888, 1.399e13))
+
+
+def icon_spectrum(lam):
+    a = 949.0 / np.array([T for T, _ in ICON_SOURCE])[:, None]
+    I = np.array([i for _, i in ICON_SOURCE])[:, None]
+    return np.sum(I * 2 * a ** 2 / lam ** 5 * np.exp(-a / lam ** 2), axis=0)
+
+
+def sigma_lambda_lab(M):
+    """Σ depends on the wavelength (her remark of 2026-12-09: the question "why is yours larger?" came out of the
+    blue): the spectra of ODIN (what its camera sees) and of ICON (its cold source), Σ(λ) of the matrix (NCrystal)
+    with the value of Naver et al. at 25 meV and the average ODIN's camera measures; a slider of λ gives Σ, the speed
+    and the energy of the neutrons of that wavelength."""
+    import ipywidgets as w
+    import matplotlib.pyplot as plt
+    import live_view
+    import NCrystal as NC
+    import sample_library as sl
+    from IPython.display import display
+    from odin_virtual import VirtualOdin
+    probe = VirtualOdin(session="spectrum")
+    probe.move(choppers=CHOPPERS, pinhole=0.01, diffuser="in", shutter="open")
+    lo, wo = probe.camera_spectrum()
+    lam = np.linspace(0.5, 10.0, 400)
+    wi = icon_spectrum(lam)
+    m = NC.load(sl.material_cfgs(M.spec)["matrix"])
+    sig = lambda L: (m.scatter.xsect(wl=L) + m.absorption.xsect(wl=L)) * m.info.getNumberDensity()
+    s_lam = sig(lam)
+    s_odin = float(np.sum(wo * sig(lo)) / np.sum(wo))
+    mean_o = float(np.sum(lo * wo) / np.sum(wo))
+    mean_i = float(np.sum(lam * wi) / np.sum(wi))
+    pick = w.FloatSlider(value=1.8, min=0.5, max=9.0, step=0.1, description="Wavelength λ (Å)",
+                         style={"description_width": "140px"}, layout=w.Layout(width="520px"), readout_format=".1f")
+    view = live_view.FigureImage()
+    txt = w.HTML()
+
+    def draw(_=None):
+        L = pick.value
+        sL = float(sig(np.array([L]))[0])
+        with view:
+            fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.2))
+            a.fill_between(lo, wo / wo.max(), color="#2FB862", alpha=0.35, lw=0)
+            a.plot(lo, wo / wo.max(), color="#1E8A4A", lw=2, label=f"ODIN, what its camera sees (mean {mean_o:.1f} Å)")
+            a.plot(lam, wi / wi.max(), color="#1B5E9A", lw=2, ls="--",
+                   label=f"ICON, its cold source (mean {mean_i:.1f} Å)")
+            a.axvline(L, color="#C0392B", lw=1.5)
+            a.set(xlabel="wavelength λ (Å)", ylabel="neutrons (highest = 1)", xlim=(0.5, 10), ylim=(0, 1.08),
+                  title="Which neutrons each instrument uses")
+            a.legend(frameon=False, fontsize=9, loc="center right")
+            b.plot(lam, s_lam, color="#8B5A2B", lw=2.2, label="Σ of the matrix, for neutrons of one λ")
+            b.plot([1.8], [M.truth["icon_matrix"]], "o", color="#1B5E9A", ms=8,
+                   label=f"Naver et al.: {M.truth['icon_matrix']:.2f} cm⁻¹ at 25 meV (1.8 Å)")
+            b.axhline(s_odin, color="#1E8A4A", ls="--", lw=1.5,
+                      label=f"averaged over ODIN's spectrum: {s_odin:.2f} cm⁻¹")
+            b.plot([L], [sL], "o", color="#C0392B", ms=7)
+            b.axvline(L, color="#C0392B", lw=1.5)
+            b.set(xlabel="wavelength λ (Å)", ylabel="Σ (cm⁻¹)", xlim=(0.5, 10),
+                  title="How much the rock attenuates, by wavelength")
+            b.legend(frameon=False, fontsize=9, loc="lower right")
+            for ax in (a, b):
+                for sp in ("top", "right"):
+                    ax.spines[sp].set_visible(False)
+            plt.tight_layout()
+        txt.value = (LAB_CSS + f"<div class='cl-say'>Neutrons of <b>{L:.1f} Å</b>: speed "
+                     + f"{3956 / L:,.0f}".replace(",", " ") + f" m/s, energy {81.81 / L ** 2:.1f} meV; the matrix "
+                     f"attenuates them with <b>Σ = {sL:.3f} cm⁻¹</b>.</div>")
+
+    pick.observe(live_view.throttled(draw), "value")
+    draw()
+    display(w.VBox([view, pick, txt]))
+
+
 SHADOW_HIDDEN = (("H", -1.2, -0.5, 0.16), ("H", -1.2, 0.45, 0.13), ("H", 0.7, -0.15, 0.11), ("dry", 2.1, 0.25, 0.38))
 SHADOW_STEP = 0.02                                   # mm: the grid of the slice
 SHADOW_NOISE = 0.004                                 # the noise of −ln T on one pixel of the profile

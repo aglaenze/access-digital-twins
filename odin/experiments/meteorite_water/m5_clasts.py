@@ -96,8 +96,8 @@ q.choice("Where is the hydrogen?",
     P.md(r"""
 ## What can be that bright?
 
-Naver *et al.* computed $\Sigma$ of the minerals of NWA 7034 from their composition (their Table S1, at 25 meV, the
-neutrons of 1.8 Å of ICON) and measured the matrix at ICON (0.45 cm⁻¹):
+Naver *et al.* computed $\Sigma$ of the minerals of NWA 7034 from their composition (their Table S1, for neutrons of 25 meV,
+that is 1.8 Å) and give the matrix measured at ICON (0.45 cm⁻¹, at the same 25 meV):
 
 | Material (Naver *et al.*, Table S1) | Σ at 25 meV (cm⁻¹) | ratio to the matrix |
 |---|---|---|

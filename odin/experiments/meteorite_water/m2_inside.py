@@ -61,22 +61,40 @@ t = M.truth
 q.number("**Σ of the matrix of the piece.** From the mean T in the cyan square of your radiograph (L = 0.2 cm), which "
          "Σ (cm⁻¹)?", value=t["sigma_matrix"], accept=(0.9 * t["sigma_matrix"], 1.12 * t["sigma_matrix"]),
          unit="cm⁻¹",
-         mistakes=[(t["icon_matrix"], "that is the value measured at ICON, with faster neutrons; give yours")],
+         mistakes=[(t["icon_matrix"], "that is the value of Naver et al. at 25 meV; give yours, measured on ODIN")],
          hints=["Σ = −ln T / L, with L = 0.2 cm."],
          explanation=f"About {t['sigma_matrix']:.2f} cm⁻¹, as the slabs. The square also holds a few grains on its "
                      "lines of sight, and noise.", title="Q4. The piece")
-q.choice(f"Naver et al. measured the same matrix at ICON (PSI): Σ = {t['icon_matrix']:.2f} cm⁻¹. Why is yours larger?",
-         ["ODIN's neutrons are slower (longer wavelength), and the rock attenuates slow neutrons more.",
+""")
+    P.md(r"""
+### Σ depends on the neutrons
+
+Naver *et al.* give $\Sigma$ for this matrix, but for neutrons of one energy, 25 meV (a wavelength of 1.8 Å).
+An instrument of imaging does not use one wavelength: its beam holds a whole **spectrum**, and the camera adds all
+the neutrons up. Compare the neutrons of ODIN and of ICON (where Naver *et al.* measured), and see how $\Sigma$ of the
+rock changes with the wavelength. Move the slider.
+""")
+    P.code("M.kit.sigma_lambda_lab(M)")
+    P.code(r"""
+t = M.truth
+q.choice(f"**Two values.** Naver et al. give Σ = {t['icon_matrix']:.2f} cm⁻¹ for this matrix, for neutrons of "
+         f"25 meV (1.8 Å). You measured about {t['sigma_matrix']:.2f} cm⁻¹ on ODIN. Why is yours larger?",
+         ["ODIN's camera counts neutrons of many wavelengths, mostly longer than 1.8 Å, and the rock attenuates "
+          "slower neutrons more: Σ measured on ODIN is the average of Σ(λ) over its spectrum.",
           "The piece is thicker on ODIN.",
           "ODIN's camera is less efficient.",
           "The matrix has changed since it was measured."],
-         answer=0, why={1: "It is the same piece: 2 mm along the beam at 0°.",
+         answer=0, why={1: "It is the same piece: 2 mm along the beam at 0°, and Σ is per cm anyway.",
                         2: "The efficiency of the camera divides out in T: the open beam has it too.",
                         3: "A rock 4.4 billion years old does not change in a few years."},
-         explanation=f"The camera sees neutrons of mean wavelength {t['lam_mean']:.1f} Å on ODIN (cold moderator), about "
-                     "1.8 Å at ICON: absorption and the scattering by hydrogen grow with the wavelength. <b>Ratios</b> "
-                     "between two materials change much less: the next modules compare a spot with the matrix around it.",
-         hints=["Which neutrons does each instrument use?"], title="Q5. Two instruments")
+         explanation=f"Look at the two plots above: ODIN's camera sees neutrons of mean wavelength {t['lam_mean']:.1f} Å, "
+                     "and Σ of the matrix grows with λ (slower neutrons stay longer near each nucleus: absorption grows "
+                     "as λ, and hydrogen scatters slow neutrons more). Averaged over ODIN's spectrum, Σ is larger than "
+                     "at 1.8 Å. A value of Σ always goes with its neutrons: compare values of the same beam. "
+                     "<b>Ratios</b> between two materials change much less: the next modules compare a spot with the "
+                     "matrix around it.",
+         hints=["Move the slider of λ above: where is 1.8 Å, and where are most of ODIN's neutrons?"],
+         title="Q5. Two values")
 """)
     P.md(r"""
 ## 2. Where are the grains?

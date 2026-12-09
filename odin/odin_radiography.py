@@ -186,8 +186,8 @@ def effective_sigma(cfg, spectrum=None):
     """Σ [cm⁻¹] a material shows in a tomography of ODIN with the integrating camera: Σ(λ) averaged over the
     spectrum seen by the camera (a thin sample; spectrum: (λ, weights): VirtualOdin.camera_spectrum(); by default a
     cold Maxwellian over 1-9 Å, close to the natural-mode beam of the twin).
-    ICON (where NWA 7034 was measured) has a warmer spectrum (peak 1.8 Å): the same material gives a smaller value
-    there; ratios between materials change much less."""
+    Values quoted for one energy (Naver et al. give theirs at 25 meV, 1.8 Å) are smaller for a rock: Σ grows with
+    λ; ratios between materials change much less."""
     import NCrystal as NC
     if spectrum is None:
         lam = np.linspace(1.0, 9.0, 161)
