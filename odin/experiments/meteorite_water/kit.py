@@ -1212,6 +1212,75 @@ def beams_guess(M):
                     w.HTML("<b>With neutrons?</b>"), pick["neutrons"], w.HBox([see]), view, txt]))
 
 
+def criteria_lab(M):
+    """Maja's criteria made visible: grains of GRAIN_MM, GRAIN_C darker than the rock, seen through a camera of the
+    blur, pixel and noise (over a grain) the student sets; the three rules of Maja light green or red."""
+    import ipywidgets as w
+    import matplotlib.pyplot as plt
+    import live_view
+    from IPython.display import display
+    from scipy.ndimage import gaussian_filter
+    step = 0.005                                                  # mm: the fine grid of the true rock
+    size = 1.2                                                    # mm: the piece of rock shown
+    n = int(round(size / step))
+    x = (np.arange(n) + 0.5) * step
+    X, Y = np.meshgrid(x, x)
+    grains = [(0.30, 0.35), (0.62, 0.80), (0.90, 0.40), (0.35, 0.92), (0.78, 0.15)]
+    truth_ = np.ones((n, n))
+    for gx, gy in grains:
+        truth_[np.hypot(X - gx, Y - gy) <= GRAIN_MM / 2] = 1 - GRAIN_C
+    style = {"description_width": "190px"}
+    lay = w.Layout(width="560px")
+    blur = w.IntSlider(value=200, min=10, max=300, step=5, description="Blur (µm)", style=style, layout=lay)
+    pix = w.IntSlider(value=200, min=10, max=300, step=5, description="Pixel (µm)", style=style, layout=lay)
+    noise = w.FloatSlider(value=2.0, min=0.1, max=3.0, step=0.1, description="Noise over a grain (%)", style=style,
+                          layout=lay, readout_format=".1f")
+    view = live_view.FigureImage()
+    cards = w.HTML()
+    rng = np.random.default_rng(3)
+
+    def draw(_=None):
+        b, p, s = blur.value / 1000, pix.value / 1000, noise.value / 100
+        img = gaussian_filter(truth_, b / 2.355 / step)            # blur: its full width at half maximum
+        k = max(1, int(round(p / step)))
+        m = n // k
+        img = img[:m * k, :m * k].reshape(m, k, m, k).mean(axis=(1, 3))
+        n_grain = max(1.0, np.pi / 4 * (GRAIN_MM / p) ** 2)        # pixels on a grain
+        img = img + rng.normal(0, s * np.sqrt(n_grain), img.shape)  # the noise of one pixel
+        with view:
+            fig, (a0, a1, a2) = plt.subplots(1, 3, figsize=(12.5, 4.0), gridspec_kw=dict(width_ratios=[1, 1, 1.25]))
+            kw = dict(origin="lower", cmap="gray", vmin=1 - 1.6 * GRAIN_C, vmax=1 + 0.6 * GRAIN_C,
+                      extent=(0, size, 0, size), interpolation="nearest")
+            a0.imshow(truth_, **kw)
+            a0.set_title(f"The rock: grains of {1000 * GRAIN_MM:.0f} µm, {100 * GRAIN_C:.0f} % darker")
+            a1.imshow(img, **kw)
+            a1.set_title("What your camera sees")
+            for a in (a0, a1):
+                a.set(xticks=[], yticks=[])
+                a.plot([0.05, 0.05 + GRAIN_MM], [0.05, 0.05], color="tab:cyan", lw=3)
+            a0.text(0.05, 0.08, f"{1000 * GRAIN_MM:.0f} µm", color="tab:cyan", fontsize=9)
+            row = int(np.argmin(np.abs((np.arange(m) + 0.5) * k * step - grains[0][1])))
+            xs = (np.arange(m) + 0.5) * k * step
+            a2.plot(x, truth_[int(grains[0][1] / step)], color="#8A97A3", lw=1.5, label="the rock")
+            a2.step(xs, img[row], where="mid", color="#C0392B", lw=1.5, label="your camera")
+            a2.set(ylim=(1 - 3 * GRAIN_C, 1 + 2 * GRAIN_C), xlabel="mm", title="Along a line through a grain")
+            a2.legend(frameon=False, fontsize=9, loc="lower right")
+            for sp in ("top", "right"):
+                a2.spines[sp].set_visible(False)
+            plt.tight_layout()
+        ok = dict(blur=b <= GRAIN_MM / 2, pix=p <= GRAIN_MM / 2, noise=s <= GRAIN_C / ROSE)
+        cards.value = LAB_CSS + "<div class='cl-g'>" + "".join([
+            _card("Blur", f"{blur.value} µm", "Maja: at most half a grain", ok["blur"]),
+            _card("Pixel", f"{pix.value} µm", "Maja: at least two pixels across a grain", ok["pix"]),
+            _card("Noise over a grain", f"{noise.value:.1f} %", "Maja: the contrast at least 5 times the noise",
+                  ok["noise"])]) + "</div>"
+
+    for c in (blur, pix, noise):
+        c.observe(live_view.throttled(draw), "value")
+    draw()
+    display(w.VBox([blur, pix, noise, cards, view]))
+
+
 def _room_state(M):
     st = dict(D=0.03, l_mm=50, px=128, t=60, shutter="open", place="in", rot=0)
     st.update(M._state().get("room") or {})

@@ -45,37 +45,30 @@ q.choice("**So, why ODIN?** What would the X-ray scanner of the lab show of this
 ### What to control
 """)
     P.code(r"""
-M.kit.maja("Before we touch anything, let's agree on what the image must do. In the paper of Naver <i>et al.</i>, the "
-           "grains that hold water are 0.1 to 0.4 mm across; I'll aim at <b>grains of 0.15 mm</b>. On the quick image I "
-           "took last night, such grains are only about <b>3 % darker</b> than the rock around them. So we must "
-           "control four things:<br>"
-           "• the <b>blur</b>: how much a point of the rock is spread on the camera. Keep it to <b>at most half a "
-           "grain</b>, or the grain is smeared over its neighbors;<br>"
-           "• the <b>pixel</b>: its size on the rock. <b>At least two pixels across a grain</b>;<br>"
-           "• the <b>noise</b> over a grain: a grain is seen when its contrast is <b>at least five times the noise</b> "
-           "(the Rose criterion of imaging);<br>"
-           "• the <b>room to turn</b>: we will turn the rock later, it must not touch the scintillator.<br>"
-           "Turn these into numbers for me.")
+M.kit.maja("Let's agree on what the image must do. In the paper of Naver <i>et al.</i>, the grains that hold water are "
+           "0.1 to 0.4 mm across: we aim at <b>grains of 0.15 mm</b>. On my quick image of last night they are only "
+           "<b>3 % darker</b> than the rock. Three things decide if we see them: the <b>blur</b>, the <b>pixel</b> and "
+           "the <b>noise</b>. Move the sliders: how bad can each one get before the grains vanish?")
+M.kit.criteria_lab(M)
 """)
     P.code(r"""
-q.number("**The blur.** At most how much blur can we accept, in µm?", value=75, tol=2, unit="µm",
-         mistakes=[(150, "that is a whole grain: Maja wants at most half a grain"),
-                   (0.075, "that is in mm; the question asks µm")],
-         hints=["Half a grain of 0.15 mm.", "0.15 mm = 150 µm."],
-         explanation="Half of 150 µm: <b>75 µm</b>.", title="Q2. The blur allowed")
-q.number("**The pixel.** At most how large can a pixel be on the rock, in µm?", value=75, tol=2, unit="µm",
-         mistakes=[(150, "one pixel per grain: Maja wants at least two pixels across a grain"),
-                   (300, "the other way round: two pixels per grain, not two grains per pixel")],
-         hints=["Two pixels across 150 µm."],
-         explanation="Two pixels across 150 µm: <b>75 µm</b> at most each.", title="Q3. The pixel allowed")
-q.number("**The noise.** At most how much noise over a grain, in %?", value=0.6, tol=0.05, unit="%",
-         mistakes=[(3, "that is the contrast itself: the noise must be five times smaller"),
-                   (15, "the contrast must be five times the noise, not the noise five times the contrast")],
-         hints=["The contrast is 3 %; it must be at least 5 times the noise."],
-         explanation="3 % ÷ 5 = <b>0.6 %</b>. Where do such limits come from in a real experiment? From what is "
-                     "known before the beamtime: the size of the objects to see (here the paper), their contrast "
-                     "(from the attenuation of their materials, or a first quick image), and the rules of thumb of "
-                     "imaging (two pixels per object, the Rose criterion).", title="Q4. The noise allowed")
+q.choice("**Your limits.** What camera do we need to see grains of 150 µm, 3 % darker than the rock?",
+         ["Blur at most 75 µm, pixels at most 75 µm, noise over a grain at most 0.6 %.",
+          "Blur at most 150 µm, pixels at most 150 µm, noise over a grain at most 3 %.",
+          "Blur at most 75 µm, pixels at most 150 µm, noise over a grain at most 3 %.",
+          "Blur at most 300 µm, pixels at most 75 µm, noise over a grain at most 15 %."],
+         answer=0,
+         why={1: "Set these values in the sliders: is a grain still a clear dark spot? A grain must cover at least two "
+                 "pixels, the blur must not spread it beyond half its size, and a 3 % contrast drowns in a 3 % noise.",
+              2: "One pixel per grain, and a noise as large as the contrast: try it with the sliders.",
+              3: "Try it with the sliders: the grains are gone."},
+         explanation="Half a grain of blur (75 µm), two pixels across a grain (75 µm each), and a noise five times "
+                     "smaller than the contrast (3 % ÷ 5 = 0.6 %, the Rose criterion of imaging). In a real "
+                     "experiment the limits come from what is known before the beamtime: the size of the objects to "
+                     "see (here the paper), their contrast (a first quick image, or the attenuation of their "
+                     "materials) and these rules of thumb of imaging. A fourth limit: the rock must keep room to turn "
+                     "without touching the scintillator.",
+         hints=["Put each slider at the value of an answer and look at the grains."], title="Q2. Your limits")
 """)
     P.md(r"""
 ### How does the pinhole blur?
@@ -95,7 +88,7 @@ q.choice("**The rule.** Which formula gives the size of the spot made by the pin
          explanation="Similar triangles: the cone of neutrons that reaches a point of the rock opens over D across "
                      "L, so at a distance l behind the rock it is l · D / L wide. A smaller pinhole and a scintillator "
                      "closer to the rock make it sharper.", hints=["Double D, then double l, and compare the spots."],
-         title="Q5. The rule of the pinhole")
+         title="Q3. The rule of the pinhole")
 """)
     P.md(r"""
 ## 3. The control room
@@ -123,7 +116,7 @@ q.number("**Your blur.** For the pinhole and the distance now set in the control
          "pinhole, in µm?",
          value=lambda: M.kit.blur_of_setup(M), tol=0.05, rel=True, sig=2, unit="µm", mistakes=_blur_mistakes,
          hints=["The rule you found above.", "Put l, D and L in mm, then convert the result to µm."],
-         explanation=_blur_expl, title="Q6. Your blur")
+         explanation=_blur_expl, title="Q4. Your blur")
 q.choice("**Less noise.** Which change **halves** the noise over a grain?",
          ["Counting four times longer (the radiograph and the open beam).",
           "Counting twice as long.",
@@ -136,7 +129,7 @@ q.choice("**Less noise.** Which change **halves** the noise over a grain?",
               3: "A smaller pinhole lets fewer neutrons through: more noise (and a sharper image)."},
          explanation="The relative noise of N counted neutrons is √N / N = 1 / √N. To halve it, count four times more "
                      "neutrons: four times longer, or a larger pinhole that lets four times more through.",
-         hints=["Try it in the control room: watch the gauge *Noise over a grain*."], title="Q7. Less noise")
+         hints=["Try it in the control room: watch the gauge *Noise over a grain*."], title="Q5. Less noise")
 """)
     P.md(r"""
 ### Your first image of the rock
@@ -157,7 +150,7 @@ q.choice("**One image enough?** From your image of the rock alone, can you tell 
                  "be 1 there. What does your image give, and is it the same everywhere beside the rock?"},
          explanation="Beside the rock your image gives thousands of counts, not 1, and not exactly the same from "
                      "place to place: the beam itself is not perfectly even. To get a fraction, you must compare with "
-                     "what arrives without the rock, pixel by pixel.", title="Q8. One image enough?")
+                     "what arrives without the rock, pixel by pixel.", title="Q6. One image enough?")
 """)
     P.md(r"""
 ## 4. Find the transmission
@@ -186,13 +179,13 @@ q.number("**The transmission of the rock.** Which fraction of the neutrons cross
          hints=["*Run the reduction* prints it.", "T is a fraction, not a percentage."],
          explanation=f"T ≈ {t['t_matrix']:.2f}: about nine neutrons in ten cross 2 mm of this rock (the twin computes "
                      f"{t['t_matrix']:.3f} for its matrix). Rocks are almost transparent to neutrons: what stands out is "
-                     "what holds hydrogen.", title="Q9. Through the rock")
+                     "what holds hydrogen.", title="Q7. Through the rock")
 q.number("**The dark grains.** Put the probe on one of the darkest grains of the zoom. How much darker is it than the "
          "rock around it, in %?", value=2.5, tol=1.0,
          unit="%", hints=["Move the probe with its two sliders until the red circle sits on a dark grain: the darker "
                           "the grain, the larger the %."],
          explanation="The darkest grains are 2 to 3 % darker than the rock around them: what Maja expected from her "
-                     "quick image, and why the noise over a grain had to stay below 0.6 %.", title="Q10. The dark grains")
+                     "quick image, and why the noise over a grain had to stay below 0.6 %.", title="Q8. The dark grains")
 q.choice("**What are they?** Can you tell from this image that the dark grains hold water?",
          ["No. They stop more neutrons than the rock, as hydrogen would. But one image adds up all the rock along the "
           "beam: a grain of iron oxide, or two grains one behind the other, would look the same.",
@@ -203,7 +196,7 @@ q.choice("**What are they?** Can you tell from this image that the dark grains h
                  "along the beam.",
               2: "Noise changes from one image to the next; the grains stay at the same place in every image."},
          explanation="One image cannot tell what a dark grain is, nor how deep it sits in the rock: each pixel adds up "
-                     "the whole 2 mm along the beam.", title="Q11. Water?")
+                     "the whole 2 mm along the beam.", title="Q9. Water?")
 q.choice("**How to know?** What would let you find where a dark grain sits inside the rock, and how much it stops "
          "by itself?",
          ["Images of the rock turned to many angles: a grain that sits deep moves differently from one at the front.",
@@ -217,7 +210,7 @@ q.choice("**How to know?** What would let you find where a dark grain sits insid
          explanation="Turn the rock in the control room and look: the grains move across the image, each by an amount "
                      "set by its depth. From images at many angles a computer rebuilds the rock slice by slice: that "
                      "is a <b>tomography</b>, the next module.",
-         hints=["Try the rotation of the control room: count the rock at 0° and at 90°."], title="Q12. How to know?")
+         hints=["Try the rotation of the control room: count the rock at 0° and at 90°."], title="Q10. How to know?")
 """)
     P.further("One more question, on the normalization of the images.", r"""
 t = M.truth
