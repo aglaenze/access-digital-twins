@@ -1222,14 +1222,29 @@ def criteria_lab(M, title="Your limits"):
     reveal = w.Button(description="Show Maja's limits", icon="eye", layout=w.Layout(display="none"))
     fb = w.HTMLMath()
     rng = np.random.default_rng(3)
-    lim = (f"<b>blur at most {1000 * BLUR_MAX_MM:.0f} µm</b> (a third of a grain), <b>pixels at most "
-           f"{1000 * PIX_MAX_MM:.0f} µm</b> (three pixels across a grain), and a <b>noise over a grain at most "
-           f"{100 * NOISE_MAX:.1f} %</b> (15 times smaller than the contrast of 3 %: then the darkness of each grain is "
-           "measured to a few %, not only guessed)")
-    explain = (f"Maja: agreed, these are my limits too: {lim}. They are the limits of the gauges in the control room. "
-               "In a real experiment they come from what is known before the beamtime: the size of the objects (here "
-               "the paper), their contrast (a first quick image) and rules of thumb of imaging. A fourth limit: the "
-               "rock must keep room to turn without touching the scintillator.")
+    lim = (f"<b>blur at most {1000 * BLUR_MAX_MM:.0f} µm</b>, <b>pixels at most {1000 * PIX_MAX_MM:.0f} µm</b>, and a "
+           f"<b>noise over a grain at most {100 * NOISE_MAX:.1f} %</b>")
+    # the physics of the limits (computed 2026-12-09, a grain of d = 0.15 mm): a pixel always lies wholly inside the
+    # grain, wherever the grain falls on the grid, if p ≤ d/(2√2) = 53 µm; a Gaussian blur of full width b keeps at
+    # the center of the grain 1 − 2^(−(d/b)²) of its contrast (99.8 % for b = d/3); both at 50 µm, the darkest pixel
+    # of a grain keeps 93 to 97 % of the contrast (62 to 75 % at 75 µm and 75 µm); 0.2 % of noise over a grain: the
+    # contrast of 3 % measured to ±7 % (one σ), as large as that bias
+    explain = (f"Maja: agreed, these are my limits too: {lim}. They are not a matter of taste. We do not only want to "
+               "see the grains, we want to <b>measure how much darker</b> each one is, because Σ and the water will "
+               "be computed from it. So the darkest pixel of a grain must hold the whole darkness of the grain:"
+               "<ul><li><b>Pixel</b>: wherever a grain of 150 µm falls on the pixels, one pixel lies wholly inside it "
+               "if the pixels are at most 150 / (2√2) ≈ 53 µm. Larger, and every pixel may straddle the edge and mix "
+               "grain and rock.</li>"
+               "<li><b>Blur</b>: a blur b spreads the darkness of the grain over the rock around; at its center the "
+               "grain keeps 1 − 2^−(d/b)² of its contrast (d the size of the grain): 99.8 % for a blur of a third of the grain (50 µm), 94 % "
+               "for half (75 µm).</li>"
+               "<li>Both together at 50 µm, the darkest pixel keeps 93 to 97 % of the contrast. At 75 µm and 75 µm "
+               "only 62 to 75 %: a grain 3 % darker would look 2 % darker, and everything computed from it later "
+               "a third too low.</li>"
+               "<li><b>Noise</b>: 0.2 % over a grain measures its 3 % to about ±7 %, the same size as what the blur "
+               "and the pixels may still take: no use paying beam time for less noise than that. (To only "
+               "<i>detect</i> a grain, five times less noise than its contrast is enough: 0.6 %, the Rose criterion.)"
+               "</li></ul>These are the limits of the gauges in the control room.")
 
     def draw(_=None):
         b, p, s = blur.value / 1000, pix.value / 1000, noise.value / 100
@@ -1261,9 +1276,10 @@ def criteria_lab(M, title="Your limits"):
                 a2.spines[sp].set_visible(False)
             plt.tight_layout()
 
-    LOOSE = dict(blur="too loose: the blur spreads each grain into the rock",
-                 pix="too loose: a grain covers too few pixels to look like a grain",
-                 noise="too loose: the grains drown in the noise")
+    LOOSE = dict(blur="too loose: the blur spreads the darkness of a grain into the rock, its center is no longer as "
+                      "dark as the grain",
+                 pix="too loose: a pixel may straddle the edge of a grain, mixing grain and rock",
+                 noise="too loose: you see the grains, but how much darker they are is not measured to 10 %")
     STRICT = dict(blur="stricter than needed (a smaller pinhole lets fewer neutrons through; a shorter distance leaves the "
                        "rock less room to turn)",
                   pix="stricter than needed (smaller pixels collect fewer neutrons each)",
