@@ -16,7 +16,9 @@ function render({ model, el: root }) {
   const cvA = el("canvas", { class: "tx-cv" }, L);
   const R = el("div", { class: "tx-p" }, wrap);
   const zh = el("div", { class: "tx-h", text: "Zoom · click or drag the probe onto a grain" }, R);
-  const cvB = el("canvas", { class: "tx-cv tx-zoom" }, R);
+  const zbox = el("div", { class: "tx-zb" }, R);
+  const cvB = el("canvas", { class: "tx-cv tx-zoom" }, zbox);
+  const tip = el("div", { class: "tx-tip" }, zbox);
   const legend = el("div", { class: "tx-leg" }, root);
   const out = el("div", { class: "tx-out" }, root);
   let T = null, n = 0, half = 7.05;
@@ -134,6 +136,28 @@ function render({ model, el: root }) {
   cvA.addEventListener("pointerup", () => { dragA = null; save(); });
   // put or drag the probe on the zoom
   let dragB = false;
+  function tAt(x, y) {                            // T at (x, y) mm, averaged as the zoom shows it (smooth_mm around)
+    const pm = 2 * half / n, rs = Math.max(model.get("smooth_mm"), pm / 2), [cx, cy] = toPix(x, y);
+    let sum = 0, k = 0;
+    const rr = Math.ceil(rs / pm) + 1;
+    for (let row = Math.floor(cy - rr); row <= cy + rr; row++) for (let col = Math.floor(cx - rr); col <= cx + rr; col++) {
+      if (row < 0 || col < 0 || row >= n || col >= n) continue;
+      if (Math.hypot((col + 0.5 - cx) * pm, (row + 0.5 - cy) * pm) > rs) continue;
+      const v = T[row * n + col]; if (isFinite(v)) { sum += v; k++; }
+    }
+    return k ? sum / k : NaN;
+  }
+  function hover(e) {                              // the value of T under the pointer, as soon as it moves
+    if (!T) return;
+    const [x, y] = mm(cvB, e, bx, by, box.w, box.h), r = cvB.getBoundingClientRect();
+    tip.textContent = `T = ${tAt(x, y).toFixed(4)}`;
+    tip.style.display = "block";
+    const lx = e.clientX - r.left, ly = e.clientY - r.top;
+    tip.style.left = `${Math.min(lx + 14, r.width - 110)}px`;
+    tip.style.top = `${Math.max(ly - 30, 4)}px`;
+  }
+  cvB.addEventListener("pointermove", hover);
+  cvB.addEventListener("pointerleave", () => { tip.style.display = "none"; });
   const moveB = e => {
     if (!dragB) return;
     [px, py] = mm(cvB, e, bx, by, box.w, box.h);
