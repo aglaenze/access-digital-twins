@@ -122,7 +122,7 @@ q.number("**Your blur.** For the pinhole and the distance now set in the control
          hints=["The rule you found above.", "Put l, D and L in mm, then convert the result to µm."],
          explanation=_blur_expl, title="Q4. Your blur")
 q.choice("**Less noise.** Which change **halves** the noise over a grain?",
-         ["Counting four times longer (the radiograph and the open beam).",
+         ["Counting four times longer.",
           "Counting twice as long.",
           "Pixels twice as small.",
           "A pinhole twice as small."],

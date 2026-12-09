@@ -883,7 +883,6 @@ ROSE = 5               # Rose criterion: an object is seen when its contrast is 
 ZOOM = (-1.7, 0.9, 1.8, 4.0)                 # mm (x0, x1, y0, y1): the cluster of the largest H-rich clasts
 CALM = (1.0, 2.0, -1.5, -0.5)                # mm: a region of plain matrix, for the noise
 ZOOM_SMOOTH_MM = 0.035                       # mm: the averaging of the zoom (a Gaussian; about 70 µm across)
-STARS_BEST = (1.5, 5.0)                      # 3 stars within 1.5 times the shortest possible beam time, 2 within 5 times
 
 
 def turn_radius_mm(M):
@@ -917,28 +916,6 @@ def plan(ctx, D, l_mm, px, t, t_open):
                 n_open=rate * t_open, T_rock=ctx["T"], geo=geo, scint=scint, blur=blur, pix=pix, noise_px=noise_px, n_grain=n_grain,
                 noise_grain=noise_grain, beam_s=2 * t + t_open, ok=ok, room=l_mm - ctx["radius"],
                 radius=ctx["radius"], seen=all(ok.values()))
-
-
-def best_beam_s(ctx):
-    """The shortest beam time (dark + open beam + radiograph) with which the grains can be seen, over every setup."""
-    best = None
-    for D in PINHOLES:
-        for l in DISTANCES_MM:
-            for px in CAMERAS:
-                for t in EXPOSURES_S:
-                    for to in EXPOSURES_S:
-                        if best is not None and 2 * t + to >= best:
-                            continue
-                        if plan(ctx, D, l, px, t, to)["seen"]:
-                            best = 2 * t + to
-    return best
-
-
-def stars(ctx, p):
-    if not p["seen"]:
-        return 0
-    best = best_beam_s(ctx) or p["beam_s"]
-    return 3 if p["beam_s"] <= STARS_BEST[0] * best else 2 if p["beam_s"] <= STARS_BEST[1] * best else 1
 
 
 def _fmt_t(s):
@@ -979,38 +956,6 @@ def _card(key, value, rule, ok, tip_text="", blink=False):
 
 def _thousands(x):
     return f"{x:,.0f}".replace(",", " ")
-
-
-def gauges_html(p, blink=()):
-    return LAB_CSS + "<div class='cl-g'>" + "".join([
-        _card("Blur", f"{1000 * p['blur']:.1f} µm",
-              f"pinhole {1000 * p['geo']:.1f} µm and scintillator {1000 * p['scint']:.0f} µm, together "
-              f"√(a² + b²); goal: at most {1000 * GRAIN_MM / 2:.0f} µm (half a grain)",
-              p["ok"]["blur"], "How much a point of the rock is spread on the camera: by the pinhole (its size D and "
-              "the distance l from the rock to the scintillator) and by the scintillator itself (0.1 mm for the thick "
-              "one, 0.02 mm for the thin one).", "blur" in blink),
-        _card("Pixel", f"{1000 * p['pix']:.1f} µm",
-              f"{FIELD_MM:g} mm ÷ {p['px']} pixels; goal: at most {1000 * GRAIN_MM / 2:.0f} µm", p["ok"]["pixel"],
-              "The size of a pixel of the camera on the rock: at least two pixels across a grain.", "pixel" in blink),
-        _card("Noise over a grain", f"{100 * p['noise_grain']:.2f} %",
-              f"one pixel {100 * p['noise_px']:.1f} % ÷ √{p['n_grain']:.1f} pixels on a grain; goal: at most "
-              f"{100 * GRAIN_C / ROSE:.2f} % (contrast {100 * GRAIN_C:.0f} % ÷ {ROSE})", p["ok"]["noise"],
-              f"A grain is about {100 * GRAIN_C:.0f} % darker than the rock around it. It is seen when this contrast is "
-              f"at least {ROSE} times the noise (the Rose criterion of imaging). N counted neutrons fluctuate by √N: "
-              "the noise falls with more neutrons, from longer exposures (the open beam too) or a larger pinhole, "
-              "and when more pixels cover the grain.", "noise" in blink),
-        _card("Neutrons per pixel", _thousands(p['n_sample']),
-              f"in the radiograph, {p['rate'] * p['T_rock']:.1f} per s (open beam: {_thousands(p['n_open'])}, "
-              f"{p['rate']:.1f} per s)", None,
-              "Counted by one pixel behind the rock during the exposure."),
-        _card("Beam time", _fmt_t(p["beam_s"]),
-              f"dark {_fmt_t(p['t'])} + open beam {_fmt_t(p['t_open'])} + radiograph {_fmt_t(p['t'])}", None,
-              "The dark (shutter closed) lasts as long as the radiograph."),
-        _card("Room to turn", f"{p['room']:.2f} mm",
-              f"l {p['l_mm']:g} mm − radius {p['radius']:.2f} mm; goal: at least 1 mm", p["ok"]["room"],
-              f"The piece will turn for the tomography: it sweeps a circle of {p['radius']:.1f} mm radius around the "
-              "axis. The scintillator must stay clear of it.", "room" in blink),
-    ]) + "</div>"
 
 
 def _setup_title(p):
@@ -1212,6 +1157,54 @@ def beams_guess(M):
                     w.HTML("<b>With neutrons?</b>"), pick["neutrons"], w.HBox([see]), view, txt]))
 
 
+DEAD_S = 60.0          # s: changing the setup between two images (close the shutter, move the rock out...): about a
+                       # minute on the twin (an assumption of the order of the motor moves, not a measured value)
+
+
+def image_gauges_html(p, blink=()):
+    """The gauges of the control room, for the ONE image being set (her remark of 2026-12-09: the student finds later
+    that a transmission needs three images; the time of the set of three is told then, with the dead times)."""
+    n1 = p["rate"] * p["T_rock"] * p["t"]                          # neutrons per pixel behind the rock
+    noise_px = 1 / np.sqrt(n1)
+    noise_grain = noise_px / np.sqrt(p["n_grain"])
+    return LAB_CSS + "<div class='cl-g'>" + "".join([
+        _card("Blur", f"{1000 * p['blur']:.1f} µm",
+              f"pinhole {1000 * p['geo']:.1f} µm and scintillator {1000 * p['scint']:.0f} µm, together "
+              f"√(a² + b²); Maja: at most {1000 * GRAIN_MM / 2:.0f} µm", p["ok"]["blur"],
+              "How much a point of the rock is spread on the camera: by the pinhole (its size D and the distance l "
+              "from the rock to the scintillator) and by the scintillator itself (0.1 mm for the thick one, 0.02 mm "
+              "for the thin one).", "blur" in blink),
+        _card("Pixel", f"{1000 * p['pix']:.1f} µm",
+              f"{FIELD_MM:g} mm ÷ {p['px']} pixels; Maja: at most {1000 * GRAIN_MM / 2:.0f} µm", p["ok"]["pixel"],
+              "The size of a pixel of the camera on the rock.", "pixel" in blink),
+        _card("Noise over a grain", f"{100 * noise_grain:.2f} %",
+              f"one pixel {100 * noise_px:.1f} % (1/√{_thousands(n1)}) ÷ √{p['n_grain']:.1f} pixels on a grain; "
+              f"Maja: at most {100 * GRAIN_C / ROSE:.2f} %", noise_grain <= GRAIN_C / ROSE,
+              "N counted neutrons fluctuate by √N, so the relative noise of a pixel is 1/√N: more neutrons (a longer "
+              "exposure, a larger pinhole) mean less noise, and more pixels on a grain average it.", "noise" in blink),
+        _card("Neutrons per pixel", _thousands(n1), f"behind the rock, {p['rate'] * p['T_rock']:.1f} per s", None,
+              "Counted by one pixel behind the rock during the exposure."),
+        _card("Exposure of this image", _fmt_t(p["t"]), "the time the camera counts", None,
+              "The time of this image alone. Every second of it is taken from the beam time of the Mars team."),
+        _card("Room to turn", f"{p['room']:.2f} mm",
+              f"l {p['l_mm']:g} mm − radius {p['radius']:.2f} mm; at least 1 mm", p["ok"]["room"],
+              f"The piece will turn for the tomography: it sweeps a circle of {p['radius']:.1f} mm radius around the "
+              "axis. The scintillator must stay clear of it.", "room" in blink),
+    ]) + "</div>"
+
+
+def time_account(M, files=None):
+    """The instrument time of the images (all of them, or the files given, in the order taken): their exposures, and
+    a dead time DEAD_S each time the setup changed between two images. (exposures s, changes, total s)."""
+    rs = [r for r in rows(M) if not r["title"].startswith("tomography")]
+    if files is not None:
+        rs = [r for r in rs if r["file"] in files]
+    key = lambda r: (r["kind"], r["pixels"], r.get("pinhole_m"), r.get("detector_distance_m"), r.get("stage_rot_deg"))
+    expo = sum(r["t_s"] for r in rs)
+    changes = sum(1 for a, b in zip(rs, rs[1:]) if key(a) != key(b))
+    return expo, changes, expo + changes * DEAD_S
+
+
 def criteria_lab(M):
     """Maja's criteria made visible: grains of GRAIN_MM, GRAIN_C darker than the rock, seen through a camera of the
     blur, pixel and noise (over a grain) the student sets; the three rules of Maja light green or red."""
@@ -1393,9 +1386,10 @@ def control_room(M, nicos=False):
         return f"{s['px']} px, pinhole {100 * s['D']:.0f} cm, l {s['l_mm']:g} mm"
 
     def beam_used():
-        n = sum(r["t_s"] for r in rows(M) if r["kind"] != "dark" and not r["title"].startswith("tomography"))
-        used.value = (LAB_CSS + f"<div class='cl-say'>Beam used so far by your images: <b>{_fmt_t(n)}</b> (the dark "
-                      "needs no beam: the shutter is closed).</div>")
+        expo, changes, total = time_account(M)
+        used.value = (LAB_CSS + f"<div class='cl-say'>Beam time used so far: <b>{_fmt_t(total)}</b> (the exposures of "
+                      f"your images {_fmt_t(expo)}, and {changes} change{'s' if changes != 1 else ''} of the setup "
+                      f"between two images, about {DEAD_S / 60:g} min each).</div>")
 
     def draw(_=None):
         s = cur()
@@ -1408,7 +1402,7 @@ def control_room(M, nicos=False):
         cam_txt.value = f"<span style='color:#566057;line-height:2.4'>{CAMERAS[s['px']][1]}</span>"
         with scheme:
             _room_drawing(s, ctx["radius"], rock_mm)
-        gauges.value = gauges_html(plan(ctx, s["D"], s["l_mm"], s["px"], s["t"], s["t"]))
+        gauges.value = image_gauges_html(plan(ctx, s["D"], s["l_mm"], s["px"], s["t"], s["t"]))
         if nicos:
             cmd = (f"move(sample_holder, '{M.sample}', choppers, 'natural', pinhole, {s['D']:g}, diffuser, 'in')\n"
                    f"move(detector_distance, {s['l_mm']:g}, shutter, '{s['shutter']}', "
@@ -1522,6 +1516,21 @@ def formula_kind(tokens, kinds):
         return True
 
     return "T" if ok(True) else ("T without dark" if ok(False) else "other")
+
+
+def _three_images_note(M, files):
+    """Said once the transmission is found: one transmission is three images, so three exposures and the changes of
+    setup between them (her remark of 2026-12-09)."""
+    info = {r["file"]: r for r in rows(M)}
+    D, O, S = (info[f] for f in files)
+    expo = D["t_s"] + O["t_s"] + S["t_s"]
+    return ("<br><br><b>Three images for one transmission, so three times the beam time.</b> Yours: dark "
+            f"{_fmt_t(D['t_s'])} + open beam {_fmt_t(O['t_s'])} + radiograph {_fmt_t(S['t_s'])} = {_fmt_t(expo)} of "
+            "exposures, plus the time to change the setup between them (close or open the shutter, move the rock out "
+            f"of the beam and back): about {DEAD_S / 60:g} min each, {_fmt_t(expo + 2 * DEAD_S)} in all at best. This "
+            "dead time counts too: it is beam time in which nothing is measured. And the noise of the transmission is "
+            "that of the radiograph and of the open beam together: an open beam at least as long as the radiograph "
+            "keeps it low, and the same open beam and dark serve every radiograph of the same setup.")
 
 
 def image_calculator(M, result=None):
@@ -1658,7 +1667,8 @@ def image_calculator(M, result=None):
             tell(head + "<b>You found it.</b> Beside the rock, 1: all the neutrons that arrive come through. In the "
                  "rock, the fraction that crosses it. Your operation is the <b>transmission</b>, "
                  "T = (S − D) / (O − D): the radiograph S and the open beam O, each minus the dark D (the camera's own "
-                 "signal, there even without neutrons), one divided by the other, pixel by pixel.", maja=False)
+                 "signal, there even without neutrons), one divided by the other, pixel by pixel."
+                 + _three_images_note(M, [D["file"], O["file"], S["file"]]), maja=False)
             return
         st["fails"] += 1
         have = {r["kind"] for r in st["letters"].values()}
