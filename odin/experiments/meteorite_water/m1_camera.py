@@ -93,8 +93,12 @@ q.choice("**The rule.** Which formula gives the size of the spot made by the pin
     P.md(r"""
 ## 3. The control room
 
-This is your instrument. Set the **pinhole**, the **distance** $l$ and the **camera**, watch the beamline and the
-gauges, until the gauges are green. Then take your images: choose what is in the beam (shutter, rock in or out),
+This is your instrument. **Beam time is precious**: neutron instruments receive two to three times more proposals
+than they can accept, and the Mars team has a few days of beam for all its measurements (the tomography of the next
+module alone takes 10 hours). So the
+goal is not only to meet the criteria, but to meet them **with the shortest beam time possible**: every minute you
+save is a minute for another measurement. Set the **pinhole**, the **distance** $l$ and the **camera**, watch the
+beamline and the gauges, until the gauges are green, and keep an eye on the gauge *Beam time*. Then take your images: choose what is in the beam (shutter, rock in or out),
 the exposure, and press **Count**. The scintillator also blurs a little by itself (the thick one of the 128-pixel
 camera 100 µm, the thin one 20 µm): the blur gauge adds it. Rest the pointer on ⓘ to learn what a gauge means.
 """)
