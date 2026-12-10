@@ -2250,7 +2250,7 @@ def tomography_room(M):
     def show_cost(_=None):
         bar.max = n.value
         cost.value = (f"{n.value} images, one every {180 / n.value:g}° over 180°: {n.value} × {_fmt_t(s['t'])} = "
-                      f"<b>{_fmt_t(n.value * s['t'])} of beam</b> (the turns of the stage take none).")
+                      f"<b>{_fmt_t(n.value * s['t'])} of beam</b> (not counting the time the stage takes to turn between the images).")
 
     def run(_=None):
         go.disabled = True
