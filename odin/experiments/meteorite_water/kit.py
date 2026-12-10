@@ -1522,12 +1522,16 @@ def image_calculator(M, result=None):
     import odin_radiography as tomo
     from IPython.display import display
     st = {"tokens": list((M._state().get("calc") or {}).get("tokens") or []), "letters": {}, "fails": 0}
+    st["pos"] = len(st["tokens"])          # the cursor: where the next key goes (her request of 2026-12-10: edit the
+                                           # expression without clearing it all)
     shelf = live_view.FigureImage()
     shelf_txt = w.HTML()
     expr = w.HTML()
     keys = w.HBox(layout=w.Layout(flex_flow="row wrap"))
     ops = [w.Button(description=o, layout=w.Layout(width="48px")) for o in ("+", "−", "×", "÷", "(", ")")]
-    back = w.Button(description="⌫", tooltip="remove the last key", layout=w.Layout(width="48px"))
+    back = w.Button(description="⌫", tooltip="remove the key before the cursor", layout=w.Layout(width="48px"))
+    left = w.Button(description="◀", tooltip="move the cursor left", layout=w.Layout(width="48px"))
+    right = w.Button(description="▶", tooltip="move the cursor right", layout=w.Layout(width="48px"))
     clear = w.Button(description="Clear", layout=w.Layout(width="auto"))
     go = w.Button(description="Compute", icon="calculator", button_style="success", layout=w.Layout(width="auto"))
     view = live_view.FigureImage()
@@ -1538,12 +1542,21 @@ def image_calculator(M, result=None):
         return own_rows(M)[-12:]
 
     def show_expr():
-        txt = " ".join(st["tokens"]) or "<span style='color:#8A97A3'>(press the keys of your images and signs)</span>"
-        expr.value = ("<div style='font:600 22px/1.4 monospace;background:#14202B;color:#7FE0A3;border-radius:8px;"
-                      f"padding:10px 14px;min-height:34px'>{txt}</div>")
+        st["pos"] = max(0, min(st["pos"], len(st["tokens"])))
+        caret = ("<span style='display:inline-block;width:3px;height:1.1em;background:#F2C230;vertical-align:-3px;"
+                 "margin:0 3px;animation:clb 1s steps(1) infinite'></span>")
+        toks = list(st["tokens"])
+        txt = (" ".join(toks[:st["pos"]]) + caret + " ".join(toks[st["pos"]:])) if toks else (
+            caret + "<span style='color:#8A97A3'>(press the keys of your images and signs)</span>")
+        expr.value = ("<style>@keyframes clb {50% {opacity:0}}</style>"
+                      "<div style='font:600 22px/1.4 monospace;background:#14202B;color:#7FE0A3;border-radius:8px;"
+                      f"padding:10px 14px;min-height:34px'>{txt}</div>"
+                      "<small style='color:#566057'>◀ ▶ move the cursor (yellow): a key goes in there, ⌫ removes the "
+                      "key before it.</small>")
 
     def press(k):
-        st["tokens"].append(k)
+        st["tokens"].insert(st["pos"], k)
+        st["pos"] += 1
         show_expr()
 
     def fill(_=None):
@@ -1580,12 +1593,18 @@ def image_calculator(M, result=None):
         show_expr()
 
     def on_back(_):
-        if st["tokens"]:
-            st["tokens"].pop()
+        if st["tokens"] and st["pos"] > 0:
+            st["tokens"].pop(st["pos"] - 1)
+            st["pos"] -= 1
         show_expr()
 
     def on_clear(_):
         st["tokens"].clear()
+        st["pos"] = 0
+        show_expr()
+
+    def move(d):
+        st["pos"] += d
         show_expr()
 
     def tell(msg, maja=True):
@@ -1692,13 +1711,15 @@ def image_calculator(M, result=None):
         b.on_click(lambda _b: press(_b.description))
     back.on_click(on_back)
     clear.on_click(on_clear)
+    left.on_click(lambda _: move(-1))
+    right.on_click(lambda _: move(1))
     go.on_click(on_go)
     refresh = w.Button(description="Refresh my images", icon="refresh", layout=w.Layout(width="auto"))
     refresh.on_click(fill)
     _AFTER_COUNT[:] = [f for f in _AFTER_COUNT if getattr(f, "__name__", "") != "fill"] + [fill]
     fill()
     display(w.VBox([w.HBox([refresh]), shelf, shelf_txt, w.HTML("<b>Your images</b>"), keys,
-                    w.HTML("<b>Signs</b>"), w.HBox(ops + [back, clear]), expr, w.HBox([go]), say, view]))
+                    w.HTML("<b>Signs</b>"), w.HBox(ops + [left, right, back, clear]), expr, w.HBox([go]), say, view]))
 
 
 def reduction_view(M, result=None):
