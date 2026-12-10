@@ -721,7 +721,7 @@ function modularBlock(e, lvl) {
       <span class="t-what"><b>${esc(m.title)}</b><small title="${esc(m.goal)}">${esc(m.level_name)}${teacher ? "" : ` · module ${k + 1} of ${mods.length}`} · ${esc(m.goal)}</small>
         ${prog ? `<small class="t-prog">${esc(prog)}</small>` : ""}</span>
       <span class="t-acts">${p.status === "new" ? "" :
-        `<button class="btn" data-act="modreset" ${d(m)} title="Your answers to this module and its state are put aside (kept, not deleted), and the sample is taken off: you mount it again. Your measurements stay.">Start again</button>`}</span></div>`;
+        `<button class="btn" data-act="modreset" ${d(m)} title="Your answers to this module and its state are put aside (kept, not deleted), and the sample is taken off: you mount it again. You choose whether your measurements stay.">Start again</button>`}</span></div>`;
   }).join("");
   const started = mods.some((m) => (m.progress || {}).status && m.progress.status !== "new");
   const goBtn = `<div class="mod-go"><button class="btn go" data-act="module" data-exp="${esc(X.id)}" data-base="${esc(base)}"
@@ -964,19 +964,21 @@ async function act(d) {
       if (!confirm(`Start every module of "${d.label}" again?
 
 Your answers to all its modules are put aside (kept in a folder, ` +
-                   "not deleted) and you start the whole page from the beginning. Your measurements stay.")) return;
+                   "not deleted) and you start the whole page from the beginning.")) return;
+      const files = askFiles();
       for (const k of [...tabs.keys()]) if (k.includes(`/${d.exp}/`) || k.includes(`_${d.exp.split("/").pop()}/`)) closeTab(k, { save: false });
       await new Promise((r) => setTimeout(r, 800));
-      const r = await T.api("POST", "/twin/reset", { experiment: d.exp, all: true });
-      toast(r.put_aside && r.put_aside.length ? `Started again from the beginning. Your previous answers are kept in ${r.folder}.` : "Started again from the beginning.", 8000);
+      const r = await T.api("POST", "/twin/reset", { experiment: d.exp, all: true, measurements: files });
+      toast((r.put_aside && r.put_aside.length ? `Started again from the beginning. Your previous answers are kept in ${r.folder}.` : "Started again from the beginning.") + filesSaid(r), 9000);
       loadCatalogue();
     } else if (d.act === "modreset") {
       if (!confirm(`Start "${d.label}" again?\n\nYour answers to this module are put aside (kept in a folder, not deleted) and ` +
-                   "you start it from the beginning. Your measurements and the sample mounted stay.")) return;
+                   "you start it from the beginning. The sample mounted stays.")) return;
+      const files = askFiles();
       for (const k of [...tabs.keys()]) if (k.includes(`/${d.mod}.ipynb`) && (k.includes(d.exp) || k.includes(`_${d.exp.split("/").pop()}/`))) closeTab(k, { save: false });
       await new Promise((r) => setTimeout(r, 800));
-      const r = await T.api("POST", "/twin/reset", { experiment: d.exp, module: d.mod });
-      toast(r.put_aside && r.put_aside.length ? `Started again. Your previous answers are kept in ${r.folder}.` : "Started again.", 8000);
+      const r = await T.api("POST", "/twin/reset", { experiment: d.exp, module: d.mod, measurements: files });
+      toast((r.put_aside && r.put_aside.length ? `Started again. Your previous answers are kept in ${r.folder}.` : "Started again.") + filesSaid(r), 9000);
       loadCatalogue();
     } else if (d.act === "file") {
       const r = await T.api("POST", "/twin/open", { file: d.file, kind: d.kind, proposal: d.proposal || "" });
@@ -1376,3 +1378,14 @@ function offerTour() {
 }
 
 // the teacher's classes: classes.js (loaded after this file)
+
+// Start again: the measurements too? (her request of 2026-12-10: the .nxs files counted before stayed). The files of a
+// proposal are shared by all the modules of the request: the question says so.
+function askFiles() {
+  return confirm("Also take off your measurements?\n\nOK: the files you counted for this request (.nxs, every module of " +
+                 "it) leave your proposal folder (kept aside with your answers, not deleted): you count again from " +
+                 "nothing.\nCancel: they stay, and the pages go on using them.");
+}
+function filesSaid(r) {
+  return r && r.files ? ` ${r.files} measurement file${r.files > 1 ? "s" : ""} taken off your proposal.` : "";
+}

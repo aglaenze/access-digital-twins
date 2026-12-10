@@ -20,7 +20,8 @@ All requests need the token of the server (header "Authorization: token ...").
     POST /twin/open {experiment, modules, options}   the modules chosen of a modular experiment (modules.py): their page
                                    built for this selection and options (cached), opened by Voila (code level 3 too: the
                                    student writes code in an editor of the page, code_editor.py)
-    POST /twin/reset {experiment, module}   starts a module again (its answers, state and notebook put aside)
+    POST /twin/reset {experiment, module}   starts a module again (its answers, state and notebook put aside;
+                                   measurements: true, the files of the proposal put aside too)
     POST /twin/reset {dir,mode}    starts one way into an exercise again: the student's copy of its notebook, the
                                    answers to its questions and its state (started, submitted) are put aside (folder
                                    _old/ of the student, nothing is deleted); the measurements stay
@@ -396,6 +397,21 @@ class Reset(Base):
                 os.makedirs(old, exist_ok=True)
                 shutil.move(path, os.path.join(old, os.path.basename(path)))
                 moved.append(os.path.basename(path))
+        # measurements: the files of the proposal taken off too (her request of 2026-12-10: Start again kept the .nxs
+        # files counted before): every file of the proposal folder (all its modules share it), put aside with the
+        # answers rather than deleted, so that nothing is lost by mistake
+        n_files = 0
+        if b.get("measurements") and exp.get("proposal"):
+            folder = module_page.data_folder(exp["instrument"], str(exp["proposal"]["id"]))
+            if os.path.isdir(folder):
+                for f in sorted(os.listdir(folder)):
+                    src = os.path.join(folder, f)
+                    if os.path.isfile(src):
+                        os.makedirs(os.path.join(old, "raw"), exist_ok=True)
+                        shutil.move(src, os.path.join(old, "raw", f))
+                        n_files += f.endswith(".nxs")
+                if n_files:
+                    moved.append("raw")
         for name in ("opened.json", "submitted.json"):
             f = os.path.join(run_root(), "progress", who, name)
             try:
@@ -406,7 +422,7 @@ class Reset(Base):
             if sum(state.pop(f"{exp_id}:{m}", None) is not None for m in mods):
                 with open(f, "w", encoding="utf-8") as fh:
                     json.dump(state, fh)
-        self.finish(json.dumps(dict(reset=True, put_aside=moved, folder=old if moved else None)))
+        self.finish(json.dumps(dict(reset=True, put_aside=moved, folder=old if moved else None, files=n_files)))
 
 
 class Open(Base):
