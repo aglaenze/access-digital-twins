@@ -374,9 +374,12 @@ class Quiz:
                 rel = False
         elif tol is None:
             raise TypeError("number(): give tol, or accept=(lo, hi)")
-        sig = sig or _sig_figures(value, tol * abs(value) if rel else tol)
+        # a whole number to give (a count: "how many grains?", her remark of 2026-12-10): no rule of significant
+        # figures, which read "3 significant figures" for the answer 2
+        count = accept is None and not dyn and not rel and tol < 0.5 and float(value).is_integer()
+        sig = sig or (max(1, len(str(int(abs(value))))) if count else _sig_figures(value, tol * abs(value) if rel else tol))
         u = f" {unit}" if unit else ""
-        rule = (f'<div class="twq-fmt">Give your answer with <b>{sig} significant figure{"s" if sig > 1 else ""}</b>'
+        rule = "" if count else (f'<div class="twq-fmt">Give your answer with <b>{sig} significant figure{"s" if sig > 1 else ""}</b>'
                 + (" (every value that a correct measurement can give is accepted)." if accept is not None
                    else f" (accepted within ±{tol * 100:g} %)." if rel
                    # an answer in % with an absolute tolerance: "±6 %" would read as relative
