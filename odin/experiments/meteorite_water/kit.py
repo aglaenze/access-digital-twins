@@ -1735,8 +1735,11 @@ _MARS = ('<svg viewBox="0 0 64 64" width="58" height="58"><circle cx="32" cy="32
          '<circle cx="38" cy="38" r="3" fill="#E0703A"/><circle cx="36" cy="24" r="2" fill="#E0703A"/>'
          '<ellipse cx="32" cy="32" rx="27" ry="7" fill="none" stroke="#F2C230" stroke-width="1.5" opacity=".6"/></svg>')
 CHARACTERS = {
+    # Maja: the same portrait as in the catalogue of the app (her request of 2026-12-10), app/shell/maja.svg
     "Maja": dict(name="Maja Holm", role="instrument scientist of ODIN, your mentor",
-                 face=_FACE.format(bg="#DCE9F5", shirt="#1B5E9A", hair="#8A4B2A"), color="#1B5E9A"),
+                 face=open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "app", "shell",
+                                        "maja.svg"), encoding="utf-8").read().strip()
+                 .replace("<svg ", '<svg width="58" height="58" ', 1), color="#1B5E9A"),
     "The Mars team": dict(name="The Mars team", role="planetary scientists, your client", face=_MARS, color="#C1440E"),
     "The referee": dict(name="The referee", role="anonymous reviewer of the paper of the Mars team",
                         face=_FACE.format(bg="#EDE7F6", shirt="#5B4B8A", hair="#4A4A4A"), color="#5B4B8A"),

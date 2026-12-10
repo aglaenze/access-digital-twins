@@ -42,7 +42,9 @@
       help: "Their requests are the everyday work of an instrument scientist: check a new coil before it goes on ODIN, find a fault in the data before the next user comes." },
   };
   var SCIENTIST = {
-    odin: { name: "Maja Holm", initials: "MH", role: "instrument scientist, ODIN" },
+    // her portrait: the same in the catalogue and in the pages of the modules (her request of 2026-12-10); a copy of
+    // app/shell/maja.svg, which the pages read (odin/experiments/meteorite_water/kit.py)
+    odin: { name: "Maja Holm", initials: "MH", role: "instrument scientist, ODIN", face: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#F2C230"/><path d="M16 33c-2-14 6-23 16-23s18 9 16 23c-1 8 1 13 2 16H14c1-3 3-8 2-16z" fill="#8A4B2A"/><path d="M9 64c2-12 11-18 23-18s21 6 23 18z" fill="#1B5E9A"/><path d="M26 46l6 6 6-6" fill="#fff" opacity=".9"/><rect x="27" y="38" width="10" height="9" rx="4" fill="#E9B48E"/><ellipse cx="32" cy="30" rx="11" ry="12.5" fill="#F4C9A4"/><path d="M20.5 28c2-9 8-12 12-12s10 3 11.5 11c-4-5-9-6.5-13-6.5-3 2.5-6 5-10.5 7.5z" fill="#8A4B2A"/><circle cx="27.5" cy="30" r="1.5" fill="#2B2B2B"/><circle cx="36.5" cy="30" r="1.5" fill="#2B2B2B"/><path d="M25.5 26.5q2-1.3 4 0M34.5 26.5q2-1.3 4 0" stroke="#6B3A20" stroke-width="1" fill="none" stroke-linecap="round"/><circle cx="25" cy="34" r="2.2" fill="#F08A7A" opacity=".45"/><circle cx="39" cy="34" r="2.2" fill="#F08A7A" opacity=".45"/><path d="M28 35.5c2.3 2.2 5.7 2.2 8 0" stroke="#B5634B" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="20.8" cy="33.5" r="1.2" fill="#FFE58A"/><circle cx="43.2" cy="33.5" r="1.2" fill="#FFE58A"/><rect x="39" y="53" width="8" height="5" rx="1" fill="#fff" opacity=".9"/></svg>' },
     loki: { name: "Tomas Berg", initials: "TB", role: "instrument scientist, LoKI" },
   };
   // the parts of each instrument along its introduction bar (% of the bar)
@@ -462,7 +464,8 @@
   }
   function mentor(el, S, msg) {
     if (!S) { el.innerHTML = ""; return; }
-    el.innerHTML = '<div class="av">' + esc(S.initials) + '<i aria-label="new message"></i></div><div class="m-txt">' +
+    el.innerHTML = '<div class="av' + (S.face ? ' face' : '') + '">' + (S.face || esc(S.initials)) +
+      '<i aria-label="new message"></i></div><div class="m-txt">' +
       '<div class="who"><b>' + esc(S.name) + "</b> <span>" + esc(S.role) + ' · message</span></div><div class="bub">' + esc(msg) + "</div></div>";
   }
   // o: {instrument, data (attributes of the buttons), duration, state ("started · 40 %"), badge: ["start"|"cont", text],
