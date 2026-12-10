@@ -2165,9 +2165,16 @@ def sino_tracer(M):
     data = {}
 
     def load():
+        # the folder is read again only when its files change (her remark of 2026-12-10: moving y was slow, 2 s of
+        # the 3 went to reading the metadata of every file at each step)
+        sig = tuple(sorted(os.listdir(M.folder))) if os.path.isdir(M.folder) else ()
+        if data.get("sig") == sig and "P" in data:
+            return True
+        data["sig"] = sig
         files = tomography(M)
         _, O, D = images_of(M, tomography_key(M)) if files else (None, None, None)
         if len(files) < 10 or O is None:
+            data.pop("sig", None)
             return False
         if data.get("files") != files:
             txt.value = "Reading the images of your tomography..."
