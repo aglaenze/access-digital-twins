@@ -60,22 +60,27 @@ q.numbers("**Your grain.** Follow the brightest thin trace at this height, from 
     P.md(r"""
 ## 3. Rebuild the slice yourself
 
-**The goal.** Your tomography is a pile of shadows, one per angle. The Mars team wants a **map**: Σ at every point
-of a slice of the piece, seen from above, to see where the grains are. Turning shadows into a map is the
-**reconstruction**. In module 2 you did it by hand, guessing grains until the shadows fitted; in part 2, for one grain,
-from its sine curve. Here you do it for every point at once, as tomography software does, in four steps:
+The Mars team wants a **map** of the slice, Σ at every point, not shadows. Turning the shadows into a map is the
+**reconstruction**: here you do it for every point at once, as tomography software does.
 
-1. **Smear the shadows back**: each shadow is sent back across the slice along the path of the neutrons, and they are
-   added. Where the lines of all the angles cross, there is a grain.
-2. **Sharpen**: the filter that turns the blurred sum into Σ.
-3. **Fewer angles**: what you would lose by saving beam time.
-4. **Find your grain**: click on it, and compare with what its sine curve told you.
-
+**Step 1 · Send the shadows back.** A bump in a shadow says only "something along this line of the beam". So each
+shadow is sent back across the slice along the path of the neutrons, and the shadows are added: the bands cross where
+the grain is.
+""")
+    P.figure("meteorite_backproj.png", "Sending the shadows back: one band per shadow; where they cross, the grain.")
+    P.md(r"""
+**Step 2 · Sharpen.** Before it is sent back, each shadow can go through a **filter**: the *ramp* adds negative dips
+beside every edge (below); the *window* softens the ramp at the finest scale. In the lab, try them and watch the
+slice.
+""")
+    P.figure("meteorite_filters.png", "One shadow, before and after the ramp filter.")
+    P.md(r"""
+**Step 3 · Fewer angles**: what you lose by saving beam time. **Step 4 · Find your grain**: click on it.
 Move the mouse over the slice to read x, z and Σ.
 """)
     P.code("M.kit.backprojection_lab(M)")
     P.code(r"""
-q.choice("**Without a filter**, with all the projections smeared back: what does the slice look like?",
+q.choice("**Without a filter**, with all the shadows sent back: what does the slice look like?",
          ["A blurred glow: each point becomes a star fading away from it, and the values are not Σ.",
           "Sharp, with Σ in cm⁻¹.", "Empty."],
          answer=0, why={1: "Choose *none* and compare with *ramp*: edges and values.",
@@ -98,12 +103,16 @@ q.choice("With **1 in 4** (about 8 angles over 180°), what happens?",
          explanation="Each projection leaves a line across the slice; with few angles, the lines show. Fewer angles "
                      "save beam time but add artifacts.", title="Q5. Too few angles")
 q.choice("Circles centered on the rotation axis appear in the slices. Where do they come from?",
-         ["The open beam: its noise is the same in every projection, and a pixel always a little off, back-projected "
-          "from every angle, draws a circle around the axis.",
-          "The grains, which are round.", "The stage, which wobbles."],
-         answer=0, why={1: "They are centered on the axis whatever the sample.",
-                        2: "A wobble would blur, not draw circles."},
-         explanation="Hence a long open beam: its noise divides every image of the tomography (Maja counts it at least as long as one projection).",
+         ["From the open beam. Each of its pixels has its own small counting error, and every image of the tomography "
+          "is divided by this same open beam: one column of the camera is then a little too bright (or too dark) at "
+          "every angle. Sent back from all the angles, that column draws a circle around the axis.",
+          "From the grains, which are round.",
+          "From the stage, which wobbles as it turns."],
+         answer=0, why={1: "The circles are centered on the rotation axis, wherever the grains are.",
+                        2: "A wobble would blur the slice, not draw circles."},
+         explanation="An error that is the same in every image does not average out: it comes back at every angle. "
+                     "Hence a long open beam, so that its own noise is small: Maja counts it at least as long as one "
+                     "image of the tomography.",
          title="Q6. The rings")
 """)
     P.md(r"""

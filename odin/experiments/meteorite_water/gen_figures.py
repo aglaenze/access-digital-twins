@@ -4,6 +4,9 @@
 
 meteorite_question.png   The question of the Mars team (top of the page, her request of 2026-12-04): is the water spread
                          in the whole rock, or held in a few clasts? A drawing, not data: the clasts are placed at random.
+meteorite_backproj.png   Back-projection (module 3 part 3, her remark of 2026-12-10: "Smear the shadows back" was not
+                         understood): the shadow of the drawn slice at 1, 2, 3 and 30 angles, each sent back across the
+                         slice along the beam and added: the bands cross at the grain.
 meteorite_sinogram.png   How a sinogram is made (module 3, her request of 2026-12-10): one slice seen from above at 0°,
                          45° and 90°, the shadow of a grain on the camera at x' = x cos θ + z sin θ, and the profiles
                          stacked, one line per angle: the grain draws a sine curve. Computed (projections of a drawn
@@ -126,7 +129,83 @@ def sinogram():
     plt.close(fig)
 
 
+def backproj():
+    from matplotlib.patches import Rectangle, Circle, FancyArrowPatch
+    n = 241
+    g = np.linspace(-4, 4, n)
+    X, Z = np.meshgrid(g, g)                       # rows: z, columns: x
+    xp = np.linspace(-5.5, 5.5, 441)
+    sets = [(0,), (0, 60), (0, 60, 120)]      # (not all 30: what their sum looks like is Q3 of the page)
+    titles = ["(a) one shadow, θ = 0°", "(b) + the shadow at 60°", "(c) + the shadow at 120°"]
+    notes = ["the bump of the grain becomes a band\nalong the beam: the grain is\nsomewhere on it",
+             "two bands cross:\nthe grain is where they meet",
+             "three bands, one crossing point:\nthe grain"]
+    fig, axs = plt.subplots(1, 3, figsize=(11.5, 5.3))
+    for ax, angs, tt, nt in zip(axs, sets, titles, notes):
+        B = np.zeros_like(X)
+        for a in angs:
+            th = np.radians(a)
+            P = -np.log(_profile(th, xp))
+            B += np.interp(X * np.cos(th) + Z * np.sin(th), xp, P)
+        ax.imshow(B, origin="lower", extent=(-4, 4, -4, 4), cmap="magma")
+        ax.add_patch(Rectangle((-HW, -HD), 2 * HW, 2 * HD, fill=False, ec="white", lw=0.8, ls="--"))
+        ax.add_patch(Circle((GX, GZ), 0.45, fill=False, ec="#4FD1C5", lw=1.4))
+        if len(angs) <= 3:                          # the direction of the beam of the last shadow
+            th = np.radians(angs[-1])
+            d = np.array([-np.sin(th), np.cos(th)])
+            c0 = np.array([-2.6, -2.7])               # the arrow of the beam, always in the same corner
+            ax.add_patch(FancyArrowPatch(tuple(c0 - 0.7 * d), tuple(c0 + 0.7 * d), arrowstyle="-|>",
+                                         mutation_scale=13, color="#F2C230", lw=2))
+            ax.text(-3.8, -3.75, "beam", color="#F2C230", fontsize=9.5, fontweight="bold")
+        ax.set(title=tt, xlabel="x (mm)", xticks=[-4, -2, 0, 2, 4], yticks=[-4, -2, 0, 2, 4])
+        ax.text(0, -6.0, nt, ha="center", va="top", fontsize=9.5, color=INK, transform=ax.transData, clip_on=False)
+    axs[0].set_ylabel("depth z (mm)")
+    fig.text(0.5, 0.01, "The same drawn slice as the sinogram above (a drawing, not data): the dashed outline is the piece, the "
+             "cyan circle the grain.\n"
+             "Each shadow is sent back across the slice along the path of the neutrons, and "
+             "the shadows are added.", ha="center", fontsize=9.5, color="#566057")
+    fig.subplots_adjust(left=0.06, right=0.99, top=0.93, bottom=0.30, wspace=0.25)
+    fig.savefig(os.path.join(FIG, "meteorite_backproj.png"), dpi=130)
+    plt.close(fig)
+
+
+def _filtered(P, dx, kind):
+    """A shadow through the filter of the reconstruction: none, ramp |k|, or ramp × Hamming window."""
+    if kind == "none":
+        return P
+    k = np.fft.fftfreq(P.size, dx)
+    H = np.abs(k)
+    if kind == "window":
+        H = H * (0.54 + 0.46 * np.cos(np.pi * k / np.abs(k).max()))
+    return np.real(np.fft.ifft(np.fft.fft(P) * H))
+
+
+def filters():
+    """One shadow before and after the ramp filter (not the slices: what the filters do to the slice is Q4 of the
+    page)."""
+    xp = np.linspace(-5.5, 5.5, 441)
+    dx = xp[1] - xp[0]
+    fig, ax = plt.subplots(figsize=(7.6, 4.4))
+    P0 = -np.log(_profile(0.0, xp))
+    F0 = _filtered(P0, dx, "ramp")
+    ax.plot(xp, P0 / P0.max(), color=INK, lw=1.4, label="the shadow at 0° (−ln T)")
+    ax.plot(xp, F0 / F0.max(), color="#C2410C", lw=1.2, label="the same shadow, through the ramp filter")
+    ax.axhline(0, color="#999", lw=0.8)
+    ax.annotate("negative dips beside" + chr(10) + "each edge and the grain", (GX - 0.25, -0.55), (-2.5, -0.75),
+                fontsize=9.5, color="#C2410C", arrowprops=dict(arrowstyle="->", color="#C2410C"))
+    ax.set(xlim=(-4.5, 4.5), ylim=(-1.0, 1.55), xlabel="x′ on the camera (mm)", yticks=[0],
+           title="What the ramp filter does to one shadow")
+    ax.legend(loc="upper left", fontsize=9, frameon=False)
+    fig.text(0.5, 0.01, "The drawn slice of the sinogram above (a drawing, not data), at 0°, without noise.",
+             ha="center", fontsize=9, color="#566057")
+    fig.subplots_adjust(left=0.06, right=0.98, top=0.92, bottom=0.18)
+    fig.savefig(os.path.join(FIG, "meteorite_filters.png"), dpi=130)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
+    filters()
+    backproj()
     question()
     sinogram()
     print("figures/meteorite_question.png, figures/meteorite_sinogram.png")

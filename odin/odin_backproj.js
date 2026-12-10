@@ -1,5 +1,5 @@
 // "Rebuild the slice yourself" (kit.backprojection_lab): from the shadows of the tomography (one per angle) to the
-// map of Σ in a slice, in guided steps (her decision of 2026-12-09): 1. smear the shadows back one by one, 2. sharpen
+// map of Σ in a slice, in guided steps (her decision of 2026-12-09): 1. send the shadows back one by one, 2. sharpen
 // with the filter, 3. fewer angles, 4. find your grain. The back-projection is done here, on the projections already
 // filtered by Python (odin_radiography.fbp, the same geometry: a point (x, z) is seen at x' = x cos θ + z sin θ).
 function el(tag, attrs = {}, parent = null) {
@@ -70,7 +70,7 @@ function render({ model, el: root }) {
 
   // ------------------------------------------------------------ layout
   const tabs = el("div", { class: "bp-tabs" }, root);
-  const STEPS = ["1 · Smear the shadows back", "2 · Sharpen", "3 · Fewer angles", "4 · Find your grain"];
+  const STEPS = ["1 · Send the shadows back", "2 · Sharpen", "3 · Fewer angles", "4 · Find your grain"];
   const tabEls = STEPS.map((s, i) => { const b = el("button", { class: "bp-tab", text: s }, tabs); b.onclick = () => go(i); return b; });
   const say = el("div", { class: "bp-say" }, root);
   const ctl = el("div", { class: "bp-ctl" }, root);
@@ -146,13 +146,13 @@ function render({ model, el: root }) {
 
   // ------------------------------------------------------------ the steps
   const TXT = [
-    `<b>Maja:</b> you have ${A} shadows of the piece, one every ${c.angles[1] - c.angles[0]}°. A dark spot in a shadow says only <i>"something along this line of the beam"</i>. So send each shadow back across the slice, along the path the neutrons took, and add them: where the lines of all the angles cross, there is the grain. <b>Press ▶ and watch.</b>`,
-    `<b>Maja:</b> the grains are there, but blurred in a glow: each point became a star. The <b>filter</b> sharpens each shadow before it is smeared back. <b>Try the three filters</b>: watch the edges of the piece, Σ of the matrix, and the noise.`,
+    `<b>Maja:</b> you have ${A} shadows of the piece, one every ${c.angles[1] - c.angles[0]}°. A dark spot in a shadow says only <i>"something along this line of the beam"</i>. So each shadow is sent back across the slice, along the path the neutrons took, and they are added: where the bands of all the angles cross, there is the grain. <b>Press ▶ and watch</b> the bands pile up one by one.`,
+    `<b>Maja:</b> the grains are there, but blurred in a glow: each point became a star. Each shadow can go through a <b>filter</b> before it is sent back (the drawing above: the ramp adds negative dips beside every edge). <b>Try the three filters</b>: watch the edges of the piece, Σ of the matrix, and the noise.`,
     `<b>Maja:</b> each angle costs ${Math.round(c.t_image / 60)} minutes of beam. Could we take fewer? <b>Drop angles</b> and watch what appears in the slice.`,
     `<b>Maja:</b> your slice is at the height of the grain you followed in the sinogram. <b>Click on it</b> in the slice: where is it, and does it agree with what you found from its sine curve?`];
   ctl.innerHTML = "";
   const c1 = el("div", { class: "bp-row" }, ctl);
-  const play = el("button", { class: "bp-play", text: "▶ Smear them back" }, c1);
+  const play = el("button", { class: "bp-play", text: "▶ Send them back" }, c1);
   el("span", { class: "bp-l", text: "Shadows added:" }, c1);
   const kIn = el("input", { type: "range", min: 1, max: A, step: 1, class: "bp-range" }, c1);
   const kLab = el("span", { class: "bp-v" }, c1);
@@ -190,7 +190,7 @@ function render({ model, el: root }) {
     c1.style.display = step === 0 ? "" : "none";
     c2.style.display = step === 1 ? "" : "none";
     c3.style.display = step === 2 ? "" : "none";
-    play.textContent = playing ? "⏸ Stop" : "▶ Smear them back";
+    play.textContent = playing ? "⏸ Stop" : "▶ Send them back";
     kIn.value = k; kLab.textContent = `${k} of ${A}`;
     fBtns.forEach(([f, b]) => b.classList.toggle("on", f === filter));
     eBtns.forEach(([e, b]) => {
@@ -200,13 +200,13 @@ function render({ model, el: root }) {
     });
     const idx = step === 0 ? Array.from({ length: Math.max(1, k) }, (_, i) => i) : used();
     const ai = idx[idx.length - 1];
-    // left: in step 1 the shadow at θ and that shadow smeared back; later the shadow and the sinogram
+    // left: in step 1 the shadow at θ and that shadow sent back; later the shadow and the sinogram
     p1.style.display = p2.style.display = step === 0 ? "" : "none";
     grid.classList.toggle("one", step !== 0);
     if (step === 0) {
       h1.textContent = `① The shadow at θ = ${c.angles[ai]}°`;
       shadowPlot(cv1, ai);
-      h2.textContent = `② This shadow, smeared back along the beam`;
+      h2.textContent = `② This shadow, sent back along the beam`;
       const s1 = smear("none", ai);
       const [lo1, hi1] = range(s1);
       paint(cv2, s1, lo1, hi1);
@@ -217,7 +217,7 @@ function render({ model, el: root }) {
     const fixed = filter !== "none";
     const [lo, hi] = fixed ? [0, c.vmax] : range(sl);
     paint(cv3, sl, lo, hi);
-    h3.textContent = step === 0 ? `③ The sum: ${idx.length} of ${A} shadows smeared back`
+    h3.textContent = step === 0 ? `③ The sum: ${idx.length} of ${A} shadows sent back`
                     : `Your slice at y = ${c.y.toFixed(2)} mm (seen from above): ${idx.length} angles, ${FNAME[filter]}`;
     bar.innerHTML = `<span>${fixed ? "0" : "low"}</span><div class="bp-grad"></div><span>${fixed ? c.vmax.toFixed(1) + " cm⁻¹" : "high"}</span>` +
       `<span class="bp-u">${fixed ? "Σ (cm⁻¹)" : "not yet Σ: a blurred sum"}</span>`;
