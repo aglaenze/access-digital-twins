@@ -2325,12 +2325,83 @@ def _cards(M):
     return list(M._state().get("cards") or [])
 
 
+MAJA_SPOTS = [("H-rich region 1", "a large bright grain"), ("H-rich region 2", "a bright grain"),
+              ("H-rich region 3", "a small bright grain"), ("Fe-Ti oxide", "a faintly bright grain"),
+              ("apatite", "a speck"), ("matrix", "plain matrix")]
+
+
+def maja_cards(M, blur_mm=0.15):
+    """Maja's cards (module 4 without module 3, her remark of 2026-12-10): spots of the piece mounted, Σ in ODIN's
+    beam (natural mode) from the model, the contrast of each grain reduced by the blur of a tomography as module 4,
+    part 3 explains it (keep = 1 - 2^-(d/b)^2), a little noise. No thumbnail: they are not the student's images."""
+    import odin_radiography as tomo
+    import sample_library as sl
+    from odin_virtual import VirtualOdin
+    probe = VirtualOdin(session="spectrum")
+    probe.move(choppers=CHOPPERS, pinhole=0.01, diffuser="in", shutter="open")
+    spectrum = probe.camera_spectrum()
+    mats = sl.material_cfgs(M.spec)
+    s_m = tomo.effective_sigma(mats["matrix"], spectrum)
+    bodies = {}
+    for b, _, _ in sl.SceneSample(M.spec).scene.walk():
+        c, r = b.shape.bounding_sphere()
+        n = getattr(b, "material", None)
+        if n not in bodies or r > bodies[n][1]:
+            bodies[n] = ([float(x) for x in c], float(r))
+    rng = np.random.default_rng(20261210)
+    out = []
+    for name, label in MAJA_SPOTS:
+        if name == "matrix":
+            pos, s = [2.0, -2.0, -0.3], s_m
+        elif name in bodies and name in mats:
+            (pos, r) = bodies[name]
+            keep = 1 - 2 ** (-(2 * r / blur_mm) ** 2)
+            s = s_m + (tomo.effective_sigma(mats[name], spectrum) - s_m) * keep
+        else:
+            continue
+        mx = s_m * (1 + rng.normal(0, 0.03))
+        out.append(dict(x=round(pos[0], 2), y=round(pos[1], 2), z=round(pos[2], 2), sigma=round(s * (1 + rng.normal(0, 0.03)), 3),
+                        matrix=round(mx, 3), who="Maja", label=label))
+    return out
+
+
 def grain_cards(M):
-    """The slices with Measure Σ (explorer) and the cards (her request of 2026-12-10: the look of the explorer): "Keep
-    as a card" measures Σ at the cross and keeps it (position, Σ, matrix, ratio, a thumbnail of the slice around it);
-    a click on a card brings the cross back to it. The cards are then laid on the ruler of the suspects
-    (suspects_ruler)."""
-    explorer(M, measure=True, cards=True)
+    """Module 4, part 1: the cards. Since 2026-12-10 (her remark: find the spots in module 3, test them in module 4)
+    they are collected in module 3, part 4; here they are recalled. When module 3 is not in the page, the slices with
+    the cards are here (explorer_when_ready, cards=True)."""
+    import html as H
+    from IPython.display import HTML, display
+    chosen = getattr(getattr(M, "X", None), "chosen", None) or []
+    cs = _cards(M)
+    if not cs and "m3_tomography" not in chosen:
+        # module 3 not done: Maja's cards (her remark of 2026-12-10), measured on her own tomography
+        cs = maja_cards(M)
+        M._save_state(cards=cs)
+    if cs and all(c.get("who") == "Maja" for c in cs):
+        maja("You have not collected cards in module 3: here are mine, from my tomography of this piece. A ball of "
+             "0.06 mm radius on each spot, the matrix 0.4 to 0.6 mm around it.")
+    if not cs:
+        display(HTML("<div style='padding:10px 14px;border-radius:10px;background:#FFF6DB;border:1px solid #E8C766'>"
+                     "<b>No card yet.</b> Collect them in module 3, part 4 (<i>＋ Keep as a card</i> under the slices), "
+                     "then come back.</div>"))
+        return
+    def card(k, c):
+        top = (f"<img src='data:image/png;base64,{H.escape(c['png'])}' style='width:100%;border-radius:6px;"
+               "image-rendering:pixelated;margin:4px 0'>" if c.get("png") else
+               f"<div style='color:#8EA3B5;margin:3px 0'>{H.escape(c.get('label', ''))}</div>")
+        return ("<div style='width:140px;background:#0E1620;border:1px solid #2E4052;border-radius:10px;"
+                f"padding:6px 8px;color:#DCE6EE;font-size:12px'><b>Card {k + 1}</b>{top}"
+                f"<div style='color:#AFC0CF'>ratio <b style='color:#F2C230;font-size:14px'>"
+                f"{c['sigma'] / c['matrix']:.2f}</b></div><div style='color:#8EA3B5;font-size:10.5px;"
+                f"font-family:Consolas,monospace'>Σ {c['sigma']:.2f} · matrix {c['matrix']:.2f} cm⁻¹<br>"
+                f"x {c['x']:.2f} · y {c['y']:.2f} · z {c['z']:.2f} mm</div></div>")
+    theirs = cs[0].get("who") != "Maja"
+    cards = "".join(card(k, c) for k, c in enumerate(cs))
+    display(HTML("<div style='background:#121C26;border-radius:12px;padding:10px'><div style='color:#8EA3B5;"
+                 f"font-size:11px;letter-spacing:.08em;margin-bottom:6px'>{'YOUR CARDS FROM MODULE 3' if theirs else 'MAJA' + chr(39) + 'S CARDS'} · {len(cs)}</div>"
+                 f"<div style='display:flex;gap:10px;flex-wrap:wrap'>{cards}</div></div>"
+                 + ("<div style='color:#555;font-size:12.5px;margin-top:4px'>To add or remove cards, go back to "
+                    "module 3, part 4.</div>" if theirs else "")))
 
 
 def suspects_ruler(M):

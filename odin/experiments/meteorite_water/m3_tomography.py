@@ -129,7 +129,7 @@ the cross starts there. Many points are bright: stay on yours. Drag the cross up
 slices ($x$ across, 0 on the rotation axis; $y$ the height, 0 at the middle of the field; $z$ the depth along the beam
 at 0°, from −1 mm, the face the beam enters, to +1 mm, the back face).
 """)
-    P.code("M.kit.explorer_when_ready(M, measure=True, mark=\"grain\")")
+    P.code("M.kit.explorer_when_ready(M, measure=True, mark=\"grain\", cards=True)")
     P.code(r"""
 t = M.truth
 d_face = 1 - abs(t["z1"])
@@ -155,7 +155,17 @@ q.choice("**Alone or not?** Move through the slices around your grain. The brigh
          explanation="The bright grains come in clusters, as Naver et al. found in the real meteorite: whatever makes "
                      "them bright is concentrated in a few places. Which of them hold hydrogen is the next step.",
          title="Q8. Alone or not?")
+""")    P.md(r"""
+### Your other bright spots
+
+Your grain is not alone: many points of the slices are bright. Collect them as **cards**, in the panel above: drag the
+cross onto a spot and press **＋ Keep as a card**. It measures the mean $\Sigma$ in a small ball (0.06 mm radius) around
+the cross, and $\Sigma$ of the matrix around it (0.4 to 0.6 mm away, the median: the other grains do not count). Their
+**ratio** compares the spot with the matrix, almost independently of the spectrum of the beam (module 2). Keep 4 to 6
+cards: your grain, other bright spots, a faintly bright one, a dark one. A click on a card brings the cross back to
+it. Which of them hold water is the next question.
 """)
+
     P.further("Three more questions: how many angles, the beam hardening of neutrons, and how precisely your grain is "
               "placed.", r"""
 px_mm = 14.08 / M.kit.the_setup(M)["px"]

@@ -13,14 +13,10 @@ M.kit.maja("Three steps. Measure your grains and compare them with what the rock
            "grain looks fainter than it is. Then the proof only ODIN can give: the color of the neutrons.")
 """)
     P.md(r"""
-## 1. Measure your grains
+## 1. Your cards
 
-A tomogram is a 3D image made of **voxels** (volume pixels): small cubes, each holding one value of $\Sigma$.
-Drag the cross onto a bright grain, on either slice, then press **＋ Keep as a card**: it measures the mean $\Sigma$ in
-a small ball (0.06 mm radius) around the cross, and $\Sigma$ of the matrix around it (0.4 to 0.6 mm away, the median:
-the other grains do not count), and keeps them as a card. Their **ratio** compares the grain with the matrix, almost
-independently of the spectrum of the beam (module 2). Collect 4 to 6 cards: your grain of module 3, other bright
-grains, a faintly bright one, a dark one. A click on a card brings the cross back to it.
+Your cards hold the bright spots of your tomography: where they are, their $\Sigma$ and their **ratio** to the matrix
+around them.
 """)
     P.code("M.kit.grain_cards(M)")
     P.code(r"""
