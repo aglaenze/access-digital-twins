@@ -1,14 +1,15 @@
 """Module 3 of the meteorite: "The tomography" (her plan of 2026-12-09), the former parts 3 to 6 of module 2, with
 the setup of the series (the student's of module 1, her decision of 2026-12-09: the same parameters in every module).
 The student takes the tomography, follows a grain in the sinogram, rebuilds a slice projection by projection, and
-looks inside to give the Mars team a drilling plan. No code at any level. The tools are in kit.py."""
+looks inside to give the Mars team a target (drilled only if it proves to hold water). No code at any level. The tools are in kit.py."""
 
 
 def make(P):
     P.code(r"""
 M.kit.maja("One radiograph adds up the whole rock along the beam: it cannot say where a grain sits. Today you turn "
            "the rock, take a radiograph at every angle, and rebuild what is inside. At the end, the Mars team wants "
-           "a <b>drilling plan</b>: where to drill to reach the grain, without wasting the meteorite.")
+           "the exact position of your grain: a <b>target</b>. They will drill there only if the next tests show that "
+           "it holds water.")
 """)
     P.md(r"""
 ## 1. Your tomography
@@ -116,12 +117,13 @@ q.choice("Circles centered on the rotation axis appear in the slices. Where do t
          title="Q6. The rings")
 """)
     P.md(r"""
-## 4. Look inside: a plan for the Mars team
+## 4. Look inside: a target for the Mars team
 
 Your whole tomography, filtered, slice by slice. A slice is made of **voxels** (volume pixels): small cubes, here
 as wide as your pixels, each holding one value of $\Sigma$. You see a horizontal slice at the height you choose (seen from above), and a
-vertical slice at the depth you choose. **Your mission**: the Mars team wants to cut out **the grain you followed in
-part 2**, without wasting the rest of the meteorite. The dashed pink ring marks it, where your sine curve put it, and
+vertical slice at the depth you choose. **Your mission**: the Mars team wants the exact position of **the grain you
+followed in part 2**, ready for the drill if it proves to hold water (bright is not yet water: that is the next
+module). The dashed pink ring marks it, where your sine curve put it, and
 the cross starts there. Many points are bright: stay on yours. Drag the cross up and down on the vertical slice
 (right) to find the height where it is brightest, check it with *Measure Σ*, and read its coordinates under the
 slices ($x$ across, 0 on the rotation axis; $y$ the height, 0 at the middle of the field; $z$ the depth along the beam
@@ -131,7 +133,7 @@ at 0°, from −1 mm, the face the beam enters, to +1 mm, the back face).
     P.code(r"""
 t = M.truth
 d_face = 1 - abs(t["z1"])
-q.numbers("**The drilling plan.** Where exactly is your grain in the piece? Give the three coordinates of its "
+q.numbers("**The target.** Where exactly is your grain in the piece? Give the three coordinates of its "
           "**center** (mm, each to one decimal).",
           [dict(label="x", value=t["x1"], tol=0.15, unit="mm", sig=2),
            dict(label="y", value=t["y1"], tol=0.3, unit="mm", sig=2),
@@ -139,9 +141,9 @@ q.numbers("**The drilling plan.** Where exactly is your grain in the piece? Give
           hints=["Stay on the pink ring: drag the cross up and down on the vertical slice until the grain is brightest.",
                  "Read x, y and z in the cards under the slices."],
           explanation=f"x = {t['x1']:.2f}, y = {t['y1']:.2f}, z = {t['z1']:.2f} mm. The piece is 2 mm thick, its faces at "
-                      f"z = −1 and +1 mm: the drill enters the {'back' if t['z1'] > 0 else 'front'} face, the nearest, "
+                      f"z = −1 and +1 mm: if it is water, the drill enters the {'back' if t['z1'] > 0 else 'front'} face, the nearest, "
                       f"and goes {d_face:.2f} mm deep (1 − |z|). The tomogram places the grain to a few hundredths of a "
-                      "millimeter: the drill can aim at a region of 0.3 mm.", title="Q7. The drilling plan")
+                      "millimeter: the drill can aim at a region of 0.3 mm.", title="Q7. The target")
 q.choice("**Alone or not?** Move through the slices around your grain. The bright grains of the piece are:",
          ["Grouped in clusters: several small grains close together, and large regions with none.",
           "Spread evenly through the whole piece.",

@@ -191,13 +191,13 @@ modules:
       depth. The tomography is taken with the setup of module 1 (the figure: your radiograph).
     goal: >-
       Take the tomography with your setup of module 1, follow a grain in its sinogram, rebuild a slice yourself, look
-      inside, and give the Mars team a drilling plan for your grain.
+      inside, and give the Mars team the position of your grain: a target, if it proves to hold water.
     learn:
       - what a tomography costs in beam time;
       - what a sinogram is, and how a grain draws a sine curve in it;
       - "how back-projection, the ramp filter and the number of angles make a slice;"
       - how to turn a tomogram into coordinates on the sample.
-    questions: [the price, your grain, plain back-projection, the filters, too few angles, the rings, the drilling plan,
+    questions: [the price, your grain, plain back-projection, the filters, too few angles, the rings, the target,
                 alone or not]
     further: [how many angles, beam hardening for neutrons, how precise]
     needs: [radio]
@@ -214,8 +214,8 @@ modules:
       next:
         who: Maja
         text: >-
-          You know where to drill. But a bright grain stops many neutrons: is it water, or a heavy mineral? Before
-          anyone drills, we must be sure.
+          You know where your grain is. But a bright grain stops many neutrons: is it water, or a heavy mineral?
+          Before anyone drills, we must be sure.
   - id: m4_water
     title: Is it water?
     level: MSc
