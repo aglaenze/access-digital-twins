@@ -7,6 +7,7 @@
   * panel(M), nicos_box(M), files_box(M): the measuring step and the logbook;
   * so_far_figure(M, module): the figure of the "So far" box of a module.
 """
+import base64
 import json
 import os
 import re
@@ -2075,150 +2076,52 @@ def shadow_lab(M):
     display(g)
 
 
-_POINT_PAD_JS = r"""
-function render({ model, el }) {
-  const W = 420, H = 190, X0 = 4.4, Z0 = 1.5;              // mm shown: x in [-4.4, 4.4], z in [-1.5, 1.5]
-  const sx = (x) => W / 2 + x * (W - 40) / (2 * X0), sz = (z) => H / 2 - 12 - z * (H - 70) / (2 * Z0);
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("width", W); svg.setAttribute("height", H); svg.style.touchAction = "none";
-  svg.innerHTML = `<text x="${W / 2}" y="14" text-anchor="middle" font-size="13" font-weight="600" fill="#1B1F24">Your point in the slice (seen from above): drag it</text>
-    <rect x="${sx(-4)}" y="${sz(-1)}" width="${sx(4) - sx(-4)}" height="${sz(1) - sz(-1)}" fill="#EFE6DA" stroke="#8C6A4A" stroke-width="1.5"/>
-    <line x1="${sx(0)}" x2="${sx(0)}" y1="${sz(-1.3)}" y2="${sz(1.3)}" stroke="#B9AFA3" stroke-dasharray="3 3"/>
-    <line x1="${sx(-4.2)}" x2="${sx(4.2)}" y1="${sz(0)}" y2="${sz(0)}" stroke="#B9AFA3" stroke-dasharray="3 3"/>
-    <text x="${sx(4.3)}" y="${sz(0) + 4}" font-size="11" fill="#566057">x</text>
-    <text x="${sx(0) + 5}" y="${sz(1.12)}" font-size="11" fill="#566057">z + (back, toward the camera)</text>
-    <text x="${sx(0) + 5}" y="${sz(-1.38)}" font-size="11" fill="#566057">z − (front, toward the source)</text>
-    <text x="${sx(-4)}" y="${H - 22}" font-size="11" fill="#566057" text-anchor="middle">−4</text>
-    <text x="${sx(0)}" y="${H - 22}" font-size="11" fill="#566057" text-anchor="middle">0</text>
-    <text x="${sx(4)}" y="${H - 22}" font-size="11" fill="#566057" text-anchor="middle">4 mm</text>
-    <text class="rd" x="${W / 2}" y="${H - 5}" text-anchor="middle" font-size="12" fill="#1B1F24"></text>`;
-  const dot = document.createElementNS(ns, "circle");
-  dot.setAttribute("r", 9); dot.setAttribute("fill", "#4FD1C5"); dot.setAttribute("stroke", "#1B6E66");
-  dot.setAttribute("stroke-width", 2); dot.style.cursor = "grab";
-  svg.appendChild(dot);
-  const rd = svg.querySelector(".rd");
-  function place() {
-    const x = model.get("x"), z = model.get("z");
-    dot.setAttribute("cx", sx(x)); dot.setAttribute("cy", sz(z));
-    rd.textContent = `x = ${x.toFixed(2)} mm, z = ${z.toFixed(2)} mm`;
-  }
-  let drag = false;
-  function at(ev) {
-    const r = svg.getBoundingClientRect();
-    const x = ((ev.clientX - r.left) - W / 2) * (2 * X0) / (W - 40);
-    const z = -((ev.clientY - r.top) - (H / 2 - 12)) * (2 * Z0) / (H - 70);
-    const q = (v, lo, hi) => Math.round(Math.min(hi, Math.max(lo, v)) / 0.025) * 0.025;
-    model.set("x", q(x, -4, 4)); model.set("z", q(z, -1, 1)); model.save_changes();
-  }
-  svg.addEventListener("pointerdown", (ev) => { drag = true; svg.setPointerCapture(ev.pointerId); dot.style.cursor = "grabbing"; at(ev); });
-  svg.addEventListener("pointermove", (ev) => { if (drag) at(ev); });
-  svg.addEventListener("pointerup", () => { drag = false; dot.style.cursor = "grab"; });
-  model.on("change:x", place); model.on("change:z", place);
-  place();
-  el.appendChild(svg);
-}
-export default { render };
-"""
-
-
-def _point_pad_class():
-    import anywidget
-    import traitlets
-
-    class _PointPad(anywidget.AnyWidget):
-        _esm = _POINT_PAD_JS
-        x = traitlets.Float(0.0).tag(sync=True)
-        z = traitlets.Float(0.0).tag(sync=True)
-    return _PointPad
-
-
-def PointPad(**kw):
-    """A point of the slice (x across, z in depth, mm) to drag with the mouse (module 3, the sinogram)."""
-    global _POINT_PAD
-    if "_POINT_PAD" not in globals():
-        _POINT_PAD = _point_pad_class()
-    return _POINT_PAD(**kw)
-
-
 def sino_tracer(M):
-    """The sinogram of the student's tomography at the height he chooses, with the sine curve x' = x cos θ + z sin θ
-    of a point (x, z) he moves: when it follows a bright trace, the point is a grain of the slice."""
+    """The sinogram of the student's tomography at the height she chooses, with the sine curve x' = x cos θ + z sin θ
+    of a point (x, z) she drags in the slice: when it follows a bright trace, the point is a grain of the slice. One
+    widget (odin_console.SinoTrace, her request of 2026-12-10: the sliders were slow and badly laid out): the radiograph
+    at 0° with the height to drag, the sinogram, the slice; only a new height asks for the sinogram of its row."""
     import ipywidgets as w
-    import matplotlib.pyplot as plt
-    import live_view
+    import odin_console
     import odin_radiography as tomo
     from IPython.display import display
-    lay = w.Layout(width="460px")
-    y0 = round(M.truth["y1"] / 0.0275) * 0.0275
-    ys = w.FloatSlider(value=y0, min=-6.0, max=6.0, step=0.0275, description="Height y (mm)", readout_format=".2f",
-                       layout=lay)
-    px = w.FloatSlider(value=1.5, min=-4.0, max=4.0, step=0.025, description="Point x (mm)", readout_format=".2f",
-                       layout=lay)
-    pz = w.FloatSlider(value=0.5, min=-1.0, max=1.0, step=0.025, description="Point z (mm)", readout_format=".2f",
-                       layout=lay)
-    show = w.Checkbox(value=True, description="Draw the curve of my point", indent=False)
-    fine = w.Checkbox(value=True, description="Small details only (the slow change across the piece removed)",
-                      indent=False, layout=w.Layout(width="auto"))
-    view = live_view.FigureImage()
-    txt = w.HTML()
-    data = {}
+    from scipy.ndimage import gaussian_filter, gaussian_filter1d
+    files = tomography(M)
+    _, O, D = images_of(M, tomography_key(M)) if files else (None, None, None)
+    if len(files) < 10 or O is None:
+        display(w.HTML("<i>No tomography in your folder yet: take it above, then run this cell again.</i>"))
+        return None
+    a, P = tomo.sinogram(files, O, D)
+    n = P.shape[2]
+    half = float(tomo.extent()[1])
+    pix = 2 * half / n
+    size = M.spec["scene"]["bodies"][0]["shape"]["size"]
 
-    def load():
-        # the folder is read again only when its files change (her remark of 2026-12-10: moving y was slow, 2 s of
-        # the 3 went to reading the metadata of every file at each step)
-        sig = tuple(sorted(os.listdir(M.folder))) if os.path.isdir(M.folder) else ()
-        if data.get("sig") == sig and "P" in data:
-            return True
-        data["sig"] = sig
-        files = tomography(M)
-        _, O, D = images_of(M, tomography_key(M)) if files else (None, None, None)
-        if len(files) < 10 or O is None:
-            data.pop("sig", None)
-            return False
-        if data.get("files") != files:
-            txt.value = "Reading the images of your tomography..."
-            a, p = tomo.sinogram(files, O, D)
-            data.update(files=files, angles=a, P=p)
-        return True
+    def b64(arr, hi):
+        v = np.clip(255 * np.asarray(arr, float) / max(hi, 1e-9), 0, 255).astype(np.uint8)
+        return base64.b64encode(np.ascontiguousarray(v).tobytes()).decode()
 
-    def draw(_=None):
-        if not load():
-            txt.value = "No tomography in your folder yet: take it above, then move a slider."
-            return
-        a, p = data["angles"], data["P"]
-        n = p.shape[2]
-        row = int(np.clip(round(ys.value / tomo.pixel_mm(n) + (n - 1) / 2), 0, n - 1))
-        step = float(np.median(np.diff(a))) if len(a) > 1 else 6.0
-        with view:
-            fig, s_ = plt.subplots(figsize=(7.2, 4.4))
-            sino = p[:, row, :]
-            if fine.value:                             # the thick piece removed: the traces of the small grains stand out
-                from scipy.ndimage import gaussian_filter, gaussian_filter1d
-                sino = gaussian_filter(sino - gaussian_filter1d(sino, 8, axis=1), (0, 1.2))
-            im = s_.imshow(sino, aspect="auto", origin="lower", cmap="magma",
-                           extent=(*tomo.extent()[:2], a[0] - step / 2, a[-1] + step / 2),
-                           **(dict(vmin=0, vmax=float(np.percentile(sino, 99.5))) if fine.value else {}))
-            fig.colorbar(im, ax=s_, label="−ln T" + (", small details" if fine.value else ""))
-            if show.value:
-                th = np.linspace(a[0], a[-1], 200)
-                s_.plot(px.value * np.cos(np.radians(th)) + pz.value * np.sin(np.radians(th)), th, color="#4FD1C5",
-                        lw=1.0, ls="--", alpha=0.9)
-            s_.set(xlim=(-5, 5), xlabel="x′ on the camera (mm)", ylabel="angle θ (°)",
-                   title=f"Sinogram of your tomography at y = {ys.value:.2f} mm")
-            plt.tight_layout()
-        txt.value = f"{len(a)} angles from {a[0]:g}° to {a[-1]:g}°, one every {step:g}°."
+    k = max(1, n // 128)
+    r0 = P[0, :k * (n // k), :k * (n // k)].reshape(n // k, k, n // k, k).mean(axis=(1, 3))
+    radio = dict(n=n // k, data=b64(r0, float(np.percentile(r0, 99.5))))
+    y0 = round(M.truth["y1"] / pix) * pix
+    wd = odin_console.SinoTrace(ctx=dict(angles=[float(x) for x in a], half=half, pixel_mm=pix, radio=radio,
+                                         piece_hw=float(size[0]) / 2, piece_hd=float(size[2]) / 2, fine=True),
+                                x=1.5, z=0.5, y=float(y0))
 
-    for c_ in (ys, px, pz, show, fine):
-        c_.observe(live_view.throttled(draw), "value")
-    # the point in the slice, to take by hand (her request of 2026-12-10), tied to the sliders both ways
-    pad = PointPad(x=px.value, z=pz.value)
-    w.link((pad, "x"), (px, "value"))
-    w.link((pad, "z"), (pz, "value"))
-    display(w.VBox([ys, w.HBox([view, pad], layout=w.Layout(align_items="center")), txt, w.HBox([show, fine]),
-                    px, pz]))
-    draw()
-    return px, pz, ys
+    def send(_=None):
+        wd.busy = True
+        row = int(np.clip(round(wd.y / pix + (n - 1) / 2), 0, n - 1))
+        sino = P[:, row, :]
+        fine = gaussian_filter(sino - gaussian_filter1d(sino, 8, axis=1), (0, 1.2))
+        wd.row = dict(n=n, y=float(wd.y), raw=b64(sino, float(np.percentile(sino, 99.5))),
+                      fine=b64(fine, float(np.percentile(fine, 99.5))))
+        wd.busy = False
+
+    wd.observe(send, "y")
+    send()
+    display(wd)
+    return wd
 
 
 def _grain_answer(M):

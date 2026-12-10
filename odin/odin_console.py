@@ -137,6 +137,20 @@ if anywidget is not None:
         mark = traitlets.List(allow_none=True, default_value=None).tag(sync=True)
 
 
+    class SinoTrace(anywidget.AnyWidget):
+        """Follow a grain in the sinogram (odin_sinotrace.js): ctx (angles, half field, radiograph at 0°, piece),
+        row (the sinogram of the height y: raw and small details, uint8), the point (x, z) and the height y."""
+        _esm = HERE / "odin_sinotrace.js"
+        _css = HERE / "odin_console.css"
+        ctx = traitlets.Dict().tag(sync=True)
+        row = traitlets.Dict().tag(sync=True)
+        x = traitlets.Float(0.0).tag(sync=True)
+        z = traitlets.Float(0.0).tag(sync=True)
+        y = traitlets.Float(0.0).tag(sync=True)
+        fine = traitlets.Bool(True).tag(sync=True)
+        busy = traitlets.Bool(False).tag(sync=True)
+
+
     class SlabBench(anywidget.AnyWidget):
         """The bench of the slabs (odin_slabs.js)."""
         _esm = HERE / "odin_slabs.js"
