@@ -119,26 +119,28 @@ q.choice("Circles centered on the rotation axis appear in the slices. Where do t
 ## 4. Look inside: a plan for the Mars team
 
 Your whole tomography, filtered, slice by slice: a horizontal slice at the height you choose (seen from above), and a
-vertical slice at the depth you choose. **Your mission**: the Mars team wants to cut out the grain you followed, without
-wasting the rest of the meteorite. They need its position on the piece, in millimeters ($x$ across, 0 on the rotation
-axis; $y$ the height, 0 at the middle of the field; $z$ the depth along the beam at 0°, from −1 mm, the face the beam
-enters, to +1 mm, the back face), and how deep to drill. Find it with the cross, check it with *Measure Σ*, and read
-its coordinates on the sliders.
+vertical slice at the depth you choose. **Your mission**: the Mars team wants to cut out **the grain you followed in
+part 2**, without wasting the rest of the meteorite. The dashed pink ring marks it, where your sine curve put it, and
+the cross starts there. Many points are bright: stay on yours. Drag the cross up and down on the vertical slice
+(right) to find the height where it is brightest, check it with *Measure Σ*, and read its coordinates under the
+slices ($x$ across, 0 on the rotation axis; $y$ the height, 0 at the middle of the field; $z$ the depth along the beam
+at 0°, from −1 mm, the face the beam enters, to +1 mm, the back face).
 """)
-    P.code("M.kit.explorer_when_ready(M, measure=True)")
+    P.code("M.kit.explorer_when_ready(M, measure=True, mark=\"grain\")")
     P.code(r"""
 t = M.truth
 d_face = 1 - abs(t["z1"])
-q.numbers("**The drilling plan.** Your grain: at which **height y** is it, and how deep (mm) must the drill go, from the "
-          "face nearest to it, to reach its **center**? (each to one decimal)",
-          [dict(label="y", value=t["y1"], tol=0.3, unit="mm", sig=2),
-           dict(label="depth", value=d_face, tol=0.1, unit="mm", sig=2)],
-          hints=["The horizontal slice is at the height of its slider: move it until the grain is brightest.",
-                 "The piece is 2 mm thick, its faces at z = −1 and +1 mm: from the nearest face, depth = 1 − |z|."],
-          explanation=f"y = {t['y1']:.2f} mm; z = {t['z1']:.2f} mm, so {d_face:.2f} mm under the "
-                      f"{'back' if t['z1'] > 0 else 'front'} face (from the other one it would be {1 + abs(t['z1']):.2f} "
-                      "mm). The tomogram places it to a few hundredths of a millimeter: the drill can aim at a region "
-                      "of 0.3 mm.", title="Q7. The drilling plan")
+q.numbers("**The drilling plan.** Where exactly is your grain in the piece? Give the three coordinates of its "
+          "**center** (mm, each to one decimal).",
+          [dict(label="x", value=t["x1"], tol=0.15, unit="mm", sig=2),
+           dict(label="y", value=t["y1"], tol=0.3, unit="mm", sig=2),
+           dict(label="z", value=t["z1"], tol=0.15, unit="mm", sig=2)],
+          hints=["Stay on the pink ring: drag the cross up and down on the vertical slice until the grain is brightest.",
+                 "Read x, y and z in the cards under the slices."],
+          explanation=f"x = {t['x1']:.2f}, y = {t['y1']:.2f}, z = {t['z1']:.2f} mm. The piece is 2 mm thick, its faces at "
+                      f"z = −1 and +1 mm: the drill enters the {'back' if t['z1'] > 0 else 'front'} face, the nearest, "
+                      f"and goes {d_face:.2f} mm deep (1 − |z|). The tomogram places the grain to a few hundredths of a "
+                      "millimeter: the drill can aim at a region of 0.3 mm.", title="Q7. The drilling plan")
 q.choice("**Alone or not?** Move through the slices around your grain. The bright grains of the piece are:",
          ["Grouped in clusters: several small grains close together, and large regions with none.",
           "Spread evenly through the whole piece.",

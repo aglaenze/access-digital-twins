@@ -97,6 +97,14 @@ function render({ model, el: root }) {
     g.moveTo(x, y - 18); g.lineTo(x, y - 11); g.moveTo(x, y + 11); g.lineTo(x, y + 18); g.stroke();
     g.fillStyle = "rgba(79,209,197,.15)"; g.beginPath(); g.arc(x, y, 9, 0, 2 * Math.PI); g.fill();
   }
+  function ring(P, u, v) {
+    const g = P.ov.getContext("2d"), W = P.ov.width, Hh = P.ov.height, x = u * W, y = (1 - v) * Hh;
+    g.setLineDash([4, 3]); g.strokeStyle = "#FF7AB6"; g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y, 15, 0, 2 * Math.PI); g.stroke(); g.setLineDash([]);
+    g.font = "bold 11px system-ui"; g.fillStyle = "#FF7AB6";
+    const t = "your grain (part 2)", tw = g.measureText(t).width;
+    g.fillText(t, Math.min(W - tw - 4, Math.max(4, x - tw / 2)), y > 30 ? y - 20 : y + 30);
+  }
   const fx = (x) => (x - B.x0) / (B.x1 - B.x0), fz = (z) => (z - B.z0) / (B.z1 - B.z0), fy = (y) => (y - B.y0) / (B.y1 - B.y0);
   function zoom(cv, P, u, v, du, dv, scaleMm) {
     // cv: the zoom canvas; P: the panel whose image is magnified; (u, v): the cross (fractions, v from the bottom);
@@ -129,6 +137,10 @@ function render({ model, el: root }) {
     drawZoom();
     cross(H, fx(x), fz(z), fz(z));
     cross(V, fx(x), fy(y), fy(y));
+    if (c.mark) {                                  // the grain followed in part 2 (module 3)
+      ring(H, fx(c.mark.x), fz(c.mark.z));
+      ring(V, fx(c.mark.x), fy(c.mark.y));
+    }
     H.h.textContent = `Horizontal slice at y = ${y.toFixed(2)} mm`;
     V.h.textContent = `Vertical slice at z = ${z.toFixed(2)} mm`;
     pos.innerHTML = `<div class="vx-c"><span>x</span><b>${x.toFixed(2)}</b><i>mm across</i></div>` +

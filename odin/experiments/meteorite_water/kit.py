@@ -667,7 +667,17 @@ class _Val:
 EXPLORER_BOX = dict(x0=-4.6, x1=4.6, z0=-1.6, z1=1.6, y0=-6.6, y1=6.6)      # what the slices show (mm)
 
 
-def explorer(M, measure=True, start=None, rec=None, keep=True, extra=()):
+def your_grain(M):
+    """(x, y, z) of the grain the student followed in the sinogram (module 3 part 2): x and z of her answer to "Your
+    grain" (or of the point of the tracer), y the height of the tracer; None before."""
+    sino = M._state().get("sino") or {}
+    xz = _grain_answer(M) or ([sino["x"], sino["z"]] if "x" in sino else None)
+    if xz is None or "y" not in sino:
+        return None
+    return dict(x=float(xz[0]), y=float(sino["y"]), z=float(xz[1]))
+
+
+def explorer(M, measure=True, start=None, rec=None, keep=True, extra=(), mark=None):
     """The slices of the tomography with a cross dragged on them (odin_console.VolumeExplorer, her requests of
     2026-12-10: the sliders were slow; drag the cross on the image): the horizontal slice at the height y and the
     vertical slice at the depth z; the cross moves at once, the slice that changed is computed when it is let go (only
@@ -678,6 +688,10 @@ def explorer(M, measure=True, start=None, rec=None, keep=True, extra=()):
     import ipywidgets as w
     import odin_console
     from IPython.display import display
+    if mark == "grain":                       # the grain of part 2, marked, and the cross starts on it
+        mark = your_grain(M)
+        if mark and not start:
+            start = mark
     st = start or spot(M) or {}
     rec = rec or reconstruction(M)
     B = EXPLORER_BOX
@@ -692,7 +706,8 @@ def explorer(M, measure=True, start=None, rec=None, keep=True, extra=()):
     box = dict(x0=float(mm[kx[0]] - step / 2), x1=float(mm[kx[-1]] + step / 2), z0=float(mm[kz[0]] - step / 2),
                z1=float(mm[kz[-1]] + step / 2), y0=float(mm[ky[0]] - step / 2), y1=float(mm[ky[-1]] + step / 2))
     wd = odin_console.VolumeExplorer(ctx=dict(box=box, vmax=vmax, step=step, measure=bool(measure),
-                                              zlim=[-hd, hd], zoom=6, r_spot=max(0.06, float(rec.pixel))),
+                                              zlim=[-hd, hd], zoom=6, r_spot=max(0.06, float(rec.pixel)),
+                                              mark=mark or None),
                                      x=float(st.get("x", 0.0)), y=float(y0), z=float(st.get("z", 0.0)))
     last = {}
 
@@ -2137,6 +2152,8 @@ def sino_tracer(M):
         wd.busy = False
 
     wd.observe(send, "y")
+    # kept for part 4 (her remark of 2026-12-10: in Q7 "your grain" was lost among the bright points)
+    wd.observe(lambda _=None: M._save_state(sino=dict(x=float(wd.x), z=float(wd.z), y=float(wd.y))), ["x", "z", "y"])
     send()
     display(wd)
     return wd
