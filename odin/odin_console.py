@@ -151,6 +151,22 @@ if anywidget is not None:
         busy = traitlets.Bool(False).tag(sync=True)
 
 
+    class VolumeExplorer(anywidget.AnyWidget):
+        """The slices of a tomography with a cross dragged on them (odin_volume.js)."""
+        _esm = HERE / "odin_volume.js"
+        _css = HERE / "odin_console.css"
+        ctx = traitlets.Dict().tag(sync=True)
+        hslice = traitlets.Dict().tag(sync=True)
+        vslice = traitlets.Dict().tag(sync=True)
+        x = traitlets.Float(0.0).tag(sync=True)
+        y = traitlets.Float(0.0).tag(sync=True)
+        z = traitlets.Float(0.0).tag(sync=True)
+        hbusy = traitlets.Bool(False).tag(sync=True)
+        vbusy = traitlets.Bool(False).tag(sync=True)
+        request = traitlets.Int(0).tag(sync=True)
+        result = traitlets.Unicode("").tag(sync=True)
+
+
     class SlabBench(anywidget.AnyWidget):
         """The bench of the slabs (odin_slabs.js)."""
         _esm = HERE / "odin_slabs.js"

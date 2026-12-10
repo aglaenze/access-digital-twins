@@ -650,72 +650,90 @@ def reduce_box(M, result=None):
     display(w.VBox([w.HBox([btn, ctl.stop]), ctl.status, txt, img]))
 
 
+class _Val:
+    """x, y or z of the explorer, read as a slider was (.value), for the pages that use them."""
+    def __init__(self, wd, name):
+        self._wd, self._n = wd, name
+
+    @property
+    def value(self):
+        return float(getattr(self._wd, self._n))
+
+    @value.setter
+    def value(self, v):
+        setattr(self._wd, self._n, float(v))
+
+
+EXPLORER_BOX = dict(x0=-4.6, x1=4.6, z0=-1.6, z1=1.6, y0=-6.6, y1=6.6)      # what the slices show (mm)
+
+
 def explorer(M, measure=True, start=None, rec=None, keep=True, extra=()):
-    """The slices of the tomography with a cross (+) moved by three sliders, and the button "Measure Σ": Σ in a ball of
-    0.06 mm around the cross and the matrix around it (0.4-0.6 mm away, the median); the spot is kept with the
-    proposal (save_spot, unless keep=False). rec: another reconstruction (the game); extra: widgets put under the
-    measure. Returns the sliders (x, y, z) and the last measure (dict, filled by Measure Σ)."""
+    """The slices of the tomography with a cross dragged on them (odin_console.VolumeExplorer, her requests of
+    2026-12-10: the sliders were slow; drag the cross on the image): the horizontal slice at the height y and the
+    vertical slice at the depth z; the cross moves at once, the slice that changed is computed when it is let go (only
+    the box of EXPLORER_BOX). "Measure Σ": Σ in a ball of 0.06 mm around the cross and the matrix around it (0.4-0.6
+    mm away, the median); the spot is kept with the proposal (save_spot, unless keep=False). rec: another
+    reconstruction (the game); extra: widgets put under it. Returns x, y, z (objects with .value) and the last measure
+    (dict, filled by Measure Σ)."""
     import ipywidgets as w
-    import matplotlib.pyplot as plt
-    import live_view
+    import odin_console
     from IPython.display import display
     st = start or spot(M) or {}
-    y0 = st["y"] if "y" in st else round(M.truth["y1"] / 0.0275) * 0.0275
-    ys = w.FloatSlider(value=y0, min=-6.0, max=6.0, step=0.0275, description="Height y (mm)",
-                       continuous_update=True, readout_format=".2f", layout=w.Layout(width="460px"))
-    zs = w.FloatSlider(value=st.get("z", 0.0), min=-1.0, max=1.0, step=0.0275, description="Depth z (mm)",
-                       continuous_update=True, readout_format=".2f", layout=w.Layout(width="460px"))
-    xs = w.FloatSlider(value=st.get("x", 0.0), min=-4.0, max=4.0, step=0.0275, description="Point x (mm)",
-                       continuous_update=True, readout_format=".2f", layout=w.Layout(width="460px"))
-    view = live_view.FigureImage()
     rec = rec or reconstruction(M)
+    B = EXPLORER_BOX
+    vmax = 2.0
+    step = float(rec.pixel)
+    hd = float(M.spec["scene"]["bodies"][0]["shape"]["size"][2]) / 2 if getattr(M, "spec", None) else 1.0
+    y0 = st["y"] if "y" in st else round(M.truth["y1"] / step) * step
+    mm = rec.mm
+    kx = np.where((mm >= B["x0"]) & (mm <= B["x1"]))[0]
+    kz = np.where((mm >= B["z0"]) & (mm <= B["z1"]))[0]
+    ky = np.where((mm >= B["y0"]) & (mm <= B["y1"]))[0]
+    box = dict(x0=float(mm[kx[0]] - step / 2), x1=float(mm[kx[-1]] + step / 2), z0=float(mm[kz[0]] - step / 2),
+               z1=float(mm[kz[-1]] + step / 2), y0=float(mm[ky[0]] - step / 2), y1=float(mm[ky[-1]] + step / 2))
+    wd = odin_console.VolumeExplorer(ctx=dict(box=box, vmax=vmax, step=step, measure=bool(measure),
+                                              zlim=[-hd, hd], zoom=6, r_spot=max(0.06, float(rec.pixel))),
+                                     x=float(st.get("x", 0.0)), y=float(y0), z=float(st.get("z", 0.0)))
     last = {}
 
-    def draw(_=None):
-        h, v = rec.horizontal(ys.value), rec.vertical(zs.value)
-        with view:
-            fig, (a, b) = plt.subplots(1, 2, figsize=(12, 5.2), gridspec_kw=dict(width_ratios=[1.6, 1]))
-            kw = dict(origin="lower", extent=_ext(), cmap="magma", vmin=0, vmax=2.0)
-            im = a.imshow(h, **kw)
-            a.set(xlim=(-4.6, 4.6), ylim=(-1.6, 1.6), xlabel="x (mm)", ylabel="depth z (mm)",
-                  title=f"Horizontal slice at y = {ys.value:.2f} mm")
-            a.axhline(zs.value, color="w", lw=0.6, ls="--")
-            a.plot(xs.value, zs.value, "c+", ms=14, mew=1.5)
-            b.imshow(v, **kw)
-            b.set(xlim=(-4.6, 4.6), ylim=(-6.6, 6.6), xlabel="x (mm)", ylabel="y (mm)",
-                  title=f"Vertical slice at depth z = {zs.value:.2f} mm")
-            b.axhline(ys.value, color="w", lw=0.6, ls="--")
-            b.plot(xs.value, ys.value, "c+", ms=10, mew=1.5)
-            fig.colorbar(im, ax=[a, b], label="Σ (cm⁻¹)", shrink=0.8)
+    def pack(a):
+        v = np.clip(255 * np.asarray(a, float) / vmax, 0, 255).astype(np.uint8)
+        return dict(nx=int(a.shape[1]), ny=int(a.shape[0]), data=base64.b64encode(v.tobytes()).decode())
 
-    for s_ in (ys, zs, xs):
-        s_.observe(live_view.throttled(draw), "value")
-    parts = [ys, zs, xs, view]
-    if measure:
-        btn = w.Button(description="Measure Σ", button_style="success", icon="crosshairs",
-                       layout=w.Layout(width="auto"))
-        res = w.HTML()
+    def hslice(_=None):
+        wd.hbusy = True
+        X, Z = np.meshgrid(mm[kx], mm[kz])
+        h = rec._bp([rec._row(wd.y)], X.ravel(), Z.ravel()).reshape(len(kz), len(kx))
+        wd.hslice = pack(h)
+        wd.hbusy = False
 
-        def measure_(_=None):
-            r0 = max(0.06, rec.pixel)                 # a ball that holds voxels also with 110 µm pixels (the game)
-            s_spot = rec.value(xs.value, ys.value, zs.value, r0)
-            ang = np.linspace(0, 2 * np.pi, 12, endpoint=False)
-            ring = [rec.value(xs.value + d * np.cos(a), ys.value, float(np.clip(zs.value + d * np.sin(a), -0.85, 0.85)),
-                              max(0.04, rec.pixel)) for d in (0.4, 0.6) for a in ang]
-            mat = float(np.median(ring))
-            last.update(x=xs.value, y=ys.value, z=zs.value, sigma=s_spot, matrix=mat)
-            if keep:
-                save_spot(M, x=xs.value, y=ys.value, z=zs.value, sigma=s_spot, matrix=mat)
-            res.value = (f"At x = {xs.value:.2f}, y = {ys.value:.2f}, z = {zs.value:.2f} mm: <b>Σ = {s_spot:.2f} "
-                         f"cm⁻¹</b>; the matrix around it: <b>Σ = {mat:.2f} cm⁻¹</b>; ratio spot / matrix = "
-                         f"<b>{s_spot / mat:.1f}</b>.")
+    def vslice(_=None):
+        wd.vbusy = True
+        v = rec._bp(list(ky), mm[kx], np.full(len(kx), wd.z))
+        wd.vslice = pack(v)
+        wd.vbusy = False
 
-        btn.on_click(measure_)
-        parts += [btn, res]
-    parts += list(extra)
-    display(w.VBox(parts))
-    draw()
-    return xs, ys, zs, last
+    def measure_(_=None):
+        x, y, z = wd.x, wd.y, wd.z
+        r0 = max(0.06, rec.pixel)                 # a ball that holds voxels also with 110 µm pixels (the game)
+        s_spot = rec.value(x, y, z, r0)
+        ang = np.linspace(0, 2 * np.pi, 12, endpoint=False)
+        ring = [rec.value(x + d * np.cos(a), y, float(np.clip(z + d * np.sin(a), -0.85, 0.85)), max(0.04, rec.pixel))
+                for d in (0.4, 0.6) for a in ang]
+        mat = float(np.median(ring))
+        last.update(x=x, y=y, z=z, sigma=s_spot, matrix=mat)
+        if keep:
+            save_spot(M, x=x, y=y, z=z, sigma=s_spot, matrix=mat)
+        wd.result = (f"At x = {x:.2f}, y = {y:.2f}, z = {z:.2f} mm: <b>Σ = {s_spot:.2f} cm⁻¹</b>; the matrix around "
+                     f"it: <b>Σ = {mat:.2f} cm⁻¹</b>; ratio spot / matrix = <b>{s_spot / mat:.1f}</b>.")
+
+    wd.observe(hslice, "y")
+    wd.observe(vslice, "z")
+    wd.observe(measure_, "request")
+    hslice()
+    vslice()
+    display(w.VBox([wd] + list(extra)))
+    return _Val(wd, "x"), _Val(wd, "y"), _Val(wd, "z"), last
 
 
 def explorer_when_ready(M, **kw):
