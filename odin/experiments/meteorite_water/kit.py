@@ -1183,6 +1183,7 @@ def blur_of_setup(M):
 # to measure the rock and its grains (reduction_view).
 
 ELEMENTS = ("H", "O", "Si", "Fe")
+Z_OF = {"H": 1, "O": 8, "Si": 14, "Fe": 26}          # atomic numbers, written beside the symbols
 # removed from a beam by one atom (barn). Neutrons at 1.8 Å: scattering (bound atom) + absorption, V. F. Sears,
 # Neutron News 3, 26 (1992). X-rays of 50 keV: mass attenuation coefficients of NIST XCOM (cm²/g) × A / N_A.
 PER_ATOM = {"neutrons": (82.02 + 0.33, 4.23, 2.17 + 0.17, 11.62 + 2.56),
@@ -1198,7 +1199,8 @@ def beams_guess(M):
     import matplotlib.pyplot as plt
     import live_view
     from IPython.display import display
-    pick = {b: w.ToggleButtons(options=ELEMENTS, value=None, style={"button_width": "60px"}) for b in PER_ATOM}
+    pick = {b: w.ToggleButtons(options=[(f"{e} (Z = {Z_OF[e]})", e) for e in ELEMENTS], value=None,
+                               style={"button_width": "110px"}) for b in PER_ATOM}
     see = w.Button(description="Show the numbers", icon="eye", button_style="primary", layout=w.Layout(width="auto"))
     view = live_view.FigureImage()
     txt = w.HTML()
@@ -1212,7 +1214,8 @@ def beams_guess(M):
             for ax, b, col in ((axs[0], "X-rays", "#1B5E9A"), (axs[1], "neutrons", "#2FB862")):
                 v = PER_ATOM[b]
                 top = ELEMENTS[int(np.argmax(v))]
-                ax.bar(ELEMENTS, v, color=["#C0392B" if e == top else col for e in ELEMENTS])
+                ax.bar([f"{e}\nZ = {Z_OF[e]}" for e in ELEMENTS], v,
+                       color=["#C0392B" if e == top else col for e in ELEMENTS])
                 ax.set_yscale("log")
                 ax.set_title({"X-rays": "X-rays (50 keV)", "neutrons": "neutrons (1.8 Å)"}[b] +
                              f": your guess {pick[b].value}")
