@@ -21,8 +21,8 @@ rest of the page uses your last tomography (at least 10 images).
     P.code("M.kit.tomography_room(M)")
     P.code(r"""
 ts = M.kit.the_setup(M)["t"]
-q.number(f"**The price.** 30 images of {ts:g} s: how many **hours** of beam on ODIN (the turns of the stage take no "
-         "beam)?",
+q.number(f"**The price.** 30 images of {ts:g} s: how many **hours** of beam on ODIN, not counting the time the "
+         "stage takes to turn between the images?",
          value=30 * ts / 3600, tol=0.05, rel=True, unit="h",
          mistakes=[(30 * ts / 60, "that is in minutes; divide by 60 again")],
          hints=["Images × seconds per image, then 3600 s in an hour."],
