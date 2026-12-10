@@ -155,7 +155,8 @@ q.choice("**Alone or not?** Move through the slices around your grain. The brigh
          explanation="The bright grains come in clusters, as Naver et al. found in the real meteorite: whatever makes "
                      "them bright is concentrated in a few places. Which of them hold hydrogen is the next step.",
          title="Q8. Alone or not?")
-""")    P.md(r"""
+""")
+    P.md(r"""
 ### Your other bright spots
 
 Your grain is not alone: many points of the slices are bright. Collect them as **cards**, in the panel above: drag the
@@ -165,6 +166,7 @@ the cross, and $\Sigma$ of the matrix around it (0.4 to 0.6 mm away, the median:
 cards: your grain, other bright spots, a faintly bright one, a dark one. A click on a card brings the cross back to
 it. Which of them hold water is the next question.
 """)
+
 
     P.further("Three more questions: how many angles, the beam hardening of neutrons, and how precisely your grain is "
               "placed.", r"""
