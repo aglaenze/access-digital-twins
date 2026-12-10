@@ -1431,7 +1431,7 @@ def own_rows(M):
     return [r for r in rows(M) if mine(r)]
 
 
-def control_room(M, nicos=False):
+def control_room(M, nicos=False, rotation=True):
     """The control room (odin_console: an animated beamline, the controls, dial gauges, the screen of the camera
     filling during the count; her request of 2026-12-09). The title of each file is set from the settings."""
     import odin_console
@@ -1442,9 +1442,13 @@ def control_room(M, nicos=False):
              rock_mm=[float(size[0]), float(size[2])], L_mm=L_PINHOLE_MM, field_mm=FIELD_MM,
              scint={str(px): v[0] for px, v in CAMERAS.items()}, grain_mm=GRAIN_MM, contrast=GRAIN_C, rose=ROSE,
              limits=dict(blur_mm=BLUR_MAX_MM, pix_mm=PIX_MAX_MM, noise=NOISE_MAX),
-             pinholes=list(PINHOLES), distances=list(DISTANCES_MM), exposures=list(EXPOSURES_S))
+             pinholes=list(PINHOLES), distances=list(DISTANCES_MM), exposures=list(EXPOSURES_S),
+             rotation=rotation)
+    state = _room_state(M)
+    if not rotation:                         # module 1: the rock stays at 0° (the turn comes with the tomography)
+        state["rot"] = 0
     display(odin_console.console(
-        M.instrument, M.sample, c, state=_room_state(M), save=lambda st: M._save_state(room=st),
+        M.instrument, M.sample, c, state=state, save=lambda st: M._save_state(room=st),
         after_count=[lambda: [f() for f in list(_AFTER_COUNT)]],
         rows=lambda: own_rows(M), nicos=nicos,
         home_distance=DET_DIST_M, choppers=CHOPPERS))

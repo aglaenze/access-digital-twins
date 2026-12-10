@@ -86,7 +86,7 @@ camera 100 µm, the thin one 20 µm): the blur gauge adds it. Rest the pointer o
 """)
     if P.opt["measure"] == "nicos":
         P.md("You measure in **NICOS**: the control room gives you the commands of each image; type them in NICOS.")
-    P.code(f"M.kit.control_room(M, nicos={P.opt['measure'] == 'nicos'})")
+    P.code(f"M.kit.control_room(M, nicos={P.opt['measure'] == 'nicos'}, rotation=False)")
     P.code(r"""
 def _blur_expl():
     c = M.kit._room_state(M)
@@ -151,7 +151,7 @@ in the beam: the shutter, the rock in or out. Each image appears in the calculat
 """)
     if P.opt["measure"] == "nicos":
         P.md("You measure in **NICOS**: the control room gives you the commands of each image; type them in NICOS.")
-    P.code(f"M.kit.control_room(M, nicos={P.opt['measure'] == 'nicos'})")
+    P.code(f"M.kit.control_room(M, nicos={P.opt['measure'] == 'nicos'}, rotation=False)")
     P.md(r"""
 Then combine your images with the signs, press **Compute**, and look at the result: beside the rock it should be 1.
 Try as many things as you like; count more images if you need them.

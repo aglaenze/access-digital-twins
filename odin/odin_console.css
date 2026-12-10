@@ -211,3 +211,5 @@
 .sb-fit { stroke: #5FE0F0; stroke-width: 2; stroke-dasharray: 6 4; }
 .sb-handle { fill: #5FE0F0; stroke: #fff; stroke-width: 1.5; cursor: grab; }
 .sb-note { font-size: 12px; color: #AFC0CF; margin-top: 4px; } .sb-note b { color: #F2C230; }
+
+.oc-off { opacity: .38; pointer-events: none; filter: grayscale(1); }

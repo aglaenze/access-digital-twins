@@ -168,6 +168,12 @@ function render({ model, el: root }) {
   const rotLab = el("span", { class: "oc-digit" }, rotV);
   rb1.onclick = () => set({ rot: Math.max(0, s.rot - 15) });
   rb2.onclick = () => set({ rot: Math.min(180, s.rot + 15) });
+  if (c.rotation === false) {                     // module 1: the rock is not turned yet (her remark of 2026-12-10)
+    rotV.parentElement.classList.add("oc-off");
+    rotV.parentElement.title = "The rock stays at 0° here: turning it comes with the tomography.";
+    rb1.disabled = rb2.disabled = true;
+    el("span", { class: "oc-swl", text: "turning comes with the tomography" }, rotV);
+  }
   // pinhole: four holes
   const pinV = ctlRow("Pinhole D", "The hole the beam comes through, 10.5 m before the rock.");
   const pinBs = c.pinholes.map(d => {
