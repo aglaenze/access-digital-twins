@@ -1728,11 +1728,53 @@ def image_calculator(M, result=None):
                     w.HTML("<b>Signs</b>"), w.HBox(ops + [left, right, back, clear]), expr, w.HBox([go]), say, view]))
 
 
-def reduction_view(M, result=None):
+def module1_summary(M):
+    """The end of module 1 (her design of 2026-12-10): what the student built (the transmission of her images beside
+    the card of her setup and its gauges), what is known and what is not yet, then the Mars team hands over to module
+    2."""
+    import odin_radiography as tomo
+    from IPython.display import display, HTML
+    s = the_setup(M)
+    p = plan(_ctx(M), float(s["D"]), float(s["l_mm"]), int(s["px"]), float(s["t"]), float(s["t"]))
+    try:
+        S, O, D = chosen_images(M)
+        T = tomo.transmission(S, O, D) if M._state().get("calc_found") else None
+    except ValueError:
+        T = None
+    if T is not None:
+        import base64
+        img = ("<div style='font-size:13px;color:#566057'>Your transmission of the rock</div><img style='width:300px;"
+               "image-rendering:pixelated;border-radius:6px' src='data:image/png;base64,"
+               + base64.b64encode(_png(T, vmin=0.8, vmax=1.05)).decode() + "'>")
+    else:
+        img = "<i>(your transmission appears here once you have found it above)</i>"
+    gauge = lambda lab, v, lim, ok: (f"<tr><td>{lab}</td><td><b>{v}</b></td><td style='color:#566057'>Maja: {lim}</td>"
+                                     f"<td>{'✔' if ok else '✘'}</td></tr>")
+    card = ("<table style='font-size:13.5px;border-collapse:collapse' cellpadding='3'>"
+            f"<tr><td colspan=4><b>Your setup</b>: {setup_text(s)}</td></tr>"
+            + gauge("Blur", f"{1000 * p['blur']:.0f} µm", f"≤ {1000 * BLUR_MAX_MM:.0f} µm", p["ok"]["blur"])
+            + gauge("Pixel", f"{1000 * p['pix']:.0f} µm", f"≤ {1000 * PIX_MAX_MM:.0f} µm", p["ok"]["pixel"])
+            + "</table>")
+    cols = ("<div style='display:flex;gap:14px;margin-top:10px;font-size:14px'>"
+            "<div style='flex:1;background:#E9F6EE;border-radius:8px;padding:8px 12px'><b>What you know</b><ul style='margin:4px 0'>"
+            "<li>the rock lets most of the neutrons through;</li><li>your camera shows dark grains of 0.15 mm;</li>"
+            "<li>how to make a clean transmission from the images you count.</li></ul></div>"
+            "<div style='flex:1;background:#FDF3DC;border-radius:8px;padding:8px 12px'><b>What you do not know yet</b>"
+            "<ul style='margin:4px 0'><li>what these grains are made of;</li><li>how deep inside the rock they sit."
+            "</li></ul></div></div>")
+    display(HTML(f"<div style='display:flex;gap:18px;align-items:center;flex-wrap:wrap'><div>{img}</div>"
+                 f"<div>{card}</div></div>{cols}"))
+    maja("We have seen your radiograph. These dark spots: is it the water? And if they are inside the rock, how deep "
+         "must we drill? We drill only once.", who="The Mars team")
+
+
+def reduction_view(M, result=None, zoom=True):
     """The transmission of the files the student found it with, from the reduction (dark scaled to the exposure,
     per proton charge, divided by the open beam), in the explorer of odin_console (her remark of 2026-12-09: the
     sliders of the probe did not work; drag the orange box itself): the whole image with the box to drag, its zoom,
-    and a probe of one grain put on the zoom, giving T inside it and how much darker than around it."""
+    and a probe of one grain put on the zoom, giving T inside it and how much darker than around it.
+    zoom=False (module 1, her remark of 2026-12-10: the zoom serves in module 2, not here): the image of T alone, with
+    the square at the center where its mean is taken."""
     import ipywidgets as w
     import odin_console
     import odin_radiography as tomo
@@ -1756,8 +1798,22 @@ def reduction_view(M, result=None):
             result["T"] = tc
         say.value = (LAB_CSS + f"<div class='cl-say'>The reduction used your files {os.path.basename(S)} (radiograph), "
                      f"{os.path.basename(O)} (open beam) and {os.path.basename(D) if D else 'no dark'} (dark). Mean "
-                     f"transmission in the 2 × 2 mm square at the center: <b>T = {tc:.4f}</b>. Drag the orange box onto "
-                     "a cluster of dark grains, then put the probe on one of them.</div>")
+                     f"transmission in the 2 × 2 mm square at the center: <b>T = {tc:.4f}</b>."
+                     + (" Drag the orange box onto a cluster of dark grains, then put the probe on one of them."
+                        if zoom else "") + "</div>")
+        if not zoom:
+            import matplotlib.pyplot as plt
+            import live_view
+            fig_box = live_view.FigureImage()
+            with fig_box:
+                fig, ax = plt.subplots(figsize=(5.4, 4.4))
+                im = ax.imshow(T, origin="lower", extent=tomo.extent(), cmap="gray", vmin=0.8, vmax=1.05)
+                ax.add_patch(plt.Rectangle((-1, -1), 2, 2, fill=False, color="tab:orange", lw=1.5))
+                ax.set(xlabel="x (mm)", ylabel="y (mm)", title="Transmission T (orange: the 2 × 2 mm square)")
+                fig.colorbar(im, ax=ax, fraction=0.046, label="T")
+                plt.tight_layout()
+            box.children = [fig_box]
+            return
         box.children = [odin_console.t_explorer(T, tomo.extent()[1], GRAIN_MM, ZOOM_SMOOTH_MM,
                                                 probe=M._state().get("probe"),
                                                 save=lambda p: M._save_state(probe=p))]

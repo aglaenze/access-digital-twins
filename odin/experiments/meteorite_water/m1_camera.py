@@ -162,9 +162,9 @@ Try as many things as you like; count more images if you need them.
 
 At ESS you do not compute it by hand: the **reduction** does it for every image (each image per proton charge, the
 dark scaled to the exposure and subtracted, the radiograph divided by the open beam). Run it on the files you found
-the transmission with, and measure the rock and its grains with the probe.
+the transmission with: it gives the mean transmission at the center of the rock.
 """)
-    P.code("M.kit.reduction_view(M, R1)")
+    P.code("M.kit.reduction_view(M, R1, zoom=False)")
     P.code(r"""
 t = M.truth
 q.number("**The transmission of the rock.** Which fraction of the neutrons crosses the 2 mm of rock? Give the mean T "
@@ -176,7 +176,7 @@ q.number("**The transmission of the rock.** Which fraction of the neutrons cross
                      f"{t['t_matrix']:.3f} for its matrix). Rocks are almost transparent to neutrons: what stands out is "
                      "what holds hydrogen.", title="Q7. Through the rock")
 """)
-    P.code(r"""
-M.kit.maja("Nine neutrons in ten cross the rock, and yet your camera shows the grains. Whether they are the water, "
-           "and where they sit inside the rock: that is the next module.")
+    P.md(r"""
+## What you have so far
 """)
+    P.code("M.kit.module1_summary(M)")

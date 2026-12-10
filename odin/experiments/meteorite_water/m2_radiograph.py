@@ -7,8 +7,7 @@ at any level. The tools are in kit.py."""
 
 def make(P):
     P.code(r"""
-M.kit.maja("Your radiograph shows clusters of dark grains, and the Mars team called this morning: <i>are they the "
-           "water, and where exactly are they? We drill only once.</i> Before we answer, you must learn to read a "
+M.kit.maja("You heard the Mars team: <i>is it the water, and how deep?</i> Before we answer, you must learn to read a "
            "radiograph: what the rock is made of, what one image tells, and what it cannot tell.")
 """)
     P.md(r"""
