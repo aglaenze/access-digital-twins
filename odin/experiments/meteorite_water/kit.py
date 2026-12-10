@@ -1315,7 +1315,7 @@ def criteria_lab(M, title="Your limits"):
     # the center of the grain 1 − 2^(−(d/b)²) of its contrast (99.8 % for b = d/3); both at 50 µm, the darkest pixel
     # of a grain keeps 93 to 97 % of the contrast (62 to 75 % at 75 µm and 75 µm); 0.2 % of noise over a grain: the
     # contrast of 3 % measured to ±7 % (one σ), as large as that bias
-    explain = (f"Maja: agreed, these are my limits too: {lim}. They are not a matter of taste. We do not only want to "
+    explain = (f"Maja: my limits are {lim}. They are not a matter of taste. We do not only want to "
                "see the grains, we want to <b>measure how much darker</b> each one is, because Σ and the water will "
                "be computed from it. So the darkest pixel of a grain must hold the whole darkness of the grain:"
                "<ul><li><b>Pixel</b>: wherever a grain of 150 µm falls on the pixels, one pixel lies wholly inside it "
@@ -1379,7 +1379,7 @@ def criteria_lab(M, title="Your limits"):
         right = all(r == "ok" for r in res.values())
         q._record(item, [blur.value, pix.value, noise.value], right)
         if right:
-            fb.value = quiz._box("ok", "**Right.** " + explain)
+            fb.value = quiz._box("ok", "**Right**: close enough to Maja's. " + explain)
             reveal.layout.display = "none"
             return
         lines = "; ".join(f"{NAME[k]}: " + ("right" if r == "ok" else LOOSE[k] if r == "loose" else STRICT[k])
