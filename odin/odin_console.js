@@ -108,7 +108,10 @@ function render({ model, el: root }) {
   const det = svg("g", { class: "oc-tr" }, S);
   svg("rect", { x: -4, y: Y - 62, width: 8, height: 124, rx: 2, fill: "#2FB862", class: "oc-scint" }, det);
   svg("text", { x: 8, y: Y + 72, class: "oc-lab oc-green", "text-anchor": "start" }, det).textContent = "scintillator";
-  svg("line", { x1: 46, y1: Y + 30, x2: 76, y2: Y - 30, stroke: "#C9D6E2", "stroke-width": 3 }, det);
+  // the mirror at 45° (her remark of 2026-12-10): the light of the scintillator, horizontal, turns up to the camera
+  svg("path", { d: `M4 ${Y} L61 ${Y}`, stroke: "#8FD9FF", "stroke-dasharray": "3 3", class: "oc-light" }, det);
+  svg("line", { x1: 61 - 24, y1: Y + 24, x2: 61 + 24, y2: Y - 24, stroke: "#C9D6E2", "stroke-width": 3,
+                "stroke-linecap": "round" }, det);
   svg("text", { x: 64, y: Y + 50, class: "oc-lab", "text-anchor": "middle" }, det).textContent = "mirror";
   svg("path", { d: `M61 ${Y} L61 ${Y - 78}`, stroke: "#8FD9FF", "stroke-dasharray": "3 3", class: "oc-light" }, det);
   svg("rect", { x: 38, y: Y - 120, width: 46, height: 42, rx: 5, fill: "#2B3A47", stroke: "#8A97A3" }, det);
