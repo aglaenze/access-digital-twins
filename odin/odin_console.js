@@ -247,9 +247,16 @@ function render({ model, el: root }) {
   const rR = read("Room to turn", "The rock turns later: it must stay clear of the scintillator (at least 1 mm).");
 
   // the camera: its screen, the progress of the count, what was written
-  const scr = el("div", { class: "oc-screen" }, pm);
+  const scrRow = el("div", { class: "oc-scrrow" }, pm);
+  const scr = el("div", { class: "oc-screen" }, scrRow);
   const cv = el("canvas", { width: 128, height: 128 }, scr);
   const none = el("div", { class: "oc-none", text: "no image yet" }, scr);
+  // the scale of the screen: counts per pixel, from black to white (her remark of 2026-12-10)
+  const scale = el("div", { class: "oc-scale" }, scrRow);
+  el("div", { class: "oc-sbar" }, scale);
+  const ticks = el("div", { class: "oc-sticks" }, scale);
+  const tickLabs = [1, 0.75, 0.5, 0.25, 0].map(() => el("span", { text: "" }, ticks));
+  el("div", { class: "oc-sunit", text: "counts per pixel" }, scale);
   const bar = el("div", { class: "oc-bar" }, pm);
   const barIn = el("div", {}, bar);
   const st = el("div", { class: "oc-status" }, pm);
@@ -343,6 +350,10 @@ function render({ model, el: root }) {
     }
     ctx2.putImageData(im, 0, 0);
     none.style.display = "none";
+    if (f.vmax) [1, 0.75, 0.5, 0.25, 0].forEach((q, i) => {
+      const v = q * f.vmax;
+      tickLabs[i].textContent = v >= 1000 ? Math.round(v).toLocaleString("en").replace(/,/g, " ") : v === 0 ? "0" : v.toFixed(v < 10 ? 1 : 0);
+    });
   }
 
   model.on("change:busy", busy);

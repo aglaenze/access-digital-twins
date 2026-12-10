@@ -171,7 +171,8 @@ def _frame(img, t_done, t_total, n=128):
     a = a[:k * n, :k * n].reshape(n, k, n, k).mean(axis=(1, 3))
     final = float(np.percentile(a, 99.5)) * t_total / max(t_done, 1e-9)
     v = np.clip(255 * a / max(final, 1e-9), 0, 255).astype(np.uint8)
-    return dict(n=n, data=base64.b64encode(v.tobytes()).decode())     # (row 0: the bottom, y lowest)
+    # vmax: the counts per pixel of the camera at the top of the scale (white), for the scale beside the screen
+    return dict(n=n, data=base64.b64encode(v.tobytes()).decode(), vmax=final)     # (row 0: the bottom, y lowest)
 
 
 def console(odin, sample, ctx, state, save, after_count=(), rows=None, nicos=False, home_distance=0.05,
@@ -188,8 +189,15 @@ def console(odin, sample, ctx, state, save, after_count=(), rows=None, nicos=Fal
             return
         rs = rows()
         expo, dead, total = time_account(rs)
-        w.used = (f"Beam time used: <b>{_fmt_t(total)}</b><br><small>{len(rs)} image{'s' if len(rs) != 1 else ''}: "
-                  f"exposures {_fmt_t(expo)}, changes of setup and file writing {_fmt_t(dead)}</small>")
+        # her remark of 2026-12-10: "6 images" when she had just taken one: the count is that of the whole proposal,
+        # images of earlier days included; said so, with the last image apart
+        last = ""
+        if rs:
+            r = rs[-1]
+            last = f"This image: <b>{_fmt_t(float(r.get('t_s') or 0))}</b> of exposure. "
+        w.used = (last + f"Your proposal so far: <b>{_fmt_t(total)}</b> of beam time<br><small>all your "
+                  f"{len(rs)} image{'s' if len(rs) != 1 else ''} since the start, earlier days included: exposures "
+                  f"{_fmt_t(expo)}, changes of setup and file writing {_fmt_t(dead)}</small>")
 
     def on_settings(ch):
         save(dict(ch["new"]))
