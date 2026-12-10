@@ -2473,6 +2473,29 @@ def edge_lab(M):
     return b_fit
 
 
+def hardening_data(M):
+    """The data of "Beam hardening, for neutrons" (module 3, X2; her remark of 2026-12-10: hard to answer without a
+    graph): the spectrum the camera sees (natural mode) and Σ(λ) of the matrix and of the H-rich grain (NCrystal). Not
+    the transmitted spectrum: that is the answer."""
+    import matplotlib.pyplot as plt
+    from odin_virtual import VirtualOdin
+    probe = VirtualOdin(session="spectrum")
+    probe.move(choppers=CHOPPERS, pinhole=0.01, diffuser="in", shutter="open")
+    lam, w = probe.camera_spectrum()
+    lam, w = np.asarray(lam, float), np.asarray(w, float)
+    k = (lam >= 0.8) & (lam <= 9.5)
+    lams = np.linspace(1, 9, 33)
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11, 3.6))
+    a.plot(lam[k], w[k] / w[k].max(), color="#2E7BC4")
+    a.set(xlabel="wavelength λ (Å)", ylabel="neutrons seen by the camera (relative)", title="The beam of ODIN, before the rock")
+    b.plot(lams, _sigma_of(M, "matrix", lams), color="#8C6A4A", label="the matrix")
+    b.plot(lams, _sigma_of(M, "H-rich region 1", lams), color="#C2410C", label="an H-rich grain")
+    b.set(xlabel="wavelength λ (Å)", ylabel="Σ (cm⁻¹)", title="How much the rock removes, at each wavelength", ylim=(0, None))
+    b.legend(frameon=False)
+    plt.tight_layout()
+    plt.show()
+
+
 def _sigma_of(M, name, lams):
     import NCrystal as NC
     import sample_library as sl

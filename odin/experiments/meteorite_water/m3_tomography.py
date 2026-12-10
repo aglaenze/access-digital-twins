@@ -164,6 +164,7 @@ q.number("A rule of thumb: a tomography needs about (π/2) × N projections over
          hints=["N = width / pixel, both in mm."],
          explanation=f"N = {N:.0f}, × π/2 = {np.pi / 2 * N:.0f}. With 30 the middle of the slices is good, the edges "
                      "streaked: the trade between beam time and quality.", title="X1. How many angles?")
+M.kit.hardening_data(M)
 q.choice("For X-rays in a white beam, a thick sample hardens the beam (the soft photons are absorbed first). What "
          "happens to ODIN's neutrons (all the wavelengths from 1 to 9 Å, added by the camera) crossing the hydrated "
          "rock?",
