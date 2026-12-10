@@ -1267,12 +1267,30 @@ def criteria_lab(M, title="Your limits"):
     for gx, gy in grains:
         truth_[np.hypot(X - gx, Y - gy) <= GRAIN_MM / 2] = 1 - GRAIN_C
     style = {"description_width": "190px"}
-    lay = w.Layout(width="560px")
+    lay = w.Layout(width="470px")
     blur = w.IntSlider(value=200, min=10, max=300, step=5, description="Blur (µm)", style=style, layout=lay)
     pix = w.IntSlider(value=200, min=10, max=300, step=5, description="Pixel (µm)", style=style, layout=lay)
     noise = w.FloatSlider(value=2.0, min=0.05, max=3.0, step=0.05, description="Noise over a grain (%)", style=style,
                           layout=lay, readout_format=".2f")
     view = live_view.FigureImage()
+    hint = {k: w.HTML(layout=w.Layout(width="470px")) for k in ("blur", "pix", "noise")}
+    d_um = 1000 * GRAIN_MM
+
+    def hints(_=None):
+        kept = 100 * (1 - 2 ** (-(d_um / blur.value) ** 2))
+        ok_b = kept >= 97
+        hint["blur"].value = (f"<span style='color:{'#2FB862' if ok_b else '#C0392B'}'>{'✔' if ok_b else '✘'}</span> "
+                              f"the center of a grain keeps <b>{kept:.1f} %</b> of its darkness")
+        p_max = d_um / (2 * np.sqrt(2))                              # 53 µm: one pixel always wholly inside
+        fits = pix.value <= 1.25 * p_max
+        word = "always" if pix.value <= p_max else ("nearly always" if fits else "not always")
+        hint["pix"].value = (f"<span style='color:{'#2FB862' if fits else '#C0392B'}'>{'✔' if fits else '✘'}</span> "
+                             f"{d_um / pix.value:.1f} pixels across a grain; one pixel wholly inside it: <b>{word}</b>")
+        err = 100 * noise.value / (100 * GRAIN_C)
+        col = "#2FB862" if 5 <= err <= 10 else ("#C0392B" if err > 10 else "#E08A00")
+        hint["noise"].value = (f"<span style='color:{col}'>{'✔' if 5 <= err <= 10 else '✘' if err > 10 else '…'}"
+                               f"</span> the 3 % of a grain measured to <b>±{err:.0f} %</b>"
+                               + (" (more precise than needed: costly)" if err < 5 else ""))
     q = M.q
     item = q._new("numbers", "Maja's limits: the loosest blur, pixel and noise over a grain that still show the "
                              "grains clearly")
@@ -1280,7 +1298,12 @@ def criteria_lab(M, title="Your limits"):
     head = w.HTMLMath(f'<div class="twq-q">Q{item["id"][1:]}. {title}</div>'
                       "Set each slider to the <b>loosest</b> value at which the grains are still <b>clear dark "
                       "spots</b>, clear enough to measure how much darker each one is. Looser, and we lose the "
-                      "grains; stricter, and we pay for it in beam time. Then press <b>Check</b>.")
+                      "grains; stricter, and we pay for it in beam time. Then press <b>Check</b>.<br>"
+                      "<b>What Maja needs</b>, in numbers: the <b>center of a grain keeps almost all its darkness</b> "
+                      "(well above 95 %); <b>one pixel can always lie wholly inside a grain</b>, wherever the grain "
+                      "falls; and the <b>3 % of a grain is measured to about ±5 to 10 %</b> (not better: the blur and "
+                      "the pixels already leave an error of that size). The line beside each slider tells you where "
+                      "you are.")
     check = w.Button(description="Check", button_style="primary", icon="check")
     reveal = w.Button(description="Show Maja's limits", icon="eye", layout=w.Layout(display="none"))
     fb = w.HTMLMath()
@@ -1386,8 +1409,12 @@ def criteria_lab(M, title="Your limits"):
         reveal.layout.display = ""
     for c in (blur, pix, noise):
         c.observe(live_view.throttled(draw), "value")
+        c.observe(hints, "value")
     draw()
-    display(w.VBox([head, blur, pix, noise, view, w.HBox([check, reveal]), fb]).add_class("twq"))
+    hints()
+    rows = [w.HBox([c, hint[k]], layout=w.Layout(align_items="center"))
+            for c, k in ((blur, "blur"), (pix, "pix"), (noise, "noise"))]
+    display(w.VBox([head, *rows, view, w.HBox([check, reveal]), fb]).add_class("twq"))
 
 
 def _room_state(M):
