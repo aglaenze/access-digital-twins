@@ -15,8 +15,8 @@ M.kit.maja("Three steps. Measure your grains and compare them with what the rock
     P.md(r"""
 ## 1. Measure your grains
 
-Move the cross onto a bright grain (the height $y$ moves the horizontal slice, the depth $z$ the vertical one, $x$ the
-cross in both), then **Measure Σ**: the mean $\Sigma$ in a small ball (0.06 mm radius) around the cross, and $\Sigma$
+A tomogram is a 3D image made of **voxels** (volume pixels): small cubes, each holding one value of $\Sigma$.
+Drag the cross onto a bright grain, on either slice (each one moves the cross in both), then **Measure Σ**: the mean $\Sigma$ in a small ball (0.06 mm radius) around the cross, and $\Sigma$
 of the matrix around it (0.4 to 0.6 mm away, the median: the other grains do not count). Their **ratio** compares the
 grain with the matrix, almost independently of the spectrum of the beam (module 2). **Keep it as a card**, and collect
 4 to 6 cards: your grain of module 3, other bright grains, a faintly bright one, a dark one.
@@ -27,7 +27,7 @@ t = M.truth
 lo, hi = 2.5, 1.05 * t["ratio_true"]
 q.number("**The ratio** Σ(grain) / Σ(matrix) of your brightest card (one decimal):",
          value=t["ratio_true"], accept=(lo, hi),
-         hints=["Put the cross on the brightest voxels of the largest grain (the sliders start at its height), then "
+         hints=["Put the cross on the brightest voxels of the largest grain (the cross starts at its height), then "
                 "*Measure Σ*: the card prints the ratio."],
          explanation=f"Between about {lo:.1f} and {t['ratio_true']:.1f}: the true ratio of the largest H-rich region is "
                      f"{t['sigma_h1']:.2f} / {t['sigma_matrix']:.2f} = {t['ratio_true']:.1f} in ODIN's beam "

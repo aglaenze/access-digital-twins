@@ -299,7 +299,7 @@ class Quiz:
             self._record(item, sorted(options[k] for k in c), ok)
             if ok:
                 fb.value = _box("ok", "**Right.** " + explanation)
-                reveal.layout.display = "none"
+                reveal.layout.display = "" if teacher_view() else "none"   # (the teacher keeps it: 2026-12-10)
                 return
             parts = [why[k] for k in sorted(c) if k in why]
             if multi and c < right:
@@ -331,6 +331,8 @@ class Quiz:
             elif given and given[0] in options:
                 picker.value = given[0]
             fb.value = _box("ok", "**Right** (answered earlier). " + explanation)
+            if teacher_view():                 # (the teacher keeps the answer one click away)
+                reveal.description, reveal.layout.display = "Show the answer (teacher)", ""
         elif item["state"] == "revealed":
             show_answer()
         elif teacher_view():
@@ -410,7 +412,7 @@ class Quiz:
                 fb.value = _box("ok", (f"**Right**: {x:g} {unit} is a value a correct measurement can give (true "
                                        f"value {_round(value, sig)} {unit}). " if accept is not None else
                                        f"**Right** ({_round(v_now, sig)} {unit}). ") + E())
-                reveal.layout.display = "none"
+                reveal.layout.display = "" if teacher_view() else "none"   # (the teacher keeps it: 2026-12-10)
                 return
             known = next((txt for v, txt in MI() if close(x, v)), None)
             ref_hi, ref_lo = (hi, lo) if accept is not None else (v_now, v_now)
@@ -447,6 +449,8 @@ class Quiz:
             except Exception:                        # noqa: BLE001 (e.g. the choice it depends on is gone)
                 more = ""
             fb.value = _box("ok", f"**Right** ({shown} {unit}, answered earlier). " + more)
+            if teacher_view():                 # (the teacher keeps the answer one click away)
+                reveal.description, reveal.layout.display = "Show the answer (teacher)", ""
         elif item["state"] == "revealed":
             show_answer()
         elif teacher_view():
@@ -490,7 +494,7 @@ class Quiz:
             self._record(item, xs, all(oks))
             if all(oks):
                 fb.value = _box("ok", f"**Right** ({ans()}). {explanation}")
-                reveal.layout.display = "none"
+                reveal.layout.display = "" if teacher_view() else "none"   # (the teacher keeps it: 2026-12-10)
                 return
             each = "; ".join(f"{p['label']}: " + ("right" if ok else ("too large" if x > p["value"] else "too small"))
                              for p, x, ok in zip(P, xs, oks))
@@ -514,6 +518,8 @@ class Quiz:
                 for b_, x in zip(boxes, b["answer"]):
                     b_.value = f"{x:g}"
             fb.value = _box("ok", f"**Right** ({ans()}, answered earlier). {explanation}")
+            if teacher_view():                 # (the teacher keeps the answer one click away)
+                reveal.description, reveal.layout.display = "Show the answer (teacher)", ""
         elif item["state"] == "revealed":
             show_answer()
         elif teacher_view():

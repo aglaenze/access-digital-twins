@@ -118,7 +118,8 @@ q.choice("Circles centered on the rotation axis appear in the slices. Where do t
     P.md(r"""
 ## 4. Look inside: a plan for the Mars team
 
-Your whole tomography, filtered, slice by slice: a horizontal slice at the height you choose (seen from above), and a
+Your whole tomography, filtered, slice by slice. A slice is made of **voxels** (volume pixels): small cubes, here
+as wide as your pixels, each holding one value of $\Sigma$. You see a horizontal slice at the height you choose (seen from above), and a
 vertical slice at the depth you choose. **Your mission**: the Mars team wants to cut out **the grain you followed in
 part 2**, without wasting the rest of the meteorite. The dashed pink ring marks it, where your sine curve put it, and
 the cross starts there. Many points are bright: stay on yours. Drag the cross up and down on the vertical slice
@@ -146,7 +147,7 @@ q.choice("**Alone or not?** Move through the slices around your grain. The brigh
           "Spread evenly through the whole piece.",
           "Only one: your grain.",
           "Along the edges of the piece."],
-         answer=0, why={1: "Move the height slider: are there bright grains everywhere?",
+         answer=0, why={1: "Drag the cross up and down on the vertical slice: are there bright grains everywhere?",
                         2: "Look around it: there are others, close by.",
                         3: "Look at the middle of the slices too."},
          explanation="The bright grains come in clusters, as Naver et al. found in the real meteorite: whatever makes "
@@ -175,6 +176,10 @@ q.choice("For X-rays in a white beam, a thick sample hardens the beam (the soft 
          explanation="A Σ measured with the camera is an average over the spectrum, which changes with the thickness "
                      "crossed. ODIN can avoid it by selecting the wavelength (time of flight).",
          title="X2. Beam hardening, for neutrons")
+M.md(f"**Before X3.** Your slices are made of voxels {1000 * px_mm:.1f} µm wide: a grain of 0.3 mm spans about "
+     f"{0.3 / px_mm:.0f} of them across. The blur (about 0.05 mm) softens its edges over a few voxels. The position of "
+     "the grain is not read from one voxel: its **center** is computed from all the voxels of the spot, each counted "
+     "as much as it is bright, like a center of mass. Each voxel also carries some noise.")
 q.choice(f"Your position comes from slices of {1000 * px_mm:.1f} µm voxels, with a blur of about 0.05 mm. How "
          "precisely is the center of a grain of 0.3 mm known?",
          ["Better than the blur: the center of a blurred spot is found from all its voxels, to a fraction of the blur "
