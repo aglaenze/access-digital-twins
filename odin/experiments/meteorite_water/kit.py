@@ -2224,7 +2224,7 @@ def _png(arr, cmap="gray", vmin=None, vmax=None):
 
 def tomography_room(M):
     """The tomography, with the setup of the series locked (her decision of 2026-12-09: the same parameters in every
-    module, those found in module 1): the student chooses how many angles, sees what they cost in beam time, and runs
+    module, those found in module 1): the student chooses how many angles and runs
     it; each image appears as it comes."""
     import base64
     import ipywidgets as w
@@ -2248,9 +2248,7 @@ def tomography_room(M):
     pic = w.HTML()
 
     def show_cost(_=None):
-        bar.max = n.value
-        cost.value = (f"{n.value} images, one every {180 / n.value:g}° over 180°: {n.value} × {_fmt_t(s['t'])} = "
-                      f"<b>{_fmt_t(n.value * s['t'])} of beam</b> (not counting the time the stage takes to turn between the images).")
+        bar.max = n.value          # (no cost written here: Q1 asks it, her remark of 2026-12-10)
 
     def run(_=None):
         go.disabled = True
