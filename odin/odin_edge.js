@@ -1,0 +1,238 @@
+// "Why does a small grain look fainter?" (kit.edge_lab, module 4 of the meteorite, part 3; her request of 2026-12-10:
+// much more sophisticated visuals, a more visual explanation). Four steps drawn as a strip; the side face of the piece
+// in the student's slice; the measured edge with a model edge blurred by b, b set by dragging its two handles (the
+// bracket between them, from 88 % to 12 % of the step, is b itself, the FWHM); a grain of size d, sharp and blurred by
+// b, with its profile and what its center keeps (1 - 2^-(d/b)^2, exact for a disk blurred by a Gaussian). Everything is
+// drawn here; Python only keeps b and d (on release).
+function el(tag, attrs = {}, parent = null) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === "text") e.textContent = v; else if (k === "html") e.innerHTML = v; else e.setAttribute(k, v); }
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function u8(b64) {
+  const s = atob(b64), b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return b;
+}
+const MAG = [[0, 0, 4], [28, 16, 68], [79, 18, 123], [129, 37, 129], [181, 54, 122], [229, 80, 100], [251, 135, 97],
+             [254, 194, 135], [252, 253, 191]];
+function mag(t) {
+  t = Math.max(0, Math.min(1, t)) * (MAG.length - 1);
+  const i = Math.min(MAG.length - 2, Math.floor(t)), f = t - i, a = MAG[i], b = MAG[i + 1];
+  return [a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1]), a[2] + f * (b[2] - a[2])];
+}
+const NS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (k === "text") e.textContent = v; else e.setAttribute(k, v); }
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function erfc(x) {                                   // Abramowitz-Stegun 7.1.26 (1.5e-7)
+  const z = Math.abs(x), t = 1 / (1 + 0.3275911 * z);
+  const r = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-z * z);
+  return x >= 0 ? r : 2 - r;
+}
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function render({ model, el: root }) {
+  const c = model.get("ctx");
+  root.classList.add("bp", "eb");
+  el("div", { class: "bp-h", text: "The blur of your tomography · measured on an edge" }, root);
+
+  // ---------------------------------------------------------------- the strip: the idea in four pictures
+  const strip = el("div", { class: "eb-strip" }, root);
+  const steps = [
+    ["A face of the piece is a <b>sharp step</b>: rock, then air.", "M6 10 H26 V34 H46"],
+    ["Your tomography shows it as a <b>slope</b>: every image is blurred.", "M6 10 C24 10 26 34 46 34"],
+    ["The <b>width of the slope</b> is the blur <b>b</b> of your tomography.", "M6 10 C24 10 26 34 46 34 M17 22 H35"],
+    ["A grain narrower than a few <b>b</b> is mixed with the matrix: its <b>center looks fainter</b>.", ""],
+  ];
+  steps.forEach(([t, d], k) => {
+    const s = el("div", { class: "eb-step" }, strip);
+    const g = sv("svg", { viewBox: "0 0 52 44", class: "eb-ico" }, s);
+    if (k < 3) {
+      sv("path", { d: d.split(" M")[0], fill: "none", stroke: k ? "#4FD1C5" : "#AFC0CF", "stroke-width": 2.4 }, g);
+      if (k === 2) {
+        sv("line", { x1: 17, x2: 35, y1: 40, y2: 40, stroke: "#F2C230", "stroke-width": 2 }, g);
+        sv("line", { x1: 17, x2: 17, y1: 36, y2: 44, stroke: "#F2C230", "stroke-width": 2 }, g);
+        sv("line", { x1: 35, x2: 35, y1: 36, y2: 44, stroke: "#F2C230", "stroke-width": 2 }, g);
+      }
+    } else {
+      const gr = sv("radialGradient", { id: "ebg" + k }, sv("defs", {}, g));
+      sv("stop", { offset: "0%", "stop-color": "#FEC287" }, gr);
+      sv("stop", { offset: "60%", "stop-color": "#B5367A" }, gr);
+      sv("stop", { offset: "100%", "stop-color": "#2B114A", "stop-opacity": 0 }, gr);
+      sv("rect", { x: 2, y: 4, width: 48, height: 36, rx: 6, fill: "#1C1040" }, g);
+      sv("circle", { cx: 26, cy: 22, r: 14, fill: `url(#ebg${k})` }, g);
+    }
+    el("div", { class: "eb-n", text: String(k + 1) }, s);
+    el("div", { class: "eb-t", html: t }, s);
+    if (k < 3) el("div", { class: "eb-arrow", text: "→" }, strip);
+  });
+
+  const grid = el("div", { class: "eb-grid" }, root);
+
+  // ---------------------------------------------------------------- 1. the face in the slice
+  const p1 = el("div", { class: "bp-p" }, grid);
+  el("div", { class: "bp-h", text: "1 · The side face, in your slice" }, p1);
+  const w1 = el("div", { class: "bp-wrap eb-im" }, p1);
+  const cv1 = el("canvas", { class: "bp-cv" }, w1);
+  const ov1 = sv("svg", { class: "bp-ov", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, w1);
+  {
+    const im = c.img, d = u8(im.data);
+    cv1.width = im.nx; cv1.height = im.nz;
+    const g = cv1.getContext("2d"), id = g.createImageData(im.nx, im.nz);
+    for (let j = 0; j < im.nz; j++) for (let i = 0; i < im.nx; i++) {
+      const [r, gg, b] = mag(d[j * im.nx + i] / 255), q = 4 * ((im.nz - 1 - j) * im.nx + i);
+      id.data[q] = r; id.data[q + 1] = gg; id.data[q + 2] = b; id.data[q + 3] = 255;
+    }
+    g.putImageData(id, 0, 0);
+    w1.style.aspectRatio = String((im.x1 - im.x0) / (im.z1 - im.z0));
+    const X = (x) => 100 * (x - im.x0) / (im.x1 - im.x0), Z = (z) => 100 * (1 - (z - im.z0) / (im.z1 - im.z0));
+    sv("rect", { x: X(c.band[0]), width: X(c.band[1]) - X(c.band[0]), y: Z(c.band[3]), height: Z(c.band[2]) - Z(c.band[3]),
+                 fill: "rgba(79,209,197,.10)", stroke: "#4FD1C5", "stroke-dasharray": "3 2", "stroke-width": 1.2,
+                 "vector-effect": "non-scaling-stroke" }, ov1);
+  }
+  {
+    const im = c.img, fx = (x) => 100 * (x - im.x0) / (im.x1 - im.x0);
+    el("span", { class: "eb-lab", text: "rock", style: `left:${fx((im.x0 + c.z0) / 2)}%` }, w1);
+    el("span", { class: "eb-lab", text: "air", style: `left:${fx((c.z0 + im.x1) / 2)}%` }, w1);
+  }
+  el("div", { class: "st-note", html: "Seen from above. In the <span style='color:#4FD1C5'>dashed frame</span> the page takes, at each x, the median of Σ over the depths: the points of panel 2." }, p1);
+
+  // ---------------------------------------------------------------- 2. fit the slope
+  const p2 = el("div", { class: "bp-p" }, grid);
+  el("div", { class: "bp-h", text: "2 · Fit the slope: drag a yellow handle" }, p2);
+  const W = 420, Hh = 250, L = 46, R = 12, T = 12, B = 34;
+  const g2 = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, class: "eb-plot" }, p2);
+  const zs = c.z, ps = c.p, xmin = Math.min(...zs), xmax = Math.max(...zs);
+  const ymax = 1.18 * Math.max(c.a, ...ps), ymin = Math.min(0, ...ps) - 0.05 * ymax;
+  const PX = (x) => L + (W - L - R) * (x - xmin) / (xmax - xmin), PY = (y) => T + (Hh - T - B) * (1 - (y - ymin) / (ymax - ymin));
+  const IX = (px) => xmin + (px - L) / (W - L - R) * (xmax - xmin);
+  for (let k = 0; k <= 4; k++) {
+    const y = ymin + (ymax - ymin) * k / 4;
+    sv("line", { x1: L, x2: W - R, y1: PY(y), y2: PY(y), stroke: "#243344" }, g2);
+    sv("text", { x: L - 6, y: PY(y) + 4, "text-anchor": "end", class: "eb-tk", text: y.toFixed(1) }, g2);
+  }
+  for (let x = Math.ceil(xmin * 5) / 5; x <= xmax + 1e-9; x += 0.2)
+    sv("text", { x: PX(x), y: Hh - B + 16, "text-anchor": "middle", class: "eb-tk", text: x.toFixed(1) }, g2);
+  sv("text", { x: (L + W - R) / 2, y: Hh - 4, "text-anchor": "middle", class: "eb-ax", text: "x across the face (mm)" }, g2);
+  sv("text", { x: 12, y: (T + Hh - B) / 2, "text-anchor": "middle", class: "eb-ax", transform: `rotate(-90 12 ${(T + Hh - B) / 2})`, text: "Σ (cm⁻¹)" }, g2);
+  sv("path", { d: `M${PX(xmin)} ${PY(c.a)} H${PX(c.z0)} V${PY(0)} H${PX(xmax)}`, fill: "none", stroke: "#8EA3B5", "stroke-dasharray": "4 3" }, g2);
+  ps.forEach((p, i) => sv("circle", { cx: PX(zs[i]), cy: PY(p), r: 3.2, fill: "#E5795F", stroke: "#0E1620", "stroke-width": 0.8 }, g2));
+  const curve = sv("path", { fill: "none", stroke: "#4FD1C5", "stroke-width": 2.6 }, g2);
+  const brk = sv("g", {}, g2);
+  const hL = sv("circle", { r: 7, class: "eb-h" }, g2), hR = sv("circle", { r: 7, class: "eb-h" }, g2);
+  const leg = el("div", { class: "eb-leg", html: "<span><i style='background:#E5795F;border-radius:50%'></i>your tomography</span><span><i style='border-top:2px dashed #8EA3B5'></i>a perfectly sharp face</span><span><i style='background:#4FD1C5'></i>the sharp face, blurred by b</span>" }, p2);
+  const bRead = el("div", { class: "eb-big" }, p2);
+
+  function drawFit() {
+    const b = model.get("b") / 1000, s = b / 2.3548;
+    let d = "";
+    for (let k = 0; k <= 200; k++) {
+      const x = xmin + (xmax - xmin) * k / 200;
+      d += (k ? "L" : "M") + PX(x).toFixed(1) + " " + PY(c.a / 2 * erfc((x - c.z0) / (Math.SQRT2 * s))).toFixed(1);
+    }
+    curve.setAttribute("d", d);
+    const xl = c.z0 - b / 2, xr = c.z0 + b / 2, yl = PY(0.881 * c.a), yr = PY(0.119 * c.a);
+    hL.setAttribute("cx", PX(xl)); hL.setAttribute("cy", yl);
+    hR.setAttribute("cx", PX(xr)); hR.setAttribute("cy", yr);
+    brk.innerHTML = "";
+    const yb = PY(1.08 * c.a);
+    sv("line", { x1: PX(xl), x2: PX(xl), y1: yl, y2: yb, stroke: "#F2C230", "stroke-dasharray": "2 2" }, brk);
+    sv("line", { x1: PX(xr), x2: PX(xr), y1: yr, y2: yb, stroke: "#F2C230", "stroke-dasharray": "2 2" }, brk);
+    sv("line", { x1: PX(xl), x2: PX(xr), y1: yb, y2: yb, stroke: "#F2C230", "stroke-width": 2 }, brk);
+    sv("text", { x: (PX(xl) + PX(xr)) / 2, y: yb - 5, "text-anchor": "middle", class: "eb-b", text: `b = ${model.get("b").toFixed(0)} µm` }, brk);
+    bRead.innerHTML = `Blur <b>b = ${model.get("b").toFixed(0)} µm</b> <span>(the slope rises from 12 % to 88 % of the step over b)</span>`;
+  }
+  let drag = false;
+  const toB = (ev) => {
+    const r = g2.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W;
+    model.set("b", clamp(Math.round(2000 * Math.abs(IX(px) - c.z0) / 2) * 2, 10, 300));
+    drawFit(); drawGrain();
+  };
+  [hL, hR].forEach((h) => h.addEventListener("pointerdown", (ev) => { drag = true; g2.setPointerCapture(ev.pointerId); ev.preventDefault(); }));
+  g2.addEventListener("pointermove", (ev) => { if (drag) toB(ev); });
+  g2.addEventListener("pointerup", () => { if (drag) { drag = false; model.save_changes(); } });
+
+  // ---------------------------------------------------------------- 3. what the blur does to a grain
+  const p3 = el("div", { class: "bp-p eb-p3" }, root);
+  el("div", { class: "bp-h", text: "3 · What your blur does to a grain: drag the edge of the grain to change its size d" }, p3);
+  const row = el("div", { class: "eb-row" }, p3);
+  const N = 120, F = 1.2;                              // the grid of the grain: 120 px over 1.2 mm (10 µm)
+  const mk = (t) => { const b = el("div", { class: "eb-gb" }, row); el("div", { class: "eb-gt", text: t }, b); const w = el("div", { class: "bp-wrap eb-sq" }, b); const cv = el("canvas", { class: "bp-cv", width: N, height: N }, w); return [cv, w]; };
+  const [cvT, wT] = mk("the true grain"), [cvB] = mk("in your tomogram");
+  const ovT = sv("svg", { class: "bp-ov", viewBox: "0 0 100 100" }, wT);
+  const ring = sv("circle", { cx: 50, cy: 50, fill: "none", stroke: "#F2C230", "stroke-width": 1.4, "stroke-dasharray": "3 2", style: "cursor:ew-resize;pointer-events:stroke" }, ovT);
+  const ringHit = sv("circle", { cx: 50, cy: 50, fill: "none", stroke: "transparent", "stroke-width": 10, style: "cursor:ew-resize;pointer-events:stroke" }, ovT);
+  const pf = el("div", { class: "eb-gb eb-pf" }, row);
+  el("div", { class: "eb-gt", text: "across its center" }, pf);
+  const PW = 300, PH = 200, g3 = sv("svg", { viewBox: `0 0 ${PW} ${PH}`, class: "eb-plot" }, pf);
+  const gauge = el("div", { class: "eb-gauge" }, row);
+
+  function blurDisk(dmm, bmm) {
+    const s = bmm / 2.3548 / (F / N), r = dmm / 2 / (F / N), K = Math.ceil(3 * s);
+    const ker = []; let sum = 0;
+    for (let k = -K; k <= K; k++) { const v = Math.exp(-k * k / (2 * s * s)); ker.push(v); sum += v; }
+    const a = new Float32Array(N * N), t = new Float32Array(N * N), o = new Float32Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = i - N / 2 + 0.5, y = j - N / 2 + 0.5;
+      a[j * N + i] = x * x + y * y <= r * r ? 1 : 0;
+    }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      let v = 0; for (let k = -K; k <= K; k++) { const ii = i + k; if (ii >= 0 && ii < N) v += ker[k + K] * a[j * N + ii]; } t[j * N + i] = v / sum;
+    }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      let v = 0; for (let k = -K; k <= K; k++) { const jj = j + k; if (jj >= 0 && jj < N) v += ker[k + K] * t[jj * N + i]; } o[j * N + i] = v / sum;
+    }
+    return [a, o];
+  }
+  const paint = (cv, arr) => {
+    const g = cv.getContext("2d"), id = g.createImageData(N, N);
+    for (let k = 0; k < N * N; k++) { const [r, gg, b] = mag(0.22 + 0.74 * arr[k]); id.data[4 * k] = r; id.data[4 * k + 1] = gg; id.data[4 * k + 2] = b; id.data[4 * k + 3] = 255; }
+    g.putImageData(id, 0, 0);
+  };
+  function drawGrain() {
+    const d = model.get("d"), b = model.get("b") / 1000, keep = 1 - Math.pow(2, -Math.pow(d / b, 2));
+    const [a, o] = blurDisk(d, b);
+    paint(cvT, a); paint(cvB, o);
+    const rr = 100 * d / 2 / F;
+    ring.setAttribute("r", rr); ringHit.setAttribute("r", rr);
+    g3.innerHTML = "";
+    const X = (i) => 30 + (PW - 40) * i / (N - 1), Y = (v) => 14 + (PH - 44) * (1 - v);
+    sv("line", { x1: 30, x2: PW - 10, y1: Y(0), y2: Y(0), stroke: "#4E6378" }, g3);
+    sv("line", { x1: 30, x2: PW - 10, y1: Y(1), y2: Y(1), stroke: "#243344" }, g3);
+    sv("text", { x: 26, y: Y(1) + 4, "text-anchor": "end", class: "eb-tk", text: "grain" }, g3);
+    sv("text", { x: 26, y: Y(0) + 4, "text-anchor": "end", class: "eb-tk", text: "matrix" }, g3);
+    let pa = "", po = "";
+    for (let i = 0; i < N; i++) { pa += (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(a[(N / 2) * N + i]).toFixed(1); po += (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(o[(N / 2) * N + i]).toFixed(1); }
+    sv("path", { d: pa, fill: "none", stroke: "#8EA3B5", "stroke-dasharray": "4 3" }, g3);
+    sv("path", { d: po + `L${X(N - 1)} ${Y(0)} L${X(0)} ${Y(0)}Z`, fill: "rgba(229,80,100,.18)", stroke: "none" }, g3);
+    sv("path", { d: po, fill: "none", stroke: "#FB8761", "stroke-width": 2.4 }, g3);
+    const xc = X((N - 1) / 2);
+    sv("line", { x1: xc, x2: xc, y1: Y(0), y2: Y(keep), stroke: "#F2C230", "stroke-width": 3 }, g3);
+    sv("line", { x1: xc - 10, x2: xc + 10, y1: Y(1), y2: Y(1), stroke: "#F2C230", "stroke-dasharray": "2 2" }, g3);
+    sv("circle", { cx: xc, cy: Y(keep), r: 4.5, fill: "#F2C230", stroke: "#0E1620" }, g3);
+    sv("text", { x: PW / 2, y: PH - 6, "text-anchor": "middle", class: "eb-ax", text: "1.2 mm across the grain" }, g3);
+    const col = keep > 0.8 ? "#4FD1C5" : keep > 0.5 ? "#F2C230" : "#FF7A59";
+    gauge.innerHTML = `<div class="eb-gt">its center keeps</div>
+      <div class="eb-ring" style="background:conic-gradient(${col} ${360 * keep}deg,#243344 0)"><div><b>${Math.round(100 * keep)}</b>%</div></div>
+      <div class="eb-gs">of its excess of Σ over the matrix</div>
+      <div class="eb-gd">d = <b>${d.toFixed(2)} mm</b><br>b = <b>${model.get("b").toFixed(0)} µm</b></div>`;
+  }
+  let dragD = false;
+  ringHit.addEventListener("pointerdown", (ev) => { dragD = true; ovT.setPointerCapture(ev.pointerId); ev.preventDefault(); });
+  ovT.addEventListener("pointermove", (ev) => {
+    if (!dragD) return;
+    const r = ovT.getBoundingClientRect(), dx = (ev.clientX - r.left) / r.width - 0.5, dy = (ev.clientY - r.top) / r.height - 0.5;
+    model.set("d", clamp(Math.round(200 * F * Math.hypot(dx, dy)) / 100, 0.03, 1.0));
+    drawGrain();
+  });
+  ovT.addEventListener("pointerup", () => { if (dragD) { dragD = false; model.save_changes(); } });
+  el("div", { class: "st-note", html: "Same colors on both: the matrix is dark, a grain pure bright. The <span style='color:#F2C230'>yellow bar</span> is what the center of the blurred grain still shows." }, p3);
+
+  drawFit(); drawGrain();
+}
+export default { render };

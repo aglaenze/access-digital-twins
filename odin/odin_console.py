@@ -151,6 +151,15 @@ if anywidget is not None:
         busy = traitlets.Bool(False).tag(sync=True)
 
 
+    class EdgeBench(anywidget.AnyWidget):
+        """The blur of a tomography measured on an edge, and what it does to a grain (odin_edge.js)."""
+        _esm = HERE / "odin_edge.js"
+        _css = HERE / "odin_console.css"
+        ctx = traitlets.Dict().tag(sync=True)
+        b = traitlets.Float(200.0).tag(sync=True)
+        d = traitlets.Float(0.3).tag(sync=True)
+
+
     class VolumeExplorer(anywidget.AnyWidget):
         """The slices of a tomography with a cross dragged on them (odin_volume.js)."""
         _esm = HERE / "odin_volume.js"

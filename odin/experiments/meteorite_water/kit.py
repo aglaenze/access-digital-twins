@@ -2482,53 +2482,39 @@ def edge_blur(M):
 
 def edge_lab(M):
     """The blur of the tomography measured on the side face of the piece (her question of 2026-12-09: in practice the
-    resolution is measured on an edge, not with a phantom): the measured profile, a model edge blurred by b that the
-    student fits by eye, then the size of the grain and the fraction of its contrast its center keeps
-    (1 − 2^−(d/b)², module 1)."""
-    import ipywidgets as w
-    import matplotlib.pyplot as plt
-    import live_view
-    from scipy.special import erfc
+    resolution is measured on an edge, not with a phantom), as a bench drawn in the page (odin_edge.js, her request of
+    2026-12-10: more sophisticated, more visual): the face in the slice, the measured profile with a model edge
+    blurred by b (two handles to drag), a grain of size d sharp and blurred, and what its center keeps
+    (1 − 2^−(d/b)², module 1). Returns the fitted b (mm), never shown."""
+    import base64
     from IPython.display import display
+    from odin_console import EdgeBench
     st = M._state().get("edge") or {}
     z, p = _edge_profile(M)
     a, z0, b_fit = _edge_fit(z, p)
-    b = w.FloatSlider(value=st.get("b", 200.0), min=10, max=300, step=2, description="Blur b (µm)",
-                      readout_format=".0f", continuous_update=True, layout=w.Layout(width="460px"))
-    d = w.FloatSlider(value=st.get("d", 0.3), min=0.03, max=0.5, step=0.01, description="Grain d (mm)",
-                      readout_format=".2f", continuous_update=True, layout=w.Layout(width="460px"))
-    view = live_view.FigureImage()
-    txt = w.HTML()
+    rec = reconstruction(M)
+    yy = (spot(M) or {}).get("y", M.truth["y1"])
+    h = rec.horizontal(yy)
+    ext = _ext()
+    nz, nx = h.shape
+    xc = np.linspace(ext[0], ext[1], nx)
+    zc = np.linspace(ext[2], ext[3], nz)
+    cx = (xc > 2.9) & (xc < 4.9)
+    cz = np.abs(zc) < 1.25
+    crop = h[np.ix_(cz, cx)]
+    vmax = 1.6 * a
+    img = dict(nx=int(cx.sum()), nz=int(cz.sum()), x0=float(xc[cx][0]), x1=float(xc[cx][-1]), z0=float(zc[cz][0]),
+               z1=float(zc[cz][-1]),
+               data=base64.b64encode((np.clip(crop / vmax, 0, 1) * 255).astype(np.uint8).tobytes()).decode())
+    wd = EdgeBench(ctx=dict(z=[float(v) for v in z], p=[float(v) for v in p], a=float(a), z0=float(z0), img=img,
+                            band=[3.3, 4.7, -0.7, 0.7]),
+                   b=float(st.get("b", 200.0)), d=float(st.get("d", 0.3)))
 
-    def draw(_=None):
-        bb = b.value / 1000
-        s_ = bb / 2.3548
-        zz = np.linspace(z.min(), z.max(), 400)
-        keep = 1 - 2 ** (-(d.value / bb) ** 2)
-        M._save_state(edge=dict(b=b.value, d=d.value, keep=keep))
-        with view:
-            fig, (ax, bx) = plt.subplots(1, 2, figsize=(12, 3.8), gridspec_kw=dict(width_ratios=[1.4, 1]))
-            ax.plot(z, p, "o", color="#B5634B", ms=4, label="your tomogram (median along the face)")
-            ax.plot(zz, a / 2 * erfc((zz - z0) / (np.sqrt(2) * s_)), color="#1B5E9A", lw=2,
-                    label=f"a sharp face, blurred by b = {b.value:.0f} µm")
-            ax.plot(zz, np.where(zz < z0, a, 0), color="#999", lw=1, ls="--", label="a perfectly sharp face")
-            ax.set(xlabel="x (mm)", ylabel="Σ (cm⁻¹)", title="The side face of the piece, in your slices")
-            ax.legend(fontsize=8.5, loc="lower left")
-            ax.grid(alpha=0.3)
-            dd = np.linspace(0.02, 0.5, 200)
-            bx.plot(dd, 100 * (1 - 2 ** (-(dd / bb) ** 2)), color="#1B5E9A", lw=2)
-            bx.plot(d.value, 100 * keep, "o", color="#F2B01E", ms=10, mec="k")
-            bx.set(xlabel="grain size d (mm)", ylabel="contrast kept at its center (%)", ylim=(0, 105),
-                   title=f"With your blur b = {b.value:.0f} µm")
-            bx.grid(alpha=0.3)
-            plt.tight_layout()
-        txt.value = (f"A grain of <b>{d.value:.2f} mm</b> keeps at its center <b>{100 * keep:.0f} %</b> of its "
-                     f"excess of Σ over the matrix (1 − 2^−(d/b)², module 1).")
+    def keep(_=None):
+        M._save_state(edge=dict(b=wd.b, d=wd.d, keep=1 - 2 ** (-(wd.d / (wd.b / 1000)) ** 2)))
 
-    for s_ in (b, d):
-        s_.observe(live_view.throttled(draw), "value")
-    display(w.VBox([b, view, d, txt]))
-    draw()
+    wd.observe(keep, ["b", "d"])
+    display(wd)
     return b_fit
 
 

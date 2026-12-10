@@ -66,12 +66,10 @@ q.choice("A card shows a grain at **1.8 times** the matrix. Do you tell the Mars
     P.md(r"""
 ## 3. Why does a small grain look fainter?
 
-In module 1 you saw that a blur $b$ mixes a grain with the rock around it: the center of a grain of size $d$ keeps only
-$1 - 2^{-(d/b)^2}$ of its contrast. The tomography has its own blur: the one of your setup, plus the voxels and the
-filter of the reconstruction. **How do you measure it?** As on every instrument: on an **edge**. A face of the piece is
-a perfectly sharp step from rock to air; in your slices it comes out as a smooth slope, and the width of the slope is
-the blur. Below, the side face of the piece in your slices (the median along the face, to beat the noise). **Move b
-until the blue curve lies on your points**; then set $d$ to the size of a grain and read what its center keeps.
+Every image is a little blurred, and your tomography too: the blur $b$ of your setup (module 1), plus the voxels and
+the filter. **How is it measured?** As on every instrument: on a sharp **edge**. The four pictures below say how.
+**Your mission**: fit the slope of the face of the piece to find your $b$ (panel 2), then see what it does to a grain
+(panel 3).
 """)
     P.code("B_FIT = M.kit.edge_lab(M)")
     P.code(r"""
@@ -82,8 +80,8 @@ q.numbers("**Your blur, and what it costs.** Which blur b fits the edge (µm)? T
           "center keep?",
           [dict(label="b", value=b_fit, tol=0.3 * b_fit, unit="µm", sig=2),
            dict(label="kept", value=keep, tol=0.1, unit="", sig=2)],
-          hints=["Move b until the blue curve has the slope of your points, not only their two levels.",
-                 "Then set d = 0.12 mm and read the %; give it as a fraction (0.8 for 80 %)."],
+          hints=["Drag a yellow handle until the blue curve has the slope of your points, not only their two levels.",
+                 "Then drag the edge of the grain to d = 0.12 mm and read the %; give it as a fraction (0.8 for 80 %)."],
           explanation=f"The edge gives b ≈ {b_fit:.0f} µm: the blur of the setup (geometry and scintillator), widened by "
                       f"the voxels and the window of the filter. A grain of 0.12 mm keeps {keep:.2f} of its contrast at "
                       "its very center, and much less if the ball of <i>Measure Σ</i> (0.06 mm) also takes its edges. "
