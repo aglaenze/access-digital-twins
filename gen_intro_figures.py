@@ -1128,7 +1128,7 @@ def odin_diffuser():
     for d in ("out", "in"):
         o.move(choppers="natural", pinhole=0.03, diffuser=d, shutter="open", stage_x=0.5, sample="none")
         o.camera(100.0, write=False, pixels=128)
-        imgs[d] = (o.last_image.astype(float) - 2.0 * 100.0) / 100.0          # minus the dark of the camera, per s
+        imgs[d] = (o.last_image.astype(float) - __import__('odin_hybrid').DARK_PER_S_128 * 100.0) / 100.0          # minus the dark of the camera, per s
     c_in = imgs["in"][16:112, 16:112].mean()
     fig = plt.figure(figsize=(13.5, 4.6))
     ext = [-7.05, 7.05, -7.05, 7.05]

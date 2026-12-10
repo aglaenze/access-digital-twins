@@ -233,6 +233,7 @@ def truth(M):
     from odin_virtual import VirtualOdin
     spec = M.spec
     mats = sl.material_cfgs(spec)
+    from odin_hybrid import DARK_PER_S_128
     probe = VirtualOdin(session="spectrum")
     probe.move(choppers=CHOPPERS, pinhole=0.01, diffuser="in", shutter="open")
     spectrum = probe.camera_spectrum()
@@ -262,7 +263,7 @@ def truth(M):
         probe.move(pinhole=d, stage_x=0.5, sample=M.sample)
         probe.power_mw = 1.0
         probe.camera(100.0, write=False, pixels=128)
-        img = probe.last_image.astype(float) - 2.0 * 100.0          # minus the mean dark of the camera
+        img = probe.last_image.astype(float) - DARK_PER_S_128 * 100.0          # minus the mean dark of the camera
         rate_pinhole[f"{d:.2f}"] = float(img[48:80, 48:80].mean() / 100.0)
     f_formula = (s_h1 - s_clast) / s_water
     return dict(
@@ -979,7 +980,12 @@ def plan(ctx, D, l_mm, px, t, t_open):
     scint = CAMERAS[px][0]
     blur = float(np.hypot(geo, scint))
     pix = FIELD_MM / px
-    noise_px = float(np.sqrt(1 / (rate * ctx["T"] * t) + 1 / (rate * t_open)))
+    # the dark of the camera (taken with the same exposure, subtracted) adds its noise twice: in the image and in the
+    # dark subtracted (her choice of 2026-12-10: a realistic dark, odin_hybrid.DARK_PER_S_128)
+    from odin_hybrid import DARK_PER_S_128
+    dk = DARK_PER_S_128 * (128 / px) ** 2
+    nS, nO = rate * ctx["T"] * t, rate * t_open
+    noise_px = float(np.sqrt((nS + 2 * dk * t) / nS ** 2 + (nO + 2 * dk * t_open) / nO ** 2))
     n_grain = max(1.0, np.pi / 4 * (GRAIN_MM / pix) ** 2)
     noise_grain = noise_px / np.sqrt(n_grain)
     ok = dict(blur=blur <= BLUR_MAX_MM + 1e-9, pixel=pix <= PIX_MAX_MM + 1e-9, noise=noise_grain <= NOISE_MAX,
@@ -1440,7 +1446,7 @@ def control_room(M, nicos=False, rotation=True):
     size = M.spec["scene"]["bodies"][0]["shape"]["size"]
     c = dict(rate={f"{d:.2f}": r for d, r in ctx["rate"].items()}, T=ctx["T"], radius_mm=ctx["radius"],
              rock_mm=[float(size[0]), float(size[2])], L_mm=L_PINHOLE_MM, field_mm=FIELD_MM,
-             scint={str(px): v[0] for px, v in CAMERAS.items()}, grain_mm=GRAIN_MM, contrast=GRAIN_C, rose=ROSE,
+             scint={str(px): v[0] for px, v in CAMERAS.items()}, grain_mm=GRAIN_MM, dark128=__import__("odin_hybrid").DARK_PER_S_128, contrast=GRAIN_C, rose=ROSE,
              limits=dict(blur_mm=BLUR_MAX_MM, pix_mm=PIX_MAX_MM, noise=NOISE_MAX),
              pinholes=list(PINHOLES), distances=list(DISTANCES_MM), exposures=list(EXPOSURES_S),
              rotation=rotation)

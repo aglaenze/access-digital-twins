@@ -461,6 +461,20 @@ def _transmission_from_maps(maps, sigs, n, lam_grid, grid=(MAP_HALF, MAP_STEP)):
 
 
 # --------------------------------------------------------------------------- drawing counts
+# The dark of the camera (sCMOS behind the scintillator): its own signal, there without neutrons, in counts per pixel of
+# 128 x 128 and per second (a long exposure is a sum of frames: the dark grows with the exposure, and the reduction
+# scales it to it, odin_radiography.beam_image). Her choice of 2026-12-10: a realistic dark, a few % of the open beam
+# (at 512 px and pinhole 3 cm about 7 %; more with a small pinhole), so that leaving it out shows (before: 2 per s,
+# 0.4 %, and S/O differed from (S − D)/(O − D) by 0.0005 only). Not the same in every pixel: a fixed pattern.
+DARK_PER_S_128 = 32.0
+
+
+def dark_pattern(bins):
+    """The fixed pattern of the dark: each pixel its own level (mean 1, ±20 %), the same in every image of the camera."""
+    g = np.random.default_rng(20261210).normal(1.0, 0.2, (bins, bins))
+    return np.clip(g, 0.3, None)
+
+
 class HybridModel:
     """Open beam of one configuration (upstream file, D, diffuser): S, a(λ), f(x, y). Built once, then reused."""
 
@@ -510,7 +524,7 @@ class HybridModel:
         if blur_m is None:            # the scintillator: thick and bright (128 pixels), or thin for high resolution
             blur_m = 0.1e-3 if bins <= 128 else 0.02e-3
         if dark_per_s is None:
-            dark_per_s = 2.0 * (128 / bins) ** 2
+            dark_per_s = DARK_PER_S_128 * (128 / bins) ** 2
         x0, x1, y0, y1 = self.field
         lamS = self.S["lam"].astype(float)
         edges = np.linspace(lamS.min(), lamS.max() + 1e-9, n_lam + 1)
@@ -539,7 +553,7 @@ class HybridModel:
         L = self.L
         sigma = np.hypot(self.det_dist * self.D / L / np.sqrt(12), blur_m) / ((x1 - x0) / bins)     # [pixels]
         mean = gaussian_filter(mean, sigma, mode="nearest")
-        return rng.poisson(mean) + rng.poisson(dark_per_s * t_exp, mean.shape)
+        return rng.poisson(mean) + rng.poisson(dark_per_s * t_exp * dark_pattern(bins))
 
     def tof_image(self, t_exp, transmission=None, lam_edges=None, bins=128, rel_sigma=0.002, lam_abs=8.0,
                   beam_factor=1.0, rng=None, blur_m=0.055e-3):

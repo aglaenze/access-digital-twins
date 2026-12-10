@@ -117,9 +117,9 @@ modules:
       grains of 0.15 mm, count your own images, and find by yourself how to make the transmission from them.
     learn:
       - "why neutrons see hydrogen, and X-rays hardly;"
-      - "where the criteria of an image come from (blur, pixel, noise) and how the pinhole blurs, l·D/L;"
+      - "where the criteria of an image come from (blur, pixel, noise), and what sets the blur of the pinhole;"
       - "the trade-off between sharpness, noise and beam time;"
-      - "why a transmission T = (S − D)/(O − D) needs an open beam and a dark, each per proton charge."
+      - "how to turn the images you count into a transmission, and which images it takes."
     questions: [why ODIN, your limits, the rule of the pinhole, your blur, less noise, one image enough, through the rock]
     further: []
     needs: []
@@ -137,7 +137,7 @@ modules:
       Find the law of attenuation and Σ of the rock from slabs of it, why the paper gives another value, measure the
       dark grains of your radiograph, and find out what one radiograph cannot tell: what they are, and where they sit.
     learn:
-      - "the law of attenuation T = exp(−Σ L), found from slabs, and Σ of the matrix;"
+      - "how the transmission falls with the thickness crossed, found from slabs, and Σ of the matrix;"
       - why Σ measured on ODIN differs from the value measured at ICON (the spectrum of the beam);
       - how much darker the grains are, and why that alone does not prove water;
       - why one radiograph cannot place a grain in depth, nor tell one grain from two in a row;
@@ -182,8 +182,8 @@ modules:
       edge to see why a small grain looks fainter, and prove the hydrogen with the colors of the neutrons.
     learn:
       - how to read Σ in a tomogram, and compare a grain with the matrix around it (a ratio);
-      - "the argument of Naver et al.: no mineral of the rock without hydrogen reaches the Σ of the bright grains;"
-      - how the resolution is measured on an edge, and why a small grain looks fainter (a lower bound);
+      - "how to test, as Naver et al. did, whether a mineral without hydrogen could explain your grains;"
+      - how the resolution is measured on an edge, and what it does to a small grain;
       - how wavelength-resolved imaging tells hydrogen from a dry mineral.
     questions: [the ratio, which element, bright is not enough, your blur, a lower bound, why it works,
                 the verdict of the colors]
@@ -201,7 +201,7 @@ modules:
       Turn the Σ of your grain into an amount of water, answer the objections of a referee (the blur, the error bar,
       the whole stone), write the report, and open the box.
     learn:
-      - "how an excess of Σ becomes a fraction of water: the attenuations of a mixture add up by volume;"
+      - "how an excess of Σ becomes a fraction of water;"
       - how to correct a bias in two independent ways, and check that they agree;
       - how to measure the noise and choose the size of a measurement (noise against dilution);
       - how to write a result with its error bar and the direction of its bias.

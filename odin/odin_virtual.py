@@ -650,7 +650,7 @@ class VirtualOdin:
         charge = nx.pulse_charges(t, self.rng, nominal=self.charge_per_pulse(), fluctuation=self.fluctuation, outages=[])
         beam_factor = self.beam_factor(charge, ppf)
         if state["shutter"] == "closed":
-            img = self.rng.poisson(2.0 * t * (128 / pixels) ** 2, (pixels, pixels))
+            img = self.rng.poisson(hy.DARK_PER_S_128 * t * (128 / pixels) ** 2 * hy.dark_pattern(pixels))   # the camera's own signal
         else:
             if self.mode != "hybrid":
                 raise ValueError("the camera is modeled in the hybrid mode only")

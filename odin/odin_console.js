@@ -27,7 +27,10 @@ export function plan(c, s) {
   const rate = c.rate[s.D.toFixed(2)] * (128 / s.px) ** 2;
   const geo = s.l_mm * s.D * 1000 / c.L_mm, scint = c.scint[s.px];
   const blur = Math.hypot(geo, scint), pix = c.field_mm / s.px;
-  const n1 = rate * c.T * s.t, noisePx = 1 / Math.sqrt(n1);
+  // the dark of the camera (c.dark128: per pixel of 128 x 128 and second) adds its noise: in the image and in the
+  // dark subtracted (her choice of 2026-12-10)
+  const dark = (c.dark128 || 0) * (128 / s.px) ** 2;
+  const n1 = rate * c.T * s.t, noisePx = Math.sqrt(n1 + 2 * dark * s.t) / n1;
   const nGrain = Math.max(1, Math.PI / 4 * (c.grain_mm / pix) ** 2);
   const noise = noisePx / Math.sqrt(nGrain);
   return { rate, geo, scint, blur, pix, n1, noisePx, nGrain, noise, room: s.l_mm - c.radius_mm,
