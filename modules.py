@@ -221,6 +221,30 @@ def _section_head(P, k, chosen):
         P.code(f'M.so_far({" ".join(str(mod["so_far"]).split())!r})')
 
 
+def _section_end(P, k, chosen):
+    """The end of a module (her request of 2026-12-10: mark the step): what the student has so far and what is still
+    open (experiment.yml: modules[].conclusion: show (a code cell, optional), known, open), then the handover to the
+    next module (conclusion.next: who, text) only when the module right after it in the experiment is in the page."""
+    end = P.mod.get("conclusion")
+    if not end:
+        return
+    pos = chosen.index(P.mod["id"]) + 1
+    P.md(f"### End of module {pos}: what you have so far")
+    if end.get("show"):
+        P.code(end["show"])
+    li = lambda xs: "".join(f"<li>{x}</li>" for x in xs or [])
+    P.md("<div style='display:flex;gap:14px;flex-wrap:wrap;font-size:14px'>"
+         "<div style='flex:1 1 260px;background:#E9F6EE;border-radius:8px;padding:8px 14px'><b>What you know</b>"
+         f"<ul style='margin:4px 0'>{li(end.get('known'))}</ul></div>"
+         "<div style='flex:1 1 260px;background:#FDF3DC;border-radius:8px;padding:8px 14px'><b>What you do not know "
+         f"yet</b><ul style='margin:4px 0'>{li(end.get('open'))}</ul></div></div>")
+    ids = [m["id"] for m in P.exp["modules"]]
+    nxt = end.get("next")
+    if nxt and k + 1 < len(ids) and ids[k + 1] in chosen:
+        text, who = " ".join(str(nxt["text"]).split()), nxt.get("who", "Maja")
+        P.code(f"(M.kit.maja if hasattr(M.kit, 'maja') else (lambda t, w: M.md(f'**{{w}}:** {{t}}')))({text!r}, {who!r})")
+
+
 def quiz_of(exp, module_id):
     """The name of the questions of a module (quiz.Quiz(name): the files of its answers), e.g. odin_meteorite_water_m3."""
     return f"{exp['instrument']}_{exp['id']}_{module_id.split('_')[0]}"
@@ -306,6 +330,7 @@ def build(exp_dir, modules=None, options=None, force=False):
             P.mod, P.section = mod, False
             _section_head(P, k, chosen)
             _load_generator(exp, mod).make(P)
+            _section_end(P, k, chosen)
         _tail(P)
         nb = nbf.v4.new_notebook()
         for c in P.cells:

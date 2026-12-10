@@ -128,6 +128,20 @@ modules:
     questions: [why ODIN, your limits, the rule of the pinhole, your blur, less noise, one image enough, through the rock]
     further: []
     needs: []
+    conclusion:
+      show: M.kit.module1_summary(M)
+      known:
+        - the rock lets most of the neutrons through;
+        - your camera shows dark grains of 0.15 mm;
+        - how to make a clean transmission from the images you count.
+      open:
+        - what these grains are made of;
+        - how deep inside the rock they sit.
+      next:
+        who: The Mars team
+        text: >-
+          We have seen your radiograph. These dark spots: is it the water? And if they are inside the rock, how deep
+          must we drill? We drill only once.
   - id: m2_radiograph
     title: Read a radiograph
     level: BSc
@@ -151,6 +165,21 @@ modules:
                 the depth is lost, one peak, a faint shadow, why 180°]
     further: []
     needs: [radio]
+    conclusion:
+      known:
+        - "the law of attenuation, and Σ of the matrix measured on slabs;"
+        - why Σ measured on ODIN differs from the value measured at ICON;
+        - how much darker than the rock the grains are;
+        - "what one radiograph cannot tell: the depth of a grain, one grain or two in a row."
+      open:
+        - where the grains sit inside the rock;
+        - what they are made of.
+      next:
+        who: Maja
+        text: >-
+          You just did what a <b>tomography</b> does (from the Greek <i>tomos</i>, a slice): turn the sample, take a
+          radiograph at each angle, and find back what sits where. With hundreds of thousands of pixels the computer
+          does it for you. That is the next module: the tomography of the real piece.
   - id: m3_tomography
     title: The tomography
     level: BSc
@@ -173,6 +202,20 @@ modules:
     further: [how many angles, beam hardening for neutrons, how precise]
     needs: [radio]
     makes: [tomography]
+    conclusion:
+      known:
+        - what a tomography costs in beam time;
+        - how a grain draws a sine curve in the sinogram;
+        - how the shadows, sent back and sharpened, make a slice;
+        - where your grain is, in three coordinates.
+      open:
+        - "whether the bright grains hold water, or are only a heavy mineral;"
+        - how much water they hold.
+      next:
+        who: Maja
+        text: >-
+          You know where to drill. But a bright grain stops many neutrons: is it water, or a heavy mineral? Before
+          anyone drills, we must be sure.
   - id: m4_water
     title: Is it water?
     level: MSc
@@ -194,6 +237,18 @@ modules:
                 the verdict of the colors]
     further: [the catch of long wavelengths, no magnification]
     needs: [tomography]
+    conclusion:
+      known:
+        - Σ of your grains, compared with what the minerals of the rock could give;
+        - the blur of your tomography, measured on an edge, and what it does to a small grain;
+        - what the colors of the neutrons say about your grains.
+      open:
+        - how much water your grains hold, and with which error bar.
+      next:
+        who: Maja
+        text: >-
+          Now the number the Mars team wants in their paper: how much water, and how sure we are of it. Their referee
+          is waiting.
   - id: m5_amount
     title: How much water, and how sure?
     level: MSc
@@ -214,6 +269,17 @@ modules:
                 the report]
     further: []
     needs: [tomography]
+    conclusion:
+      known:
+        - how much water your grain holds, with its error bar and the direction of its bias;
+        - how to answer the objections of a referee;
+        - how your number compares with the whole stone.
+      open:
+        - "the second piece: where is its richest clast?"
+      next:
+        who: Maja
+        text: >-
+          One last test: a second piece, a limited beam time, and a score. Use everything you learned.
   - id: m8_game
     title: "The game: a second piece, one night of beam"
     level: BSc

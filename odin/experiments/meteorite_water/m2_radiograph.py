@@ -175,8 +175,4 @@ q.choice("Turn the rock from 0° to 180° and compare the profiles at 0° and at
          explanation="With parallel rays, p(θ + 180°, x′) = p(θ, −x′). An X-ray tube makes a cone: it needs 360°.",
          hints=["Set θ = 0, then θ = 180, and look at the measured profile."], title="Q11. Why 180°")
 """)
-    P.code(r"""
-M.kit.maja("You just did what a <b>tomography</b> does (from the Greek <i>tomos</i>, a slice): turn the sample, take a "
-           "radiograph at each angle, and find back what sits where. With hundreds of thousands of pixels the "
-           "computer does it for you. That is the next module: the tomography of the real piece.")
-""")
+

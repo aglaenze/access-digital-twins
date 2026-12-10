@@ -176,7 +176,4 @@ q.number("**The transmission of the rock.** Which fraction of the neutrons cross
                      f"{t['t_matrix']:.3f} for its matrix). Rocks are almost transparent to neutrons: what stands out is "
                      "what holds hydrogen.", title="Q7. Through the rock")
 """)
-    P.md(r"""
-## What you have so far
-""")
-    P.code("M.kit.module1_summary(M)")
+

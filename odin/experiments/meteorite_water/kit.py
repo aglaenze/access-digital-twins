@@ -1763,9 +1763,8 @@ def image_calculator(M, result=None):
 
 
 def module1_summary(M):
-    """The end of module 1 (her design of 2026-12-10): what the student built (the transmission of her images beside
-    the card of her setup and its gauges), what is known and what is not yet, then the Mars team hands over to module
-    2."""
+    """The end of module 1 (her design of 2026-12-10): what the student built, the transmission of her images beside
+    the card of her setup (what is known and not yet, and the handover: experiment.yml, conclusion)."""
     import odin_radiography as tomo
     from IPython.display import display, HTML
     s = the_setup(M)
@@ -1789,17 +1788,8 @@ def module1_summary(M):
             + gauge("Blur", f"{1000 * p['blur']:.0f} µm", f"≤ {1000 * BLUR_MAX_MM:.0f} µm", p["ok"]["blur"])
             + gauge("Pixel", f"{1000 * p['pix']:.0f} µm", f"≤ {1000 * PIX_MAX_MM:.0f} µm", p["ok"]["pixel"])
             + "</table>")
-    cols = ("<div style='display:flex;gap:14px;margin-top:10px;font-size:14px'>"
-            "<div style='flex:1;background:#E9F6EE;border-radius:8px;padding:8px 12px'><b>What you know</b><ul style='margin:4px 0'>"
-            "<li>the rock lets most of the neutrons through;</li><li>your camera shows dark grains of 0.15 mm;</li>"
-            "<li>how to make a clean transmission from the images you count.</li></ul></div>"
-            "<div style='flex:1;background:#FDF3DC;border-radius:8px;padding:8px 12px'><b>What you do not know yet</b>"
-            "<ul style='margin:4px 0'><li>what these grains are made of;</li><li>how deep inside the rock they sit."
-            "</li></ul></div></div>")
     display(HTML(f"<div style='display:flex;gap:18px;align-items:center;flex-wrap:wrap'><div>{img}</div>"
-                 f"<div>{card}</div></div>{cols}"))
-    maja("We have seen your radiograph. These dark spots: is it the water? And if they are inside the rock, how deep "
-         "must we drill? We drill only once.", who="The Mars team")
+                 f"<div>{card}</div></div>"))
 
 
 def reduction_view(M, result=None, zoom=True):
