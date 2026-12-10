@@ -677,7 +677,7 @@ def your_grain(M):
     return dict(x=float(xz[0]), y=float(sino["y"]), z=float(xz[1]))
 
 
-def explorer(M, measure=True, start=None, rec=None, keep=True, extra=(), mark=None):
+def explorer(M, measure=True, start=None, rec=None, keep=True, extra=(), mark=None, cards=False):
     """The slices of the tomography with a cross dragged on them (odin_console.VolumeExplorer, her requests of
     2026-12-10: the sliders were slow; drag the cross on the image): the horizontal slice at the height y and the
     vertical slice at the depth z; the cross moves at once, the slice that changed is computed when it is let go (only
@@ -707,7 +707,7 @@ def explorer(M, measure=True, start=None, rec=None, keep=True, extra=(), mark=No
                z1=float(mm[kz[-1]] + step / 2), y0=float(mm[ky[0]] - step / 2), y1=float(mm[ky[-1]] + step / 2))
     wd = odin_console.VolumeExplorer(ctx=dict(box=box, vmax=vmax, step=step, measure=bool(measure),
                                               zlim=[-hd, hd], zoom=6, r_spot=max(0.06, float(rec.pixel)),
-                                              mark=mark or None),
+                                              mark=mark or None, cards=bool(cards)),
                                      x=float(st.get("x", 0.0)), y=float(y0), z=float(st.get("z", 0.0)))
     last = {}
 
@@ -745,6 +745,35 @@ def explorer(M, measure=True, start=None, rec=None, keep=True, extra=(), mark=No
     wd.observe(hslice, "y")
     wd.observe(vslice, "z")
     wd.observe(measure_, "request")
+
+    def act(change):
+        # the cards (module 4): keep = measure here and keep it, with a thumbnail of the slice around it
+        a = change["new"] or {}
+        if a.get("kind") == "keep":
+            measure_()
+            r = 0.4
+            sel_x = np.where(np.abs(mm - last["x"]) <= r)[0]
+            sel_z = np.where(np.abs(mm - last["z"]) <= r)[0]
+            Xc, Zc = np.meshgrid(mm[sel_x], mm[sel_z])
+            crop = rec._bp([rec._row(last["y"])], Xc.ravel(), Zc.ravel()).reshape(len(sel_z), len(sel_x))
+            png = base64.b64encode(_png(crop, "magma", 0, vmax)).decode()
+            cs = _cards(M) + [dict({k: round(float(v), 4) for k, v in last.items()}, png=png)]
+            M._save_state(cards=cs[-8:])
+        elif a.get("kind") == "drop":
+            cs = _cards(M)
+            i = int(a.get("i", -1))
+            if 0 <= i < len(cs):
+                cs.pop(i)
+            M._save_state(cards=cs)
+        elif a.get("kind") == "clear":
+            M._save_state(cards=[])
+        else:
+            return
+        wd.cards = list(_cards(M))
+
+    if cards:
+        wd.cards = list(_cards(M))
+        wd.observe(act, "action")
     hslice()
     vslice()
     display(w.VBox([wd] + list(extra)))
@@ -2297,52 +2326,11 @@ def _cards(M):
 
 
 def grain_cards(M):
-    """The slices with Measure Σ (explorer); each measure can be kept as a card (position, Σ, ratio, a thumbnail of
-    the slice around it); the cards are then laid on the ruler of the suspects (suspects_ruler)."""
-    import base64
-    import ipywidgets as w
-    keep = w.Button(description="Keep it as a card", icon="id-card", button_style="info", layout=w.Layout(width="auto"))
-    clear = w.Button(description="Remove my cards", icon="trash", layout=w.Layout(width="auto"))
-    shelf = w.HTML()
-
-    def show():
-        cs = _cards(M)
-        if not cs:
-            shelf.value = "<i>No card yet: put the cross on a grain, Measure Σ, then Keep it as a card.</i>"
-            return
-        shelf.value = LAB_CSS + "<div class='cl-g'>" + "".join(
-            f"<div class='cl-c' style='width:150px'><div class='k'>Card {k + 1}</div>"
-            f"<img src='data:image/png;base64,{c['png']}' style='width:128px;border-radius:6px'>"
-            f"<div class='r'>x {c['x']:.2f}, y {c['y']:.2f}, z {c['z']:.2f} mm</div>"
-            f"<div class='r'>Σ {c['sigma']:.2f}, matrix {c['matrix']:.2f} cm⁻¹</div>"
-            f"<div class='v'>ratio {c['sigma'] / c['matrix']:.2f}</div></div>" for k, c in enumerate(cs)) + "</div>"
-
-    xs, ys, zs, last = explorer(M, measure=True, extra=[w.HBox([keep, clear]), shelf])
-    rec = reconstruction(M)
-
-    def on_keep(_):
-        if not last:
-            shelf.value = "<b>Measure Σ first</b> (the green button), then keep it."
-            return
-        h = rec.horizontal(last["y"])
-        ext = _ext()
-        nz, nx = h.shape
-        jx = int(round((last["x"] - ext[0]) / (ext[1] - ext[0]) * nx))
-        jz = int(round((last["z"] - ext[2]) / (ext[3] - ext[2]) * nz))
-        r = max(4, int(round(0.4 / rec.pixel)))
-        crop = h[max(0, jz - r):jz + r, max(0, jx - r):jx + r]
-        png = base64.b64encode(_png(crop, "magma", 0, 2.0)).decode()
-        cs = _cards(M) + [dict({k: round(float(v), 4) for k, v in last.items()}, png=png)]
-        M._save_state(cards=cs[-8:])
-        show()
-
-    def on_clear(_):
-        M._save_state(cards=[])
-        show()
-
-    keep.on_click(on_keep)
-    clear.on_click(on_clear)
-    show()
+    """The slices with Measure Σ (explorer) and the cards (her request of 2026-12-10: the look of the explorer): "Keep
+    as a card" measures Σ at the cross and keeps it (position, Σ, matrix, ratio, a thumbnail of the slice around it);
+    a click on a card brings the cross back to it. The cards are then laid on the ruler of the suspects
+    (suspects_ruler)."""
+    explorer(M, measure=True, cards=True)
 
 
 def suspects_ruler(M):

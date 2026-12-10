@@ -69,7 +69,11 @@ function render({ model, el: root }) {
   bar.innerHTML = `<span>0</span><div class="bp-grad"></div><span>${c.vmax.toFixed(1)} cm⁻¹</span><span class="bp-u">Σ</span>`;
   const pos = el("div", { class: "vx-pos" }, side);
   const meas = c.measure ? el("button", { class: "bp-play vx-go", text: "◎ Measure Σ here" }, side) : null;
+  const keepB = c.cards ? el("button", { class: "vx-keep", text: "＋ Keep as a card" }, side) : null;
   const res = el("div", { class: "vx-res" }, left);
+  // the cards (module 4: her request of 2026-12-10, the same look as the explorer): each kept measure, a click on a card
+  // brings the cross back to it, × removes it
+  const shelf = c.cards ? el("div", { class: "vx-shelf" }, root) : null;
 
   // ------------------------------------------------------------ drawing
   function paint(cv, s) {
@@ -191,6 +195,32 @@ function render({ model, el: root }) {
     drawCross();
   }, () => model.save_changes());               // y changed: the horizontal slice
   if (meas) meas.onclick = () => { model.set("request", model.get("request") + 1); model.save_changes(); };
+  const act = (a) => { model.set("action", Object.assign({ n: Date.now() }, a)); model.save_changes(); };
+  if (keepB) keepB.onclick = () => act({ kind: "keep" });
+  function drawCards() {
+    if (!shelf) return;
+    const cs = model.get("cards") || [];
+    shelf.innerHTML = "";
+    const head = el("div", { class: "vx-sh" }, shelf);
+    head.innerHTML = `<span class="bp-h">Your cards · ${cs.length}</span>` +
+      (cs.length ? "" : `<span class="st-note">Put the cross on a grain and press <b>＋ Keep as a card</b>: it measures Σ there and keeps it. Collect 4 to 6.</span>`);
+    if (cs.length) { const clr = el("button", { class: "vx-clr", text: "Remove all" }, head); clr.onclick = () => act({ kind: "clear" }); }
+    const row = el("div", { class: "vx-cards" }, shelf);
+    cs.forEach((k, i) => {
+      const r = k.sigma / k.matrix, d = el("div", { class: "vx-card" }, row);
+      d.title = "Click: bring the cross back here";
+      d.innerHTML = `<div class="vx-ct"><b>Card ${i + 1}</b><span class="vx-x" title="remove">×</span></div>` +
+        `<img src="data:image/png;base64,${k.png}">` +
+        `<div class="vx-cr">ratio <b>${r.toFixed(2)}</b></div>` +
+        `<div class="vx-rb"><i style="width:${Math.min(100, 100 * r / 6)}%"></i></div>` +
+        `<div class="vx-cs">Σ ${k.sigma.toFixed(2)} · matrix ${k.matrix.toFixed(2)} cm⁻¹</div>` +
+        `<div class="vx-cs">x ${k.x.toFixed(2)} · y ${k.y.toFixed(2)} · z ${k.z.toFixed(2)} mm</div>`;
+      d.querySelector(".vx-x").onclick = (ev) => { ev.stopPropagation(); act({ kind: "drop", i }); };
+      d.onclick = () => { model.set("x", k.x); model.set("y", k.y); model.set("z", k.z); drawCross(); model.save_changes(); };
+    });
+  }
+  model.on("change:cards", drawCards);
+  drawCards();
 
   model.on("change:hslice", () => { paint(H.cv, model.get("hslice")); drawZoom(); });
   model.on("change:vslice", () => { paint(V.cv, model.get("vslice")); drawZoom(); });

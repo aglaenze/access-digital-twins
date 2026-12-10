@@ -165,6 +165,8 @@ if anywidget is not None:
         vbusy = traitlets.Bool(False).tag(sync=True)
         request = traitlets.Int(0).tag(sync=True)
         result = traitlets.Unicode("").tag(sync=True)
+        cards = traitlets.List().tag(sync=True)
+        action = traitlets.Dict().tag(sync=True)
 
 
     class SlabBench(anywidget.AnyWidget):

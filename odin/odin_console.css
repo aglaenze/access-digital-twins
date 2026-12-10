@@ -278,3 +278,20 @@
 .vx-k { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -3px; margin-right: 6px; }
 .vx-k.a { border: 2px solid #4FD1C5; } .vx-k.b { border: 2px dashed #F2C230; }
 .vx-res { margin-top: 0; }
+.vx-keep { background: linear-gradient(#2F6F98, #245778) !important; border: 1px solid #4E9CCB !important; color: #fff !important;
+  padding: 8px 14px !important; font-weight: 600; box-shadow: 0 0 10px rgba(78, 156, 203, .35); }
+.vx-shelf { margin-top: 12px; background: rgba(18, 28, 38, .92); border: 1px solid #243344; border-radius: 12px; padding: 8px 10px; }
+.vx-sh { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.vx-sh .bp-h { margin: 0; }
+.vx-clr { margin-left: auto; font-size: 11.5px; padding: 3px 10px !important; }
+.vx-cards { display: flex; gap: 10px; flex-wrap: wrap; }
+.vx-card { width: 150px; background: #0E1620; border: 1px solid #2E4052; border-radius: 10px; padding: 6px 8px; cursor: pointer;
+  transition: border-color .15s, transform .15s; }
+.vx-card:hover { border-color: #4FD1C5; transform: translateY(-2px); }
+.vx-card img { width: 100%; border-radius: 6px; image-rendering: pixelated; display: block; margin: 4px 0; }
+.vx-ct { display: flex; justify-content: space-between; font-size: 12px; color: #DCE6EE; }
+.vx-x { color: #8EA3B5; padding: 0 4px; border-radius: 4px; } .vx-x:hover { color: #fff; background: #C2410C; }
+.vx-cr { font-size: 12.5px; color: #AFC0CF; } .vx-cr b { color: #F2C230; font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+.vx-rb { height: 5px; background: #243344; border-radius: 3px; margin: 3px 0 4px; overflow: hidden; }
+.vx-rb i { display: block; height: 100%; background: linear-gradient(90deg, #5C6E5C, #F2C230, #FF7AB6); }
+.vx-cs { font-size: 10.5px; color: #8EA3B5; font-family: ui-monospace, Consolas, monospace; }
