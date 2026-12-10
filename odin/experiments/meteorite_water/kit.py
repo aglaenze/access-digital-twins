@@ -2075,6 +2075,72 @@ def shadow_lab(M):
     display(g)
 
 
+_POINT_PAD_JS = r"""
+function render({ model, el }) {
+  const W = 420, H = 190, X0 = 4.4, Z0 = 1.5;              // mm shown: x in [-4.4, 4.4], z in [-1.5, 1.5]
+  const sx = (x) => W / 2 + x * (W - 40) / (2 * X0), sz = (z) => H / 2 - 12 - z * (H - 70) / (2 * Z0);
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", W); svg.setAttribute("height", H); svg.style.touchAction = "none";
+  svg.innerHTML = `<text x="${W / 2}" y="14" text-anchor="middle" font-size="13" font-weight="600" fill="#1B1F24">Your point in the slice (seen from above): drag it</text>
+    <rect x="${sx(-4)}" y="${sz(-1)}" width="${sx(4) - sx(-4)}" height="${sz(1) - sz(-1)}" fill="#EFE6DA" stroke="#8C6A4A" stroke-width="1.5"/>
+    <line x1="${sx(0)}" x2="${sx(0)}" y1="${sz(-1.3)}" y2="${sz(1.3)}" stroke="#B9AFA3" stroke-dasharray="3 3"/>
+    <line x1="${sx(-4.2)}" x2="${sx(4.2)}" y1="${sz(0)}" y2="${sz(0)}" stroke="#B9AFA3" stroke-dasharray="3 3"/>
+    <text x="${sx(4.3)}" y="${sz(0) + 4}" font-size="11" fill="#566057">x</text>
+    <text x="${sx(0) + 5}" y="${sz(1.12)}" font-size="11" fill="#566057">z + (back, toward the camera)</text>
+    <text x="${sx(0) + 5}" y="${sz(-1.38)}" font-size="11" fill="#566057">z − (front, toward the source)</text>
+    <text x="${sx(-4)}" y="${H - 22}" font-size="11" fill="#566057" text-anchor="middle">−4</text>
+    <text x="${sx(0)}" y="${H - 22}" font-size="11" fill="#566057" text-anchor="middle">0</text>
+    <text x="${sx(4)}" y="${H - 22}" font-size="11" fill="#566057" text-anchor="middle">4 mm</text>
+    <text class="rd" x="${W / 2}" y="${H - 5}" text-anchor="middle" font-size="12" fill="#1B1F24"></text>`;
+  const dot = document.createElementNS(ns, "circle");
+  dot.setAttribute("r", 9); dot.setAttribute("fill", "#4FD1C5"); dot.setAttribute("stroke", "#1B6E66");
+  dot.setAttribute("stroke-width", 2); dot.style.cursor = "grab";
+  svg.appendChild(dot);
+  const rd = svg.querySelector(".rd");
+  function place() {
+    const x = model.get("x"), z = model.get("z");
+    dot.setAttribute("cx", sx(x)); dot.setAttribute("cy", sz(z));
+    rd.textContent = `x = ${x.toFixed(2)} mm, z = ${z.toFixed(2)} mm`;
+  }
+  let drag = false;
+  function at(ev) {
+    const r = svg.getBoundingClientRect();
+    const x = ((ev.clientX - r.left) - W / 2) * (2 * X0) / (W - 40);
+    const z = -((ev.clientY - r.top) - (H / 2 - 12)) * (2 * Z0) / (H - 70);
+    const q = (v, lo, hi) => Math.round(Math.min(hi, Math.max(lo, v)) / 0.025) * 0.025;
+    model.set("x", q(x, -4, 4)); model.set("z", q(z, -1, 1)); model.save_changes();
+  }
+  svg.addEventListener("pointerdown", (ev) => { drag = true; svg.setPointerCapture(ev.pointerId); dot.style.cursor = "grabbing"; at(ev); });
+  svg.addEventListener("pointermove", (ev) => { if (drag) at(ev); });
+  svg.addEventListener("pointerup", () => { drag = false; dot.style.cursor = "grab"; });
+  model.on("change:x", place); model.on("change:z", place);
+  place();
+  el.appendChild(svg);
+}
+export default { render };
+"""
+
+
+def _point_pad_class():
+    import anywidget
+    import traitlets
+
+    class _PointPad(anywidget.AnyWidget):
+        _esm = _POINT_PAD_JS
+        x = traitlets.Float(0.0).tag(sync=True)
+        z = traitlets.Float(0.0).tag(sync=True)
+    return _PointPad
+
+
+def PointPad(**kw):
+    """A point of the slice (x across, z in depth, mm) to drag with the mouse (module 3, the sinogram)."""
+    global _POINT_PAD
+    if "_POINT_PAD" not in globals():
+        _POINT_PAD = _point_pad_class()
+    return _POINT_PAD(**kw)
+
+
 def sino_tracer(M):
     """The sinogram of the student's tomography at the height he chooses, with the sine curve x' = x cos θ + z sin θ
     of a point (x, z) he moves: when it follows a bright trace, the point is a grain of the slice."""
@@ -2118,7 +2184,7 @@ def sino_tracer(M):
         row = int(np.clip(round(ys.value / tomo.pixel_mm(n) + (n - 1) / 2), 0, n - 1))
         step = float(np.median(np.diff(a))) if len(a) > 1 else 6.0
         with view:
-            fig, (s_, sl_) = plt.subplots(1, 2, figsize=(12.5, 4.4), gridspec_kw=dict(width_ratios=[1.2, 1]))
+            fig, s_ = plt.subplots(figsize=(7.2, 4.4))
             sino = p[:, row, :]
             if fine.value:                             # the thick piece removed: the traces of the small grains stand out
                 from scipy.ndimage import gaussian_filter, gaussian_filter1d
@@ -2133,17 +2199,17 @@ def sino_tracer(M):
                         lw=1.0, ls="--", alpha=0.9)
             s_.set(xlim=(-5, 5), xlabel="x′ on the camera (mm)", ylabel="angle θ (°)",
                    title=f"Sinogram of your tomography at y = {ys.value:.2f} mm")
-            # the point in the slice (the outline of the piece, the point)
-            sl_.add_patch(plt.Rectangle((-4, -1), 8, 2, fill=False, ec="#8C6A4A", lw=1.5))
-            sl_.plot(px.value, pz.value, "o", color="#4FD1C5", ms=9)
-            sl_.set(xlim=(-4.6, 4.6), ylim=(-1.6, 1.6), aspect="equal", xlabel="x (mm)", ylabel="depth z (mm)",
-                    title="Your point in the slice (seen from above)")
             plt.tight_layout()
         txt.value = f"{len(a)} angles from {a[0]:g}° to {a[-1]:g}°, one every {step:g}°."
 
     for c_ in (ys, px, pz, show, fine):
         c_.observe(live_view.throttled(draw), "value")
-    display(w.VBox([ys, view, txt, w.HBox([show, fine]), px, pz]))
+    # the point in the slice, to take by hand (her request of 2026-12-10), tied to the sliders both ways
+    pad = PointPad(x=px.value, z=pz.value)
+    w.link((pad, "x"), (px, "value"))
+    w.link((pad, "z"), (pz, "value"))
+    display(w.VBox([ys, w.HBox([view, pad], layout=w.Layout(align_items="center")), txt, w.HBox([show, fine]),
+                    px, pz]))
     draw()
     return px, pz, ys
 

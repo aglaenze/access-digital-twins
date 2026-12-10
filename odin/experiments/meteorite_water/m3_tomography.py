@@ -32,10 +32,33 @@ q.number(f"**The price.** 30 images of {ts:g} s: how many **hours** of beam on O
     P.md(r"""
 ## 2. Follow a grain in the sinogram
 
-Stack the profiles of one row of pixels, one line per angle: the **sinogram** of that height. A point of the slice at
-$(x, z)$ is seen at $x' = x\cos\theta + z\sin\theta$: it draws a sine curve. **Move your point until its curve lies
-on a bright trace**: you have found a grain, and where it sits in depth. *Small details only* removes the slow change
-of the thick piece, so that the thin traces of the grains stand out.
+**One slice at a time.** Your camera has rows of pixels, one above the other. Each row sees one horizontal **slice** of
+the rock, always the same while the rock turns about its vertical axis. So you can work slice by slice: choose one row
+of the camera, at one height $y$, and forget the others.
+
+**What one row records at one angle.** Look at the drawing below, the slice seen from above. The neutrons cross the
+slice from the source (below) to the camera (above). Along each line, the rock stops some of them: the row of the
+camera gives a **profile**, how much is stopped at each place $x'$ on the camera ($-\ln T$, high where many neutrons are
+stopped). A grain that stops more than the rock makes a small bump in the profile, right above the grain (a).
+
+**Turn the rock, and the bump moves.** At another angle the grain is somewhere else in front of the camera: in (b), at
+45°, its bump has moved; in (c), at 90°, the beam runs along $x$ and the bump tells the **depth** $z$ of the grain. A
+point of the slice at $(x, z)$ casts its shadow at
+
+$$x' = x\cos\theta + z\sin\theta .$$
+
+**Stack the profiles, one line per angle: that is the sinogram** (d). Across: the place $x'$ on the camera; up: the
+angle $\theta$. The rock fills a wide band; each grain draws a thin bright **sine curve** (hence the name). Where the
+curve starts at 0° tells $x$; where it is at 90° tells $z$.
+""")
+    P.figure("meteorite_sinogram.png", "How a sinogram is made: one slice seen from above at 0°, 45° and 90° (a–c), "
+             "and the profiles of the camera stacked, one line per angle (d).")
+    P.md(r"""
+**Now with your tomography.** Below, the sinogram of your own images at the height of your choice. Take the point on
+the right with the mouse and move it in the slice (or use the sliders *Point x* and *Point z*): its sine curve is
+drawn dashed on the sinogram. **When the curve lies on a bright trace, you have found a grain, and where it sits in
+depth.** *Small details only* removes the slow change of the thick piece, so that the thin traces of the grains stand
+out.
 """)
     P.code("SX, SZ, SY = M.kit.sino_tracer(M)")
     P.code(r"""
