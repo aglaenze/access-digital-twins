@@ -122,17 +122,14 @@ def _wrong(item):
 # Hints after the written ones: questions on the method, to help the student think (her request, 2026-11-30: a hint
 # must help to reason, never give a range of values or rule options out). One more at each wrong try.
 THINK_NUMBER = [
-    "read the question again: which quantity is asked, and in which unit? Which numbers of the page (or of your "
-    "measurement) does it need?",
     "write the relation between what you know and what is asked (the formula of the page) before computing anything.",
     "check your result: is its order of magnitude plausible for this instrument or sample, and are all the units "
     "converted (m, mm, Å, ms, s)?",
 ]
+# never "read the question again" or "go back to the page above": not a hint, and irritating (her remark, 2026-12-11)
 THINK_CHOICE = [
-    "read the question again, word by word: what exactly is asked?",
     "for each option, ask what would have to be true for it to be right. Which one agrees with what the page (its "
     "figure, your measurement) shows?",
-    "go back to the part of the page just above the question: the answer can be found there.",
 ]
 
 
