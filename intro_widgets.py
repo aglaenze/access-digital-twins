@@ -760,3 +760,377 @@ def beamline_3d(instrument, view=None):
 
     geo = json.loads((here / instrument / "beamline3d.json").read_text())
     display(Beamline3D(ctx=dict(geo=geo, view=view or "Whole instrument")))
+
+
+# --------------------------------------------------------------------------------------------- the figures made live
+# (her request of 2026-12-11: the figures of the introductions that teach a relation become pictures to try). The data
+# that needs NCrystal, the LoKI geometry or the recorded beams: gen_intro_widget_data.py -> <instrument>/intro_data.json
+_DATA = {}
+
+
+def _data(instrument):
+    if instrument not in _DATA:
+        import json
+        import os
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), instrument, "intro_data.json"),
+                  encoding="utf-8") as f:
+            _DATA[instrument] = json.load(f)
+    return _DATA[instrument]
+
+
+def _clean(ax):
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+
+
+# the materials of contrast_xray_neutron.png: (name, Σ X-rays 100 keV, Σ neutrons 1.8 Å) [cm⁻¹]
+CONTRAST = (("water", 0.171, 3.62), ("aluminum", 0.460, 0.101), ("silicon", 0.428, 0.111),
+            ("iron", 2.93, 1.20), ("copper", 4.11, 0.93), ("lead", 63.0, 0.354))
+
+
+def odin_contrast():
+    """A material and a thickness: the X-ray picture and the neutron picture of the slab, and T = exp(−Σ x)."""
+    mat = w.ToggleButtons(options=[c[0] for c in CONTRAST], value="water", description="material")
+    x = w.FloatSlider(value=1.0, min=0.1, max=5.0, step=0.1, description="thickness x (cm)", readout_format=".1f",
+                      continuous_update=True)
+
+    def draw():
+        _, sx, sn = next(c for c in CONTRAST if c[0] == mat.value)
+        Tx, Tn = np.exp(-sx * x.value), np.exp(-sn * x.value)
+        fig = plt.figure(figsize=(8.2, 3.1))
+        for k, (T, title, col) in enumerate(((Tx, "X-ray picture (100 keV)", "#566057"),
+                                             (Tn, "neutron picture (1.8 Å)", GREEN))):
+            ax = fig.add_axes([0.01 + 0.215 * k, 0.12, 0.2, 0.72])
+            img = np.ones((60, 60))
+            img[15:45, 15:45] = T
+            ax.imshow(img, cmap="gray", vmin=0, vmax=1)
+            ax.text(30, 30, f"T = {100 * T:.0f} %" if T >= 0.01 else "T < 1 %", ha="center", va="center",
+                    fontsize=10.5, fontweight="bold", color="white" if T < 0.5 else INK)
+            ax.set_title(title, fontsize=10, color=col)
+            ax.set_xticks([]); ax.set_yticks([])
+        ax = fig.add_axes([0.52, 0.17, 0.45, 0.7])
+        xs = np.linspace(0, 5, 200)
+        ax.plot(xs, np.exp(-sx * xs), color=GREY, lw=2, label=f"X-rays: Σ = {sx:g} cm⁻¹")
+        ax.plot(xs, np.exp(-sn * xs), color=GREEN, lw=2, label=f"neutrons: Σ = {sn:g} cm⁻¹")
+        ax.plot([x.value] * 2, [Tx, Tn], "o", color=ORANGE, ms=7, zorder=4)
+        ax.axvline(x.value, color=ORANGE, lw=0.8, ls=":")
+        ax.set(xlabel="thickness x (cm)", ylabel="transmission T = e^(−Σx)", xlim=(0, 5), ylim=(0, 1.05))
+        ax.legend(frameon=False, fontsize=8.5, loc="upper right")
+        ax.set_title(mat.value, fontsize=10.5, color=INK)
+        _clean(ax)
+        better = "neutrons" if Tn > Tx else "X-rays"
+        return fig, (f"<b>{x.value:.1f} cm of {mat.value}</b>: X-rays T = e<sup>−{sx:g}×{x.value:.1f}</sup> = "
+                     f"<b>{100 * Tx:.3g} %</b>, neutrons T = e<sup>−{sn:g}×{x.value:.1f}</sup> = <b>{100 * Tn:.3g} %</b>. "
+                     f"The {better} go through it better. Doubling the thickness squares T (e<sup>−2Σx</sup> = "
+                     "(e<sup>−Σx</sup>)²).")
+
+    _show([mat, x], draw, min_lines=2)
+
+
+def odin_screen():
+    """The thickness of the scintillator screen and the wavelength: the share of neutrons stopped, the blur of the
+    light, and a test pattern seen through the screen. Model of the twin's standard screen (200 µm: ε = 1 − e^(−λ/8 Å),
+    blur 0.1 mm), scaled with the thickness t: ε = 1 − e^(−(λ/8 Å)(t/200 µm)), blur ≈ t/2."""
+    from scipy.ndimage import gaussian_filter
+    t = w.FloatSlider(value=200, min=10, max=300, step=10, description="screen thickness t (µm)", readout_format=".0f",
+                      continuous_update=True)
+    lam = w.FloatSlider(value=4.0, min=1.0, max=10.0, step=0.5, description="wavelength λ (Å)", readout_format=".1f",
+                        continuous_update=True)
+    n, size = 140, 1.4                                    # the test pattern: 1.4 mm, 10 µm pixels
+    xs = (np.arange(n) + 0.5) * size / n
+    pat = np.zeros((n, n))
+    x0 = 0.05
+    for wd in (0.15, 0.1, 0.05, 0.03):                    # bars of 150, 100, 50, 30 µm, two of each
+        for _ in range(2):
+            pat[:, (xs >= x0) & (xs < x0 + wd)] = 1
+            x0 += 2 * wd
+    pat[:int(n * 0.18)] = 0
+
+    def draw():
+        eps = 1 - np.exp(-(lam.value / 8) * (t.value / 200))
+        blur = t.value / 2 / 1000                            # mm (FWHM)
+        rng = np.random.default_rng(4)
+        fig = plt.figure(figsize=(8.2, 3.2))
+        ax = fig.add_axes([0.02, 0.08, 0.42, 0.8])
+        th = t.value / 300 * 1.2                             # the screen drawn (300 µm: 1.2 units)
+        ax.add_patch(Rectangle((0, -1.5), th, 3.0, color="#BFE5D1", ec=GREEN))
+        mu = (lam.value / 8) / 200 * 300 / 1.2               # absorptions per unit drawn
+        for y in np.linspace(-1.2, 1.2, 7):
+            d = rng.exponential(1 / mu)
+            if d < th:
+                ax.annotate("", (d, y), (-0.8, y), arrowprops=dict(arrowstyle="-|>", color=GREEN, lw=1.1))
+                ax.plot(d, y, "*", color="#F2B544", mec=ORANGE, ms=10, zorder=5)
+                sp = (th - d) * 0.45 + 0.02
+                ax.fill([d, th, th], [y, y - sp, y + sp], color="#F2B544", alpha=0.45, lw=0)
+                ax.plot([th, th], [y - sp, y + sp], color=ORANGE, lw=3)
+            else:
+                ax.annotate("", (th + 0.9, y), (-0.8, y), arrowprops=dict(arrowstyle="-|>", color=GREY, lw=1, ls="--"))
+        ax.text(-0.8, 1.75, "neutrons", color=GREEN, fontsize=9.5)
+        ax.text(th + 0.1, -1.75, "gray: crossed the screen, not counted", color=GREY, fontsize=8.5, va="top")
+        ax.set_xlim(-0.9, 2.3); ax.set_ylim(-2.1, 2.1); ax.axis("off")
+        ax.set_title(f"Screen of {t.value:.0f} µm, seen from the side", fontsize=10, color=INK)
+        b = fig.add_axes([0.52, 0.08, 0.44, 0.8])
+        img = gaussian_filter(pat, blur / 2.355 / (size / n))
+        counts = 60 * eps / (1 - np.exp(-0.5))             # neutrons per pixel: 60 for the standard screen at 4 Å
+        img = rng.poisson(np.maximum(img, 0.05) * counts) / counts
+        b.imshow(img, cmap="gray", vmin=0, vmax=1.2, extent=(0, size, 0, size), origin="lower")
+        b.set_title("A test pattern (bars of 150, 100, 50, 30 µm)", fontsize=10, color=INK)
+        b.set_xlabel("mm"); b.set_yticks([])
+        sharp = [wd for wd in (0.15, 0.1, 0.05, 0.03) if wd * 1000 > 1.2 * blur * 1000]
+        return fig, (f"Screen of <b>{t.value:.0f} µm</b>, neutrons of <b>{lam.value:.1f} Å</b>: it stops "
+                     f"<b>{100 * eps:.0f} %</b> of them, and its light spreads over about <b>{blur * 1000:.0f} µm</b>. "
+                     + (f"Bars of {', '.join(f'{1000 * x:.0f}' for x in sharp)} µm stay apart; " if sharp else
+                        "No bar stays sharp; ")
+                     + "the fewer neutrons stopped, the noisier the picture. <i>A simple model, scaled on the "
+                     "standard screen of the twin (200 µm: blur 0.1 mm, ε = 1 − e<sup>−λ/8 Å</sup>).</i>")
+
+    _show([t, lam], draw, min_lines=3)
+
+
+_FIELDS = {}
+
+
+def odin_lens_field():
+    """The two lenses on the made-up rock of odin_fields.png: the full field (10 cm, 0.78 mm pixels) or the zoom
+    (14 mm, 0.11 mm pixels), whose square the stage moves over the rock."""
+    import gen_intro_figures as G
+    from scipy.ndimage import gaussian_filter
+    lens = w.ToggleButtons(options=[("full field (10 cm)", "full"), ("zoom (14 mm)", "zoom")], value="zoom",
+                           description="lens")
+    zx = w.FloatSlider(value=3.0, min=-50.0, max=35.9, step=1.0, description="zoom square: x (mm)",
+                       readout_format=".0f", continuous_update=False)
+    zy = w.FloatSlider(value=-1.0, min=-50.0, max=35.9, step=1.0, description="zoom square: y (mm)",
+                       readout_format=".0f", continuous_update=False)
+    zs = 14.1
+
+    def picture(x0, y0, size, sub, counts, seed):
+        n = 128 * sub
+        T = G._rock(x0, y0, size, n)
+        T = gaussian_filter(T, 0.2 / 2.355 / (size / n)).reshape(128, sub, 128, sub).mean(axis=(1, 3))
+        return np.random.default_rng(seed).poisson(T * counts) / counts
+
+    if "truth" not in _FIELDS:
+        _FIELDS["truth"] = G._rock(-50, -50, 100, 700)
+        _FIELDS["full"] = picture(-50, -50, 100, 16, 400 * (100 / zs) ** 2, 5)
+
+    def draw():
+        full = lens.value == "full"
+        for c in (zx, zy):
+            c._tw_row.layout.display = "none" if full else ""
+        fig = plt.figure(figsize=(8.2, 3.5))
+        a = fig.add_axes([0.01, 0.04, 0.46, 0.84])
+        a.imshow(_FIELDS["truth"], cmap="gray", vmin=0.1, vmax=1.1, origin="lower", extent=(-50, 50, -50, 50))
+        a.add_patch(Rectangle((-50, -50), 100, 100, fill=False, ec=BLUE, lw=3 if full else 1))
+        if not full:
+            a.add_patch(Rectangle((zx.value, zy.value), zs, zs, fill=False, ec=ORANGE, lw=2.5))
+        a.set_title("The rock in the beam", fontsize=10, color=INK)
+        b = fig.add_axes([0.52, 0.04, 0.46, 0.84])
+        if full:
+            b.imshow(_FIELDS["full"], cmap="gray", vmin=0.1, vmax=1.1, origin="lower", extent=(-50, 50, -50, 50),
+                     interpolation="nearest")
+            b.set_title("Full field: 128 pixels of 0.78 mm", fontsize=10, color=BLUE)
+        else:
+            key = (zx.value, zy.value)
+            if key not in _FIELDS:
+                _FIELDS[key] = picture(zx.value, zy.value, zs, 8, 400, 6)
+            b.imshow(_FIELDS[key], cmap="gray", vmin=0.1, vmax=1.1, origin="lower", extent=(0, zs, 0, zs),
+                     interpolation="nearest")
+            b.set_title("Zoom: 128 pixels of 0.11 mm", fontsize=10, color=ORANGE)
+        for ax in (a, b):
+            ax.set_xticks([]); ax.set_yticks([])
+        sc = 10.0 if full else 2.0
+        x1, y1 = b.get_xlim()[1], b.get_ylim()[0]
+        m = 100 if full else zs
+        b.plot([x1 - 0.05 * m - sc, x1 - 0.05 * m], [y1 + 0.05 * m] * 2, color="white", lw=3)
+        b.text(x1 - 0.05 * m - sc / 2, y1 + 0.08 * m, f"{sc:g} mm", color="white", ha="center", fontsize=9,
+               fontweight="bold")
+        if full:
+            return fig, ("<b>Full field</b>: the whole rock in one picture, with its large inclusions; the grains "
+                         "(0.2–0.7 mm) and the crack (0.1 mm) are smaller than a pixel (0.78 mm): they melt into the gray.")
+        return fig, (f"<b>Zoom</b> on the square at x = {zx.value:.0f} mm, y = {zy.value:.0f} mm (orange): pixels 7 times "
+                     "finer, the grains and, near the center of the rock, the crack. Move the square: the stage moves "
+                     "the rock under the camera. Covering the whole rock takes 6 × 4 pictures.")
+
+    _show([lens, zx, zy], draw, min_lines=2)
+
+
+def odin_bragg_edge():
+    """A wavelength and a family of planes of α-iron: Bragg's law λ = 2d sin θ (the angle, or no reflection beyond 2d),
+    and the transmission of 1 cm of iron (NCrystal) with the edges at 2d."""
+    D = _data("odin")["iron"]
+    L, T, fams = np.array(D["lam"]), np.array(D["T"]), D["families"][:3]
+    lam = w.FloatSlider(value=3.0, min=1.0, max=6.0, step=0.05, description="wavelength λ (Å)", readout_format=".2f",
+                        continuous_update=True)
+    fam = w.ToggleButtons(options=[(f"({f['hkl']}) d = {f['d']:.2f} Å", k) for k, f in enumerate(fams)], value=0,
+                          description="family of planes")
+    cols = (RED, BLUE, ORANGE)
+
+    def draw():
+        f = fams[fam.value]
+        d, l = f["d"], lam.value
+        fig, (ax, b) = plt.subplots(1, 2, figsize=(8.2, 3.3), gridspec_kw=dict(width_ratios=[1, 1.3]))
+        sp = 0.45 * d / 2.03 + 0.25
+        for y in (0, -sp, -2 * sp):
+            ax.plot([-2, 2], [y, y], color=GREY, lw=1.5)
+            ax.plot(np.linspace(-1.8, 1.8, 7), np.full(7, y), "o", color=INK, ms=4)
+        ax.annotate("", (2.15, -sp), (2.15, 0), arrowprops=dict(arrowstyle="<->", color=INK))
+        ax.text(2.25, -sp / 2, "d", fontsize=12, fontweight="bold", va="center", color=INK)
+        if l <= 2 * d:
+            th = np.arcsin(l / (2 * d))
+            x0, y0 = -1.7 * np.cos(th), 1.7 * np.sin(th)
+            ax.annotate("", (0, 0.02), (x0, y0), arrowprops=dict(arrowstyle="-|>", color=GREEN, lw=2))
+            ax.annotate("", (-x0 if th < 1.5 else 0.1, y0), (0, 0.02),
+                        arrowprops=dict(arrowstyle="-|>", color=GREEN, lw=2, ls="--"))
+            ax.text(0, 1.95, f"θ = {np.degrees(th):.0f}°: reflected", ha="center", fontsize=10, color=GREEN)
+        else:
+            ax.annotate("", (1.1, -2 * sp - 0.6), (-1.1, 1.6), arrowprops=dict(arrowstyle="-|>", color=GREY, lw=2))
+            ax.text(0, 1.95, "λ > 2d: no angle works,\nthe neutron goes on", ha="center", fontsize=10, color=RED)
+        ax.set_xlim(-2.2, 2.6); ax.set_ylim(-2 * sp - 0.8, 2.5); ax.axis("off")
+        ax.set_title(f"planes ({f['hkl']}), λ = {l:.2f} Å", fontsize=10, color=INK)
+        b.plot(L, T, color=GREEN, lw=1.8)
+        for k, g in enumerate(fams):
+            b.axvline(2 * g["d"], color=cols[k], lw=2 if k == fam.value else 0.8, ls="--",
+                      alpha=1 if k == fam.value else 0.5)
+            b.text(2 * g["d"], 0.83, f"({g['hkl']})", color=cols[k], ha="center", fontsize=8.5)
+        Tl = float(np.interp(l, L, T))
+        b.plot(l, Tl, "o", color=ORANGE, ms=8, zorder=4)
+        b.set(xlabel="wavelength λ (Å)", ylabel="transmission of 1 cm of iron", xlim=(1, 6), ylim=(0, 0.9))
+        b.set_title("edges at λ = 2d (NCrystal)", fontsize=10, color=INK)
+        _clean(b)
+        fig.tight_layout()
+        still = [g["hkl"] for g in D["families"] if 2 * g["d"] >= l]
+        return fig, (f"λ = <b>{l:.2f} Å</b>, planes ({f['hkl']}), 2d = <b>{2 * d:.2f} Å</b>: "
+                     + (f"reflected at θ = arcsin(λ / 2d) = <b>{np.degrees(np.arcsin(l / (2 * d))):.1f}°</b>. "
+                        if l <= 2 * d else "<b>no reflection</b> (sin θ would be above 1). ")
+                     + f"Transmission of 1 cm of iron: <b>{100 * Tl:.0f} %</b>. "
+                     + (f"Families that can still reflect at this λ: {', '.join('(' + h + ')' for h in still)}."
+                        if still else "No family can reflect any more: beyond the last edge, the iron is clear."))
+
+    _show([lam, fam], draw, min_lines=3)
+
+
+# --------------------------------------------------------------------------------------------- LoKI
+LOKI_BANK_COL = {"front": BLUE, "middle": ORANGE, "rear": GREEN}
+LOKI_BANK_FILL = {"front": "#A9BCE3", "middle": "#EFC28F", "rear": "#9CCDB3"}
+
+
+def loki_banks_q():
+    """A bank and a wavelength: the bank lit in the view from the sample (official geometry), and the Q it sees."""
+    D = _data("loki")
+    bank = w.ToggleButtons(options=[("front", 0), ("middle", 1), ("rear at 5 m", 2), ("rear at 10 m", 3)], value=2,
+                           description="bank")
+    lam = w.FloatSlider(value=6.0, min=3.0, max=11.5, step=0.5, description="wavelength λ (Å)", readout_format=".1f",
+                        continuous_update=True)
+
+    def draw():
+        c = D["cover"][bank.value]
+        rear = 10 if bank.value == 3 else 5
+        fig, (ax, b) = plt.subplots(1, 2, figsize=(8.2, 3.6), gridspec_kw=dict(width_ratios=[1, 1.15]))
+        for p in D["panels"]:
+            if p["bank"] == "rear" and p["rear"] != rear:
+                continue
+            on = p["bank"] == c["bank"]
+            # (far first: a closer bank hides what is behind it, as from the sample)
+            ax.fill(p["x"], p["y"], color=LOKI_BANK_FILL[p["bank"]] if on else "#E4E7E1", ec=INK if on else "#B9BEB5",
+                    lw=0.8)
+        bs = np.degrees(np.arctan(D["beamstop_m"] / 2 / rear))
+        ax.add_patch(Rectangle((-bs, -bs), 2 * bs, 2 * bs, color="k", zorder=4))
+        lim = min(52, 1.15 * c["a1"])
+        ax.set_xlim(-lim, lim); ax.set_ylim(-lim, lim); ax.set_aspect("equal")
+        ax.set_xlabel("angle left/right (degrees)"); ax.set_ylabel("angle down/up (degrees)")
+        ax.set_title(f"seen from the sample: {c['name']}", fontsize=10, color=INK)
+        k = 4 * np.pi / lam.value
+        for i, r in enumerate(D["cover"]):
+            q0, q1 = k * np.sin(np.radians(r["a0"]) / 2), k * np.sin(np.radians(r["a1"]) / 2)
+            on = i == bank.value
+            b.barh(i, q1 - q0, left=q0, height=0.55, color=LOKI_BANK_COL[r["bank"]], alpha=0.9 if on else 0.25)
+            if on:
+                b.text(q1 * 1.15, i, f"{q0:.4f} to\n{q1:.3f} Å⁻¹", va="center", fontsize=8.5, color=INK)
+        b.set_yticks(range(4)); b.set_yticklabels(["front", "middle", "rear 5 m", "rear 10 m"])
+        b.set_xscale("log"); b.set_xlim(1e-3, 30)
+        b.set_xlabel(f"Q seen at λ = {lam.value:.1f} Å (Å⁻¹, log)")
+        b.set_title("the Q each bank sees", fontsize=10, color=INK)
+        _clean(b)
+        fig.tight_layout()
+        q0, q1 = k * np.sin(np.radians(c["a0"]) / 2), k * np.sin(np.radians(c["a1"]) / 2)
+        return fig, (f"The <b>{c['name']}</b> sees the angles 2θ = {c['a0']:.2f}° to {c['a1']:.1f}° (the parts not "
+                     f"hidden by a closer bank or the beam stop). At λ = {lam.value:.1f} Å: Q = 4π sin θ / λ = "
+                     f"<b>{q0:.4f} to {q1:.3f} Å⁻¹</b>, sizes d = 2π / Q from <b>{2 * np.pi / q1 / 10:.1f} to "
+                     f"{2 * np.pi / q0 / 10:.0f} nm</b>. A longer λ moves every bank to smaller Q.")
+
+    _show([bank, lam], draw, min_lines=3)
+
+
+LOKI_SAMPLE_Z = 23.52          # m, source to sample
+LOKI_TAU_MS = 2.86
+
+
+def loki_tof_band():
+    """Distance against time on LoKI: the rear bank at 5 or 10 m and the longest wavelength of the band (from 3 Å):
+    does the slowest neutron of a pulse arrive before the fastest of the next one?"""
+    det = w.ToggleButtons(options=[("5 m", 5.0), ("10 m", 10.0)], value=5.0, description="rear bank")
+    lmax = w.FloatSlider(value=11.5, min=6.0, max=15.0, step=0.5, description="longest wavelength (Å)",
+                         readout_format=".1f", continuous_update=True)
+
+    def draw():
+        L = LOKI_SAMPLE_Z + det.value
+        fig, ax = plt.subplots(figsize=(8.2, 3.3))
+        for k in range(2):
+            ax.add_patch(Rectangle((k * PERIOD_MS, -1.2), LOKI_TAU_MS, 1.2, color=RED if k == 0 else "#D9A7A0"))
+            ax.text(k * PERIOD_MS + 1.4, -2.3, f"pulse {k + 1}", ha="center", va="top", fontsize=9, color=INK)
+        ts = [l * L / H_OVER_M * 1e3 for l in (3.0, lmax.value)]
+        for l, t, c in ((3.0, ts[0], "#7A3FB0"), (lmax.value, ts[1], RED)):
+            ax.plot([0, t], [0, L], color=c, lw=2)
+            ax.text(t, L + 0.8, f"{l:g} Å\n{t:.0f} ms", ha="center", va="bottom", fontsize=9, color=c)
+        t2 = PERIOD_MS + ts[0]
+        ax.plot([PERIOD_MS, t2], [0, L], color="#7A3FB0", lw=1.6, ls="--")
+        ax.text(t2 + 1.5, L - 1.5, f"3 Å of pulse 2: {t2:.0f} ms", ha="left", va="top", fontsize=9, color="#7A3FB0")
+        ok = ts[1] < t2
+        ax.fill_between(ts, L - 0.5, L + 0.5, color=GREEN if ok else RED, alpha=0.35, lw=0)
+        ax.axhline(L, color=INK, lw=1)
+        ax.text(198, L + 0.4, "rear bank", fontsize=9, color=INK, va="bottom", ha="right")
+        ax.set(xlim=(-3, 200), ylim=(-6, 42), xlabel="time (ms)", ylabel="distance from the source (m)")
+        _clean(ax)
+        fig.tight_layout()
+        best = 3.0 + PERIOD_MS / 1e3 * H_OVER_M / L
+        return fig, (f"Rear bank at {det.value:g} m: {L:.1f} m from the source. The band 3–{lmax.value:.1f} Å arrives "
+                     f"from {ts[0]:.0f} to {ts[1]:.0f} ms; the fastest neutrons of pulse 2 at {t2:.0f} ms: "
+                     + ("<b>all of pulse 1 arrives first</b>." if ok else "<b>they mix</b>: a time no longer says one λ.")
+                     + f" The longest wavelength that fits: 3 Å + 71.4 ms × 3956 / {L:.1f} m = <b>{best:.1f} Å</b>.")
+
+    _show([det, lmax], draw, min_lines=3)
+
+
+def loki_beam_stop():
+    """The direct beam on the rear bank (recorded beams of the twin) for a collimation and a distance, and the 7 cm
+    beam stop that must hide it."""
+    D = _data("loki")
+    col = w.ToggleButtons(options=["3 m", "5 m", "8 m"], value="3 m", description="collimation")
+    det = w.ToggleButtons(options=[("5 m", 5.0), ("10 m", 10.0)], value=5.0, description="rear bank")
+    E, half = D["beam_extent_mm"], D["beamstop_m"] * 500
+
+    def draw():
+        H = np.array(D["beams"][f"{col.value}|{det.value:g}"])
+        n = H.shape[0]
+        c = (np.arange(n) + 0.5) / n * 2 * E - E
+        inside = (np.abs(c)[None, :] <= half) & (np.abs(c)[:, None] <= half)
+        out = 100 * H[~inside].sum() / H.sum()
+        fig, (ax, b) = plt.subplots(1, 2, figsize=(8.2, 3.3), gridspec_kw=dict(width_ratios=[1, 1.25]))
+        ax.imshow(H, origin="lower", extent=(-E, E, -E, E), cmap="Greens", vmin=0, vmax=1.1)
+        ax.add_patch(Rectangle((-half, -half), 2 * half, 2 * half, fill=False, ec=INK, lw=1.5, ls="--"))
+        ax.text(0, half + 3, "beam stop", ha="center", va="bottom", fontsize=9, color=INK)
+        ax.set(xlabel="horizontal (mm)", ylabel="vertical (mm)")
+        ax.set_title(f"direct beam on the rear bank at {det.value:g} m", fontsize=10, color=INK)
+        prof = H.sum(axis=0)
+        b.plot(c, prof / prof.max(), color=GREEN, lw=2)
+        b.axvspan(-half, half, color="k", alpha=0.12, lw=0)
+        b.set(xlim=(-E, E), ylim=(0, 1.15), xlabel="horizontal position (mm)", ylabel="direct beam (scaled to 1)")
+        b.set_title(f"collimation {col.value}: the profile", fontsize=10, color=INK)
+        _clean(b)
+        fig.tight_layout()
+        return fig, (f"Collimation <b>{col.value}</b>, rear bank at <b>{det.value:g} m</b>: the direct beam is "
+                     + ("<b>all behind the 7 cm beam stop</b>" if out < 0.5 else f"<b>{out:.1f} %</b> outside the beam stop")
+                     + ". A shorter collimation lets through a more divergent beam, which spreads more on its way to "
+                     "a farther bank: that is why the 10 m position goes with the 8 m collimation.")
+
+    _show([col, det], draw, min_lines=3)

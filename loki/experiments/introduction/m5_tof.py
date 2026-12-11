@@ -36,6 +36,9 @@ the 3 Å neutrons of pulse 1 (purple) arrive at 22 ms, the 11.5 Å ones (red) at
 (dashed) only at 93 ms: the green band of arrivals of pulse 1 ends before. **Right**, rear bank at 10 m: the band
 of pulse 1 now spreads over 72 ms, and its slowest neutrons arrive after the fastest of pulse 2: they mix.
 """)
+    P.md("**Try it.** Choose the distance of the rear bank and the longest wavelength of the band: when do the two "
+         "pulses mix?")
+    P.code("import intro_widgets as iw; iw.loki_tof_band()")
     P.code(r"""
 q.number("An event on the rear bank at 5 m, 30 cm from the axis: the neutron flew 28.53 m from the source in 75.0 ms. "
          "What is its wavelength? (λ = 3956 / v)", value=10.40, tol=0.15, unit="Å",

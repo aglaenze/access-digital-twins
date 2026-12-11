@@ -39,6 +39,9 @@ q.number("From the picture above: how many times fewer neutrons per second reach
     P.figure("loki_beam_size.png", "Recorded beams of the twin. (a) The beam on the sample (3 m collimation): 1 cm × 1 cm, "
              "inside the 2 cm × 2 cm sample (dashed). (b, c) The direct beam across the rear bank at 5 m and 10 m, for "
              "the three collimations; gray: the beam stop.")
+    P.md("**Try it.** Choose a collimation and the distance of the rear bank: the direct beam on the bank, and the "
+         "7 cm beam stop that must hide it.")
+    P.code("import intro_widgets as iw; iw.loki_beam_stop()")
     P.code(r"""
 q.choice("Figure (c): the 5 m collimation with the rear bank at 10 m. Is its direct beam covered by the beam stop?",
          ["Yes, just: 99 % of it is within about ±32 mm, inside the ±35 mm of the beam stop.",

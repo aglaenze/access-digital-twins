@@ -50,7 +50,9 @@ gives what 1 cm of the material lets through, $e^{-\Sigma \times 1\,\text{cm}}$.
 - **Green bars**: no such order. **Water stops neutrons more than any of the metals** (because of its hydrogen),
   and lead, the best shield against X-rays, is the most transparent of all to neutrons.
 - So the two pictures of the same object are almost opposite: what is dark for one is often bright for the other.
-"""), ("code", r"""
+"""), ("md", r"""
+**Try it.** Choose a material and a thickness: the two pictures of the slab, and where they sit on $T = e^{-\Sigma x}$.
+"""), ("code", IW + "iw.odin_contrast()"), ("code", r"""
 q.choice("You want to see where the water is inside a running fuel cell with steel plates. Which beam do you choose, "
          "and why?",
          ["Neutrons: they cross the steel and are stopped by the hydrogen of the water.",
@@ -452,7 +454,9 @@ report of ODIN, December 2025). The twin keeps two of them:
   where the beam is wider). Each pixel sees 100 mm / $N$ of the screen;
 - the **zoom lens** (a high magnification) films only **14 mm × 14 mm** of it. Each pixel sees 14 mm / $N$: pixels
   7 times smaller on each side.
-"""), ("fig", "odin_lens.png", "What the lens does, with the two lenses of the twin. Top: the zoom lens projects a 14 mm "
+"""), ("md", r"""
+**Try it.** Change the thickness of the screen and the wavelength: how many neutrons it stops, how far the light spreads, and what a test pattern looks like through it.
+"""), ("code", IW + "iw.odin_screen()"), ("fig", "odin_lens.png", "What the lens does, with the two lenses of the twin. Top: the zoom lens projects a 14 mm "
        "square of the screen onto the chip. Bottom: the full-field lens projects the whole 10 cm screen onto the same "
        "chip. Same number of pixels, so the pixels seen on the screen are 7 times larger with the full field."), ("md", r"""
 **With the zoom lens, the camera sees only the part of the sample inside its 14 mm square.** The beam still lights the
@@ -481,7 +485,9 @@ Martian meteorite (12 mm × 8 mm and 10 mm × 13 mm, sawn from a stone of severa
 wide). A few are a little larger and overflow the field at their ends: the coil (15.5 mm long), the battery (16 mm
 across), the anode bars (20 mm long); what is measured there lies in the middle. For the open beam, the stage moves
 the sample 50 cm aside, far out of the field.
-"""), ("code", r"""
+"""), ("md", r"""
+**Try it.** Choose the lens; with the zoom, move its square over the rock (the stage moves the rock under the camera).
+"""), ("code", IW + "iw.odin_lens_field()"), ("code", r"""
 q.number("With the full-field lens at position 1, the pictures of the twin have 128 pixels across the 10 cm field. "
          "How large is one pixel on the sample?", value=0.78, tol=0.03, unit="mm",
          mistakes=[(0.11, "that is the zoom lens: 14.1 mm / 128"), (78, "in mm: 100 mm / 128"),
@@ -620,7 +626,9 @@ grains of the metal always reflect part of the neutrons out of the beam: the tra
 one per family of planes. At $\lambda = 2d = 4.05$ Å the largest family stops reflecting: the transmission **jumps up**,
 the **Bragg edge**. Its position gives $d$, hence which crystal (phase) is there; a shift of the edge gives how much
 the crystal is stretched (strain, WFM mode).
-"""), ("fig", "meteorite_tomography.png", "Tomography seen from above: one radiograph adds up everything along the beam; "
+"""), ("md", r"""
+**Try it.** Move the wavelength and choose a family of planes: the angle of the reflection, or none beyond $2d$, and where you are on the transmission of iron.
+"""), ("code", IW + "iw.odin_bragg_edge()"), ("fig", "meteorite_tomography.png", "Tomography seen from above: one radiograph adds up everything along the beam; "
        "turning the sample separates what was one behind the other; putting the projections back together gives the "
        "slice."), ("md", r"""
 **Read the figure.** **Left**: a radiograph adds up everything the beam crosses. Two hydrogen-rich clasts one behind

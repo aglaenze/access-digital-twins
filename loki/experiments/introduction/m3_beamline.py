@@ -44,6 +44,9 @@ scattered, and where, is drawn for illustration (the real pattern depends on the
 Why three groups? To cover a wide range of $Q$, hence of sizes, in **one** measurement: the front banks the small
 objects, the rear bank the large ones.
 """)
+    P.md("**Try it.** Choose a bank: it lights up as the sample sees it (the closer banks hide part of the farther "
+         "ones), with the Q it covers. Then change the wavelength.")
+    P.code("import intro_widgets as iw; iw.loki_banks_q()")
     P.code(r"""
 q.choice("Objects of 2 nm scatter around Q = 2π / 20 Å = 0.31 Å⁻¹. With figure (d): which banks measure Q = 0.31 Å⁻¹? "
          "(Tick all that do.)",
