@@ -2794,10 +2794,16 @@ def hardening_data(M):
     plt.show()
 
 
+# the dry suspect of the color test (her decision of 2026-12-11): a grain of salt, halite. Salt has been found inside
+# Martian meteorites (the nakhlites); its chlorine absorbs neutrons (33.5 b at 1.8 Å), in proportion to λ: in the
+# spectrum of the camera a grain of salt is 3.4 times as dark as the matrix (an H-rich grain 4.8), without hydrogen
+SALT = "NaCl_sg225_SodiumChloride.ncmat"
+
+
 def _sigma_of(M, name, lams):
     import NCrystal as NC
     import sample_library as sl
-    cfg = WATER if name == "water" else sl.material_cfgs(M.spec)[name]
+    cfg = WATER if name == "water" else SALT if name == "salt" else sl.material_cfgs(M.spec)[name]
     m = NC.load(cfg)
     n = m.info.getNumberDensity()
     return np.array([(m.scatter.xsect(wl=float(L)) + m.absorption.xsect(wl=float(L))) * n for L in lams])
@@ -2823,7 +2829,7 @@ def color_lab(M):
     lf = np.linspace(1.0, 8.0, 71)
     sm_b, sm_f = _sigma_of(M, "matrix", lb), _sigma_of(M, "matrix", lf)
     SUS = (("hydrogen", "if it holds hydrogen", "H-rich region 1", "#4FA3E0"),
-           ("oxide", "if it is a dry Fe-Ti oxide", "Fe-Ti oxide", "#C9C9C9"))
+           ("salt", "if it is a dry grain of salt", "salt", "#C9C9C9"))
     shapes = {k: (_sigma_of(M, mat, lb) - sm_b, _sigma_of(M, mat, lf) - sm_f) for k, _, mat, _ in SUS}
 
     def analyse(files):
@@ -2870,7 +2876,7 @@ def color_lab(M):
         st.update(files=files, read=read)
         M._save_state(color=dict(st, files=files, read=read,
                                  misfit={SUS[0][1]: round(fits["hydrogen"]["chi"], 2),
-                                         SUS[1][1]: round(fits["oxide"]["chi"], 2)}))
+                                         SUS[1][1]: round(fits["salt"]["chi"], 2)}))
         f32 = lambda a: base64.b64encode(np.asarray(a, "<f4").tobytes()).decode()
         Tb = Sg / np.maximum(Og, 1)
         Tb /= np.array([np.median(Tb[k][rmask]) for k in range(len(COLOR_BANDS))])[:, None, None]
@@ -2948,7 +2954,10 @@ def color_contrast(M, lam, d_mm=0.3, name="H-rich region 1"):
 
 # --------------------------------------------------------------------------- module 5: how much water, and how sure?
 def best_card(M):
-    """The brightest card of module 4 (else the spot measured)."""
+    """The card chosen in the mixer of module 5 (her request of 2026-12-11), else the brightest card, else the spot."""
+    c = water_pick(M)
+    if c:
+        return c
     cs = _cards(M)
     if cs:
         return max(cs, key=lambda c: c["sigma"] / c["matrix"])
@@ -3003,6 +3012,42 @@ def mixer(M):
     f.observe(draw, "value")
     display(w.VBox([f, out]))
     draw()
+
+
+def water_cards(M):
+    """The cards for module 5: the student's, else Maja's (saved), else Maja's made now. Returns (cards, Maja's?)."""
+    cs = _cards(M)
+    if not cs:
+        cs = maja_cards(M)
+        M._save_state(cards=cs)
+    return cs, all(c.get("who") == "Maja" for c in cs)
+
+
+def water_lab(M):
+    """From Σ to water, by hand (her request of 2026-12-11): odin_console.WaterMixer. The student picks a card, types
+    its Σ, fills a block of the dry clast with water until its Σ meets it; the mass is left to him (Q1)."""
+    from IPython.display import display
+    from odin_console import WaterMixer
+    t = M.truth
+    cs, theirs = water_cards(M)
+    char = CHARACTERS.get("Maja") or {}
+    wd = WaterMixer(ctx=dict(maja=dict(face=char.get("face", ""), color=char.get("color", "#C97A3A")),
+                             cards=[dict(x=c["x"], y=c["y"], z=c.get("z", 0.0), sigma=float(c["sigma"]),
+                                         matrix=float(c["matrix"]), png=c.get("png", ""), label=c.get("label", ""))
+                                    for c in cs],
+                             maja_cards=theirs, sigma_clast=float(t["sigma_clast"]), sigma_water=float(t["sigma_water"]),
+                             sigma_matrix=float(t["sigma_matrix"])),
+                    state=dict(M._state().get("water") or {}))
+    wd.observe(lambda ch: M._save_state(water=dict(ch["new"])), "state")
+    display(wd)
+
+
+def water_pick(M):
+    """The card chosen in the mixer, or None."""
+    st = M._state().get("water") or {}
+    cs = _cards(M)
+    k = st.get("pick")
+    return cs[k] if k is not None and 0 <= k < len(cs) else None
 
 
 def noise_lab(M):

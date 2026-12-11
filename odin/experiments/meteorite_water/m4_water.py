@@ -45,7 +45,8 @@ q.choice("A card shows a grain at **1.8 times** the matrix. Do you tell the Mars
          answer=0, why={1: "Iron oxides are brighter than the matrix too: look at the ruler.",
                         2: "Clasts without hydrogen are only 1.3 times the matrix; oxides 1.6 to 1.8 times.",
                         3: "Hydrogen removes neutrons: an H-rich region has a larger Σ, so it is brighter."},
-         explanation="Bright is not enough: only hydrogen reaches 3 to 4 times. A grain at 1.8 is an iron oxide, and "
+         explanation="Bright is not enough: on the ruler only hydrogen reaches 3 to 4 times (part 3 tests a dry "
+                     "suspect that is not on it). A grain at 1.8 is an iron oxide, and "
                      "drilling it would bring back a dry grain. But a small H-rich grain can also look fainter than it "
                      "is: part 2.", title="Q2. Bright is not enough")
 """)
@@ -95,36 +96,46 @@ M.kit.maja("You may wonder: <i>do people calibrate this with a test grain of kno
     P.md(r"""
 ## 3. The color test
 
-A ratio of 3 to 4 says *hydrogen*, but a referee could still say: *a dry mineral that is not on your ruler, an iron
-oxide richer in iron than those of the table for instance* (the tomography has already ruled out two grains one behind
-the other). ODIN can do what a reactor instrument like ICON does only by throwing most of its neutrons away (with a velocity
-selector): it knows the **wavelength** of every neutron, from its time of flight since the pulse of the source. Hydrogen scatters slow neutrons much more than fast ones, so a
-grain with hydrogen gets darker and darker toward long wavelengths, already from 1 Å on; a dry iron oxide changes
-little below 2.5 Å, then darkens slowly as its iron absorbs more of the slower neutrons.
+A ratio of 3 to 4 says *hydrogen*, but a referee could still say: *a dry grain that absorbs neutrons, a grain of salt
+for instance* (the tomography has already ruled out two grains one behind the other). The objection is serious: salt
+(halite, NaCl) has been found inside Martian meteorites, and its chlorine absorbs neutrons so strongly that, in the
+beam of your camera, a grain of salt is **3.4 times** as dark as the matrix, without a single atom of hydrogen.
+
+ODIN can tell them apart, which a reactor instrument like ICON does only by throwing most of its neutrons away (with
+a velocity selector): it knows the **wavelength** of every neutron, from its time of flight since the pulse of the
+source. And the two suspects do not darken in the same way with the wavelength:
+
+- **hydrogen scatters** the neutrons: its scattering grows fast from 1 Å on, then levels off;
+- **chlorine absorbs** them, in proportion to $\lambda$ (a slower neutron spends more time near each nucleus): a grain of
+  salt is pale at short wavelengths, and darkens in a straight line.
 """)
-    P.figure("meteorite_colors.png", "The two suspects in the colors of the neutrons (NCrystal, the materials of the piece). "
-             "(a) Σ against the wavelength: total (solid) and absorption alone (dotted). (b) Their ratio to the matrix.")
+    P.figure("meteorite_colors.png", "The two suspects in the colors of the neutrons, computed with NCrystal (a library "
+             "that gives the cross sections of a material from its atoms and their arrangement). (a) Σ against the "
+             "wavelength: total (solid) and absorption alone (dotted). (b) What the test compares: the contrast of each "
+             "grain against the matrix, scaled to the same value at 7 Å.")
     P.md(r"""
 **Read the figure.** **(a)** For each material, the solid line is everything that removes neutrons from the beam, the
-dotted line the absorption alone; the gap between them is the scattering. For the grain with hydrogen the gap is
-large and grows with $\lambda$: hydrogen scatters slow neutrons more than fast ones. For the dry oxide the gap hardly
-changes; what grows is its absorption by iron, slowly, in proportion to $\lambda$ (slower neutrons spend more time near
-each nucleus). **(b)** What the test measures: the grain against the matrix around it. The matrix also absorbs more at
-long wavelengths, so the slow rise of the oxide cancels: it stays at **1.7 times** the matrix at every wavelength. The
-grain with hydrogen goes from **3.4 times at 1 Å to 5.4 times at 8 Å**. A ratio that rises with the wavelength is the
-mark of hydrogen.
+dotted line the absorption alone; the gap between them is the scattering. For the grain with hydrogen the gap is large
+from 1 Å on: it is the scattering by hydrogen. For the salt the gap is small; nearly all of its Σ is absorption by its
+chlorine, which grows in a straight line with $\lambda$ (the small steps are the Bragg edges of the salt crystal: past
+each of them a family of planes can no longer reflect the neutrons). **(b)** In a radiograph, a grain darkens the beam in proportion
+to $\Sigma_\text{grain} - \Sigma_\text{matrix}$ times its thickness, and the thickness is unknown: what tells the
+suspects apart is the **shape** of their curves, so the panel scales both to the same value at 7 Å. Hydrogen is
+already at about 40 % of it at 1.5 Å and bends; salt starts at about 25 % and rises in a straight line. At short
+wavelengths a grain of hydrogen is **relatively darker** than a grain of salt.
 
-Take two wavelength-resolved images, the rock and the open beam (the Timepix3 camera in histogram mode: 128 pixels of
-110 µm; the rock at 0°, where your grain is at $x$ and $y$ of your measure). The page measures your grain against the
-matrix around it in each slice of wavelength, and lays beside it the curves of the two suspects (computed with NCrystal
-for their compositions, each scaled to fit your points at best).
+Take two wavelength-resolved images, the rock and the open beam, with the Timepix3 camera in histogram mode (the rock
+at 0°). The room below measures your grain against the matrix around it in each slice of wavelength, and lays beside
+it the curves of the two suspects. These curves are computed with **NCrystal**, a library used at the neutron
+facilities that gives the cross sections of a material from its composition and its arrangement of atoms; each curve is
+scaled to fit your points at best.
 """)
     P.code("M.kit.color_lab(M)")
     P.code(r"""
 rd = (M._state().get("color") or {}).get("read")
 if rd:
     h18, h5 = rd["hydrogen"]
-    o18, o5 = rd["oxide"]
+    o18, o5 = rd["salt"]
     q.numbers("**Why it works.** Put the yellow cursor of panel C at **1.8 Å**, then at **5 Å** (the scales at their best). "
               "How dark would your grain be at each wavelength if it holds hydrogen (%)? And how many times darker at "
               "5 Å than at 1.8 Å?",
@@ -134,20 +145,20 @@ if rd:
               hints=["Click on the plot at λ = 1.8 Å: the readout under it gives the value of each curve there.",
                      "The ratio is your second value divided by your first."],
               explanation=f"For hydrogen {h18:.2f} % at 1.8 Å and {h5:.2f} % at 5 Å: **{h5 / h18:.2f} times** darker, "
-                          f"because the scattering by hydrogen grows with the wavelength. Read the oxide the same way: "
-                          f"{o18:.2f} % and {o5:.2f} %, **{o5 / o18:.2f} times**: it darkens too, but less (only its "
-                          "absorption grows). The ratio does not depend on the scale, that is on the thickness of the "
+                          f"because the scattering by hydrogen grows with the wavelength. Read the salt the same way: "
+                          f"{o18:.2f} % and {o5:.2f} %, **{o5 / o18:.2f} times**: it darkens faster, in proportion to "
+                          "λ, because all of it is absorption. The ratio does not depend on the scale, that is on the thickness of the "
                           "grain: it is a property of the material, its color.", title="Q5. Why it works")
 else:
     M.md("*Q5 and Q6 read your two color images: take them above first.*")
 q.choice("**The verdict of the colors.** Which curve does your grain follow?",
-         ["The one of hydrogen: it passes through all the points; the oxide, nearly flat below 2.5 Å, misses the "
-          "short wavelengths.",
-          "The one of the dry Fe-Ti oxide.",
+         ["The one of hydrogen: it passes through the points; the straight line of the salt is too pale at short "
+          "wavelengths and misses them.",
+          "The one of the dry grain of salt.",
           "Neither: it is flat."],
-         answer=0, why={1: "Compare the misfits printed in the legend, and look at the point at 1.5 Å.",
+         answer=0, why={1: "Compare the misfits under panel C, and look at the point at 1.5 Å.",
                         2: "Look at the points between 1 and 8 Å: they rise."},
-         explanation="The curve of hydrogen fits, the one of the oxide does not: the grain holds hydrogen. With one "
+         explanation="The curve of hydrogen fits, the one of the salt does not: the grain holds hydrogen. With one "
                      "radiograph per color, ODIN turns a suspicion (a large Σ) into an identification (the way Σ changes "
                      "with λ).", hints=["Take the two color images first; look at the misfit of each curve."],
          title="Q6. The verdict of the colors")

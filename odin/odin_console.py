@@ -169,6 +169,13 @@ if anywidget is not None:
         busy = traitlets.Bool(False).tag(sync=True)
         status = traitlets.Unicode("").tag(sync=True)
 
+    class WaterMixer(anywidget.AnyWidget):
+        """From Σ to water (odin_water.js): the card, its Σ typed, the clast filled with water. state: pick, sigma, f."""
+        _esm = HERE / "odin_water.js"
+        _css = HERE / "odin_console.css"
+        ctx = traitlets.Dict().tag(sync=True)
+        state = traitlets.Dict().tag(sync=True)
+
     class EdgeBench(anywidget.AnyWidget):
         """The blur of a tomography measured on an edge, and what it does to a grain (odin_edge.js)."""
         _esm = HERE / "odin_edge.js"

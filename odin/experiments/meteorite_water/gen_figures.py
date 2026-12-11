@@ -7,8 +7,8 @@ meteorite_question.png   The question of the Mars team (top of the page, her req
 meteorite_backproj.png   Back-projection (module 3 part 3, her remark of 2026-12-10: "Smear the shadows back" was not
                          understood): the shadow of the drawn slice at 1, 2, 3 and 30 angles, each sent back across the
                          slice along the beam and added: the bands cross at the grain.
-meteorite_colors.png     The color test (module 4): Σ(λ) of an H-rich grain and of a dry Fe-Ti oxide (NCrystal),
-                         scattering and absorption, and their ratio to the matrix: rising for hydrogen, flat for the oxide.
+meteorite_colors.png     The color test (module 4): Σ(λ) of an H-rich grain and of a dry grain of salt (NCrystal),
+                         and the shape of their contrast against the matrix: hydrogen bends, salt rises in a straight line.
 meteorite_sinogram.png   How a sinogram is made (module 3, her request of 2026-12-10): one slice seen from above at 0°,
                          45° and 90°, the shadow of a grain on the camera at x' = x cos θ + z sin θ, and the profiles
                          stacked, one line per angle: the grain draws a sine curve. Computed (projections of a drawn
@@ -206,9 +206,10 @@ def filters():
 
 
 def colors():
-    """The color test explained (module 4, her request of 2026-12-11): Σ(λ) of an H-rich grain and of a dry Fe-Ti oxide
-    (NCrystal, the materials of the piece), split into scattering and absorption, and their ratio to the matrix, which
-    is what the test measures: rising for hydrogen, flat for the oxide."""
+    """The color test explained (module 4, her requests of 2026-12-11): Σ(λ) of an H-rich grain and of a dry grain of
+    salt (halite, the suspect that absorbs), with NCrystal, split into total and absorption; then what the test
+    compares: their contrast against the matrix, Σ − Σ(matrix), scaled to the same value at 7 Å (the thickness is
+    unknown): hydrogen bends, salt rises in a straight line."""
     import sys
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
     import NCrystal as NC
@@ -216,42 +217,40 @@ def colors():
     mats = sl.material_cfgs(sl.load("odin")["meteorite_nwa7034"])
     lam = np.linspace(1.0, 8.0, 141)
 
-    def parts(name):
-        m = NC.load(mats[name])
+    def parts(cfg):
+        m = NC.load(cfg)
         n = m.info.getNumberDensity()
         return (np.array([m.scatter.xsect(wl=float(L)) * n for L in lam]),
                 np.array([m.absorption.xsect(wl=float(L)) * n for L in lam]))
 
-    sm, am = parts("matrix")
-    sh, ah = parts("H-rich region 1")
-    so, ao = parts("Fe-Ti oxide")
-    H_, OX, MX = "#C2410C", "#3A3A3A", "#9C8F80"
+    sm, am = parts(mats["matrix"])
+    sh, ah = parts(mats["H-rich region 1"])
+    ss, as_ = parts("NaCl_sg225_SodiumChloride.ncmat")
+    H_, SA, MX = "#C2410C", "#3A3A3A", "#9C8F80"
     fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.3))
-    for s_, a_, col, lab in ((sh, ah, H_, "grain with hydrogen"), (so, ao, OX, "dry Fe-Ti oxide")):
+    for s_, a_, col, lab in ((sh, ah, H_, "grain with hydrogen"), (ss, as_, SA, "grain of salt (dry)")):
         a.plot(lam, a_ + s_, color=col, lw=2.4, label=lab + ": total")
         a.plot(lam, a_, color=col, lw=1.6, ls=":", label=lab + ": absorption only")
     a.plot(lam, sm + am, color=MX, lw=1.6, ls="--", label="matrix: total")
-    a.text(4.7, 1.85, "the gap: scattering by hydrogen,\ngrowing with λ from 1 Å on", fontsize=9.5, color=H_,
-           ha="center", va="center")
-    a.annotate("absorption by iron:\ngrows slowly, ∝ λ", (7.0, float(np.interp(7.0, lam, ao))), (5.9, 2.2), fontsize=9.5,
-               color=OX, arrowprops=dict(arrowstyle="->", color=OX))
-    a.set(xlabel="wavelength λ (Å)", ylabel="Σ (cm⁻¹)", xlim=(1, 8), ylim=(0, 4.8))
+    a.text(5.6, 4.3, "scattering by hydrogen\n(the gap), large from 1 Å on", fontsize=9.5, color=H_, ha="center")
+    a.text(6.6, 1.55, "absorption by chlorine,\nin a straight line", fontsize=9.5, color=SA, ha="center")
+    a.set(xlabel="wavelength λ (Å)", ylabel="Σ (cm⁻¹)", xlim=(1, 8), ylim=(0, 5.0))
     a.set_title("(a) How strongly each stops the neutrons", fontsize=11.5, fontweight="bold", color=INK)
     a.legend(frameon=False, fontsize=8.5, loc="upper left")
-    rh, ro = (sh + ah) / (sm + am), (so + ao) / (sm + am)
-    b.plot(lam, rh, color=H_, lw=2.4, label="grain with hydrogen")
-    b.plot(lam, ro, color=OX, lw=2.4, label="dry Fe-Ti oxide")
-    b.axhline(1, color=MX, lw=1, ls="--")
-    b.text(7.9, 1.05, "the matrix", ha="right", fontsize=9, color=MX)
-    for L in (1.0, 8.0):
-        k = int(np.argmin(abs(lam - L)))
-        b.text(L + (0.1 if L < 4 else -0.1), rh[k] - 0.45, f"{rh[k]:.1f}×", color=H_, fontsize=10,
-               ha="left" if L < 4 else "right")
-        b.text(L + (0.1 if L < 4 else -0.1), ro[k] + 0.25, f"{ro[k]:.1f}×", color=OX, fontsize=10,
-               ha="left" if L < 4 else "right")
-    b.set(xlabel="wavelength λ (Å)", ylabel="Σ of the grain / Σ of the matrix", xlim=(1, 8), ylim=(0, 5.6))
-    b.set_title("(b) Against the matrix: what the color test measures", fontsize=11.5, fontweight="bold", color=INK)
-    b.legend(frameon=False, fontsize=9, loc="center right")
+    k7 = int(np.argmin(abs(lam - 7.0)))
+    dh, ds = (sh + ah) - (sm + am), (ss + as_) - (sm + am)
+    b.plot(lam, dh / dh[k7], color=H_, lw=2.4, label="grain with hydrogen")
+    b.plot(lam, ds / ds[k7], color=SA, lw=2.4, label="grain of salt")
+    b.plot([7], [1], "o", color="#F2C230", ms=8, zorder=5)
+    b.annotate("both scaled to 1 here", (7, 1), (5.0, 1.12), fontsize=9.5, color="#8A6D00",
+               arrowprops=dict(arrowstyle="->", color="#8A6D00"))
+    k15 = int(np.argmin(abs(lam - 1.5)))
+    for d, col, x_, dy in ((dh, H_, 1.05, 0.2), (ds, SA, 1.6, -0.09)):
+        b.text(x_, d[k15] / d[k7] + dy, f"{100 * d[k15] / d[k7]:.0f} % at 1.5 Å", color=col, fontsize=10)
+    b.text(5.6, 0.62, "steps: the Bragg edges\nof the salt crystal", fontsize=9, color=SA, ha="center")
+    b.set(xlabel="wavelength λ (Å)", ylabel="contrast against the matrix, scaled", xlim=(1, 8), ylim=(0, 1.25))
+    b.set_title("(b) What the color test compares: the shape", fontsize=11.5, fontweight="bold", color=INK)
+    b.legend(frameon=False, fontsize=9, loc="lower right")
     for ax in (a, b):
         ax.grid(alpha=0.3)
         for s_ in ("top", "right"):
@@ -259,7 +258,7 @@ def colors():
     fig.tight_layout()
     fig.savefig(os.path.join(FIG, "meteorite_colors.png"), dpi=130)
     plt.close(fig)
-    print(f"ratio H {rh[0]:.2f} -> {rh[-1]:.2f}, oxide {ro[0]:.2f} -> {ro[-1]:.2f}")
+    print(f"H at 1.5 A: {dh[k15] / dh[k7]:.2f}, salt {ds[k15] / ds[k7]:.2f}")
 
 
 if __name__ == "__main__":

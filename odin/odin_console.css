@@ -426,3 +426,25 @@
 .cr-cl { color: #8EA3B5; margin: 3px 0; }
 .cr-cr b { color: #F2C230; font-size: 13px; }
 .cr-cxy { color: #7F93A5; font: 10px ui-monospace, Consolas, monospace; }
+
+/* from Σ to water (odin_water.js) */
+.wm .cr-row.wm-sig { margin-bottom: 10px; grid-template-columns: 180px auto 1fr; }
+.wm-in { display: flex; align-items: center; gap: 8px; }
+.wm-in input { width: 110px; background: #0B121A; color: #F2C230; border: 1px solid #3A5064; border-radius: 8px; padding: 6px 10px; font: 600 16px ui-monospace, Consolas, monospace; }
+.wm-u { color: #AFC0CF; font-size: 13px; }
+.wm-mix { display: grid; grid-template-columns: minmax(240px, .75fr) 1.6fr; gap: 10px; transition: opacity .3s; }
+.wm-block { cursor: ns-resize; touch-action: none; }
+.wm-bt { font: 600 13px system-ui, sans-serif; fill: #F4EFE6; paint-order: stroke; stroke: #0E1620; stroke-width: 3px; }
+.wm-gt { font: 600 13px system-ui, sans-serif; fill: #fff; }
+.wm-yt { font: 700 14px system-ui, sans-serif; fill: #F2C230; }
+.wm-sl { width: 100%; margin-top: 8px; accent-color: #2A9FD6; }
+.wm-eq { margin-top: 8px; font-size: 14.5px; color: #DCE6EE; font-family: ui-monospace, Consolas, monospace; }
+.wm-eq b { color: #7FD0F5; }
+.wm-ok { color: #4FD1C5; font-weight: 600; font-family: system-ui, sans-serif; }
+.wm-no { color: #F2C230; font-family: system-ui, sans-serif; }
+.wm-cs { color: #F2C230; }
+.wm .cr-card { cursor: pointer; width: 128px; }
+@media (max-width: 1000px) { .wm-mix { grid-template-columns: 1fr; } }
+.wm-gl { font: 600 13px system-ui, sans-serif; }
+.wm-cl { font-size: 12.5px; color: #DCE6EE; margin-top: 2px; }
+.wm-cl b { font-size: 14px; }

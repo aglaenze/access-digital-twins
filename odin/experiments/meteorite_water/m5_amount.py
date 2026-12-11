@@ -14,23 +14,41 @@ M.kit.maja("I have read the abstract. Before I believe a number, I want to know 
     P.md(r"""
 ## 1. From Σ to water
 
-Your brightest grain is a dry clast with part of its volume filled by water (the hydrogen of the oxyhydroxides counted
-as the water it would make). **Fill the clast with water**: move $f$, the fraction of its volume filled with water,
-until the bar reaches the $\Sigma$ of your grain (the yellow line, [[m4: your brightest card of module 4 || the brightest card]]). Both $\Sigma$ are in
-ODIN's beam: the dry clast is 1.27 times the matrix, as at ICON (Naver *et al.*), and water is computed by NCrystal for
-the spectrum of ODIN's camera.
+The Mars team wants a number: how much water is in your best grain. You have its $\Sigma$, written on one of your
+cards; what links $\Sigma$ to water is a **mixture**. Picture the grain as a dry clast whose pores are filled with water
+(the hydrogen of its oxyhydroxides counted as the water it would make). Each part removes neutrons in proportion to its
+share of the volume, so
+
+$$\Sigma_\text{grain} = \Sigma_\text{clast} + f \times \Sigma_\text{water},$$
+
+where $f$ is the fraction of the volume filled with water. Both $\Sigma$ on the right are in ODIN's beam: the dry clast
+is 1.27 times the matrix, as measured on clasts without hydrogen (Naver *et al.*); water is computed with **NCrystal**,
+a library used at the neutron facilities that gives the cross sections of a material from its composition and its
+arrangement of atoms, here averaged over the spectrum of ODIN's camera.
+
+**Your mission**: pick the card of the grain you will put in the paper, type its $\Sigma$, then fill the clast with
+water until its $\Sigma$ meets yours. The mass is up to you.
 """)
-    P.code("M.kit.mixer(M)")
+    P.code("M.kit.water_lab(M)")
     P.code(r"""
 t = M.truth
-hi = 100 * t["water_mass_formula"] * 1.1
-q.number("**How much water?** The water by mass in your brightest grain (%, one decimal):",
-         value=100 * t["water_mass_formula"], accept=(1.0, hi), unit="%",
-         mistakes=[(300 * t["water_mass_formula"], "that is f, the fraction of the volume; by mass divide by 3")],
-         hints=["Move f until the mixer says *Matched*: it prints the % by mass."],
-         explanation=f"The formula applied to the true Σ of the largest H-rich region ({t['sigma_h1']:.2f} cm⁻¹) gives "
-                     f"{100 * t['water_mass_formula']:.1f} %. Your grain gives less: [[m4: module 4 told you why || the blur of the tomography lowers it (below)]].",
-         title="Q1. How much water?")
+c = M.kit.water_pick(M)
+if c is None:
+    M.md("*Q1 reads the card you chose in the mixer: pick one above first.*")
+else:
+    w = M.kit.water_pct(M, c["sigma"])
+    q.number(f"**How much water?** The water by **mass** in the grain of your card (Σ = {c['sigma']:.2f} cm⁻¹), in %:",
+             value=w, tol=max(0.15, 0.05 * abs(w)), unit="%",
+             mistakes=[(3 * w, "that is f, the share of the volume; by mass, weigh the water against the whole"),
+                       (100 * (c["sigma"] - t["sigma_matrix"]) / t["sigma_water"] / 3,
+                        "you started from the matrix; the grain is a clast, 1.27 times the matrix when dry")],
+             hints=["The mixer gives f when the gauge meets your Σ.",
+                    "In 1 mm³: f mm³ of water weigh f mg; the whole weighs about 3.0 mg. Water by mass = f / 3."],
+             explanation=f"f = (Σ − Σ_clast) / Σ_water = ({c['sigma']:.2f} − {t['sigma_clast']:.2f}) / "
+                         f"{t['sigma_water']:.2f} = {3 * w / 100:.3f}; by mass, f × 1.0 / 3.0 = **{w:.1f} %**. "
+                         f"The largest H-rich region of the model holds {100 * t['water_mass_formula']:.1f} %: yours is "
+                         "lower, because the blur of the tomography lowers the Σ of a small grain (part 2 corrects it).",
+             title="Q1. How much water?")
 """)
     P.code(r"""
 M.kit.maja("Objection 1. <i>Your grain is small and your tomography blurred. Isn't your number too low?</i>",
@@ -41,19 +59,21 @@ M.kit.maja("Objection 1. <i>Your grain is small and your tomography blurred. Isn
 
 Two independent ways to correct the blur, and the referee will believe the result if they agree.
 
-- **With [[m4: your || the]] edge.** [[m4: In module 4 you measured the blur $b$ of your tomography on an edge, and the
-  fraction $k$ of its excess that the center of a grain keeps. || The blur $b$ of the tomography, measured on a sharp
-  edge, sets the fraction $k$ of its excess that the center of a grain keeps.]] The true excess is the measured one divided by $k$.
-- **With ICON.** At ICON the voxels were 6 µm: almost no blur. The **ratio** grain / matrix measured there (1.9 / 0.45)
-  changes little with the spectrum (module 2): that ratio times $\Sigma$ of the matrix in ODIN's beam estimates the
-  unblurred grain.
+- **With the face of the piece.** [[m4: In module 4 you measured the blur $b$ of your tomography on the side face of
+  the piece (the sharp edge between rock and air), and the fraction $k$ of its excess that the center of a grain keeps. ||
+  The blur $b$ of the tomography, measured on the side face of the piece (the sharp edge between rock and air), sets the
+  fraction $k$ of its excess that the center of a grain keeps.]] The true excess is the measured one divided by $k$.
+- **With the published measurement.** Before ODIN, Naver *et al.* imaged this piece at ICON, the imaging instrument of
+  the PSI in Switzerland, with voxels of 6 µm: almost no blur on a grain of 0.1 mm. Their **ratio** grain / matrix
+  (1.9 / 0.45) changes little with the spectrum of the neutrons (module 2): that ratio times $\Sigma$ of the matrix in
+  ODIN's beam estimates your grain without blur.
 """)
     P.code("M.kit.two_corrections(M)")
     P.code(r"""
 t = M.truth
 s_est = t["ratio_icon"] * t["sigma_matrix"]
 w_icon = 100 * (s_est - t["sigma_clast"]) / t["sigma_water"] / 3.0
-q.number(f"**Corrected with ICON.** With the ICON ratio ({t['icon_h1']:.1f} / {t['icon_matrix']:.2f}) and Σ of the "
+q.number(f"**Corrected with the published measurement.** With the ratio of Naver et al. at ICON ({t['icon_h1']:.1f} / {t['icon_matrix']:.2f}) and Σ of the "
          f"matrix in ODIN's beam ({t['sigma_matrix']:.2f} cm⁻¹), what is the water by mass of the grain without blur "
          "(%, one decimal)?",
          value=w_icon, tol=0.06, rel=True, unit="%",
