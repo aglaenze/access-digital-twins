@@ -104,7 +104,16 @@ colored bar is a chopper disc, with its distance and its speed; the colors say w
   or 64 m (position 2), that is $L$ = 10.5 m or 14 m after the pinhole (part 3);
 - the **camera** just behind the sample records each neutron: where it arrived (which pixel) and when (part 4). Its
   lens sets the field of view, from **2 cm × 2 cm** (fine pixels) to about **30 cm × 30 cm** (part 6).
-"""), ("code", r"""
+
+### ODIN in 3D
+
+The same instrument in 3D, built from its official McStas model: every guide element with its real shape (elliptic
+in places), every chopper disc with its slits. **Turn it** with the mouse, zoom with the wheel, **click a part** to read
+what it does; the buttons fly to a part, *shortened ÷4* squeezes the 65 m to see it all at once. The colored dots are
+neutrons of each pulse, flying at the true speed of their wavelength, slowed down 100 times: watch the fast ones
+(violet) leave the slow ones (red) behind, and one pulse in two stopped at 8.4 m by the band-pass chopper (part 5).
+The dots show the timing and the paths; they are drawn, not simulated (the twin's simulation is what the exercises use).
+"""), ("code", IW + "iw.beamline_3d('odin')"), ("code", r"""
 q.choice("ESS sends 14 pulses per second. A slow neutron of 6 Å needs 92 ms to fly from the source to the camera. "
          "When it arrives, where is the next pulse?",
          ["It has already left the source: pulses leave every 1000 / 14 = 71.4 ms, so the next one left 20 ms earlier, "
@@ -318,6 +327,10 @@ opening also sets the edges of the band.
 *Try it*: choose a time at the camera with the slider. With the band-pass choppers stopped, neutrons of two pulses
 (two different wavelengths) can arrive at that same time; start the choppers: only one remains.
 """), ("code", IW + "iw.odin_band_choppers()"), ("md", r"""
+*See it in 3D*: the choppers of ODIN as in its McStas model. In the natural mode only the band-pass discs (purple, 7
+turns per second: one turn for two pulses) and the T0 turn; watch the neutrons of one pulse in two stop at the first
+band-pass disc. Click a disc to read what it does.
+"""), ("code", IW + "iw.beamline_3d('odin', view='Choppers')"), ("md", r"""
 **Problem 2: the pulse is long.** The neutrons do not leave at one instant but during 2.86 ms. Two neutrons of the
 same wavelength can thus arrive 2.86 ms apart, and the clock mistakes this for a difference of wavelength of
 $3956 \times 0.00286 / 60.55$ = **0.19 Å**. At 4 Å this is an uncertainty of about 5 %: too coarse to measure, for

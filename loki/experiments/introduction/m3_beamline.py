@@ -25,7 +25,18 @@ apertures) makes the beam thin and parallel. **Right**, behind the sample: the t
 - the **sample** is a liquid in a flat cell 1 mm thick, or a solid sheet; in the twin it is 2 cm × 2 cm, larger than
   the beam;
 - the scattered neutrons fly on to the detector banks, in vacuum.
+
+### LoKI in 3D
+
+The same instrument in 3D, built from its official McStas model: the two benders, the guides, the chopper discs with
+their openings, the apertures and the nine detector panels with their tubes. **Turn it** with the mouse, zoom with the
+wheel, **click a part** to read what it does; the buttons fly to a part, and *Seen from the sample* shows the banks as
+the sample sees them (figure (a) below). The colored dots are neutrons of each pulse, flying at the true speed of their
+wavelength, slowed down: the choppers keep 3 to 11.5 Å; behind the sample most go straight on to the beam stop, and a
+few are scattered to the banks, which light up where they land. The dots show the timing and the paths; how many are
+scattered, and where, is drawn for illustration (the real pattern depends on the sample: modules 1 and 2).
 """)
+    P.code("import intro_widgets as iw; iw.beamline_3d('loki')")
     P.md(texts.BANKS)
     P.figure("loki_banks.png", "The nine detector banks of LoKI (official McStas model). (a) Seen from the sample, in "
              "angles. (b) The center, zoomed. (c) Side view, to scale. (d) The angles and Q each bank covers.")

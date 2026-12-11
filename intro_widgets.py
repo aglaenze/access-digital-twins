@@ -740,3 +740,23 @@ def odin_game(q=None):
     rows = [w.HBox([w.HTML("<b>pinhole D</b>", layout=w.Layout(width="140px")), pin]),
             w.HBox([w.HTML("<b>chopper mode</b>", layout=w.Layout(width="140px")), mode])]
     display(w.VBox([card, *rows, cost, go, out, again]).add_class("twq"))
+
+
+# ------------------------------------------------------------------------------------------------- the instrument in 3D
+def beamline_3d(instrument, view=None):
+    """The instrument in 3D, to turn with the mouse (beamline3d.js, her request of 2026-12-11): the geometry of the
+    official McStas model (gen_beamline3d.py -> <instrument>/beamline3d.json), the neutrons of each pulse flying at the
+    speed of their wavelength, every part explained when clicked. view: the view to start from (a name of
+    beamline3d.js VIEWS, e.g. "Choppers", "Detector tank")."""
+    import json
+    import pathlib
+    import anywidget
+    import traitlets
+    here = pathlib.Path(__file__).resolve().parent
+
+    class Beamline3D(anywidget.AnyWidget):
+        _esm = here / "beamline3d.js"
+        ctx = traitlets.Dict().tag(sync=True)
+
+    geo = json.loads((here / instrument / "beamline3d.json").read_text())
+    display(Beamline3D(ctx=dict(geo=geo, view=view or "Whole instrument")))

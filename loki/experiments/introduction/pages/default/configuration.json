@@ -14,10 +14,11 @@
   "measure": "panel",
   "further": false,
   "code": 1,
-  "samples": null
+  "samples": null,
+  "audience": "bsc"
  },
  "pages": [
   "loki/experiments/introduction/pages/default/experiment.ipynb"
  ],
- "minutes": 66
+ "minutes": 80
 }
