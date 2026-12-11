@@ -195,14 +195,14 @@ modules:
       depth. The tomography is taken with the setup of module 1 (the figure: the radiograph).
     goal: >-
       Take the tomography with [[m1: your setup of module 1 || the setup of the first radiograph]], follow a grain in its sinogram, rebuild a slice yourself, look
-      inside, and give the Mars team the position of your grain: a target, if it proves to hold water.
+      inside, and collect the bright spots of the piece as cards for the Mars team: the candidates.
     learn:
       - what a tomography costs in beam time;
       - what a sinogram is, and how a grain draws a sine curve in it;
       - "how back-projection, the ramp filter and the number of angles make a slice;"
-      - how to turn a tomogram into coordinates on the sample.
-    questions: [the price, your grain, plain back-projection, the filters, too few angles, the rings, the target,
-                alone or not]
+      - how to read Σ in a tomogram, and compare a spot with the matrix around it (a ratio).
+    questions: [the price, your grain, plain back-projection, the filters, too few angles, the rings, alone or not,
+                the ratio]
     further: [how many angles, beam hardening for neutrons, how precise]
     needs: [radio]
     makes: [tomography]
@@ -212,14 +212,15 @@ modules:
         - 'how a grain draws a sine curve in the sinogram: a point at $(x, z)$ casts its shadow at
           $x'' = x\cos\theta + z\sin\theta$;'
         - how the shadows, sent back and sharpened, make a slice;
-        - where your grain is, in three coordinates.
+        - where the bright spots of the piece are, and how much brighter than the matrix (their ratio, on your
+          cards).
       open:
         - "whether the bright grains hold water, or are only a heavy mineral;"
         - how much water they hold.
       next:
         who: Maja
         text: >-
-          You know where your grain is. But a bright grain stops many neutrons: is it water, or a heavy mineral?
+          You have your candidates, on cards. But a bright grain stops many neutrons: is it water, or a heavy mineral?
           Before anyone drills, we must be sure.
   - id: m4_water
     title: Is it water?
@@ -229,16 +230,16 @@ modules:
     measures: true
     so_far: >-
       Module 3 took a tomography of the piece with the setup of module 1 and reconstructed it: Σ is known at every point
-      inside, and bright grains come in clusters. The figure is a horizontal slice of it.
+      inside, bright grains come in clusters, and the bright spots are kept as cards. The figure is a horizontal slice of it.
     goal: >-
-      Measure your grains and compare them with the minerals of the rock, measure the blur of your tomography on an
+      Lay [[m3: your cards (the bright spots of module 3) || the cards of the bright spots]] on the minerals of the rock, measure the blur of your tomography on an
       edge to see why a small grain looks fainter, and prove the hydrogen with the colors of the neutrons.
     learn:
-      - how to read Σ in a tomogram, and compare a grain with the matrix around it (a ratio);
+      - what the ratio of a grain says about the minerals it could be made of;
       - "the argument of Naver et al. on the minerals of the rock;"
       - how the resolution is measured on an edge, and why a small grain looks fainter;
       - how wavelength-resolved imaging tells hydrogen from a dry mineral.
-    questions: [the ratio, which element, bright is not enough, your blur, a lower bound, why it works,
+    questions: [which element, bright is not enough, your blur, a lower bound, why it works,
                 the verdict of the colors]
     further: [the catch of long wavelengths, no magnification]
     needs: [tomography]

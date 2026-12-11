@@ -1,15 +1,16 @@
 """Module 3 of the meteorite: "The tomography" (her plan of 2026-12-09), the former parts 3 to 6 of module 2, with
 the setup of the series (the student's of module 1, her decision of 2026-12-09: the same parameters in every module).
 The student takes the tomography, follows a grain in the sinogram, rebuilds a slice projection by projection, and
-looks inside to give the Mars team a target (drilled only if it proves to hold water). No code at any level. The tools are in kit.py."""
+looks inside to collect the bright spots of the piece as cards (her remark of 2026-12-11: the cards, not the
+coordinates of one grain; the ratio of the brightest card, formerly Q1 of module 4, asked here). No code at any level. The tools are in kit.py."""
 
 
 def make(P):
     P.code(r"""
 M.kit.maja("One radiograph adds up the whole rock along the beam: it cannot say where a grain sits. Today you turn "
            "the rock, take a radiograph at every angle, and rebuild what is inside. At the end, the Mars team wants "
-           "the exact position of your grain: a <b>target</b>. They will drill there only if the next tests show that "
-           "it holds water.")
+           "the <b>candidates</b>: the bright spots of the piece, where they are and how bright. They will drill one only "
+           "if the next tests show that it holds water.")
 """)
     P.md(r"""
 ## 1. Your tomography
@@ -115,33 +116,26 @@ q.choice("Circles centered on the rotation axis appear in the slices. Where do t
          title="Q6. The rings")
 """)
     P.md(r"""
-## 4. Look inside: a target for the Mars team
+## 4. Look inside: the bright spots
 
 Your whole tomography, filtered, slice by slice. A slice is made of **voxels** (volume pixels): small cubes, here
-as wide as your pixels, each holding one value of $\Sigma$. You see a horizontal slice at the height you choose (seen from above), and a
-vertical slice at the depth you choose. **Your mission**: the Mars team wants the exact position of **the grain you
-followed in part 2**, ready for the drill if it proves to hold water (bright is not yet water: that is the next
-module). The dashed pink ring marks it, where your sine curve put it, and
-the cross starts there. Many points are bright: stay on yours. Drag the cross up and down on the vertical slice
-(right) to find the height where it is brightest, check it with *Measure Σ*, and read its coordinates under the
-slices ($x$ across, 0 on the rotation axis; $y$ the height, 0 at the middle of the field; $z$ the depth along the beam
-at 0°, from −1 mm, the face the beam enters, to +1 mm, the back face).
+as wide as your pixels, each holding one value of $\Sigma$. You see a horizontal slice at the height you choose (seen
+from above), and a vertical slice at the depth you choose. The coordinates of the cross are under the slices ($x$
+across, 0 on the rotation axis; $y$ the height, 0 at the middle of the field; $z$ the depth along the beam at 0°, from
+−1 mm, the face the beam enters, to +1 mm, the back face).
+
+**Your mission**: the Mars team wants the **candidates**, the bright spots of the piece, each with its position and
+how bright it is (bright is not yet water: that is the next module). Collect them as **cards**: drag the cross onto a
+spot (drag it up and down on the vertical slice, right, to find the height where it is brightest) and press
+**＋ Keep as a card**. A card measures the mean $\Sigma$ in a small ball (0.06 mm radius) around the cross, and
+$\Sigma$ of the matrix around it (0.4 to 0.6 mm away, the median: the other grains do not count). Their **ratio**
+compares the spot with the matrix, almost independently of the spectrum of the beam (module 2). Keep 4 to 6 cards:
+start with the grain you followed in part 2 (the dashed pink ring, where the cross starts), then other bright spots, a
+faintly bright one, a dark one. A click on a card brings the cross back to it.
 """)
     P.code("M.kit.explorer_when_ready(M, measure=True, mark=\"grain\", cards=True)")
     P.code(r"""
 t = M.truth
-d_face = 1 - abs(t["z1"])
-q.numbers("**The target.** Where exactly is your grain in the piece? Give the three coordinates of its "
-          "**center** (mm, each to one decimal).",
-          [dict(label="x", value=t["x1"], tol=0.15, unit="mm", sig=2),
-           dict(label="y", value=t["y1"], tol=0.3, unit="mm", sig=2),
-           dict(label="z", value=t["z1"], tol=0.15, unit="mm", sig=2)],
-          hints=["Stay on the pink ring: drag the cross up and down on the vertical slice until the grain is brightest.",
-                 "Read x, y and z in the cards under the slices."],
-          explanation=f"x = {t['x1']:.2f}, y = {t['y1']:.2f}, z = {t['z1']:.2f} mm. The piece is 2 mm thick, its faces at "
-                      f"z = −1 and +1 mm: if it is water, the drill enters the {'back' if t['z1'] > 0 else 'front'} face, the nearest, "
-                      f"and goes {d_face:.2f} mm deep (1 − |z|). The tomogram places the grain to a few hundredths of a "
-                      "millimeter: the drill can aim at a region of 0.3 mm.", title="Q7. The target")
 q.choice("**Alone or not?** Move through the slices around your grain. The bright grains of the piece are:",
          ["Grouped in clusters: several small grains close together, and large regions with none.",
           "Spread evenly through the whole piece.",
@@ -152,19 +146,17 @@ q.choice("**Alone or not?** Move through the slices around your grain. The brigh
                         3: "Look at the middle of the slices too."},
          explanation="The bright grains come in clusters, as Naver et al. found in the real meteorite: whatever makes "
                      "them bright is concentrated in a few places. Which of them hold hydrogen is the next step.",
-         title="Q8. Alone or not?")
+         title="Q7. Alone or not?")
+lo, hi = 2.5, 1.05 * t["ratio_true"]
+q.number("**The ratio** Σ(grain) / Σ(matrix) of your brightest card (one decimal):",
+         value=t["ratio_true"], accept=(lo, hi),
+         hints=["Put the cross on the brightest voxels of the largest grain (the cross starts at its height), then "
+                "keep it as a card: the card prints the ratio."],
+         explanation=f"Between about {lo:.1f} and {t['ratio_true']:.1f}: the true ratio of the largest H-rich region is "
+                     f"{t['sigma_h1']:.2f} / {t['sigma_matrix']:.2f} = {t['ratio_true']:.1f} in ODIN's beam "
+                     f"({t['icon_h1']:.1f} / {t['icon_matrix']:.2f} = {t['ratio_icon']:.1f} at ICON); you measure less, "
+                     "and module 4 tells why.", title="Q8. The ratio")
 """)
-    P.md(r"""
-### Your other bright spots
-
-Your grain is not alone: many points of the slices are bright. Collect them as **cards**, in the panel above: drag the
-cross onto a spot and press **＋ Keep as a card**. It measures the mean $\Sigma$ in a small ball (0.06 mm radius) around
-the cross, and $\Sigma$ of the matrix around it (0.4 to 0.6 mm away, the median: the other grains do not count). Their
-**ratio** compares the spot with the matrix, almost independently of the spectrum of the beam (module 2). Keep 4 to 6
-cards: your grain, other bright spots, a faintly bright one, a dark one. A click on a card brings the cross back to
-it. Which of them hold water is the next question.
-""")
-
 
     P.further("Three more questions: how many angles, the beam hardening of neutrons, and how precisely your grain is "
               "placed.", r"""

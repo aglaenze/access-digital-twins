@@ -1,5 +1,5 @@
 """Module 4 of the meteorite (MSc): "Is it water?" (her plan of 2026-12-09, the former modules 5 and 6 in part). The
-student measures his grains in the tomogram and keeps them as cards, lays them on a ruler of the suspects (the minerals
+student lays the cards of his grains (module 3) on a ruler of the suspects (the minerals
 of NWA 7034, Naver et al. Table S1), measures the blur of his tomography on an edge of the piece (as resolution is
 measured in practice; Naver et al. used no phantom) to see why a small grain looks fainter, and proves the hydrogen
 with the colors of the neutrons (wavelength-resolved images, ODIN's specialty). No code. The tools are in kit.py."""
@@ -9,35 +9,21 @@ def make(P):
     P.code(r"""
 M.kit.maja("Your tomography shows bright grains. Bright means they stop many neutrons. Is it water, or just a heavy "
            "mineral? We drill only once: we must be sure before we do.", "The Mars team")
-M.kit.maja("Three steps. Measure your grains and compare them with what the rock could hold. Understand why a small "
+M.kit.maja("Three steps. Lay your cards on what the rock could hold. Understand why a small "
            "grain looks fainter than it is. Then the proof only ODIN can give: the color of the neutrons.")
 """)
     P.md(r"""
-## 1. Your cards
+## 1. Your cards and the suspects
 
-Your cards hold the bright spots of your tomography: where they are, their $\Sigma$ and their **ratio** to the matrix
-around them.
-""")
-    P.code("M.kit.grain_cards(M)")
-    P.code(r"""
-t = M.truth
-lo, hi = 2.5, 1.05 * t["ratio_true"]
-q.number("**The ratio** Σ(grain) / Σ(matrix) of your brightest card (one decimal):",
-         value=t["ratio_true"], accept=(lo, hi),
-         hints=["Put the cross on the brightest voxels of the largest grain (the cross starts at its height), then "
-                "*Measure Σ*: the card prints the ratio."],
-         explanation=f"Between about {lo:.1f} and {t['ratio_true']:.1f}: the true ratio of the largest H-rich region is "
-                     f"{t['sigma_h1']:.2f} / {t['sigma_matrix']:.2f} = {t['ratio_true']:.1f} in ODIN's beam "
-                     f"({t['icon_h1']:.1f} / {t['icon_matrix']:.2f} = {t['ratio_icon']:.1f} at ICON); you measure less, "
-                     "and part 3 tells why.", title="Q1. The ratio")
-""")
-    P.md(r"""
-## 2. The suspects
+[[m3: Your cards (module 3) hold the bright spots of your tomography || Maja's cards hold the bright spots of her
+tomography of this piece]]: where they are, their $\Sigma$ and their **ratio** to
+the matrix around them.
 
 Naver *et al.* computed $\Sigma$ of every mineral of NWA 7034 from its composition (their Table S1). On the ruler, each
 mineral is a **suspect**, placed at its ratio to the matrix; for comparison, the H-rich regions they measured at ICON,
 and liquid water. **Lay your cards on the ruler**: which suspects do they fall on?
 """)
+    P.code("M.kit.grain_cards(M)")
     P.code("M.kit.suspects_ruler(M)")
     P.code(r"""
 q.choice("Which material can attenuate **3 to 4 times** more than the matrix?",
@@ -49,7 +35,7 @@ q.choice("Which material can attenuate **3 to 4 times** more than the matrix?",
          explanation="The argument of Naver et al.: the measured attenuation of the H-rich regions exceeds what their "
                      "minerals give without hydrogen; only hydrogen, which scatters neutrons more than any other "
                      "element, can explain the difference.", hints=["Look at the green part of the ruler."],
-         title="Q2. Which element?")
+         title="Q1. Which element?")
 q.choice("A card shows a grain at **1.8 times** the matrix. Do you tell the Mars team to drill it?",
          ["Not yet: 1.8 times the matrix is what magnetite or ilmenite give, without any hydrogen; an H-rich grain gives "
           "3 to 4 times.",
@@ -61,10 +47,10 @@ q.choice("A card shows a grain at **1.8 times** the matrix. Do you tell the Mars
                         3: "Hydrogen removes neutrons: an H-rich region has a larger Σ, so it is brighter."},
          explanation="Bright is not enough: only hydrogen reaches 3 to 4 times. A grain at 1.8 is an iron oxide, and "
                      "drilling it would bring back a dry grain. But a small H-rich grain can also look fainter than it "
-                     "is: part 3.", title="Q3. Bright is not enough")
+                     "is: part 2.", title="Q2. Bright is not enough")
 """)
     P.md(r"""
-## 3. Why does a small grain look fainter?
+## 2. Why does a small grain look fainter?
 
 Every image is a little blurred, and your tomography too: the blur $b$ of [[m1: your setup (module 1) || the setup]], plus the voxels and
 the filter. **How is it measured?** As on every instrument: on a sharp **edge**. The four pictures below say how.
@@ -85,7 +71,7 @@ q.numbers("**Your blur, and what it costs.** Which blur b fits the edge (µm)? T
           explanation=f"The edge gives b ≈ {b_fit:.0f} µm: the blur of the setup (geometry and scintillator), widened by "
                       f"the voxels and the window of the filter. A grain of 0.12 mm keeps {keep:.2f} of its contrast at "
                       "its very center, and much less if the ball of <i>Measure Σ</i> (0.06 mm) also takes its edges. "
-                      "This is why your ratio is below the true one.", title="Q4. Your blur")
+                      "This is why your ratio is below the true one.", title="Q3. Your blur")
 q.choice("So the ratio you measured for a small grain is:",
          ["A lower bound: the blur mixes it with the matrix, and the true ratio is higher.",
           "An upper bound: the blur adds the brightness of the neighbors.",
@@ -94,7 +80,7 @@ q.choice("So the ratio you measured for a small grain is:",
                         2: "Averaging with the matrix pulls the value toward the matrix."},
          explanation="Every value measured in a grain smaller than a few blurs is pulled toward the matrix. A grain "
                      "measured at 3 times the matrix may truly be at 4 or more: the case for hydrogen only gets "
-                     "stronger. Module 5 corrects the number.", title="Q5. A lower bound")
+                     "stronger. Module 5 corrects the number.", title="Q4. A lower bound")
 """)
     P.code(r"""
 M.kit.maja("You may wonder: <i>do people calibrate this with a test grain of known Σ?</i> Not in this study: "
@@ -103,7 +89,7 @@ M.kit.maja("You may wonder: <i>do people calibrate this with a test grain of kno
            "resolution of an instrument is measured as you just did: on a sharp edge.")
 """)
     P.md(r"""
-## 4. The color test
+## 3. The color test
 
 A ratio of 3 to 4 says *hydrogen*, but a referee could still say: *a strange heavy mineral, or two grains one behind
 the other*. ODIN can do what a reactor instrument like ICON does only by throwing most of its neutrons away (with a velocity
@@ -129,7 +115,7 @@ q.number(f"**Why it works.** In ODIN's beam a 0.3 mm H-rich grain lowers the tra
          hints=["1 − exp(−ΔΣ × d), d in cm."],
          explanation=f"{c5:.1f} % at 5 Å against {c18:.1f} % at 1.8 Å: the grain darkens with the wavelength, because "
                      "the scattering by hydrogen grows fast with it. A dry Fe-Ti oxide grows much less (its iron absorbs "
-                     "more slowly with λ).", title="Q6. Why it works")
+                     "more slowly with λ).", title="Q5. Why it works")
 q.choice("**The verdict of the colors.** Which curve does your grain follow?",
          ["The one of hydrogen: it passes through all the points; the oxide, nearly flat below 2.5 Å, misses the "
           "short wavelengths.",
@@ -140,7 +126,7 @@ q.choice("**The verdict of the colors.** Which curve does your grain follow?",
          explanation="The curve of hydrogen fits, the one of the oxide does not: the grain holds hydrogen. With one "
                      "radiograph per color, ODIN turns a suspicion (a large Σ) into an identification (the way Σ changes "
                      "with λ).", hints=["Take the two color images first; look at the misfit of each curve."],
-         title="Q7. The verdict of the colors")
+         title="Q6. The verdict of the colors")
 """)
     P.code(r"""
 M.kit.maja("Water, then, or at least hydrogen. The Mars team will now ask <i>how much</i>, and a referee will ask "
