@@ -257,9 +257,9 @@ function makeScene(T, ctx) {
     const steel = mat.metal("#4A5058");
     const blades = [box(0.3, 0.12, 0.05, steel, 0, D / 2 + 0.06, PIN), box(0.3, 0.12, 0.05, steel, 0, -D / 2 - 0.06, PIN),
                     box(0.12, D, 0.05, steel, D / 2 + 0.06, 0, PIN), box(0.12, D, 0.05, steel, -D / 2 - 0.06, 0, PIN)];
-    part("Pinhole · 50 m", `An opening of <b>1 to 4 cm</b> made by movable blades (3 cm drawn). Seen from the sample it is
+    part("Pinhole · 50 m", `An opening of <b>10 to 40 mm</b> made by movable blades (30 mm drawn). Seen from the sample it is
       the source of the beam: the smaller it is, the sharper the picture and the fewer the neutrons (module 3). With
-      L = 10.5 m to position 1, the 3 cm pinhole gives L/D = 350.`, blades, new T.Vector3(0, 0.14, PIN), 1e9,
+      L = 10.5 m to position 1, the 30 mm pinhole gives L/D = 350.`, blades, new T.Vector3(0, 0.14, PIN), 1e9,
       "Drawn from the distances of the twin; the blades are schematic.");
     // the beam after the pinhole: 27 cm × 22 cm at position 1 (recorded beam of the twin, module 2)
     const cone = (zEnd) => {

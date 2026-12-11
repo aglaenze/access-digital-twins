@@ -67,7 +67,7 @@ modules:
     minutes: 8
     generator: m3_pinhole.py
     so_far: >-
-      The beam reaches the sample through a pinhole of 1 to 4 cm, 10.5 m (position 1) or 14 m (position 2) before it;
+      The beam reaches the sample through a pinhole of 10 to 40 mm, 10.5 m (position 1) or 14 m (position 2) before it;
       on the sample it is about 27 cm wide (module 2).
     goal: How the size of the pinhole sets the sharpness and the brightness of a picture.
     learn:

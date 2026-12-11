@@ -464,7 +464,7 @@ def _transmission_from_maps(maps, sigs, n, lam_grid, grid=(MAP_HALF, MAP_STEP)):
 # The dark of the camera (sCMOS behind the scintillator): its own signal, there without neutrons, in counts per pixel of
 # 128 x 128 and per second (a long exposure is a sum of frames: the dark grows with the exposure, and the reduction
 # scales it to it, odin_radiography.beam_image). Her choice of 2026-12-10: a realistic dark, a few % of the open beam
-# (at 512 px and pinhole 3 cm about 7 %; more with a small pinhole), so that leaving it out shows (before: 2 per s,
+# (at 512 px and pinhole 30 mm about 7 %; more with a small pinhole), so that leaving it out shows (before: 2 per s,
 # 0.4 %, and S/O differed from (S − D)/(O − D) by 0.0005 only). Not the same in every pixel: a fixed pattern.
 DARK_PER_S_128 = 32.0
 

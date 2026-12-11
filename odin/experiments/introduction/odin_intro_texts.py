@@ -10,12 +10,12 @@ Numbers (checked 2026-12-04):
   * contrast (gen_intro_figures.CONTRAST): 1 cm of iron lets through 5.3 % of 100 keV X-rays and 30 % of 1.8 Å
     neutrons; 1 cm of water 84 % and 2.7 %;
   * 60.55 m / (3956 / 6 m/s) = 91.8 ms; 1000 ms / 14 = 71.4 ms;
-  * the beam on the sample (recorded runs of the twin, natural mode, 3 cm pinhole, diffuser in, monitor beam_psd 1 cm
+  * the beam on the sample (recorded runs of the twin, natural mode, 30 mm pinhole, diffuser in, monitor beam_psd 1 cm
     before the sample; gen_intro_figures.odin_beam_size): at position 1 half of its central brightness at −14.1 /
     +12.9 cm horizontally and ±11.1 cm vertically; 0.91-0.98 of it at ±5 cm, 0.88 in the corners of the 10 cm field;
-    at position 2 more than half everywhere within ±14.5 cm (the edge of the monitor); the 1 cm and 3 cm pinholes give
+    at position 2 more than half everywhere within ±14.5 cm (the edge of the monitor); the 10 mm and 30 mm pinholes give
     beams of the same width;
-  * L/D: 1050 cm / 3 cm = 1400 cm / 4 cm = 350;
+  * L/D: 10 500 mm / 30 mm = 14 000 mm / 40 mm = 350;
   * natural mode Δλ = 3956 × 0.00286 / 60.55 = 0.187 Å: 9.3 % at 2 Å, 4.7 % at 4 Å, 2.3 % at 8 Å.
 """
 import re
@@ -100,7 +100,7 @@ colored bar is a chopper disc, with its distance and its speed; the colors say w
   are four kinds, explained in part 5: two **WFM** choppers, five **frame-overlap** choppers (FO), two **band-pass**
   choppers (BP) and one **T0** chopper;
 - the **neutron guide** (a tube of mirrors) carries the beam over 49 m without losing it;
-- the **pinhole**, at 50 m, is an opening of 1 to 4 cm made by movable blades: seen from the sample, it is the
+- the **pinhole**, at 50 m, is an opening of 10 to 40 mm made by movable blades: seen from the sample, it is the
   source of the beam (part 3);
 - the **sample** sits on a stage that moves and turns it, at one of **two measuring positions**: 60.5 m (position 1)
   or 64 m (position 2), that is $L$ = 10.5 m or 14 m after the pinhole (part 3);
@@ -136,11 +136,11 @@ q.choice("ESS sends 14 pulses per second. A slow neutron of 6 Å needs 92 ms to 
 """), ("md", r"""
 ### How large is the beam on the sample?
 
-The pinhole is only 1 to 4 cm wide, but the beam that reaches the sample is much larger: the neutrons come out of the
+The pinhole is only 10 to 40 mm wide, but the beam that reaches the sample is much larger: the neutrons come out of the
 guide in directions spread over about a degree (the mirrors reflect them at small angles), and over the 10.5 m from
 the pinhole to the sample they spread apart. The figure shows the beam on the sample in the twin, measured 1 cm before
-it (natural mode, 3 cm pinhole).
-"""), ("fig", "odin_beam_size.png", "The beam on the sample, in the twin (official McStas model; natural mode, 3 cm "
+it (natural mode, 30 mm pinhole).
+"""), ("fig", "odin_beam_size.png", "The beam on the sample, in the twin (official McStas model; natural mode, 30 mm "
        "pinhole, diffuser in). (a) Seen along the beam at position 1, with the two fields of the camera. (b), (c) "
        "Across the beam, horizontally and vertically, at the two positions; 1 = the center."), ("md", r"""
 **Read the figure.** **(a)**: the beam seen along its axis at position 1, darker green = more neutrons per cm². It
@@ -155,7 +155,7 @@ half of the center.
 - **Across the 10 cm full field it is even to about 10 %** (12 % in the corners); across the 14 mm zoom field it is
   flat. Whatever is left is removed when the picture of the sample is divided by the **open beam** (the same picture
   without the sample).
-- **The pinhole sets the sharpness, not the size of the beam**: the 1 cm pinhole gives a beam just as wide (fainter).
+- **The pinhole sets the sharpness, not the size of the beam**: the 10 mm pinhole gives a beam just as wide (fainter).
 - **What this means for a measurement**: every sample of the exercises (at most 2 cm) is lit whole and evenly; what
   limits what you see at once is the **field of the camera** (part 6), not the beam. The beam also lights the sample
   holder and whatever stands next to the sample: it all becomes slightly radioactive, and the safety staff checks the
@@ -164,7 +164,7 @@ half of the center.
 q.choice("A client brings a steel plate 6 cm wide and wants one picture of all of it, with the full-field lens "
          "(10 cm) at position 1. Is the plate evenly lit?",
          ["Nearly: the beam is about 27 cm wide and varies by 10 % at most across the 10 cm field.",
-          "No: the beam is only as wide as the pinhole, 3 cm, so the plate is lit in its middle only.",
+          "No: the beam is only as wide as the pinhole, 30 mm, so the plate is lit in its middle only.",
           "No: only the 14 mm zoom field is lit.",
           "Yes, perfectly: a pinhole always gives a perfectly even beam, whatever the field."],
          answer=0, why={1: "The pinhole is 10.5 m upstream: the neutrons that pass it spread apart, and the beam is about "
@@ -189,10 +189,10 @@ $$\text{blur} = l \times \frac{D}{L}.$$
 right, top, bottom) at the same place, the second set turned by 45°. Each set leaves a square opening of side $D$;
 together they leave only their overlap, a **regular octagon** of width $D$. An octagon is almost a circle: same area
 as a circle of diameter 1.03 $D$, so $D$ is the "diameter" of the pinhole, and $L/D$ means the same as on a pinhole
-with a round hole. The blades move continuously, so any $D$ can be set; the twin offers 1, 2, 3 and 4 cm.
+with a round hole. The blades move continuously, so any $D$ can be set; the twin offers 10, 20, 30 and 40 mm.
 
 The twin uses **one square** of side $D$, as the official McStas model of ODIN does. Its four corners let more
-neutrons through (+17 % for 1 cm, +7 % for 3 cm, +2 % for 4 cm: the beam is weakest at the edge, where the corners
+neutrons through (+17 % for 10 mm, +7 % for 30 mm, +2 % for 40 mm: the beam is weakest at the edge, where the corners
 are), and its blur is about 12 % larger (it is 1.41 $D$ wide along its diagonals). The twin's pictures are thus very
 slightly brighter and less sharp than ODIN's for the same $D$; the formulas below hold for both.
 """), ("fig", "odin_pinhole_shape.png", "The pinhole seen along the beam: two sets of blades, the second turned by 45°, "
@@ -202,8 +202,8 @@ The ratio $L/D$ is the **collimation ratio**: the larger, the sharper the pictur
 sample are those that pass the hole. If the beam were equally bright over the whole hole, their number would go
 with its **area**, $D^2$: three times wider, nine times more neutrons. On ODIN the beam is not uniform: the guide
 focuses it onto the pinhole, so it is brightest at the center of the hole and fainter toward the edge. Opening the hole
-adds an outer ring where the beam is weak, which brings fewer neutrons than its area suggests. In the twin, the 1 cm
-pinhole lets through 6 times fewer neutrons than the 3 cm one (9 times by area), and the 4 cm one only 1.26 times more
+adds an outer ring where the beam is weak, which brings fewer neutrons than its area suggests. In the twin, the 10 mm
+pinhole lets through 6 times fewer neutrons than the 30 mm one (9 times by area), and the 40 mm one only 1.26 times more
 (1.8 by area). Either way, a small pinhole gives a sharp but dark, hence noisy, picture. Try it: the picture below is
 a test pattern of bars of four widths; move the camera away from the sample, and change the pinhole.
 
@@ -213,21 +213,21 @@ field of view grows from 10 cm × 10 cm to 20 cm × 20 cm, the blur shrinks by 1
 the neutrons per cm² drop to about $(10.5/14)^2$ = 0.56 of those at position 1. Position 1 for small samples and
 short exposures; position 2 for large objects, or when sharpness matters more than counting time.
 """), ("code", IW + "iw.odin_pinhole()"), ("code", r"""
-q.choice("Maja offers two settings: the 3 cm pinhole at position 1 (L = 10.5 m), or the 4 cm pinhole at position 2 "
+q.choice("Maja offers two settings: the 30 mm pinhole at position 1 (L = 10.5 m), or the 40 mm pinhole at position 2 "
          "(L = 14 m), the camera 5 cm behind the sample in both. Which one gives the sharper picture?",
-         ["Both the same: L/D = 1050 cm / 3 cm = 1400 cm / 4 cm = 350, so the blur is 5 cm / 350 = 0.14 mm in both.",
+         ["Both the same: L/D = 10 500 mm / 30 mm = 14 000 mm / 40 mm = 350, so the blur is 5 cm / 350 = 0.14 mm in both.",
           "Position 2: the sample is further from the pinhole, so the picture is sharper whatever the pinhole.",
-          "Position 1 with 3 cm: the smaller pinhole is always the sharper.",
-          "Position 2 with 4 cm: a wider pinhole lets more neutrons through, so the picture is sharper."],
+          "Position 1 with 30 mm: the smaller pinhole is always the sharper.",
+          "Position 2 with 40 mm: a wider pinhole lets more neutrons through, so the picture is sharper."],
          answer=0, why={1: "A larger L helps, but the wider pinhole undoes it exactly: what counts is the ratio L/D.",
                         2: "A smaller D helps, but the shorter L undoes it exactly: what counts is the ratio L/D.",
                         3: "More neutrons make a less noisy picture, not a sharper one: the blur is l × D / L."},
-         explanation="The blur depends only on l and on the ratio L/D: 1050 / 3 = 1400 / 4 = 350 for both. The "
+         explanation="The blur depends only on l and on the ratio L/D: 10 500 mm / 30 mm = 14 000 mm / 40 mm = 350 for both. The "
                      "difference is elsewhere: position 2 spreads the neutrons over a larger area (a larger field, "
                      "fewer neutrons per cm²).",
          hints=["The blur is l × D / L: compute L/D for both settings, in the same unit."],
          title="Q#. Collimation ratio")
-q.choice("You change the pinhole from 3 cm to 1 cm, and count for the same time. What happens to the picture?",
+q.choice("You change the pinhole from 30 mm to 10 mm, and count for the same time. What happens to the picture?",
          ["3 times sharper, with about 6 times fewer neutrons: noisier.",
           "3 times sharper, with 3 times fewer neutrons.",
           "9 times sharper, with 3 times fewer neutrons.",
@@ -239,7 +239,7 @@ q.choice("You change the pinhole from 3 cm to 1 cm, and count for the same time.
                         3: "A hole only lets through what falls on it: a smaller hole means fewer neutrons."},
          explanation="Blur = l·D/L: 3 times smaller. Neutrons through the hole: 9 times fewer for an evenly lit hole (its "
                      "area), 5.9 times fewer on the twin of ODIN: the guide focuses the beam onto the pinhole, brightest "
-                     "at its center, so the outer part of the 3 cm hole is weakly lit. To keep the same noise you would "
+                     "at its center, so the outer part of the 30 mm hole is weakly lit. To keep the same noise you would "
                      "have to count about 6 times longer.",
          hints=["How does the blur depend on D?", "How does the area of a hole depend on its width D?"],
          title="Q#. Sharp or bright?")
@@ -250,7 +250,7 @@ comes out of it is not even, brighter on one side, and can carry sharp images of
 these out. As it sits right at the pinhole, the neutrons still come from the opening of the pinhole: the blur
 $l \cdot D / L$ stays the same. The price: neutrons scattered away from the camera.
 """), ("fig", "odin_diffuser.png", "The open beam on the camera, in the twin (official McStas model with its graphite "
-       "diffuser; natural mode, 3 cm pinhole, 100 s). (a), (b) Each image divided by its own mean: red = more "
+       "diffuser; natural mode, 30 mm pinhole, 100 s). (a), (b) Each image divided by its own mean: red = more "
        "neutrons, blue = fewer. (c) The neutrons per pixel across the middle of the camera, 1 = with the diffuser."), ("md", r"""
 **Read the figure.** **(a)**: without the diffuser, the beam is brighter on the left: about 9 % more from one edge of
 the camera to the other (red to blue). **(b)**: with the diffuser, it is even to about 2 %. **(c)**: but without the
@@ -553,23 +553,23 @@ data:
   number of neutrons in any region, and the transmission (sample divided by open beam), are the same;
 - **the noise: nothing.** The counting noise of a sum of pixels is that of the sum of their neutrons: a picture added
   up afterwards from the 2048 pixels would be as noisy as the twin's;
-- **the sharpness: a little.** The large pixel is one more blur: with the 3 cm pinhole, 0.20 mm in the twin's
+- **the sharpness: a little.** The large pixel is one more blur: with the 30 mm pinhole, 0.20 mm in the twin's
   standard setup against 0.17 mm with the 7 µm pixels of the chip; 0.060 mm against 0.054 mm in high resolution with
-  the 1 cm pinhole. The twin is slightly less sharp than the real camera, never sharper. Smaller pixels would gain
+  the 10 mm pinhole. The twin is slightly less sharp than the real camera, never sharper. Smaller pixels would gain
   little more, because the blur of the pinhole and of the screen dominates; they would mostly make pictures 16 to
   256 times larger, with very few neutrons in each pixel.
 
 ### 6.4 How sharp is the picture?
 
 Three blurs add up, and the largest one wins: the pinhole ($l / (L/D)$, part 3), the scintillator, and the pixel.
-They combine as $\sqrt{a^2 + b^2 + c^2}$. Standard setup with the 3 cm pinhole: 0.14 mm, 0.1 mm and 0.11 mm, about
-**0.2 mm** in all. High resolution with the 1 cm pinhole: 0.05 mm, 0.02 mm and 0.03 mm, about **0.06 mm**, but with
+They combine as $\sqrt{a^2 + b^2 + c^2}$. Standard setup with the 30 mm pinhole: 0.14 mm, 0.1 mm and 0.11 mm, about
+**0.2 mm** in all. High resolution with the 10 mm pinhole: 0.05 mm, 0.02 mm and 0.03 mm, about **0.06 mm**, but with
 far fewer neutrons per pixel: much longer exposures. (With the full-field lens, the pixel of 0.78 mm would dominate
 everything.)
 
 *Try it*: choose the camera (for the integrating camera, also its setup: standard or high resolution) and the pinhole,
 and look at the test pattern. The Timepix3 camera gives the same picture as the standard integrating camera: what it
-adds is the wavelength, not sharpness. Then choose the integrating camera in high resolution with the 1 cm pinhole:
+adds is the wavelength, not sharpness. Then choose the integrating camera in high resolution with the 10 mm pinhole:
 the 50 µm bars are no longer blurred, but the picture is lost in the noise (4 neutrons per pixel). Count 100 times
 longer: they appear.
 """), ("code", IW + "iw.odin_resolution()"), ("md", r"""
@@ -582,18 +582,18 @@ camera, 5 cm behind it, are left out: on the real instrument they add a faint ha
 rich in hydrogen (water, plastics) and makes their transmission look a little higher.
 """), ("code", r"""
 q.choice("You want to see details of 0.1 mm in a sample. Which setting do you choose?",
-         ["The integrating camera in high resolution, with the 1 cm pinhole, and a long exposure.",
-          "The integrating camera in standard resolution, with the 4 cm pinhole: the most neutrons.",
-          "The high-resolution camera with the 4 cm pinhole.",
+         ["The integrating camera in high resolution, with the 10 mm pinhole, and a long exposure.",
+          "The integrating camera in standard resolution, with the 40 mm pinhole: the most neutrons.",
+          "The high-resolution camera with the 40 mm pinhole.",
           "The Timepix3 camera: it keeps positions to 3.4 µm."],
-         answer=0, why={1: "Its pixels (110 µm), its scintillator (0.1 mm) and the pinhole (0.19 mm with 4 cm) add up to "
+         answer=0, why={1: "Its pixels (110 µm), its scintillator (0.1 mm) and the pinhole (0.19 mm with 40 mm) add up to "
                            "about 0.24 mm: larger than the details.",
                         2: "The pinhole then blurs by 5 cm / 262 = 0.19 mm: the thin scintillator does not help.",
                         3: "The positions are written finely, but the light still spreads by about 0.1 mm in the "
                            "screen: the sharpness is that of the blur, not of the grid."},
-         explanation="Every blur must be smaller than the details: 1 cm pinhole (0.05 mm), thin scintillator "
+         explanation="Every blur must be smaller than the details: 10 mm pinhole (0.05 mm), thin scintillator "
                      "(0.02 mm), pixels of 27.5 µm: about 0.06 mm in all. The price: 16 times fewer neutrons per "
-                     "pixel, and 6 times fewer through the 1 cm pinhole than the 3 cm one: a much longer exposure.",
+                     "pixel, and 6 times fewer through the 10 mm pinhole than the 30 mm one: a much longer exposure.",
          hints=["Compare each blur (pinhole, scintillator, pixels) with the size of the details: all must be well below "
                 "it.", "Part 3: blur = l / (L/D) = l × D / L, with l the distance from the sample to the camera."],
          title="Q#. Sharp enough?")
@@ -685,7 +685,7 @@ What sets a measurement on the twin's ODIN, and who decides: **you** (a setting 
 | | the ten discs: WFM 1–2 (7 m, 56 Hz), FO 1–5 (8.4 to 33 m, 42 to 14 Hz), BP 1–2 (8.4 and 12.2 m, 7 Hz), T0 (13.6 m, 28 Hz) | speeds and phases read in NICOS | follows (mode, δ) | which neutrons pass, when |
 | | wavelength band | 1 to 9 Å | follows (mode) | which Bragg edges are seen |
 | Beam | experiment shutter | open, closed | you | closed: the dark picture |
-| | pinhole width D | 1, 2, 3, 4 cm (a square in the twin, an octagon on ODIN) | you | sharpness against flux (part 3) |
+| | pinhole width D | 10, 20, 30, 40 mm (a square in the twin, an octagon on ODIN) | you | sharpness against flux (part 3) |
 | | distance pinhole → sample L | 10.5 m (L/D from 1050 to 262); real ODIN, position 2: 14 m | fixed | with D, the blur |
 | | beam on the sample | about 27 cm × 22 cm at position 1, even to 10 % over the 10 cm field | follows (guide, L) | every sample is lit whole (part 2) |
 | | diffuser | in, out | you | a more even beam, about 40 % fewer neutrons (part 3) |
@@ -712,8 +712,8 @@ queue. For each, choose the **pinhole** and the **chopper mode**, then measure:
   each sample) must not be larger than the details the client wants to see;
 - the wavelength must be **known well enough**: Bragg edges are seen in the natural mode with the Timepix3 camera; a
   strain of 0.1 % needs the WFM mode (part 5);
-- the time: 0.5 h with the 3 cm pinhole in natural mode for the noise each client needs, longer in proportion to the
-  neutrons lost: the 1 cm pinhole lets 6 times fewer through, the WFM mode keeps 7 % of the neutrons.
+- the time: 0.5 h with the 30 mm pinhole in natural mode for the noise each client needs, longer in proportion to the
+  neutrons lost: the 10 mm pinhole lets 6 times fewer through, the WFM mode keeps 7 % of the neutrons.
 
 **Scoring**: 100 points per sample answered; 0 if the setting does not answer (the time is spent all the same); a
 sample that does not fit in the time left is not measured. At the end, 10 points per full hour of beam time left.

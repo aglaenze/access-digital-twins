@@ -693,7 +693,8 @@ class Panel:
             delta.layout.display = "" if choppers.value == "wfm" else "none"
         choppers.observe(_delta_shown, "value")
         _delta_shown()
-        pinhole = w.Dropdown(options=[0.01, 0.02, 0.03, 0.04], value=st["pinhole"], description="Pinhole (m)")
+        pinhole = w.Dropdown(options=[("10 mm", 0.01), ("20 mm", 0.02), ("30 mm", 0.03), ("40 mm", 0.04)], value=st["pinhole"],
+                             description="Pinhole D")
         import source_power                  # the power of the source: read-only (the teacher, or the app)
         power = source_power.control(odin, width="auto")
         import sample_library as sl

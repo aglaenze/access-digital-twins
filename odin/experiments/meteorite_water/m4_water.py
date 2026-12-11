@@ -106,57 +106,38 @@ for instance* (the tomography has already ruled out two grains one behind the ot
 (halite, NaCl) has been found inside Martian meteorites, and its chlorine absorbs neutrons so strongly that, in the
 beam of your camera, a grain of salt is **3.4 times** as dark as the matrix, without a single atom of hydrogen.
 
-ODIN can tell them apart, which a reactor instrument like ICON does only by throwing most of its neutrons away (with
-a velocity selector): it knows the **wavelength** of every neutron, from its time of flight since the pulse of the
-source. And the two suspects do not darken in the same way with the wavelength:
-
-- **hydrogen scatters** the neutrons: its scattering grows fast from 1 Å on, then levels off;
-- **chlorine absorbs** them, in proportion to $\lambda$ (a slower neutron spends more time near each nucleus): a grain of
-  salt is pale at short wavelengths, and darkens in a straight line.
+ODIN can tell them apart: it knows the **wavelength** of every neutron (its "color"), from its time of flight since
+the pulse of the source; a reactor instrument like ICON can only do it by throwing most of its neutrons away (with a
+velocity selector). **How does the color unmask the salt?** Find out in three steps, one after the other.
 """)
-    P.code("M.kit.maja(\"A ratio of 3 to 4 says hydrogen, but salt could fake it. ODIN knows the wavelength of every neutron: read the figure, then compare your grain in two colors of neutrons.\")")
-    P.figure("meteorite_colors.png", "The two suspects in the colors of the neutrons, computed with NCrystal (a library "
-             "that gives the cross sections of a material from its atoms and their arrangement). (a) Σ against the "
-             "wavelength: total (solid) and absorption alone (dotted). (b) What the test compares: the contrast of each "
-             "grain against the matrix, scaled to the same value at 7 Å.")
+    P.code("M.kit.maja(\"Salt could fake hydrogen. Go through the three steps in order: in the second one, you will see "
+           "why a single image can be fooled.\")")
+    P.code("M.kit.suspects_explain(M)")
+    P.code(r"""
+k18 = M.kit.suspects_kept(M, 1.8)
+q.numbers("**Why it works.** In step 3, press *scaled to 7 Å* and put the wavelength at **1.8 Å**. Which percentage "
+          "of its darkness at 7 Å does each grain keep there?",
+          [dict(label="hydrogen", value=k18["hydrogen"], tol=3, unit="%", sig=2,
+                hint="Step 3, wavelength 1.8 Å: the text under the plot gives what each grain keeps."),
+           dict(label="salt", value=k18["salt"], tol=3, unit="%", sig=2,
+                hint="Step 3, wavelength 1.8 Å: the blue dot, or the text under the plot.")],
+          calc=False,
+          explanation=f"Hydrogen keeps about {k18['hydrogen']:.0f} %, salt only {k18['salt']:.0f} %. The salt fades "
+                      "faster toward short wavelengths because nearly all it removes is absorption by its chlorine, "
+                      "which falls in proportion to λ; hydrogen scatters, and its scattering is already large at short "
+                      "wavelengths. These percentages do not depend on the thickness of the grain: they are a property "
+                      "of the material, its <b>color</b>.", title="Q5. Why it works")
+""")
     P.md(r"""
-**Read the figure.** **(a)** For each material, the solid line is everything that removes neutrons from the beam, the
-dotted line the absorption alone; the gap between them is the scattering. For the grain with hydrogen the gap is large
-from 1 Å on: it is the scattering by hydrogen. For the salt the gap is small; nearly all of its Σ is absorption by its
-chlorine, which grows in a straight line with $\lambda$ (the small steps are the Bragg edges of the salt crystal: past
-each of them a family of planes can no longer reflect the neutrons). **(b)** In a radiograph, a grain darkens the beam in proportion
-to $\Sigma_\text{grain} - \Sigma_\text{matrix}$ times its thickness, and the thickness is unknown: what tells the
-suspects apart is the **shape** of their curves, so the panel scales both to the same value at 7 Å. Hydrogen is
-already at about 40 % of it at 1.5 Å and bends; salt starts at about 25 % and rises in a straight line. At short
-wavelengths a grain of hydrogen is **relatively darker** than a grain of salt.
-
-Take two wavelength-resolved images, the rock and the open beam, with the Timepix3 camera in histogram mode (the rock
-at 0°). The room below measures your grain against the matrix around it in each slice of wavelength, and lays beside
-it the curves of the two suspects. These curves are computed with **NCrystal**, a library used at the neutron
-facilities that gives the cross sections of a material from its composition and its arrangement of atoms; each curve is
-scaled to fit your points at best.
+**Now your own grain.** Take two wavelength-resolved images, the rock and the open beam, with the Timepix3 camera in
+histogram mode (the rock at 0°). The room below measures your grain against the matrix around it in five bands of
+wavelength, and lays beside your points the curves of the two suspects (computed with **NCrystal**, a library used at
+the neutron facilities that gives the cross sections of a material from its atoms and their arrangement). As in step
+2, the thickness of your grain is unknown: each curve is **scaled** to fit your points at best, and only its shape
+counts.
 """)
     P.code("M.kit.color_lab(M)")
     P.code(r"""
-rd = (M._state().get("color") or {}).get("read")
-if rd:
-    h18, h5 = rd["hydrogen"]
-    o18, o5 = rd["salt"]
-    q.numbers("**Why it works.** Put the yellow cursor of panel C at **1.8 Å**, then at **5 Å** (the scales at their best). "
-              "How dark would your grain be at each wavelength if it holds hydrogen (%)? And how many times darker at "
-              "5 Å than at 1.8 Å?",
-              [dict(label="at 1.8 Å", value=h18, tol=max(0.05, 0.04 * abs(h18)), unit="%", sig=2),
-               dict(label="at 5 Å", value=h5, tol=max(0.05, 0.04 * abs(h5)), unit="%", sig=2),
-               dict(label="5 Å / 1.8 Å", value=h5 / h18, f=lambda xs: xs[1] / xs[0], tol=0.08, unit="×", sig=2)],
-              hints=["Click on the plot at λ = 1.8 Å: the readout under it gives the value of each curve there.",
-                     "The ratio is your second value divided by your first."],
-              explanation=f"For hydrogen {h18:.2f} % at 1.8 Å and {h5:.2f} % at 5 Å: **{h5 / h18:.2f} times** darker, "
-                          f"because the scattering by hydrogen grows with the wavelength. Read the salt the same way: "
-                          f"{o18:.2f} % and {o5:.2f} %, **{o5 / o18:.2f} times**: it darkens faster, in proportion to "
-                          "λ, because all of it is absorption. The ratio does not depend on the scale, that is on the thickness of the "
-                          "grain: it is a property of the material, its color.", title="Q5. Why it works")
-else:
-    M.md("*Q5 and Q6 read your two color images: take them above first.*")
 q.choice("**The verdict of the colors.** Which curve does your grain follow?",
          ["The one of hydrogen: it passes through the points at every wavelength.",
           "The one of the dry grain of salt: it rises in a straight line, as the points do.",
@@ -174,7 +155,9 @@ M.kit.maja("Water, then, or at least hydrogen. The Mars team will now ask <i>how
            "<i>how sure</i>. That is module 5.")
 """)
     P.further("Two more questions: the catch of long wavelengths, and why ODIN does not magnify.", r"""
-q.choice("A colleague: \"Then let's image at **8 Å** only!\" What is the catch?",
+q.choice("In your color images, the longer the wavelength, the darker the grain against the matrix: the gap "
+         "Σ(grain) − Σ(matrix) grows from about 1 cm⁻¹ at 1 Å to about 3.2 cm⁻¹ at 8 Å. A colleague: \"Then let's "
+         "image at **8 Å** only, where the grain stands out most!\" What is the catch?",
          ["Far fewer neutrons: the pulse holds few at 8 Å, so the count would be many times longer.",
           "Neutrons of 8 Å do not cross the meteorite: the 2 mm piece stops nearly all of them.",
           "The camera cannot detect neutrons of 8 Å: they are too slow for its scintillator.",
@@ -186,24 +169,29 @@ q.choice("A colleague: \"Then let's image at **8 Å** only!\" What is the catch?
                      "only a small part of the beam: for the same noise the count would be many times longer, for a "
                      "contrast barely higher. What counts is the contrast compared with the noise, and the noise falls as 1/√N: the best choice "
                      "balances both, as kV and flux with X-rays.", title="X1. The catch")
+""" + "M.md(" + repr(__import__("nbfig").figure_cell(
+        "meteorite_magnification.png", "(a) A laboratory X-ray micro-CT: the rays leave a point-like spot, the sample "
+        "sits close to it and the detector far: the shadow is magnified. (b) ODIN: the neutrons come through a pinhole "
+        "10.5 m upstream, and the camera stands a few millimeters behind the sample: the shadow keeps the size of the "
+        "sample. Sketches, not to scale.").source) + ")\n" + r"""
 q.choice("In a laboratory **X-ray micro-CT**, the X-rays leave from a tiny spot, a few µm wide. The sample sits close to "
          "this spot and the detector far behind it: the rays spread out in a cone, so the shadow on the detector is "
          "much larger than the sample, **magnified** (like your hand close to a lamp casts a large shadow on the wall). "
          "ODIN does the opposite: its camera stays **a few millimeters** behind the sample, and the shadow keeps the size "
          "of the sample. Why not magnify on ODIN too?",
-         ["The neutrons come through a pinhole 1 to 4 cm wide, not a tiny spot: far away, the shadow would blur.",
+         ["The neutrons come through a pinhole 10 to 40 mm wide, not a tiny spot: far away, the shadow would blur.",
           "Neutrons have no charge, so no lens can bend them toward the camera to magnify the shadow.",
           "There is no room behind the sample on ODIN.",
           "The camera pixels are small enough: magnification would not help, the image is already sharp."],
          answer=0, why={1: "X-ray micro-CT does not use lenses either: its magnification comes only from the cone of rays.",
                         2: "Room is not the reason: the blur is (blur = l · D / L).",
-                        3: "With the camera 1 m away a 3 cm pinhole would blur by about 3 mm."},
+                        3: "With the camera 1 m away a 30 mm pinhole would blur by about 3 mm."},
          explanation="Each point of the sample casts a blurred shadow, and the blur grows with the distance to the "
                      "camera: far away, the shadow would be larger but much more blurred; close, it stays sharp. "
                      "Blur = l · D / L: the size of the source D, seen from the sample at L, projected over the distance l "
                      "to the camera. A large lamp casts fuzzy shadows, a point-like one sharp shadows. The X-ray spot is a "
                      "few µm, so the detector can be far (large l) and the shadow magnified while staying sharp. ODIN's "
-                     "pinhole is centimeters wide at L = 10.5 m: with D = 3 cm, every millimeter of l adds about 3 µm of "
+                     "pinhole is tens of millimeters wide at L = 10.5 m: with D = 30 mm, every millimeter of l adds about 3 µm of "
                      "blur, and 1 m would add 3 mm. So the camera stays close, the beam is almost parallel, and the "
                      "resolution is set by L/D and by the camera.",
          title="X2. No magnification")

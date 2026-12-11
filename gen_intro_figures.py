@@ -321,7 +321,7 @@ def odin_pinhole_shape():
            va="top", fontsize=10, color=INK)
     for a in axs:
         a.set_xlim(-1.3, 1.3); a.set_ylim(-2.2, 1.3); a.set_aspect("equal"); a.axis("off")
-    fig.text(0.5, 0.015, "seen along the beam, D = 1 to 4 cm (the blades are the colored parts; neutrons pass through the "
+    fig.text(0.5, 0.015, "seen along the beam, D = 10 to 40 mm (the blades are the colored parts; neutrons pass through the "
              "light opening)", ha="center", va="bottom", fontsize=9.5, color=GREY)
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     _save(fig, "odin_pinhole_shape.png")
@@ -1061,7 +1061,7 @@ def loki_detection():
 
 def _odin_beam_psd(pos):
     """The beam 1 cm before the sample (monitor beam_psd, 30 cm x 30 cm, 150 x 150 bins) of a recorded run of the twin:
-    natural mode, 3 cm pinhole, diffuser in, measuring position pos (1 or 2)."""
+    natural mode, 30 mm pinhole, diffuser in, measuring position pos (1 or 2)."""
     root = os.environ.get("TWIN_RUN_ROOT", "C:/Users/agrgl/McStas_runs/twin")
     f = (f"{root}/odin/mcstas/iron_plate_focus_natural_N2e+08_c4_P{pos}full/D0.030_x+0.5000_rot+0.00_diff1/"
          "beam_psd.dat")
@@ -1119,7 +1119,7 @@ def odin_beam_size():
 
 def odin_diffuser():
     """The diffuser of ODIN (her question of 2026-12-08): the open beam on the camera with and without it, recorded
-    runs of the twin (official McStas model, its Graphite_Diffuser just after the pinhole; natural mode, 3 cm pinhole,
+    runs of the twin (official McStas model, its Graphite_Diffuser just after the pinhole; natural mode, 30 mm pinhole,
     128 x 128 pixels of 110 µm, 100 s at the power of the twin). Returns the numbers the text quotes."""
     sys.path.insert(0, os.path.join(HERE, "odin"))
     from odin_virtual import VirtualOdin

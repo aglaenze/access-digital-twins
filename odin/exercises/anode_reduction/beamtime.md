@@ -68,7 +68,7 @@ readable with their captions; others' data and values are cited. Be brief and cl
 
 - Instrument: **ODIN** (the digital twin). Budget: **3 hours of beam** (counting time with the shutter open).
 - The Timepix3 camera (time of flight): `count(t=...)` in a `nexusfile_open` block; at most about 90 s per file in
-  WFM with the 3 cm pinhole (repeat the counts, the analysis adds them up).
+  WFM with the 30 mm pinhole (repeat the counts, the analysis adds them up).
 - Nobody tells you the settings: chopper mode, pinhole, exposures, references. Justify each.
 
 ## How to

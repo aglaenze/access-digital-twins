@@ -62,7 +62,7 @@ function render({ model, el: root }) {
     });
   }
   row("px", "Camera", [128, 256, 512], (v) => `${v} px`);
-  row("D", "Pinhole D", c.pinholes.map((q) => q.D), (v) => `${Math.round(v * 100)} cm`);
+  row("D", "Pinhole D", c.pinholes.map((q) => q.D), (v) => `${Math.round(v * 1000)} mm`);
   row("n", "Angles", c.angles, (v) => `${v}`);
   row("t", "Each image", c.exposures, fmtT);
   const fixed = el("div", { class: "st-note", html: `Fixed by Maja: the distance rock–scintillator <b>l = ${c.l_mm} mm</b> (the piece must turn), a dark of the same exposure as each image, and an <b>open beam of ${fmtT(c.t_open)}</b>.` }, pS);
@@ -207,7 +207,7 @@ function render({ model, el: root }) {
     else if (N.rH < 3) t = `The water clast reads ${N.rH.toFixed(1)}: below the 3 of hydrogen. Sharper slices would help.`;
     else if (N.left > 3600) t = `It works on the ruler, and ${fmtT(N.left)} are left for the bonus. Can you trim more and stay safe? Mind the noise specks.`;
     else t = `This should find a water clast and keep noise apart. ${N.bonus ? `${N.bonus} bonus points if you hit.` : "No bonus left, but a safe night."}`;
-    if (p.D === 0.01) t += " (The 1 cm pinhole gives few neutrons: here the blur of l·D/L is tiny anyway.)";
+    if (p.D === 0.01) t += " (The 10 mm pinhole gives few neutrons: here the blur of l·D/L is tiny anyway.)";
     majaTxt.textContent = t;
   }
 

@@ -65,7 +65,7 @@ with the model builder, without writing code.
 4. the specimen at **10.75 kN**: 600 MPa in the narrowest section (6.4 × 2.8 mm²), as at V20.
 
 All with the **same beam**: choppers in WFM mode with the discs 0.30 m apart (sharp edges: the resolution a shift of
-$10^{-3}$ needs) and the 3 cm pinhole; **4 counts of 60 s** for the open beam and for the specimen at each load
+$10^{-3}$ needs) and the 30 mm pinhole; **4 counts of 60 s** for the open beam and for the specimen at each load
 (the analysis adds them up: the strain to about ± 3 × 10⁻⁴, the precision V20 reached in 25 + 48 hours).
 """), code(r'''
 q.choice("Why must the open beam, the reference and the loaded measurements all use the same choppers and pinhole?",
@@ -153,12 +153,12 @@ if not rows:
     raise SystemExit("No file yet in " + FOLDER + ": measure first (part 0).")
 for r in rows:
     print(f"{r['file']:22s} {r['kind']:10s} {r.get('title', '')[:22]:22s} t = {r.get('t_s', 0):5.0f} s  "
-          f"{r.get('choppers')} δ = {r.get('wfm_delta_m')}  pinhole {r.get('pinhole_m')}  load {r.get('load_kN', '-')}")
+          f"{r.get('choppers')} δ = {r.get('wfm_delta_m')}  pinhole {1000 * (r.get('pinhole_m') or 0):.0f} mm  load {r.get('load_kN', '-')}")
 '''), md(r"""
 ## 2. Which file is what?
 
 The cell picks the last dark and the last open beam, and for each force the last measurement of the specimen; only
-the files measured with the beam of part 0 (WFM, δ = 0.30 m, pinhole 3 cm).
+the files measured with the beam of part 0 (WFM, δ = 0.30 m, pinhole 30 mm).
 """), code(r'''
 same = [r for r in rows if r.get("choppers") == "wfm" and r.get("wfm_delta_m") == 0.3 and r.get("pinhole_m") == 0.03]
 path = lambda r: os.path.join(FOLDER, r["file"])

@@ -90,7 +90,7 @@ def row_key(r):
 
 
 def setup_text(s):
-    return f"{s['px']} pixels, pinhole {100 * s['D']:g} cm, l = {s['l_mm']:g} mm, {_fmt_t(s['t'])} per image"
+    return f"{s['px']} pixels, pinhole {1000 * s['D']:.0f} mm, l = {s['l_mm']:g} mm, {_fmt_t(s['t'])} per image"
 
 
 def images_of(M, key):
@@ -267,7 +267,7 @@ def _water_mass_fraction(cfg):
 
 def truth(M):
     """The true values of the sample mounted (piece of NWA 7034): what the questions check, never written in the
-    pages. Σ in ODIN's beam (natural mode: the spectrum seen by the camera, 1 cm pinhole)."""
+    pages. Σ in ODIN's beam (natural mode: the spectrum seen by the camera, 10 mm pinhole)."""
     import odin_radiography as tomo
     import sample_library as sl
     from odin_virtual import VirtualOdin
@@ -634,7 +634,7 @@ PINHOLE_TPX = 0.01                  # m: the pinhole of those counts (as the cou
 
 def event_files(M):
     """(sample, open beam, dark): the last event files of the Timepix3 (module 3) in the proposal folder, natural
-    mode, pinhole 1 cm (None when missing)."""
+    mode, pinhole 10 mm (None when missing)."""
     import odin_reduction as red
     rs = [r for r in red.measurements(M.folder) if "detector" not in r and r.get("kind") in ("dark", "open beam", "sample")
           and r.get("choppers") == CHOPPERS and abs(r.get("pinhole_m", 0) - PINHOLE_TPX) < 1e-6
@@ -941,13 +941,13 @@ WALL_S = {128: 1.5, 256: 2.5, 512: 5.0}       # s to compute one image (measured
 GAME_FIELD_MM = 14.08
 # the noise of the slices, measured on the twin (2026-12-11, work/sttest/noise_run3.py: tomographies of piece B with
 # l = 6 mm and an open beam of 20 min; the scatter of the matrix, median absolute deviation, in three slices, and of
-# Measure Σ on 40 balls of plain matrix). For n·t s of projections and the 3 cm pinhole:
+# Measure Σ on 40 balls of plain matrix). For n·t s of projections and the 30 mm pinhole:
 #   one voxel:     σ² = (a·(px/128)²)² / (n·t) + s²     (a = 1.6, s: the texture of the matrix itself)
 #   Measure Σ:     σ_ball² = b² / (n·t) + f²            (b, f measured for each camera: neighbor voxels share the blur,
 #                                                        so the ball averages fewer than its voxels)
-# both with the noise part × √(flux of the 3 cm pinhole / flux of the pinhole). Checked: 128 px 30 × 60 s 0.051 (rule
+# both with the noise part × √(flux of the 30 mm pinhole / flux of the pinhole). Checked: 128 px 30 × 60 s 0.051 (rule
 # 0.051), 30 × 300 s 0.038 (0.038); 256 px 30 × 120 s 0.119 (0.120), 30 × 400 s 0.081 (0.081); 512 px 30 × 300 s
-# 0.257 (0.272), 4 cm 20 × 300 s 0.286 (0.299)
+# 0.257 (0.272), 40 mm 20 × 300 s 0.286 (0.299)
 GAME_NOISE = {128: dict(s=0.034, b=0.89, f=0.020), 256: dict(s=0.058, b=4.9, f=0.030),
               512: dict(s=0.060, b=7.3, f=0.030)}
 GAME_NOISE_A = 1.6
@@ -1261,7 +1261,7 @@ def _thousands(x):
 
 
 def _setup_title(p):
-    return f"{p['px']} px, pinhole {100 * p['D']:.0f} cm, l {p['l_mm']:g} mm"
+    return f"{p['px']} px, pinhole {1000 * p['D']:.0f} mm, l {p['l_mm']:g} mm"
 
 
 def _region(T, box):
@@ -1309,7 +1309,7 @@ def blur_drawing(M, formula=True):
     from IPython.display import display
     st = _room_state(M)
     tried = []
-    D = w.ToggleButtons(options=[(f"{100 * d:.0f} cm", d) for d in PINHOLES], value=st.get("D", 0.03),
+    D = w.ToggleButtons(options=[(f"{1000 * d:.0f} mm", d) for d in PINHOLES], value=st.get("D", 0.03),
                         description="Pinhole D", style={"button_width": "70px"})
     l = w.SelectionSlider(options=[(f"{x:g} mm", x) for x in DISTANCES_MM], value=st.get("l_mm", 50),
                           description="Distance l", layout=w.Layout(width="460px"))
@@ -1371,7 +1371,7 @@ def blur_drawing(M, formula=True):
 
 
 def _row_label(r):
-    return (f"{r['file']}: {r['title'][:50]} ({r['kind']}, {r['pixels']} px, pinhole {100 * r.get('pinhole_m', 0):.0f} cm, "
+    return (f"{r['file']}: {r['title'][:50]} ({r['kind']}, {r['pixels']} px, pinhole {1000 * r.get('pinhole_m', 0):.0f} mm, "
             f"l {1000 * r.get('detector_distance_m', DET_DIST_M):g} mm, {r['t_s']:g} s)")
 
 
@@ -2595,7 +2595,7 @@ def tomography_room(M):
     head = w.HTML(LAB_CSS + "<div class='cl-g'>" + "".join(
         f"<div class='cl-c cl-ok'><div class='k'>{k}</div><div class='v'>{v}</div><div class='r'>{r}</div></div>"
         for k, v, r in (("Camera", f"{s['px']} px", f"pixel {14.08 / s['px'] * 1000:.1f} µm"),
-                        ("Pinhole D", f"{100 * s['D']:g} cm", "L = 10.5 m"),
+                        ("Pinhole D", f"{1000 * s['D']:.0f} mm", "L = 10.5 m"),
                         ("Distance l", f"{s['l_mm']:g} mm", "rock to scintillator"),
                         ("Each image", _fmt_t(s["t"]), M.renumber("as in module 1")))) + "</div>"
         + M.renumber("<small>Your setup of module 1, locked: the whole series uses it.</small>" if own else
@@ -2983,6 +2983,47 @@ def _sigma_of(M, name, lams):
     m = NC.load(cfg)
     n = m.info.getNumberDensity()
     return np.array([(m.scatter.xsect(wl=float(L)) + m.absorption.xsect(wl=float(L))) * n for L in lams])
+
+
+SUSPECT_D_H = 0.12      # mm: the grain of hydrogen of the explanation (the thinnest size of the largest H-rich grain)
+
+
+def suspects_ctx(M):
+    """Σ(λ) of the matrix, an H-rich grain and a grain of salt, scattering and absorption apart (NCrystal), every
+    0.1 Å from 1 to 8 Å: the data of odin_console.SuspectsExplain."""
+    import NCrystal as NC
+    import sample_library as sl
+    cf = sl.material_cfgs(M.spec)
+    lam = np.round(np.arange(1.0, 8.001, 0.1), 2)
+    ctx = dict(lam=[float(v) for v in lam], dH=SUSPECT_D_H)
+    for k, cfg in (("matrix", cf["matrix"]), ("hydrogen", cf["H-rich region 1"]), ("salt", SALT)):
+        m = NC.load(cfg)
+        n = m.info.getNumberDensity()
+        ctx[k] = dict(s=[round(m.scatter.xsect(wl=float(L)) * n, 4) for L in lam],
+                      a=[round(m.absorption.xsect(wl=float(L)) * n, 4) for L in lam])
+    return ctx
+
+
+def suspects_kept(M, lam):
+    """% of its darkness at 7 Å that each suspect keeps at lam (hydrogen of SUSPECT_D_H; salt as dark at 7 Å), as
+    step 3 of the explanation shows it: {"hydrogen": %, "salt": %}."""
+    c = suspects_ctx(M)
+    L = np.array(c["lam"])
+    S = {k: np.interp([lam, 7.0], L, np.add(c[k]["s"], c[k]["a"])) for k in ("matrix", "hydrogen", "salt")}
+    d = {k: S[k] - S["matrix"] for k in ("hydrogen", "salt")}
+    dH = SUSPECT_D_H
+    dS = dH * d["hydrogen"][1] / d["salt"][1]
+    dark = lambda k, i, t: 1 - np.exp(-d[k][i] * t / 10)
+    return {"hydrogen": 100 * dark("hydrogen", 0, dH) / dark("hydrogen", 1, dH),
+            "salt": 100 * dark("salt", 0, dS) / dark("salt", 1, dS)}
+
+
+def suspects_explain(M):
+    """The two suspects of the color test, step by step (her remark of 2026-12-11 on part 3 of module 4: too much
+    text, unclear why one goes from one figure to the other and why the rescaling): odin_console.SuspectsExplain."""
+    import odin_console
+    from IPython.display import display
+    display(odin_console.SuspectsExplain(ctx=suspects_ctx(M)))
 
 
 COLOR_EDGES = np.arange(1.0, 8.01, 0.5)

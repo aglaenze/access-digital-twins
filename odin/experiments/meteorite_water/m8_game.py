@@ -43,7 +43,7 @@ your plan; she does not choose for you.
     P.code(r"""
 _a = M.kit.night_numbers(M, 512, 0.03, 20, 300)["s_vox"]
 _b = M.kit.night_numbers(M, 128, 0.03, 20, 300)["s_vox"]
-q.numbers("Set the **3 cm** pinhole and **20** angles of **5 min**, then compare the camera **512 px** with **128 px**. "
+q.numbers("Set the **30 mm** pinhole and **20** angles of **5 min**, then compare the camera **512 px** with **128 px**. "
           "Read the noise of one voxel σ on the gauge for each.",
           [dict(label="σ with 512 px", value=float(f"{_a:.3g}"), tol=0.02 * _a, unit="cm⁻¹"),
            dict(label="σ with 128 px", value=float(f"{_b:.3g}"), tol=0.02 * _b, unit="cm⁻¹"),

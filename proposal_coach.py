@@ -235,7 +235,7 @@ class OdinPlanner:
                 ready = os.path.isfile(f"{self.ov.RUN_ROOT}/hybrid/{self._tag(mode, delta)}/"
                                        f"model_D{D:.3f}_D{D:.3f}_x+0.5000_rot+0.00_diff1.npz")
                 cfg = dict(choppers=mode, wfm_delta=delta if delta else 0.30, pinhole=D)
-                lab = (f"WFM, discs {delta:.2f} m apart" if mode == "wfm" else mode) + f", pinhole {D * 100:.0f} cm"
+                lab = (f"WFM, discs {delta:.2f} m apart" if mode == "wfm" else mode) + f", pinhole {D * 1000:.0f} mm"
                 out.append((lab, cfg, ready))
         return out
 
@@ -899,7 +899,7 @@ class OdinEstimator:
                                           for v in (0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5)], value=0.0005,
                                  description="Edge position known to")
         self.mode = w.Dropdown(options=list(ODIN_MODES), value=list(ODIN_MODES)[3], description="Chopper mode")
-        self.pinhole = w.ToggleButtons(options=[("1 cm", 0.01), ("2 cm", 0.02), ("3 cm", 0.03), ("4 cm", 0.04)],
+        self.pinhole = w.ToggleButtons(options=[("10 mm", 0.01), ("20 mm", 0.02), ("30 mm", 0.03), ("40 mm", 0.04)],
                                        value=0.03, description="Pinhole D")
         self.kind = w.ToggleButtons(options=["Radiographs", "Tomography"], value="Radiographs",
                                     description="Measurement")
@@ -1005,7 +1005,7 @@ class OdinEstimator:
         mode = self.mode.value.split(" (")[0]
         n = (f"{self.n_proj.value} projections" if self.kind.value == "Tomography" else
              f"{self.n_img.value} image(s)")
-        chips = [f"Sample: {self.sample.value}", need, f"{mode}, pinhole {self.pinhole.value * 100:.0f} cm, "
+        chips = [f"Sample: {self.sample.value}", need, f"{mode}, pinhole {self.pinhole.value * 1000:.0f} mm, "
                  f"{self.power.value:g} MW", f"{n} × {self.n_smp.value} sample(s), open beam {self.ob.value} images"]
         return "<div class='pc-sum'>" + "".join(f"<span>{_h.escape(c)}</span>" for c in chips) + "</div>"
 
@@ -1199,7 +1199,7 @@ class OdinEstimator:
                      f"<span class='pc-num'>{t:.4g} s</span></li>")
             goal = f"a statistical noise of {pnoise * 100:g} % per {side * 1e3:.0f} µm pixel on the transmission"
             detail = (f"{smp}: {pnoise * 100:g} % noise per {side * 1e3:.0f} µm region, {mode} mode, pinhole "
-                      f"{cfg['pinhole'] * 100:.0f} cm, {power:g} MW: open beam {r['o']:.3g} counts/s in the region, "
+                      f"{cfg['pinhole'] * 1000:.0f} mm, {power:g} MW: open beam {r['o']:.3g} counts/s in the region, "
                       f"sample transmission {r['T']:.3f} (twin), {fmt_time(t)} per image (Poisson, open beam of "
                       f"{M} images).")
         else:
@@ -1229,7 +1229,7 @@ class OdinEstimator:
             goal = (f"the position of the Bragg edge at {lam0:.2f} Å to ± {pe * 100:g} % "
                     f"({pe * 1e6:.0f} microstrain) in a {side:.2g} mm region")
             detail = (f"{smp}: Bragg edge at {lam0:.3f} Å to ± {pe * 100:g} %, {side:.2g} mm region, {mode} mode, "
-                      f"pinhole {cfg['pinhole'] * 100:.0f} cm, {power:g} MW: {fmt_time(t)} per image (Cramér-Rao "
+                      f"pinhole {cfg['pinhole'] * 1000:.0f} mm, {power:g} MW: {fmt_time(t)} per image (Cramér-Rao "
                       f"bound of an edge fit with free level, slope and width; twin spectrum, NCrystal "
                       f"transmission; open beam of {M} images).")
         if not cam and t * rate_field > p.ov.MAX_COUNTS:
@@ -1250,7 +1250,7 @@ class OdinEstimator:
         what = (f"a tomography of {n_i} projections over 180° (step {180 / n_i:.3g}°), {fmt_time(t)} each,"
                 if tomo else f"{n_i} image(s) of {fmt_time(t)} each")
         sentence = (f"For {n_s} sample(s) we will record {what} in {desc} with a pinhole of "
-                    f"{cfg['pinhole'] * 100:.0f} cm (L/D = {blur['L_over_D']:.0f}, spatial resolution about "
+                    f"{cfg['pinhole'] * 1000:.0f} mm (L/D = {blur['L_over_D']:.0f}, spatial resolution about "
                     f"{blur['fwhm_mm']:.2f} mm), to reach {goal} (sample transmission {r['T']:.2f}), with open-beam "
                     f"and dark references of {M} images each, repeated "
                     f"{'every ' + format(every, 'g') + ' h and ' if every else ''}before and after each "
@@ -1267,7 +1267,7 @@ class OdinEstimator:
         tot = sum(x[1] for x in block)
         bg_src = "dark signal of the sCMOS camera" if cam else "gamma rays and fast neutrons on the Timepix3"
         flux = (f"<li><b>The flux</b> (from the twin, not typed in): the official McStas model of ODIN (ESS source, "
-                f"guides, choppers in {mode} mode, pinhole {cfg['pinhole'] * 100:.0f} cm) gives the open beam at the "
+                f"guides, choppers in {mode} mode, pinhole {cfg['pinhole'] * 1000:.0f} mm) gives the open beam at the "
                 f"sample position; its hybrid model (spectrum S(λ) × acceptance × profile f(x, y)) times the "
                 f"detector efficiency ε(λ) gives <b>{rate_field:.4g} counts/s</b> in the 14 mm field at {power:g} MW "
                 f"(the McStas weights are for 2 MW, scaled by {power:g}/2). Your {side * 1e3:.0f} µm region gets the "
@@ -1792,7 +1792,7 @@ class OdinStrategy:
                 f"times more than WFM in the 3–5 Å band (rates of the twin, {power:g} MW). A few seconds of camera "
                 f"images tell where to look, a minute of natural mode whether there are edges and where; the slow, precise WFM mode is "
                 f"then spent only on the region and the edge that answer your question. Starting with WFM costs the "
-                f"same beam time for a much noisier overview. (Pinhole 3 cm for every step; the open beams are "
+                f"same beam time for a much noisier overview. (Pinhole 30 mm for every step; the open beams are "
                 f"counted as long as each step.)</p>"
                 f"<p>Each step is a block of your plan: use the estimator above for each, with the precision you "
                 f"need.</p></div>")

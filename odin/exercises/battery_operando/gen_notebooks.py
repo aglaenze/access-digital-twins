@@ -41,7 +41,7 @@ rows = [r for r in red.measurements(FOLDER) if r.get("detector") == "camera"]
 if not rows:
     raise SystemExit("No camera image yet in " + FOLDER + ": measure first (part 0).")
 for r in rows:
-    print(f"{r['file']:20s} {r['kind']:10s} {r.get('pixels')!s:4s} px  t = {r['t_s']:4.0f} s  pinhole {r['pinhole_m']}  "
+    print(f"{r['file']:20s} {r['kind']:10s} {r.get('pixels')!s:4s} px  t = {r['t_s']:4.0f} s  pinhole {1000 * (r.get('pinhole_m') or 0):.0f} mm  "
           f"cycle {r.get('cycle_time_h', '-')} h  {r['title'][:30]}")
 '''
 PICK = r'''
@@ -213,7 +213,7 @@ sl.draw("odin", spec, hidden=["materials"], fig=plt.figure(figsize=(10, 3.5))); 
 '''), md(r"""
 ## Before you measure
 
-High-resolution camera (512 px of 27.5 µm), natural mode, pinhole 1 cm, images of 120 s: a dark, an open beam, then the
+High-resolution camera (512 px of 27.5 µm), natural mode, pinhole 10 mm, images of 120 s: a dark, an open beam, then the
 cell every 2.5 h of the cycle from 0 to 55 h (the device `cycle_time`).
 """), code(r'''
 q.number("Through 16 mm of electrode with Δμ = 1 cm⁻¹ of lithium, by what factor does the transmission drop?",

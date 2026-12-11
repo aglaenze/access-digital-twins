@@ -1,5 +1,5 @@
 """Prepares the online version before the first student (container/start.sh web): the beam of the setting used by
-the guided pages (WFM, discs 0.30 m apart, pinhole 3 cm, diffuser in; and the natural mode of the camera images of
+the guided pages (WFM, discs 0.30 m apart, pinhole 30 mm, diffuser in; and the natural mode of the camera images of
 exercise 1) is simulated once (McStas, a few minutes) and kept, so that the first count of a student starts at once."""
 import os
 import sys
@@ -16,8 +16,8 @@ odin.count(2, title="warm-up", write=False)
 odin.move(choppers="natural")
 odin.camera(1, title="warm-up", write=False)
 # the meteorite in modules (odin/experiments/meteorite_water, since 2026-12-04 the only version of this request): natural
-# mode, the camera 5 cm behind the sample (the default), the meteorite; Timepix3 counts with the 1 cm pinhole (module
-# 3), then the tomography with the high-resolution setup (1 cm pinhole, 30 angles, 512 pixels: module 4). Without this,
+# mode, the camera 5 cm behind the sample (the default), the meteorite; Timepix3 counts with the 10 mm pinhole (module
+# 3), then the tomography with the high-resolution setup (10 mm pinhole, 30 angles, 512 pixels: module 4). Without this,
 # the first count of each student would prepare this beam itself (minutes), and the first tomography would compute
 # the thickness maps of the meteorite at each angle (kept on disk for all the students).
 odin.move(choppers="natural", pinhole=0.01, sample="meteorite_nwa7034", stage_x=0.0)

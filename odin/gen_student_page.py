@@ -114,9 +114,9 @@ choppers turn (with T0): the resolution is set by the long ESS pulse (2.86 ms), 
 **Your three measurements, setting by setting** (set the controls below, then click *Count*; one count per row):
 
 """ + measurement_table([
-    ("1. dark", "WFM, δ = 0.30 m", "**closed**", "3 cm", "in", "0", "30", "dark"),
-    ("2. open beam", "WFM, δ = 0.30 m", "**open**", "3 cm", "in", "**500**", "60", "open beam"),
-    ("3. sample", "WFM, δ = 0.30 m", "**open**", "3 cm", "in", "**0**", "60", "iron plate"),
+    ("1. dark", "WFM, δ = 0.30 m", "**closed**", "30 mm", "in", "0", "30", "dark"),
+    ("2. open beam", "WFM, δ = 0.30 m", "**open**", "30 mm", "in", "**500**", "60", "open beam"),
+    ("3. sample", "WFM, δ = 0.30 m", "**open**", "30 mm", "in", "**0**", "60", "iron plate"),
 ], ("Measurement", "Choppers", "Shutter", "Pinhole D", "Diffuser", "Stage x (mm)", "Time (s)", "Title")) + r"""
 
 Only the shutter and the stage change from one row to the next (in bold). Why:
@@ -137,7 +137,7 @@ CHOP = [("WFM, δ = 0.30 m (reference)", ("wfm", 0.30)), ("WFM, δ = 0.10 m", ("
         ("WFM, δ = 0.20 m", ("wfm", 0.20)), ("natural (band-pass only)", ("natural", 0.30))]
 chop = w.Dropdown(options=CHOP, value=("wfm", 0.30), description="Choppers", layout=w.Layout(width="420px"))
 shut = w.ToggleButtons(options=[("closed", "closed"), ("open", "open")], value=st["shutter"], description="Shutter")
-pinh = w.Dropdown(options=[("1 cm", 0.01), ("2 cm", 0.02), ("3 cm", 0.03), ("4 cm", 0.04)], value=st["pinhole"],
+pinh = w.Dropdown(options=[("10 mm", 0.01), ("20 mm", 0.02), ("30 mm", 0.03), ("40 mm", 0.04)], value=st["pinhole"],
                   description="Pinhole D")
 diff = w.ToggleButtons(options=[("in", "in"), ("out", "out")], value=st["diffuser"], description="Diffuser")
 stage = w.BoundedFloatText(value=st["stage_x"] * 1000, min=-500, max=500, step=1, description="Stage x (mm)")
@@ -201,7 +201,7 @@ def refresh_list():
             d = m["details"]; s = d["state"]
             chop_txt = s["choppers"] + (f" δ={s['wfm_delta']:.2f}" if s["choppers"] == "wfm" else "")
             print(f"{d['file']}  {d['title'] or '(no title)':20s} t = {d['t']:4g} s  {chop_txt:12s} shutter {s['shutter']:6s} "
-                  f"D = {s['pinhole']*100:.0f} cm  diffuser {s['diffuser']:3s} stage x = {s['stage_x']*1000:+.0f} mm "
+                  f"D = {s['pinhole']*1000:.0f} mm  diffuser {s['diffuser']:3s} stage x = {s['stage_x']*1000:+.0f} mm "
                   f"-> {d['n_counts']:,} counts"
                   + (f"  (simulation quality: error bars ×{d['mc_factor']:.1f} too small)" if d.get('mc_factor', 1) > 1.2 else ""))
 

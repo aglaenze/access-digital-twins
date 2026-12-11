@@ -38,7 +38,7 @@ def kind_of(s):
 def title_of(s):
     """The title the instrument writes in the file (the same as titleOf of odin_console.js)."""
     k = kind_of(s)
-    return (f"{k}, {s['px']} px, pinhole {round(100 * s['D'])} cm, l {s['l_mm']:g} mm, {_fmt_t(s['t'])}"
+    return (f"{k}, {s['px']} px, pinhole {round(1000 * s['D'])} mm, l {s['l_mm']:g} mm, {_fmt_t(s['t'])}"
             + (f", {s['rot']}°" if k == "meteorite" else ""))
 
 
@@ -154,6 +154,12 @@ if anywidget is not None:
     class FbpExplain(anywidget.AnyWidget):
         """How a slice is rebuilt from its shadows (odin_fbp_explain.js): ctx.mode = point, fourier or filters."""
         _esm = HERE / "odin_fbp_explain.js"
+        _css = HERE / "odin_console.css"
+        ctx = traitlets.Dict().tag(sync=True)
+
+    class SuspectsExplain(anywidget.AnyWidget):
+        """The two suspects of the color test, in three steps (odin_suspects.js)."""
+        _esm = HERE / "odin_suspects.js"
         _css = HERE / "odin_console.css"
         ctx = traitlets.Dict().tag(sync=True)
 

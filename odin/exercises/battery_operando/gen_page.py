@@ -151,7 +151,7 @@ md(r"""
 ## 3. Operate the instrument: a film of the cycle
 
 The electrode is 0.4 mm thick: you need small pixels. ODIN is set for imaging in the **natural mode with the
-high-resolution camera** (512 × 512 pixels of 27.5 µm, pinhole 1 cm: blur about 0.05 mm), images of **120 s**.
+high-resolution camera** (512 × 512 pixels of 27.5 µm, pinhole 10 mm: blur about 0.05 mm), images of **120 s**.
 """ + BEAM_NATURAL + r"""""" + transmission_md("the cell out: stage at 500 mm") + r"""
 **The measurements to take**, in this order (set the controls below, then click the button):
 
@@ -373,7 +373,7 @@ def do_map(_=None):
         P = profiles()
         if P is None:
             print("Measure first (part 3)."); return
-        settings()                                    # the settings of the images: natural mode, pinhole 1 cm
+        settings()                                    # the settings of the images: natural mode, pinhole 10 mm
         lam, wgt = odin.camera_spectrum()
         k1 = max(float(n.split("=")[1]) for n in MATS if n.startswith("graphite x="))
         S0 = tw.sigma_tot(MATS["graphite x=0.00"], lam)

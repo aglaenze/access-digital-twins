@@ -53,7 +53,7 @@ FIELD = (-0.00705, 0.00705, -0.00705, 0.00705)  # [m] Timepix3 field of view of 
 TOA_BINS = 150                                   # spectrum of arrival times shown while counting (odin_viz.LiveCount)
 FOV = 0.016                      # [m] McStas detector window, slightly larger than the Timepix3 (14 mm)
 # Largest number of counts per file (memory: ~40 bytes per count while writing). The open beam gives ~1·10⁶ counts/s
-# in WFM mode but ~8·10⁶ counts/s in natural mode (pinhole 3 cm). (A real Timepix3 camera would saturate at such rates; not modeled.)
+# in WFM mode but ~8·10⁶ counts/s in natural mode (pinhole 30 mm). (A real Timepix3 camera would saturate at such rates; not modeled.)
 MAX_COUNTS = 5e7
 # Count rate above which a real Timepix3 camera loses neutrons (approximate): the chip reads about 80 million pixel
 # hits per second (40 Mhits/s/cm², 2 cm²) and each neutron lights a cluster of about ten pixels through the

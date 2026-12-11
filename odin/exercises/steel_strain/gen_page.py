@@ -164,7 +164,7 @@ adds up the repeated counts. (If your source runs at 5 MW, 2.5 times more neutro
 
 Why these settings:
 - the **choppers** are in WFM mode (wavelength frame multiplication, discs 0.30 m apart) and the **pinhole** is
-  3 cm wide for all the measurements: WFM gives the sharp edges a shift of $10^{-3}$ needs, and the beam must be the
+  30 mm wide for all the measurements: WFM gives the sharp edges a shift of $10^{-3}$ needs, and the beam must be the
   same for all the measurements, so these settings are fixed here;
 - **stage x = 500 mm** moves the specimen (with its load frame) aside, out of the field of view: the open beam;
 - the **reference at 0 kN** is measured on the specimen itself, in the same position: the strain is the *change* of

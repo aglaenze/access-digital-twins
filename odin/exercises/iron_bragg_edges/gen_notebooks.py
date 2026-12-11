@@ -325,7 +325,7 @@ a finer resolution, but fewer neutrons).
 ```
 move(pinhole, 0.03)
 ```
-chooses the pinhole of 3 cm: a sharp enough image of the plate, with many neutrons.
+chooses the pinhole of 30 mm: a sharp enough image of the plate, with many neutrons.
 """), md(r"""
 ### Step 3. The dark
 

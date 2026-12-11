@@ -40,7 +40,7 @@ export function plan(c, s) {
 function kindOf(s) { return s.shutter === "closed" ? "dark" : (s.place !== "in" ? "open beam" : "meteorite"); }
 export function titleOf(s) {
   const k = kindOf(s);
-  return `${k}, ${s.px} px, pinhole ${Math.round(100 * s.D)} cm, l ${s.l_mm} mm, ${fmtT(s.t)}` +
+  return `${k}, ${s.px} px, pinhole ${Math.round(1000 * s.D)} mm, l ${s.l_mm} mm, ${fmtT(s.t)}` +
          (k === "meteorite" ? `, ${s.rot}°` : "");
 }
 
@@ -180,9 +180,9 @@ function render({ model, el: root }) {
   // pinhole: four holes
   const pinV = ctlRow("Pinhole D", "The hole the beam comes through, 10.5 m before the rock.");
   const pinBs = c.pinholes.map(d => {
-    const b = el("button", { class: "oc-hole", title: `${Math.round(100 * d)} cm` }, pinV);
+    const b = el("button", { class: "oc-hole", title: `${Math.round(1000 * d)} mm` }, pinV);
     el("span", { style: `width:${6 + 4 * d * 100}px;height:${6 + 4 * d * 100}px` }, b);
-    el("small", { text: `${Math.round(100 * d)} cm` }, b);
+    el("small", { text: `${Math.round(1000 * d)} mm` }, b);
     b.onclick = () => set({ D: d });
     return [b, d];
   });
@@ -278,7 +278,7 @@ function render({ model, el: root }) {
     const open = s.shutter === "open", inb = s.place === "in";
     // beamline
     wheel.style.transform = `rotate(${-90 * c.pinholes.indexOf(s.D)}deg)`;
-    pinLab.textContent = `D = ${Math.round(100 * s.D)} cm`;
+    pinLab.textContent = `D = ${Math.round(1000 * s.D)} mm`;
     shut.style.transform = open ? "translateY(0px)" : "translateY(58px)";
     shut.setAttribute("fill", open ? "#566573" : "#C0392B");
     shutLab.textContent = `shutter ${s.shutter}`;

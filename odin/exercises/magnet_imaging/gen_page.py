@@ -694,7 +694,7 @@ same in both images: it cancels in $P$.
 ### Your measurements
 """ + beam_tof_md("natural") + r"""
 ODIN is set for you: choppers in the *natural* mode (the band of wavelengths of one pulse, 1.5 to 6 Å, sorted by time
-of flight), pinhole 2 cm, polarizer and analyzer in. **First** measure without the sample (stage out): spin in along
+of flight), pinhole 20 mm, polarizer and analyzer in. **First** measure without the sample (stage out): spin in along
 $+y$ and $-y$, analyzer along $y$. This gives $P_0$. **Then** the 18 images of the sample. At RADEN each image took
 150 s; the twin computes them in about a minute.
 

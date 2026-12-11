@@ -7,6 +7,7 @@ meteorite_question.png   The question of the Mars team (top of the page, her req
 meteorite_backproj.png   Back-projection (module 3 part 3, her remark of 2026-12-10: "Smear the shadows back" was not
                          understood): the shadow of the drawn slice at 1, 2, 3 and 30 angles, each sent back across the
                          slice along the beam and added: the bands cross at the grain.
+meteorite_magnification.png  X-ray micro-CT magnifies, ODIN does not (module 4, X2): the geometry, not to scale.
 meteorite_colors.png     The color test (module 4): Σ(λ) of an H-rich grain and of a dry grain of salt (NCrystal),
                          and the shape of their contrast against the matrix: hydrogen bends, salt rises in a straight line.
 meteorite_sinogram.png   How a sinogram is made (module 3, her request of 2026-12-10): one slice seen from above at 0°,
@@ -261,7 +262,66 @@ def colors():
     print(f"H at 1.5 A: {dh[k15] / dh[k7]:.2f}, salt {ds[k15] / ds[k7]:.2f}")
 
 
+
+def magnification():
+    """X-ray micro-CT magnifies, ODIN does not (module 4, question X2, her request of 2026-12-11: a sketch before the
+    question). The geometry only, drawn to make the point, not to scale; the blur, which is the answer, is not drawn."""
+    from matplotlib.patches import Rectangle, Circle
+    fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.2), gridspec_kw=dict(width_ratios=[1, 1]))
+    # (a) lab X-ray micro-CT: a point source, the sample close to it, the detector far: the cone magnifies
+    ys, h, xs, xd = 0.0, 0.5, 1.0, 8.0
+    m = xd / xs
+    a.add_patch(Polygon([(0, 0), (xd, m * h), (xd, -m * h)], closed=True, color="#F2C230", alpha=0.18, lw=0))
+    for y in (h, -h):
+        a.plot([0, xd], [0, m * y], color="#C99A06", lw=1)
+    a.plot(0, 0, marker="*", ms=16, color="#E8590C", zorder=5)
+    a.text(0, -0.55, "X-ray source:\na spot of a few µm", ha="center", va="top", fontsize=9.5, color=INK)
+    a.add_patch(Rectangle((xs - 0.12, -h), 0.24, 2 * h, color=ROCK, zorder=4))
+    a.add_patch(Circle((xs, 0.18), 0.07, color=WATER, zorder=5))
+    a.text(xs, h + 0.25, "sample", ha="center", fontsize=9.5, color=INK)
+    a.plot([0, xd], [m * 0.18 * 0 + 0, m * 0.18], color=WATER, lw=0.8, ls=":")
+    a.add_patch(Rectangle((xd, -m * h - 0.6), 0.25, 2 * m * h + 1.2, color="#5B6770", zorder=3))
+    a.add_patch(Rectangle((xd - 0.02, -m * h), 0.29, 2 * m * h, color=ROCK, zorder=4))
+    a.add_patch(Rectangle((xd - 0.02, m * 0.18 - m * 0.07), 0.29, 2 * m * 0.07, color=WATER, zorder=5))
+    a.text(xd + 0.45, 0, f"detector:\nthe shadow,\n{m:.0f} times larger", ha="left", va="center", fontsize=9.5, color=INK)
+    a.annotate("", xy=(xs, -m * h - 0.35), xytext=(0, -m * h - 0.35), arrowprops=dict(arrowstyle="<->", color=INK, lw=0.8))
+    a.text(xs / 2, -m * h - 0.55, "short", ha="center", va="top", fontsize=9, color=INK)
+    a.annotate("", xy=(xd, -m * h - 0.35), xytext=(xs, -m * h - 0.35), arrowprops=dict(arrowstyle="<->", color=INK, lw=0.8))
+    a.text((xs + xd) / 2, -m * h - 0.55, "long", ha="center", va="top", fontsize=9, color=INK)
+    a.set_title("(a) A laboratory X-ray micro-CT: the shadow is magnified", fontsize=11, loc="left")
+    a.set_xlim(-0.8, 11.2); a.set_ylim(-m * h - 1.3, m * h + 0.9)
+    # (b) ODIN: a pinhole of tens of mm, 10.5 m upstream; the camera a few mm behind the sample: the shadow keeps its size
+    D, xp, xs2 = 1.2, 0.0, 8.6
+    b.add_patch(Rectangle((xp - 0.1, D / 2), 0.2, 2.6, color="#5B6770"))
+    b.add_patch(Rectangle((xp - 0.1, -D / 2 - 2.6), 0.2, 2.6, color="#5B6770"))
+    b.text(xp, D / 2 + 2.75, "pinhole, D = 10 to 40 mm", ha="center", fontsize=9.5, color=INK)
+    b.add_patch(Polygon([(xp, D / 2), (xs2, h + 0.15), (xs2, -h - 0.15), (xp, -D / 2)], closed=True, color="#4FA3E0",
+                        alpha=0.16, lw=0))
+    for y in (-0.3, 0.0, 0.3):
+        b.annotate("", xy=(xs2 - 0.3, y), xytext=(xp + 0.4, y * 1.6), arrowprops=dict(arrowstyle="->", color="#2E7BC4", lw=0.9))
+    for x in (3.9, 4.2):                                  # the axis is broken: 10.5 m
+        b.plot([x - 0.12, x + 0.12], [-2.75, -2.45], color=INK, lw=1.2)
+    b.annotate("", xy=(xs2, -2.6), xytext=(xp, -2.6), arrowprops=dict(arrowstyle="<->", color=INK, lw=0.8))
+    b.text((xp + xs2) / 2, -2.8, "L = 10.5 m (or 14 m)", ha="center", va="top", fontsize=9, color=INK)
+    b.add_patch(Rectangle((xs2 - 0.12, -h), 0.24, 2 * h, color=ROCK, zorder=4))
+    b.add_patch(Circle((xs2, 0.18), 0.07, color=WATER, zorder=5))
+    b.text(xs2 - 0.3, h + 0.25, "sample", ha="right", fontsize=9.5, color=INK)
+    b.add_patch(Rectangle((xs2 + 0.2, -1.4), 0.25, 2.8, color="#5B6770", zorder=3))
+    b.add_patch(Rectangle((xs2 + 0.18, -h), 0.29, 2 * h, color=ROCK, zorder=4))
+    b.add_patch(Rectangle((xs2 + 0.18, 0.11), 0.29, 0.14, color=WATER, zorder=5))
+    b.text(xs2 + 0.6, -1.25, "camera, a few mm\nbehind the sample:\nthe shadow keeps\nthe size of the sample",
+           ha="left", va="center", fontsize=9.5, color=INK)
+    b.set_title("(b) ODIN: the shadow keeps the size of the sample", fontsize=11, loc="left")
+    b.set_xlim(-1.0, 13.8); b.set_ylim(-3.6, 4.0)
+    for ax in (a, b):
+        ax.set_aspect("equal"); ax.axis("off")
+    fig.text(0.5, 0.01, "Sketches, not to scale.", ha="center", fontsize=9, color="#566057")
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.92, bottom=0.05, wspace=0.08)
+    fig.savefig(os.path.join(FIG, "meteorite_magnification.png"), dpi=130)
+    plt.close(fig)
+
 if __name__ == "__main__":
+    magnification()
     colors()
     filters()
     backproj()

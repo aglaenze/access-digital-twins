@@ -28,10 +28,10 @@ H_OVER_M = 3956.034            # m·Å/s
 PERIOD_MS = 1000 / 14          # ms between two ESS pulses
 ODIN_L = 60.55                 # m, source to camera (sample at 60.5 m, camera 5 cm behind)
 ODIN_L_PINHOLE = 10.5          # m, pinhole to sample
-# neutrons through the pinhole, relative to the 3 cm one: measured on the twin (natural mode, diffuser in, open beam
+# neutrons through the pinhole, relative to the 30 mm one: measured on the twin (natural mode, diffuser in, open beam
 # in the 14 mm field, 2 MW, 2026-11-30; the white beam of 2026-11-24 gave 0.17, 0.59, 1, 1.25). Not the area D²: the
 # guide focuses the beam to a spot of a few cm on the pinhole, brightest at its center, so the outer ring of a wide
-# hole is weakly lit (1 cm: 74, 2 cm: 260, 3 cm: 431, 4 cm: 532 counts per 110 µm pixel and second)
+# hole is weakly lit (10 mm: 74, 20 mm: 260, 30 mm: 431, 40 mm: 532 counts per 110 µm pixel and second)
 PINHOLE_FLUX = {0.01: 0.17, 0.02: 0.60, 0.03: 1.0, 0.04: 1.23}
 STYLE = {"description_width": "230px"}
 LAYOUT = w.Layout(width="560px")
@@ -289,7 +289,7 @@ def _pattern(blur_um, rel_flux, rng):
 
 
 def odin_pinhole():
-    d = w.ToggleButtons(options=[("1 cm", 0.01), ("2 cm", 0.02), ("3 cm", 0.03), ("4 cm", 0.04)], value=0.03,
+    d = w.ToggleButtons(options=[("10 mm", 0.01), ("20 mm", 0.02), ("30 mm", 0.03), ("40 mm", 0.04)], value=0.03,
                         description="pinhole D", style={"button_width": "70px", "description_width": "230px"})
     l = w.FloatSlider(value=5.0, min=1.0, max=20.0, step=1.0, description="sample to camera distance l (cm)",
                       readout_format=".0f", continuous_update=True, style=STYLE, layout=LAYOUT)
@@ -303,8 +303,8 @@ def odin_pinhole():
         ax.imshow(img, cmap="gray", vmin=0.1, vmax=1.25, aspect="auto", extent=(0, img.shape[1] * 0.01, 0, 1))
         ax.set_yticks([]); ax.set_xlabel("position on the camera (mm): bars 400, 200, 100 and 50 µm wide")
         fig.tight_layout()
-        return fig, (f"L/D = 10.5 m / {d.value * 100:.0f} cm = <b>{ratio:.0f}</b>. Blur = l × D / L = "
-                     f"<b>{blur:.0f} µm</b>. Neutrons through the pinhole: <b>{flux:.2f} ×</b> those of the 3 cm "
+        return fig, (f"L/D = 10 500 mm / {d.value * 1000:.0f} mm = <b>{ratio:.0f}</b>. Blur = l × D / L = "
+                     f"<b>{blur:.0f} µm</b>. Neutrons through the pinhole: <b>{flux:.2f} ×</b> those of the 30 mm "
                      f"pinhole (measured on the twin), so the image is {'noisier' if flux < 1 else 'smoother' if flux > 1 else 'the reference'}"
                      f"{'' if flux == 1 else ' for the same counting time'}.")
 
@@ -324,7 +324,7 @@ def odin_resolution():
                            style={"button_width": "130px", "description_width": "230px"})
     cam = w.ToggleButtons(options=list(ODIN_CAMERAS), value="standard", description="integrating camera setup",
                           style={"button_width": "130px", "description_width": "230px"})
-    d = w.ToggleButtons(options=[("1 cm", 0.01), ("2 cm", 0.02), ("3 cm", 0.03), ("4 cm", 0.04)], value=0.03,
+    d = w.ToggleButtons(options=[("10 mm", 0.01), ("20 mm", 0.02), ("30 mm", 0.03), ("40 mm", 0.04)], value=0.03,
                         description="pinhole D", style={"button_width": "70px", "description_width": "230px"})
     t = w.ToggleButtons(options=[("1 ×", 1), ("10 ×", 10), ("100 ×", 100)], value=1,
                         description="counting time", style={"button_width": "70px", "description_width": "230px"})
@@ -367,7 +367,7 @@ def odin_resolution():
                  extent=(0, nb * pix / 1000, 0, rows * pix / 1000))
         b.set_yticks([]); b.set_xlabel("position on the camera (mm): bars 400, 200, 100 and 50 µm wide")
         fig.tight_layout()
-        txt = (f"Pinhole: 5 cm × {d.value * 100:.0f} cm / 10.5 m = <b>{pin:.0f} µm</b>; scintillator "
+        txt = (f"Pinhole: 50 mm × {d.value * 1000:.0f} mm / 10 500 mm = <b>{pin:.0f} µm</b>; scintillator "
                f"<b>{scint:.0f} µm</b>; pixel <b>{pix:g} µm</b>. They combine as √(a² + b² + c²) = "
                f"<b>{total:.0f} µm</b>: the largest dominates. Neutrons per pixel: <b>{counts:.0f}</b> in the "
                f"open beam (the noise is about 1/√{counts:.0f} = {100 / np.sqrt(counts):.0f} %).")
@@ -592,7 +592,7 @@ def loki_game(q=None):
 ODIN_GAME_PINHOLES = (0.01, 0.02, 0.03, 0.04)
 ODIN_GAME_BLUR = {D: float(np.sqrt((0.05 * D / ODIN_L_PINHOLE * 1e6) ** 2 + 100.0 ** 2 + 110.0 ** 2))
                   for D in ODIN_GAME_PINHOLES}                     # µm: 156, 177, 206, 242
-ODIN_GAME_BASE_H = 0.5         # hours for one sample with the 3 cm pinhole in natural mode (the noise each client needs)
+ODIN_GAME_BASE_H = 0.5         # hours for one sample with the 30 mm pinhole in natural mode (the noise each client needs)
 ODIN_WFM_SHARE = 0.07          # neutrons of the WFM mode / natural mode (odin/README § 9.6)
 ODIN_GAME_BUDGET = 16.0        # hours: two shifts of 8 h
 # The queue: (client, sample, size of the details to see [µm], what the wavelength must do: None, "edges", "strain")
@@ -609,7 +609,7 @@ ODIN_GAME_QUEUE = (
 
 
 def odin_game_hours(D, mode):
-    """Hours of beam time for one sample: 0.5 h with the 3 cm pinhole in natural mode, longer in proportion to the
+    """Hours of beam time for one sample: 0.5 h with the 30 mm pinhole in natural mode, longer in proportion to the
     neutrons lost (PINHOLE_FLUX, measured on the twin; WFM: 7 % of the natural mode)."""
     return ODIN_GAME_BASE_H / PINHOLE_FLUX[D] / (ODIN_WFM_SHARE if mode == "wfm" else 1.0)
 
@@ -636,7 +636,7 @@ def odin_game(q=None):
     state = dict(k=0, left=ODIN_GAME_BUDGET, score=0, log=[])
     item = q._new("game", "Game: two shifts on ODIN, six samples (score)") if q is not None else None
     card = w.HTML()
-    pin = w.ToggleButtons(options=[(f"{D * 100:.0f} cm", D) for D in ODIN_GAME_PINHOLES], value=0.03,
+    pin = w.ToggleButtons(options=[(f"{D * 1000:.0f} mm", D) for D in ODIN_GAME_PINHOLES], value=0.03,
                           style={"button_width": "80px"})
     mode = w.ToggleButtons(options=[("natural", "natural"), ("WFM", "wfm")], value="natural",
                            style={"button_width": "110px"})
@@ -646,7 +646,7 @@ def odin_game(q=None):
     out = w.HTML()
     cell = "padding:2px 10px;border-top:1px solid #E6E9E2"
     table = (f"<table style='border-collapse:collapse;margin:4px 0'><tr><th style='{cell};text-align:left'>pinhole</th>"
-             + "".join(f"<td style='{cell}'>{D * 100:.0f} cm</td>" for D in ODIN_GAME_PINHOLES)
+             + "".join(f"<td style='{cell}'>{D * 1000:.0f} mm</td>" for D in ODIN_GAME_PINHOLES)
              + f"</tr><tr><th style='{cell};text-align:left'>blur of the picture</th>"
              + "".join(f"<td style='{cell}'>{ODIN_GAME_BLUR[D]:.0f} µm</td>" for D in ODIN_GAME_PINHOLES)
              + "</tr></table>")
@@ -671,7 +671,7 @@ def odin_game(q=None):
         show_cost()
 
     def label(D, m):
-        return f"{D * 100:.0f} cm pinhole in {'WFM' if m == 'wfm' else 'natural'} mode"
+        return f"{D * 1000:.0f} mm pinhole in {'WFM' if m == 'wfm' else 'natural'} mode"
 
     def choose(_):
         k = state["k"]
@@ -703,7 +703,7 @@ def odin_game(q=None):
                 msg = (f"<b>0 points</b>: {why}. The time is spent all the same ({hours:.2f} h). The setting that "
                        f"answers fastest: the {label(bestD, bestm)}.")
         state["score"] += pts
-        state["log"].append(f"{k + 1}:{D * 100:.0f}{m[0]}")
+        state["log"].append(f"{k + 1}:{D * 1000:.0f}{m[0]}")
         out.value = f"<div class='twq-fb twq-{'ok' if pts else 'no'}'>{msg}</div>"
         state["k"] += 1
         show()
@@ -715,9 +715,9 @@ def odin_game(q=None):
         top = 100 * len(ODIN_GAME_QUEUE) + 10 * int(ODIN_GAME_BUDGET - hours + 1e-9)
         card.value = (bar() + f"<div class='twq-q'>End of the beam time</div><p><b>Your score: {state['score']}</b> "
                       f"(of {top} at best), including {bonus} points for the {int(state['left'] + 1e-9)} full hours "
-                      f"left. The best plan ({hours:.1f} h): the 4 cm pinhole in natural mode wherever the details are "
-                      f"0.25 mm or more (fuel cell, meteorite, anode), 2 cm for the 0.2 mm lithium layer, 1 cm for the "
-                      f"0.16 mm crack, and the WFM mode only for the strain of the bolt, with the 4 cm pinhole (WFM is "
+                      f"left. The best plan ({hours:.1f} h): the 40 mm pinhole in natural mode wherever the details are "
+                      f"0.25 mm or more (fuel cell, meteorite, anode), 20 mm for the 0.2 mm lithium layer, 10 mm for the "
+                      f"0.16 mm crack, and the WFM mode only for the strain of the bolt, with the 40 mm pinhole (WFM is "
                       f"slow enough already). Every step toward a sharper picture or a finer wavelength costs neutrons: "
                       f"take the fastest setting that answers the question.</p>")
         go.disabled = True

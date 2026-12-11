@@ -40,7 +40,7 @@ if not rows:
     raise SystemExit("No file yet in " + FOLDER + ": measure first (part 0).")
 for r in rows:
     print(f"{r['file']:20s} {r['kind']:10s} {r.get('title', '')[:40]:40s} t = {r.get('t_s', 0):4.0f} s  "
-          f"{r.get('choppers')} {r.get('wfm_delta_m', '')}  pinhole {r.get('pinhole_m')}")
+          f"{r.get('choppers')} {r.get('wfm_delta_m', '')}  pinhole {1000 * (r.get('pinhole_m') or 0):.0f} mm")
 '''
 PICK = r'''
 import h5py
@@ -236,7 +236,7 @@ for name in ("anode_standards_a", "anode_standards_b", "anode_loaded_700C"):
 ## Before you measure
 
 The edges are 1 to 3 % of the transmission through 0.9 mm: WFM (discs 0.30 m apart) to separate Ni(111) and
-NiO(200), pinhole 3 cm; the Timepix3 in **histogram mode** (counts per pixel and wavelength bin of 0.01 Å, 2.7 to
+NiO(200), pinhole 30 mm; the Timepix3 in **histogram mode** (counts per pixel and wavelength bin of 0.01 Å, 2.7 to
 4.5 Å); a dark (1 min), then **1 hour** of open beam and of each holder (Makowska *et al.*: 4 to 5 h at NOBORU).
 """), code(r'''
 q.number("The edges NiO(200) and Ni(111) are 0.11 Å apart. What relative wavelength resolution Δλ/λ separates them, "

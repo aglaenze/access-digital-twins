@@ -186,11 +186,11 @@ offset by 45° (ESS-00100656, *ODIN Preliminary System Design* rev. 2.0, 2017: "
 2026-10-22 used as template has `pinhole_1` and `pinhole_2`, both NXaperture `shape = bladed` with left/right/top/
 bottom blades, both 10.5 m before the sample). With both gaps at D the opening is a regular octagon of width D: area
 2(√2 − 1) D² = 0.83 D² (a circle of diameter 1.03 D), rms width 0.257 D in every direction. The twin, like the
-official McStas model (`ODIN_instr/make.py`: `pinhole_2 = Slit`, 3 × 3 cm), uses one square slit of side D: area D²,
+official McStas model (`ODIN_instr/make.py`: `pinhole_2 = Slit`, 30 × 30 mm), uses one square slit of side D: area D²,
 rms width 0.289 D (√12), 1.41 D wide along its diagonals; `odin_hybrid` draws the start point uniformly over D × D
 (event mode) or blurs by D·l/L/√12 (images). Consequences for the same D: blur about 12 % too large; neutrons through
-the pinhole (white-beam upstream file, rays propagated to 50 m, square / octagon) +17 % (1 cm), +11 % (2 cm), +7 %
-(3 cm), +2 % (4 cm), small because the corners sit where the focused beam is weakest. L/D is the same number (D is
+the pinhole (white-beam upstream file, rays propagated to 50 m, square / octagon) +17 % (10 mm), +11 % (20 mm), +7 %
+(30 mm), +2 % (40 mm), small because the corners sit where the focused beam is weakest. L/D is the same number (D is
 the width in both). Not corrected (the twin follows the official model); said in the introduction (part 3, figure
 `odin_pinhole_shape.png`).
 
@@ -341,7 +341,7 @@ will come with the exercises that need them (tomography, real components).
 likely not be allowed at ESS (no T0 against the prompt flash, frame overlap). Every exercise that used it (camera
 images of the meteorite and of the battery, the survey of the proposal coach) now uses the natural mode: about half the
 neutrons of the white beam on the camera (one pulse in two; measured on the twin: 431 instead of 894 counts per 110 µm
-pixel and second, 3 cm pinhole, 2 MW), so the exposures were doubled to keep the same noise; the effective Σ seen by
+pixel and second, 30 mm pinhole, 2 MW), so the exposures were doubled to keep the same noise; the effective Σ seen by
 the camera hardly changes (matrix of NWA 7034: 0.534 instead of 0.533 cm⁻¹; water 4.98 instead of 4.94 cm⁻¹, 1 cm
 pinhole), and the wavelength is still known coarsely with the Timepix3. The white upstream part (`white_delta0.30_N1e+08`)
 and the reading of older white-beam files (`odin_reduction`, `odin_nexus.ACTIVE_CHOPPERS`) are kept.
@@ -416,7 +416,7 @@ instrument file is embedded in each file (`mcpltool -bmccode_instr_file guide_ex
 - **MPI**: `MCPL_input` repeats the file ceil(repeat/mpi) times in each process; hence 4 processes × 4 copies.
 - **File size**: ~70 MB per 10 s of open beam; a tomography of 60 × 10 s is ~4 GB: delete the NeXus files once reduced.
 - **Memory / count limit**: at most 5·10⁷ counts per file (`MAX_COUNTS`); a count that would exceed it is refused
-  with the longest allowed time (natural mode: ~6 s; WFM δ = 0.30: ~90 s, with D = 3 cm). A real Timepix3
+  with the longest allowed time (natural mode: ~6 s; WFM δ = 0.30: ~90 s, with D = 30 mm). A real Timepix3
   camera would saturate at such rates; saturation is not modeled. Do not run several sessions at the same time.
 
 ## 8. Troubleshooting
@@ -430,7 +430,7 @@ instrument file is embedded in each file (`mcpltool -bmccode_instr_file guide_ex
 | huge NeXus files | `h5repack` not found | check `envs\mcstas\Library\bin\h5repack.exe` |
 
 ## 9. Validation
-(2026-11-03, iron plate 10 × 10 × 5 mm, D = 3 cm, diffuser in, WFM δ = 0.30 m unless stated.)
+(2026-11-03, iron plate 10 × 10 × 5 mm, D = 30 mm, diffuser in, WFM δ = 0.30 m unless stated.)
 
 **9.1 NeXus → official reduction.** λ reconstructed by `essimaging` compared **event by event** with the true McStas λ:
 median relative bias < 10⁻⁴ from 2 to 9 Å, standard deviation 0.007 Å (WFM resolution); 1.2 % of the counts without λ,
@@ -612,8 +612,8 @@ by `../gen_free_beamtime.py`; `proposal_coach.coach("odin", proposal)` in any no
   sum / 0.9 − sum. Orders of magnitude of real tomographies: ICON (PSI) 1125 projections × 4 min of NWA 7034 (Naver
   et al., 75 h), 2700 × 10 s in a dark-field tomography (PMC6976693, 7.5 h of exposure alone), 720 × 30 s for rocks
   (Solid Earth 7, 1281, 2016). Examples (2 MW, white beam, before its removal on 2026-11-30: about twice longer in the natural mode; 1000 projections, 2 % per pixel, M = 10, every 4 h, all
-  overheads): iron plate, pinhole 3 cm, 110 µm: 5.1 s per projection, 6.3 h (before the audit: 5.0 h, with an open
-  beam of one image per image); 55 µm: 20.5 s, 11.3 h; meteorite NWA 7034, pinhole 1 cm, 55 µm: 82 s, 32.9 h (before:
+  overheads): iron plate, pinhole 30 mm, 110 µm: 5.1 s per projection, 6.3 h (before the audit: 5.0 h, with an open
+  beam of one image per image); 55 µm: 20.5 s, 11.3 h; meteorite NWA 7034, pinhole 10 mm, 55 µm: 82 s, 32.9 h (before:
   42.8 h: an open beam as long as one image doubles the noise²); same at 1 %: 330 s, 135 h. Before the audit a
   1000-projection tomography had no rotation, alignment of the axis, availability or repeated references; the open
   beam was "c × one image" (a field from 0.1 in steps of 0.5: 0.6, 1.1… unclear), now a number of images per set.
@@ -621,10 +621,10 @@ by `../gen_free_beamtime.py`; `proposal_coach.coach("odin", proposal)` in any no
   survey with the integrating camera in natural mode, natural-mode spectrum of a 1 mm region, WFM fit of the
   strongest edge; and WFM from the start for the beam time of steps 1 + 2. The chopper mode of the estimator includes
   "Natural, integrating camera" (`detector="camera"` in the configuration: `proposal_coach.odin_detector`), in place of
-  the white beam (removed 2026-11-30). Rates of the twin (2 MW, pinhole 3 cm, iron plate): per 110 µm pixel the camera
+  the white beam (removed 2026-11-30). Rates of the twin (2 MW, pinhole 30 mm, iron plate): per 110 µm pixel the camera
   in natural mode gives 12 times the useful neutrons of WFM δ = 0.30 (the white beam gave 26), the natural mode 10
   times WFM in 3–5 Å.
-- **Validation** (`python ../test_proposal_coach.py validate`, iron plate, 2 MW, pinhole 3 cm; counting time given by
+- **Validation** (`python ../test_proposal_coach.py validate`, iron plate, 2 MW, pinhole 30 mm; counting time given by
   the coach for 3 % per 110 µm pixel; noise measured over 2916 pixels of the middle of the plate): WFM histogram
   mode 88 s: predicted 3.00 %, measured 2.95 ± 0.04 %; natural 7 s: 3.00 / 3.07 ± 0.04 %; white beam, camera 3 s:
   3.19 / 3.17 ± 0.04 % (before 2026-11-30); natural mode, camera 7 s: predicted 3.01 %, measured 3.07 ± 0.04 % (2026-11-30); event mode (NeXus path of NICOS) WFM 60 s: 3.64 / 3.61 ± 0.05 %. Edge (110) of α-iron in a

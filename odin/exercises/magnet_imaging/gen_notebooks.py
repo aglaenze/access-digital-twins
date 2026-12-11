@@ -378,7 +378,7 @@ sl.draw("odin", spec, fig=plt.figure(figsize=(10, 3.5))); sl.show()
    $P_0$.
 2. **The sample** at {V['rots']}°: the 18 images of the polarization matrix, 150 s each (as at RADEN).
 
-Choppers *natural* (the band of one pulse, 1.5 to 6 Å, sorted by time of flight), pinhole 2 cm.
+Choppers *natural* (the band of one pulse, 1.5 to 6 Å, sorted by time of flight), pinhole 20 mm.
 """), code(r'''
 q.number("How many minutes of beam does one full polarization matrix take, with 150 s per image?", value=45, tol=0.5,
          unit="min", hints=["A polarization matrix has one component for each pair of directions (in and out); each component needs one image per spin state (+i and −i)."],

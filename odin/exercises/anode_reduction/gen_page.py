@@ -175,7 +175,7 @@ the edge heights to a few thousandths: **one hour** for the open beam and for ea
 
 Why these settings:
 - the **choppers** in WFM mode (discs 0.30 m apart) give a wavelength resolution of about 0.5 %: the edges of Ni(111)
-  (4.07 Å) and NiO(200) (4.18 Å) are only 0.11 Å apart; the **pinhole** is 3 cm wide. Both are fixed here, the same for
+  (4.07 Å) and NiO(200) (4.18 Å) are only 0.11 Å apart; the **pinhole** is 30 mm wide. Both are fixed here, the same for
   all the measurements;
 - **stage x = 500 mm** moves the holder out of the field of view: the open beam;
 - the camera is used in its **histogram mode**: the counts are summed per pixel and per wavelength bin of 0.01 Å
