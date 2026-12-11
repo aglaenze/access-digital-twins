@@ -82,6 +82,14 @@ def _md(text):
         return "<p>" + html.escape(text) + "</p>"
 
 
+def _tol(t):
+    """A tolerance as shown ("accepted within ±..."): 2 significant figures, never more than 2 decimals (her rule of
+    2026-12-11), never 0."""
+    v = float(_round(t, 2))
+    v = max(round(v, 2), 0.01) if abs(v) < 100 else v
+    return f"{v:.2f}".rstrip("0").rstrip(".") if v < 100 else f"{v:g}"
+
+
 def _sig_figures(value, tol):
     """Significant figures of a value given down to the digit of its tolerance (2.027 ± 0.03: 3, as in 2.03)."""
     if not value or not tol or tol <= 0:
@@ -586,10 +594,10 @@ class Quiz:
         u = f" {unit}" if unit else ""
         rule = "" if count else (f'<div class="twq-fmt">Give your answer with <b>{sig} significant figure{"s" if sig > 1 else ""}</b>'
                 + (" (every value that a correct measurement can give is accepted)." if accept is not None
-                   else f" (accepted within ±{tol * 100:g} %)." if rel
+                   else f" (accepted within ±{_tol(tol * 100)} %)." if rel
                    # an answer in % with an absolute tolerance: "±6 %" would read as relative
-                   else f" (accepted within ±{tol:g} percentage point{'s' if tol != 1 else ''})." if unit.strip() == "%"
-                   else f" (accepted within ±{tol:g}{u}).") + "</div>")
+                   else f" (accepted within ±{_tol(tol)} percentage point{'s' if tol != 1 else ''})." if unit.strip() == "%"
+                   else f" (accepted within ±{_tol(tol)}{u}).") + "</div>")
         head = w.HTMLMath(f'<div class="twq-q">{html.escape(title or item["id"])}</div>{_md(text)}{rule}')
         box = w.Text(placeholder="your value", layout=w.Layout(width="140px"))     # empty at first; 4,05 = 4.05
         check = w.Button(description="Check", button_style="primary", icon="check")
@@ -681,7 +689,7 @@ class Quiz:
             p["sig"] = p["sig"] or _sig_figures(p["value"], p["tol"])
         rule = ('<div class="twq-fmt">' + "; ".join(
             f"{html.escape(p['label'])}: <b>{p['sig']} significant figure{'s' if p['sig'] > 1 else ''}</b> (accepted "
-            f"within ±{_round(p['tol'], 2)}{' ' + p['unit'] if p['unit'] else ''})" for p in P) + ".</div>")
+            f"within ±{_tol(p['tol'])}{' ' + p['unit'] if p['unit'] else ''})" for p in P) + ".</div>")
         head = w.HTMLMath(f'<div class="twq-q">{html.escape(title or item["id"])}</div>{_md(text)}{rule}')
         boxes = [w.Text(placeholder="your value", layout=w.Layout(width="120px")) for _ in P]
         row = w.HBox([w.HBox([w.Label(p["label"]), b_, w.Label(p["unit"])], layout=w.Layout(margin="0 18px 0 0"))

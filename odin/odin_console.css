@@ -568,3 +568,6 @@
 .su-nav { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .bp .su-next { background: #F2C230; color: #111; border: 0; border-radius: 8px; padding: 8px 16px; font: 600 14px system-ui, sans-serif; cursor: pointer; }
 @media (max-width: 900px) { .su-g2 { grid-template-columns: 1fr; } }
+/* dragging a cursor, a handle or a slider must not select the text of the visual (her remark of 2026-12-11) */
+.bp, .bp * { -webkit-user-select: none; user-select: none; }
+.bp input, .bp textarea, .bp [contenteditable] { -webkit-user-select: text; user-select: text; }

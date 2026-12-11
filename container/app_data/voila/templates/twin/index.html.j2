@@ -10,13 +10,18 @@ window.MathJax = {
   startup: {
     ready: () => {
       MathJax.startup.defaultReady();
-      // cells and widgets (questions, feedback) arrive after the page: typeset each new piece of the page
+      // cells and widgets (questions, feedback) arrive after the page: typeset each new piece of the page. At most
+      // every 300 ms but always (her remark of 2026-12-11, formulas left as raw $...$): a debounce, reset by every
+      // change, never ran while an animated visual kept changing the page. The visuals themselves (.bp: canvases,
+      // SVG, live readouts) are not watched.
       let pending = null;
-      new MutationObserver((records) => {
-        if (records.every(r => r.target.closest && r.target.closest('mjx-container'))) return;
-        clearTimeout(pending);
-        pending = setTimeout(() => MathJax.typesetPromise().catch(() => {}), 300);
+      const inVisual = (n) => { const e = n && (n.nodeType === 1 ? n : n.parentElement); return !!(e && e.closest && e.closest('mjx-container, .bp, .cp-drawer')); };
+      const watch = () => new MutationObserver((records) => {
+        if (records.every(r => inVisual(r.target))) return;
+        if (pending) return;
+        pending = setTimeout(() => { pending = null; MathJax.typesetPromise().catch(() => {}); }, 300);
       }).observe(document.body, {childList: true, subtree: true, characterData: true});
+      if (document.body) watch(); else document.addEventListener("DOMContentLoaded", watch);
     }
   }
 };
