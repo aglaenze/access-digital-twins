@@ -207,7 +207,78 @@ def calc_eval(expr, ans=None):
     return float(v)
 
 
-def _calculator(targets):
+_PAD = []                # the one notebook of the page (calcpad.js), made at the first calculator
+
+
+def _pad():
+    """The notebook of the page (an anywidget), or None where anywidget is missing (then the folded calculator)."""
+    if _PAD:
+        return _PAD[0]
+    try:
+        import anywidget
+        import traitlets
+    except ImportError:
+        return None
+    here = os.path.dirname(os.path.abspath(__file__))
+
+    class CalcPad(anywidget.AnyWidget):
+        _esm = os.path.join(here, "calcpad.js")
+        _css = os.path.join(here, "calcpad.css")
+        shown = traitlets.Bool(False).tag(sync=True)
+        used = traitlets.Bool(False).tag(sync=True)
+        title = traitlets.Unicode("").tag(sync=True)
+        labels = traitlets.List().tag(sync=True)
+        lines = traitlets.List().tag(sync=True)
+        request = traitlets.Dict().tag(sync=True)
+
+    pad = CalcPad()
+    st = dict(ans=None, targets=[])
+
+    def on_req(change):
+        a = change["new"] or {}
+        if a.get("kind") == "eval":
+            e = str(a.get("expr", "")).strip()
+            try:
+                v = calc_eval(e, st["ans"])
+                st["ans"] = v
+                line = dict(expr=e, out=f"{v:.6g}", ok=True)
+            except ValueError as err:
+                line = dict(expr=e, out=str(err), ok=False)
+            pad.lines = (list(pad.lines) + [line])[-12:]
+        elif a.get("kind") == "put":
+            k = int(a.get("k", -1))
+            if st["ans"] is not None and 0 <= k < len(st["targets"]):
+                st["targets"][k][1].value = f"{st['ans']:.4g}"
+        elif a.get("kind") == "clear":
+            pad.lines = []
+            st["ans"] = None
+
+    pad.observe(on_req, "request")
+    pad._st = st
+    _PAD.append(pad)
+    return pad
+
+
+def _calculator(targets, title=""):
+    """A small button beside the answer that opens the notebook of the page on the side (her request of 2026-12-11),
+    aimed at this question: its title, and "→ box" for each of its boxes. targets: [(label, Text box)]."""
+    pad = _pad()
+    if pad is None:
+        return _folded_calculator(targets)
+    btn = w.Button(icon="calculator", tooltip="Open your notebook to compute",
+                   layout=w.Layout(width="36px", height="30px")).add_class("twq-calc-b")
+
+    def open_(_):
+        pad._st["targets"] = list(targets)
+        pad.title = title
+        pad.labels = [lab for lab, _ in targets]
+        pad.used = True
+        pad.shown = True
+    btn.on_click(open_)
+    return w.HBox([btn, pad])
+
+
+def _folded_calculator(targets):
     """A folded calculator under a question. targets: [(label, Text box)], the boxes a result can be put into."""
     toggle = w.Button(description="Calculator", icon="calculator", tooltip="A space for your operations",
                       layout=w.Layout(width="auto")).add_class("twq-calc-b")
@@ -592,7 +663,8 @@ class Quiz:
             reveal.layout.display = ""
         elif b and b["tries"] >= REVEAL_AFTER:
             reveal.layout.display = ""
-        kids = [head, w.HBox([box, w.Label(unit)])] + ([_calculator([("", box)])] if calc else []) + [w.HBox([check, reveal]), fb]
+        kids = [head, w.HBox([box, w.Label(unit)] + ([_calculator([("", box)], title or item["id"])] if calc else [])),
+                w.HBox([check, reveal]), fb]
         display(w.VBox(kids).add_class("twq"))
 
     def numbers(self, text, parts, hints=(), explanation="", title=None, calc=True):
@@ -664,7 +736,10 @@ class Quiz:
             reveal.layout.display = ""
         elif b and b["tries"] >= REVEAL_AFTER:
             reveal.layout.display = ""
-        kids = [head, row] + ([_calculator([(p["label"], b_) for p, b_ in zip(P, boxes)])] if calc else []) + [w.HBox([check, reveal]), fb]
+        if calc:
+            row = w.HBox([row, _calculator([(p["label"], b_) for p, b_ in zip(P, boxes)], title or item["id"])],
+                         layout=w.Layout(align_items="center", flex_flow="row wrap"))
+        kids = [head, row, w.HBox([check, reveal]), fb]
         display(w.VBox(kids).add_class("twq"))
 
     def solution(self, title, code="", explanation=""):

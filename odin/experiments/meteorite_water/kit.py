@@ -2562,7 +2562,7 @@ def _tomo_scheme(theta, taken, angles, hw, hd, grain, others=(), image_b64=None)
     return ("<div style='display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:1px solid #D9DED9;"
             "border-radius:10px;padding:10px;background:#FBFCFD'>"
             f"<div style='flex:1 1 380px;min-width:320px'>{svg}</div>"
-            f"<div style='flex:1 1 420px;max-width:560px'><div style='font-size:12px;color:#6B746B;margin-bottom:4px'>"
+            f"<div style='flex:1 1 300px;max-width:400px'><div style='font-size:12px;color:#6B746B;margin-bottom:4px'>"
             f"the camera at θ = {theta:.0f}°</div>{img}</div></div>")
 
 
