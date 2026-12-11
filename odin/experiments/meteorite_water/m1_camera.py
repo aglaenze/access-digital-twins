@@ -169,7 +169,7 @@ the transmission with: it gives the mean transmission at the center of the rock.
 t = M.truth
 q.number("**The transmission of the rock.** Which fraction of the neutrons crosses the 2 mm of rock? Give the mean T "
          "at the center from the reduction (two decimals).",
-         value=t["t_matrix"], tol=0.02,
+         calc=False, value=t["t_matrix"], tol=0.02,
          mistakes=[(1 - t["t_matrix"], "that is the fraction stopped, 1 − T; T is the fraction that comes through")],
          hints=["*Run the reduction* prints it.", "T is a fraction, not a percentage."],
          explanation=f"T ≈ {t['t_matrix']:.2f}: about nine neutrons in ten cross 2 mm of this rock (the twin computes "

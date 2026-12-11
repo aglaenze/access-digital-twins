@@ -21,7 +21,7 @@ plot, in $T$ or in $\ln T$; in $\ln T$, drag the handle of the line to lay it on
     P.code(r"""
 t1, t2 = M.kit.slab_t(M, 1.0), M.kit.slab_t(M, 2.0)
 q.number("**One millimeter.** Which fraction of the neutrons crosses the 1 mm slab? (Measure it: two decimals.)",
-         value=t1, tol=0.01,
+         calc=False, value=t1, tol=0.01,
          mistakes=[(1 - t1, "that is the fraction stopped; T is the fraction that comes through")],
          hints=["Put the 1 mm slab in the beam and click *measure*."],
          explanation=f"T ≈ {t1:.3f}: 1 mm of this rock lets about {100 * t1:.0f} % of the neutrons through.",
@@ -41,7 +41,7 @@ q.choice(f"**Two millimeters.** The 1 mm slab lets {t1:.3f} through. What does t
          title="Q2. The rule of the slabs")
 q.number("**The slope.** Plot your points in ln T: they fall on a straight line through 0, ln T = −Σ L. Read its "
          "slope: Σ of the rock, in cm⁻¹ (L in cm: 1 mm = 0.1 cm).",
-         value=M.truth["sigma_matrix"], tol=0.08, rel=True, unit="cm⁻¹",
+         calc=False, value=M.truth["sigma_matrix"], tol=0.08, rel=True, unit="cm⁻¹",
          mistakes=[(M.truth["sigma_matrix"] / 10, "that is per mm; Σ is given per cm (× 10)"),
                    (-M.truth["sigma_matrix"], "Σ is positive: ln T = −Σ L")],
          hints=["Switch the plot to ln T and drag the handle until the line lies on your points: the bench prints Σ.",
@@ -106,7 +106,7 @@ click a dark grain in the zoom.
     P.code("R3 = {}\nM.kit.reduction_view(M, R3)")
     P.code(r"""
 q.number("**The dark grains.** Put the probe on one of the darkest grains of the zoom. How much darker is it than the "
-         "rock around it, in %?", value=2.5, tol=1.0,
+         "rock around it, in %?", calc=False, value=2.5, tol=1.0,
          unit="%", hints=["Drag the orange box onto a cluster, then click a dark grain in the zoom: the darker "
                           "the grain, the larger the %."],
          explanation="The darkest grains are 2 to 3 % darker than the rock around them: what Maja expected from her "
@@ -148,7 +148,7 @@ q.choice("**At θ = 0°.** You moved a grain toward the front or the back of the
                      "along it.", hints=["At θ = 0°, move the slider z of one of your grains."],
          title="Q8. The depth is lost")
 q.number("**One peak, how many grains?** At θ = 0°, how many grains are hidden behind the peak at x ≈ −1.2 mm? "
-         "Turn the rock to find out.", value=2, tol=0,
+         "Turn the rock to find out.", calc=False, value=2, tol=0,
          mistakes=[(1, "at 0° one grain fits; turn the rock: around 60° to 90° the peak splits")],
          hints=["Turn to θ = 90°: how many peaks come from that part of the slice?"],
          explanation="Two grains, one behind the other at 0°: one peak at 0°, two peaks once the rock is turned. "

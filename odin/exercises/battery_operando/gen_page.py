@@ -445,11 +445,11 @@ q.choice("Part 5, at the end of the lithiation (30 h):",
          explanation="At C/35 the ions have time to diffuse: the final LiC₆ phase is nearly homogeneous (the paper). "
                      "At a faster rate the gradient would remain: the limit of thick electrodes.",
          hints=["Compare near and far at 30 h."], title="Q4. End of the lithiation")
-q.number("Part 6: the mean x in the electrode at the end of the lithiation (30 h):", value=0.86, tol=0.15,
+q.number("Part 6: the mean x in the electrode at the end of the lithiation (30 h):", calc=False, value=0.86, tol=0.15,
          hints=["Part 6 prints it."], explanation="About 0.86 = 30 h / 35 h: all the charge passed, of which 0.27 is not "
                                                   "in the graphite layers but in the SEI and dead lithium.",
          title="Q5. Full?")
-q.number("Part 6: the mean x left after the whole cycle (55 h):", value=0.27, tol=0.1,
+q.number("Part 6: the mean x left after the whole cycle (55 h):", calc=False, value=0.27, tol=0.1,
          hints=["Part 6 prints it."],
          explanation="About 0.27: lithium trapped for good (solid electrolyte interphase, dead lithium), about "
                      "0.27 × 372 = 100 mAh/g of irreversible capacity, as in the paper.", title="Q6. Lost lithium")

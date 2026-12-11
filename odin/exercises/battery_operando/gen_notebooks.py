@@ -168,7 +168,7 @@ q.choice("Part 4: the two conversions give different x. Which one is right, and 
          explanation="Beam hardening is the classic bias of quantification with a polychromatic beam; wavelength-resolved imaging (as "
                      "Strobl et al. at SENJU) avoids it.", hints=["Compare with the charge at 30 h."],
          title="Q3. Beam hardening")
-q.number("Part 4: x after the whole cycle (spectrum transmitted by the cell):", value=0.27, tol=0.1, hints=["Part 4 prints it."],
+q.number("Part 4: x after the whole cycle (spectrum transmitted by the cell):", calc=False, value=0.27, tol=0.1, hints=["Part 4 prints it."],
          explanation="About 0.27: the irreversible loss of the first cycle.", title="Q4. Lost lithium")
 q.number("The irreversible capacity of the first cycle, in mAh/g (372 mAh/g for x = 1):", value=100, tol=35,
          unit="mAh/g", hints=["The capacity is proportional to x: scale the capacity of x = 1 by your x."], explanation="About 100 mAh/g, as in the paper (of which about 40 mAh/g "

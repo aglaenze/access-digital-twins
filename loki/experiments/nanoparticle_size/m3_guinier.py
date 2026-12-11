@@ -91,7 +91,7 @@ t = M.truth
 rg_true = t["rg"]
 rg_lo, rg_hi = M.kit.accept(M, "rg")       # every value a correct Guinier fit of these data can give
 q.number("Your Guinier analysis gives the **radius of gyration** $R_g$ of the particles. Which value do you find (Å)?",
-         value=rg_true, accept=(rg_lo, rg_hi), unit="Å",
+         calc=False, value=rg_true, accept=(rg_lo, rg_hi), unit="Å",
          mistakes=[(t["radius"], "the radius R of the sphere, not its radius of gyration"),
                    (rg_true / 10, "in nm; the answer is asked in Å (1 nm = 10 Å)")],
          hints=["Read the result of the Guinier fit (the straight line of ln I against Q²).",

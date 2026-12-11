@@ -226,7 +226,7 @@ q.choice("Part 5: for the coil, 'one component' (Pyy) and 'the trace' give about
                         3: "The trace is a property of any rotation."},
          explanation="Rodrigues: Pyy = cos φ + B̂y²(1 − cos φ). Only for B̂y = 0 is it cos φ.",
          hints=["Look at the Rodrigues formula for Pyy."], title="Q2. One component or the trace")
-q.number("Part 5: ∫B dl at the center of the coil, from the trace (µT·m):", value=5.58, tol=0.4, unit="µT·m",
+q.number("Part 5: ∫B dl at the center of the coil, from the trace (µT·m):", calc=False, value=5.58, tol=0.4, unit="µT·m",
          hints=["Put the point at (0, 0), method 'the trace'."], explanation="Biot–Savart: 5.58 µT·m.",
          title="Q3. ∫B dl")
 q.number("The largest ∫B dl the arccos method can measure with λ up to 6 Å, before φ passes π (µT·m)?", value=11.3,
@@ -267,7 +267,7 @@ q.choice("Part 5: at the strongest point of the fragment, 'one component' (Pyy) 
          explanation="Rodrigues: Pyy = cos φ + B̂y²(1 − cos φ): for B̂y = 0.4 and φ = 1.5 rad, Pyy = 0.22 instead of "
                      "cos φ = 0.07, read as φ = 1.35 rad. Elsewhere in the fragment B̂y is larger and the error too.",
          hints=["Read the axis of the rotation printed under the plot."], title="Q2. One component or the trace")
-q.number("Part 5: the largest ∫B dl you find, from the trace (µT·m):", value=8.5, tol=2.0, unit="µT·m",
+q.number("Part 5: the largest ∫B dl you find, from the trace (µT·m):", calc=False, value=8.5, tol=2.0, unit="µT·m",
          hints=["Move the point onto the strongest region (part 6 shows it)."],
          explanation="About 8 to 9 µT·m (9.4 on a single line of sight of the authors' field).", title="Q3. ∫B dl")
 q.number("The largest ∫B dl the arccos method can measure with λ up to 6 Å, before φ passes π (µT·m)?", value=11.3,

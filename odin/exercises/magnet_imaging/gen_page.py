@@ -484,7 +484,7 @@ display(w.VBox([button_c, out_c]))
 
 QUESTIONS = {
     "solenoid": r"""
-q.number("Without the sample, the polarization you measured (part 2): P0 =", value=0.91, tol=0.04,
+q.number("Without the sample, the polarization you measured (part 2): P0 =", calc=False, value=0.91, tol=0.04,
          hints=["Part 2 prints it after the first button."],
          explanation="About 0.91: the polarizer and the analyzer are not perfect (flipping ratio 22 at RADEN: "
                      "P0 = 21/23 = 0.91). All the images are divided by P0.", title="Q1. Without the sample")
@@ -509,7 +509,7 @@ q.choice("When λ gets longer, Pyy in the coil:",
          explanation="Pyy = cos φ with φ ∝ λ: from about 0.9 at 2 Å to about 0.2 at 5.5 Å in the coil.",
          hints=["Part 1: P = cos φ against λ."], title="Q3. The wavelength")
 q.number("At the center of the coil (x = 0, y = 0), the ∫B dl that matches your points (part 4), in µT·m:",
-         value=5.6, tol=0.8, unit="µT·m",
+         calc=False, value=5.6, tol=0.8, unit="µT·m",
          hints=["Move the slider ∫B dl until the orange line goes through the black points."],
          explanation="About 5.6 µT·m: the angle grows by about 0.26 rad per Å.", title="Q4. The field along the beam")
 q.number("The beam crosses the coil over its diameter, 11 mm. The mean field inside along that path, in mT:",
@@ -551,7 +551,7 @@ q.choice("**Your report to the workshop.**",
 q.report()
 """,
     "meteorite": r"""
-q.number("Without the sample, the polarization you measured (part 2): P0 =", value=0.91, tol=0.04,
+q.number("Without the sample, the polarization you measured (part 2): P0 =", calc=False, value=0.91, tol=0.04,
          hints=["Part 2 prints it after the first button."],
          explanation="About 0.91: the polarizer and the analyzer are not perfect (at RADEN: 0.87 on average). All "
                      "the images are divided by P0.", title="Q1. Without the sample")
@@ -576,7 +576,7 @@ q.choice("In the front view, Pxy and Pyx are large and of opposite signs. The Ro
          explanation="The antisymmetric part Pyx − Pxy = 2 B̂z sin φ: a field along the beam, through the 2 mm "
                      "thickness of the plate.", hints=["Which term changes sign between the two?"],
          title="Q3. Which component")
-q.number("The largest ∫B dl you find (part 4 or the map of part 5), in µT·m:", value=8.5, tol=2.5, unit="µT·m",
+q.number("The largest ∫B dl you find (part 4 or the map of part 5), in µT·m:", calc=False, value=8.5, tol=2.5, unit="µT·m",
          hints=["Put the point where Pxy is darkest and match the orange line, or read the map."],
          explanation="About 8 to 9 µT·m in the strongest region (the field of the authors: 9.4 µT·m on one line of "
                      "sight, less when averaged over a few pixels).", title="Q4. The strongest field")

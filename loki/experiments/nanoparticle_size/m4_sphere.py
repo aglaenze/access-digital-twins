@@ -155,7 +155,7 @@ display(w.VBox([txt_f, img_f]))
 t = M.truth
 r_lo, r_hi = M.kit.accept(M, "radius")
 p_lo, p_hi = M.kit.accept(M, "phi")
-q.number("Your sphere fit gives the radius **R** of the particles. Which value (Å)?", value=t["radius"],
+q.number("Your sphere fit gives the radius **R** of the particles. Which value (Å)?", calc=False, value=t["radius"],
          accept=(r_lo, r_hi), unit="Å", mistakes=[(t["radius"] / 10, "in nm; the answer is asked in Å")],
          hints=["Read it in the result of your fit with the shape *sphere* (or in Tomas's check)."],
          explanation=f"The true radius of this batch is {t['radius']:.0f} Å. Your fit is right if it is within its "
@@ -167,7 +167,7 @@ q.number("Where is the **first minimum** of the scattering of spheres of your ra
          hints=["Solve QR = 4.49 for Q, with your R in Å."],
          explanation=f"4.49 / {t['radius']:.0f} Å = {t['q_min1']:.3f} Å⁻¹: the first dip of the curve (dotted line). "
                      "Larger particles would have it at smaller Q.", title="Q4. The first minimum")
-q.number("The fit also gives the **volume fraction** φ of the particles (%):", value=100 * t["phi"],
+q.number("The fit also gives the **volume fraction** φ of the particles (%):", calc=False, value=100 * t["phi"],
          accept=(100 * p_lo, 100 * p_hi), unit="%",
          hints=["Read φ in your sphere fit (the fit gives a fraction: multiply by 100 for %)."],
          explanation=f"Fyr prepared the dispersion at {100 * t['phi']:.0f} % by volume. φ comes from the height of the "

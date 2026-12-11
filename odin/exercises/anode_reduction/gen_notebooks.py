@@ -170,9 +170,9 @@ q.choice("Part 3: the edges Ni(111) (4.07 Å) and NiO(200) (4.18 Å) give the wo
                         3: "The relative resolution of WFM is about the same over the band."},
          explanation="Overlapping edges must be separated by a model (a fit of both), or used as a ratio.",
          hints=["Look at the bands of each edge (ph.SIDES)."], title="Q1. Overlapping edges")
-q.number("Part 4: the reduction degree in area A (bent part), %:", value=39, tol=6, unit="%",
+q.number("Part 4: the reduction degree in area A (bent part), %:", calc=False, value=39, tol=6, unit="%",
          hints=["Part 4, either method."], explanation="39 % in the paper (ECS Trans. 2015).", title="Q2. Area A")
-q.number("Part 4: the reduction degree of the reference bar, %:", value=27, tol=6, unit="%", hints=["Part 4."],
+q.number("Part 4: the reduction degree of the reference bar, %:", calc=False, value=27, tol=6, unit="%", hints=["Part 4."],
          explanation="27 % in the paper.", title="Q3. The reference")
 q.choice("Part 4: 'whole spectrum' against 'edge heights':",
          ["The whole spectrum uses every wavelength bin: a smaller uncertainty for the same neutrons, but it assumes "

@@ -67,7 +67,7 @@ q.numbers("**Your blur, and what it costs.** Which blur b fits the edge (µm)? T
           "of Σ does its center keep?",
           [dict(label="b", value=b_fit, tol=0.3 * b_fit, unit="µm", sig=2),
            dict(label="kept", value=kept(b_fit), f=lambda xs: kept(xs[0]), tol=5, unit="%", sig=2)],
-          hints=["Drag a yellow handle until the blue curve has the slope of your points, not only their two levels.",
+          calc=False, hints=["Drag a yellow handle until the blue curve has the slope of your points, not only their two levels.",
                  "Then, with this b, drag the edge of the grain (panel 3) to d = 0.12 mm and read the % of the gauge."],
           explanation=f"The fit of the edge gives b ≈ {b_fit:.0f} µm: the blur of the setup (geometry and scintillator), "
                       f"widened by the voxels and the window of the filter. With it, a grain of 0.12 mm keeps "

@@ -543,7 +543,7 @@ Your score on the questions of the page, and a report to download.
 
 code(r"""
 q.number("At which wavelength is the (111) edge of the specimen **without load** (part 3, middle)?",
-         value=4.163, tol=0.012, unit="Å",
+         calc=False, value=4.163, tol=0.012, unit="Å",
          mistakes=[(4.054, "the (110) edge of ferritic steel (α-iron); this steel is austenitic (fcc)"),
                    (2.082, "the distance d between the planes; the edge is at λ = 2d"),
                    (3.606, "the lattice parameter a; the (111) edge is at 2a/√3")],
@@ -578,7 +578,7 @@ q.number("With E = 195 GPa, which strain **along the force** does Hooke's law gi
          explanation="ε = σ/E = 600 / 195 000 = 3.08 × 10⁻³: the middle of the specimen gets 0.3 % longer.",
          title="Q4. Hooke's law")
 q.number("Which strain **along the beam** did you measure in the middle at 10.75 kN (part 3 or 4)? (in units of 10⁻⁴, "
-         "with its sign)", value=-8.8, tol=4.5, unit="× 10⁻⁴",
+         "with its sign)", calc=False, value=-8.8, tol=4.5, unit="× 10⁻⁴",
          mistakes=[(8.8, "the sign: the edge moved to a shorter wavelength, so the strain is negative"),
                    (30.8, "the strain along the force (Q4); the measurement gives the strain along the beam")],
          hints=["Part 3 prints it for the middle.", "Mind the sign: did the edge move to a shorter or to a longer wavelength?"],
@@ -629,7 +629,7 @@ q.choice("You want error bars on the strain **twice** smaller. How long should e
          explanation="Counting statistics: the uncertainty goes as 1/√N. Twice smaller needs 4 times the neutrons.",
          hints=["N counts have an uncertainty √N.", "If 1/√N must be divided by a factor k, by how much must N be multiplied?"],
          title="Q9. Counting time")
-q.number("Which Poisson's ratio ν do your measurements give (part 5)?", value=0.29, tol=0.2,
+q.number("Which Poisson's ratio ν do your measurements give (part 5)?", calc=False, value=0.29, tol=0.2,
          mistakes=[(-0.29, "the sign: ν = −slope × E is positive")],
          hints=["Part 5 prints it: ν = −slope × E.", "Mind the sign: the slope is negative, ν is positive. Your uncertainty is large."],
          explanation="ν ≈ 0.29 for this steel. With one load and three regions your value is uncertain by about ± 0.1: "

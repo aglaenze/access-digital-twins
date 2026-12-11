@@ -56,7 +56,7 @@ q.numbers(f"**Your grain.** At the height **y = {t['y1']:.2f} mm** (the dashed l
           "brightest thin trace of the sinogram, from 0° to 180°. Where is its grain in the slice: across the piece (x) "
           "and in depth (z: front −, back +)?",
           [dict(label="x", value=t["x1"], tol=0.2, unit="mm"), dict(label="z", value=t["z1"], tol=0.2, unit="mm")],
-          hints=["Move *Point x* until the curve starts on the trace at θ = 0°: there x′ = x.",
+          calc=False, hints=["Move *Point x* until the curve starts on the trace at θ = 0°: there x′ = x.",
                  "At θ = 90°, x′ = z: move *Point z* until the curve meets the trace there."],
           explanation=f"x ≈ {t['x1']:.2f} mm: at θ = 0° the curve starts at x′ = x. z ≈ {t['z1']:.2f} mm: at 90° the "
                       "beam runs along x and the camera sees the depth. This is what one radiograph could never tell.",
@@ -149,7 +149,7 @@ q.choice("**Alone or not?** Move through the slices around your grain. The brigh
          title="Q7. Alone or not?")
 lo, hi = 2.5, 1.05 * t["ratio_true"]
 q.number("**The ratio** Σ(grain) / Σ(matrix) of your brightest card (one decimal):",
-         value=t["ratio_true"], accept=(lo, hi),
+         calc=False, value=t["ratio_true"], accept=(lo, hi),
          hints=["Put the cross on the brightest voxels of the largest grain (the cross starts at its height), then "
                 "keep it as a card: the card prints the ratio."],
          explanation=f"Between about {lo:.1f} and {t['ratio_true']:.1f}: the true ratio of the largest H-rich region is "

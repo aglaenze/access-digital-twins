@@ -302,7 +302,7 @@ Your score on the questions of the page, and a report to download.
 
 code(r"""
 q.number("On your transmission $T(\\lambda)$ of the iron plate, at which wavelength is the **last** Bragg edge (the "
-         "jump at the largest λ)?", value=4.054, tol=0.05, unit="Å",
+         "jump at the largest λ)?", calc=False, value=4.054, tol=0.05, unit="Å",
          mistakes=[(2.867, "an edge too, the (200) one; look for the last jump, at the largest λ"),
                    (2.340, "an edge too, the (211) one; look for the last jump, at the largest λ")],
          hints=["Look at the reduced spectrum of part 3: beyond the last edge the transmission is high and smooth.",

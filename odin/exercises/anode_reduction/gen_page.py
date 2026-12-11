@@ -434,12 +434,12 @@ q.choice("Why measure standards of known reduction instead of computing the heig
          answer=0, why={1: "They are well known.", 2: "They cost beamtime.", 3: "The positions are 2d: known."},
          explanation="This is why Makowska et al. calibrated on whole bars weighed before and after reduction.",
          hints=["What else, besides the amount of a phase, changes the height of an edge?"], title="Q2. Why standards")
-q.number("The reduction degree of the reference bar (part 6, %):", value=27, tol=6, unit="%",
+q.number("The reduction degree of the reference bar (part 6, %):", calc=False, value=27, tol=6, unit="%",
          hints=["The line 'reference bar' of part 6."],
          explanation="27 % in the paper (5 min at 700 °C without load).", title="Q3. The reference")
-q.number("The reduction degree in area A, the bent part of the loaded bar (%):", value=39, tol=6, unit="%",
+q.number("The reduction degree in area A, the bent part of the loaded bar (%):", calc=False, value=39, tol=6, unit="%",
          hints=["Part 6."], explanation="39 % in the paper.", title="Q4. The bent part")
-q.number("The reduction degree in area B, beyond the load point (%):", value=28, tol=6, unit="%",
+q.number("The reduction degree in area B, beyond the load point (%):", calc=False, value=28, tol=6, unit="%",
          hints=["Part 6."], explanation="28 % in the paper: the same as the reference, as it carries no stress.",
          title="Q5. Beyond the load")
 q.choice("Part 6 and the map: across the bent part (top, middle, bottom slices), where is the reduction fastest?",

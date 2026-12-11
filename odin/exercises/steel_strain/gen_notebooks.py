@@ -282,18 +282,18 @@ q.choice("Why fit the reference and the loaded specimen with the same model and 
          explanation="A change of model or range can move λ_edge by 0.001 Å or more: as much as the strain signal. "
                      "With the same choices the bias is the same and cancels.", hints=["What is the size of the shift?"],
          title="Q3. Same model, same range")
-q.number("Your edge without load (part 4): λ0 =", value=4.163, tol=0.012, unit="Å",
+q.number("Your edge without load (part 4): λ0 =", calc=False, value=4.163, tol=0.012, unit="Å",
          mistakes=[(2.082, "this is d; the edge is at 2d"), (4.054, "the (110) edge of ferritic steel; this one is austenitic")],
          hints=["The builder prints λ_edge after the fit."],
          explanation="About 4.163 Å: 2d₁₁₁ = 2a/√3 with a = 3.606 Å, the lattice parameter measured on this specimen at V20.",
          title="Q4. The reference")
-q.number("Your strain in the middle at 10.75 kN (part 5), in units of 10⁻³, with its sign:", value=-0.88, tol=0.45,
+q.number("Your strain in the middle at 10.75 kN (part 5), in units of 10⁻³, with its sign:", calc=False, value=-0.88, tol=0.45,
          unit="× 10⁻³", mistakes=[(0.88, "the sign: the edge moved to a shorter wavelength")],
          hints=["Part 5 prints it."],
          explanation="Expected −ν σ/E = −0.29 × 594 / 195 000 = −0.88 × 10⁻³ (594 MPa on average in the middle region), "
                      "measured to about ± 0.3 × 10⁻³. V20: −0.76 ± 0.30 × 10⁻³.",
          title="Q5. The strain")
-q.number("Poisson's ratio from all your points (part 6):", value=0.29, tol=0.2,
+q.number("Poisson's ratio from all your points (part 6):", calc=False, value=0.29, tol=0.2,
          hints=["Part 6 prints ν."], explanation="ν ≈ 0.29 for this steel; with one load your uncertainty is about ± 0.1.",
          title="Q6. Poisson's ratio")
 q.choice("Part 7: what does the textbook reference do to the strain?",
