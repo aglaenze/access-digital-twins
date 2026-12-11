@@ -55,10 +55,18 @@ class Page:
         self.notebook = False        # (code level 3 was a notebook for JupyterLab until 2026-12-02: now in the page)
         self.cells = []
         self.section = False         # True: the cells of a module go into its section (M.md, M.run)
+        self.chosen = None           # while a generator writes (build): the modules of the page, for _renum
+
+    def _renum(self, s):
+        """The module numbers of a text of a generator, read with those of the page (module_page.renumber_text)."""
+        if not self.chosen:
+            return s
+        ids = [m["id"] for m in self.exp["modules"]]
+        return module_page.renumber_text(s, ids, self.chosen, ids.index(self.mod["id"]) + 1)
 
     # plain pieces
     def md(self, s):
-        s = s.strip()
+        s = self._renum(s.strip())
         if self.section:
             s = re.sub(r"(?m)^(#{1,5}) ", r"#\1 ", s)      # its headings one level below the title of the section
             if not self.notebook:                          # a Voila page: into the section, folded with it
@@ -71,7 +79,7 @@ class Page:
 
     def code(self, s):
         """A cell of the page: deferred until the page is ready (Voila); in a notebook, plain code after M.need()."""
-        s = s.strip()
+        s = self._renum(s.strip())
         if self.notebook:
             self.raw("M.need()\n" + s)
         else:
@@ -89,7 +97,7 @@ class Page:
 
     def figure(self, name, caption=""):
         from nbfig import figure_cell
-        c = figure_cell(name, caption)
+        c = figure_cell(name, self._renum(caption))
         if self.section and not self.notebook:
             self.raw(f"M.md({c.source!r})")
         else:
@@ -206,11 +214,12 @@ def _section_head(P, k, chosen):
             f"{LEVELS.get(mod['level'], mod['level'])}.*"))
     P.raw(f'M = X.section("{mod["id"]}")\nq = M.q')
     P.section = True
-    learn = "".join(f"\n- {x}" for x in mod.get("learn", []))
+    ren = lambda t: module_page.renumber_text(t, [m["id"] for m in exp["modules"]], chosen, k + 1)
+    learn = "".join(f"\n- {ren(x)}" for x in mod.get("learn", []))
     P.md(f"""
 *Level: {LEVELS.get(mod['level'], mod['level'])}.*
 
-**This module.** {' '.join(str(mod['goal']).split())}
+**This module.** {ren(' '.join(str(mod['goal']).split()))}
 
 **What you will learn:**{learn}
 """)
@@ -232,7 +241,8 @@ def _section_end(P, k, chosen):
     P.md(f"### End of module {pos}: what you have so far")
     if end.get("show"):
         P.code(end["show"])
-    li = lambda xs: "".join(f"<li>{x}</li>" for x in xs or [])
+    ren = lambda t: module_page.renumber_text(t, [m["id"] for m in P.exp["modules"]], chosen, k + 1)
+    li = lambda xs: "".join(f"<li>{ren(x)}</li>" for x in xs or [])
     P.md("<div style='display:flex;gap:14px;flex-wrap:wrap;font-size:14px'>"
          "<div style='flex:1 1 260px;background:#E9F6EE;border-radius:8px;padding:8px 14px'><b>What you know</b>"
          f"<ul style='margin:4px 0'>{li(end.get('known'))}</ul></div>"
@@ -241,7 +251,7 @@ def _section_end(P, k, chosen):
     ids = [m["id"] for m in P.exp["modules"]]
     nxt = end.get("next")
     if nxt and k + 1 < len(ids) and ids[k + 1] in chosen:
-        text, who = " ".join(str(nxt["text"]).split()), nxt.get("who", "Maja")
+        text, who = ren(" ".join(str(nxt["text"]).split())), nxt.get("who", "Maja")
         P.code(f"(M.kit.maja if hasattr(M.kit, 'maja') else (lambda t, w: M.md(f'**{{w}}:** {{t}}')))({text!r}, {who!r})")
 
 
@@ -329,7 +339,11 @@ def build(exp_dir, modules=None, options=None, force=False):
                 continue
             P.mod, P.section = mod, False
             _section_head(P, k, chosen)
-            _load_generator(exp, mod).make(P)
+            P.chosen = chosen                 # (only what the generator writes is renumbered)
+            try:
+                _load_generator(exp, mod).make(P)
+            finally:
+                P.chosen = None
             _section_end(P, k, chosen)
         _tail(P)
         nb = nbf.v4.new_notebook()

@@ -569,7 +569,7 @@ def radiograph_box(M, setup, y0=0.0, result=None):
             a.axhline(height.value, color="tab:orange", lw=1)
             a.add_patch(plt.Rectangle((-1, -1), 2, 2, fill=False, ec="tab:cyan", lw=1))
             a.set(xlabel="x (mm)", ylabel="y (mm)",
-                  title=f"T, {'your images of module 1' if own else ('Maja' + chr(39) + 's images' if setup == 'own' else setup)} ({n} px)")
+                  title=f"T, {M.renumber('your images of module 1') if own else ('Maja' + chr(39) + 's images' if setup == 'own' else setup)} ({n} px)")
             row = int(np.clip(round(height.value / tomo.pixel_mm(n) + (n - 1) / 2), 0, n - 1))
             b.plot(np.linspace(tomo.extent()[0], tomo.extent()[1], n), T[row], color="tab:orange", lw=0.8)
             b.set(xlabel="x (mm)", ylabel="transmission T", title=f"Profile at y = {height.value:.2f} mm",
@@ -577,7 +577,7 @@ def radiograph_box(M, setup, y0=0.0, result=None):
             b.grid(alpha=0.3)
             plt.tight_layout()
         txt.value = (("" if own or setup != "own" else
-                      f"<i>You have not found the transmission in module 1: these are Maja's images "
+                      f"<i>You have not found the transmission in {M.renumber('module 1')}: these are Maja's images "
                       f"({setup_text(the_setup(M))}).</i><br>")
                      + f"Files: radiograph {os.path.basename(S)}, open beam {os.path.basename(O)}, dark "
                      f"{os.path.basename(D) if D else '(none: not subtracted)'}. Mean transmission in the cyan "
@@ -2389,9 +2389,10 @@ def tomography_room(M):
         for k, v, r in (("Camera", f"{s['px']} px", f"pixel {14.08 / s['px'] * 1000:.1f} µm"),
                         ("Pinhole D", f"{100 * s['D']:g} cm", "L = 10.5 m"),
                         ("Distance l", f"{s['l_mm']:g} mm", "rock to scintillator"),
-                        ("Each image", _fmt_t(s["t"]), "as in module 1"))) + "</div>"
-        + ("<small>Your setup of module 1, locked: the whole series uses it.</small>" if own else
-           "<small>You have not found the transmission in module 1: Maja's setup, which meets her limits.</small>"))
+                        ("Each image", _fmt_t(s["t"]), M.renumber("as in module 1")))) + "</div>"
+        + M.renumber("<small>Your setup of module 1, locked: the whole series uses it.</small>" if own else
+                     "<small>You have not found the transmission in module 1: Maja's setup, which meets her limits."
+                     "</small>"))
     n = w.ToggleButtons(options=[("10", 10), ("15", 15), ("30", 30), ("60", 60)], value=30,
                         description="Angles", style={"button_width": "60px"})
     cost = w.HTML()
@@ -2506,12 +2507,12 @@ def grain_cards(M):
         cs = maja_cards(M)
         M._save_state(cards=cs)
     if cs and all(c.get("who") == "Maja" for c in cs):
-        maja("You have not collected cards in module 3: here are mine, from my tomography of this piece. A ball of "
-             "0.06 mm radius on each spot, the matrix 0.4 to 0.6 mm around it.")
+        maja(M.renumber("You have not collected cards in module 3: here are mine, from my tomography of this piece. "
+                        "A ball of 0.06 mm radius on each spot, the matrix 0.4 to 0.6 mm around it."))
     if not cs:
-        display(HTML("<div style='padding:10px 14px;border-radius:10px;background:#FFF6DB;border:1px solid #E8C766'>"
+        display(HTML(M.renumber("<div style='padding:10px 14px;border-radius:10px;background:#FFF6DB;border:1px solid #E8C766'>"
                      "<b>No card yet.</b> Collect them in module 3, part 4 (<i>＋ Keep as a card</i> under the slices), "
-                     "then come back.</div>"))
+                     "then come back.</div>")))
         return
     def card(k, c):
         top = (f"<img src='data:image/png;base64,{H.escape(c['png'])}' style='width:100%;border-radius:6px;"
@@ -2525,11 +2526,11 @@ def grain_cards(M):
                 f"x {c['x']:.2f} · y {c['y']:.2f} · z {c['z']:.2f} mm</div></div>")
     theirs = cs[0].get("who") != "Maja"
     cards = "".join(card(k, c) for k, c in enumerate(cs))
-    display(HTML("<div style='background:#121C26;border-radius:12px;padding:10px'><div style='color:#8EA3B5;"
-                 f"font-size:11px;letter-spacing:.08em;margin-bottom:6px'>{'YOUR CARDS FROM MODULE 3' if theirs else 'MAJA' + chr(39) + 'S CARDS'} · {len(cs)}</div>"
+    display(HTML(M.renumber("<div style='background:#121C26;border-radius:12px;padding:10px'><div style='color:#8EA3B5;"
+                 f"font-size:11px;letter-spacing:.08em;margin-bottom:6px'>{M.renumber('your cards from module 3').upper() if theirs else 'MAJA' + chr(39) + 'S CARDS'} · {len(cs)}</div>"
                  f"<div style='display:flex;gap:10px;flex-wrap:wrap'>{cards}</div></div>"
                  + ("<div style='color:#555;font-size:12.5px;margin-top:4px'>To add or remove cards, go back to "
-                    "module 3, part 4.</div>" if theirs else "")))
+                    "module 3, part 4.</div>" if theirs else ""))))
 
 
 def suspects_ruler(M):
@@ -3017,11 +3018,11 @@ def two_corrections(M):
     t = M.truth
     c = best_card(M)
     if not c:
-        display(w.HTML("<i>Measure Σ at a bright grain first (module 4, or the slices below in module 4).</i>"))
+        display(w.HTML(M.renumber("<i>Measure Σ at a bright grain first (module 4, or the slices below in module 4).</i>")))
         return
     e = M._state().get("edge") or {}
     if e.get("keep"):
-        k, src = float(e["keep"]), f"your edge of module 4 (b = {e['b']:.0f} µm, d = {e['d']:.2f} mm)"
+        k, src = float(e["keep"]), M.renumber("your edge of module 4") + f" (b = {e['b']:.0f} µm, d = {e['d']:.2f} mm)"
     else:
         b = edge_blur(M)[2]
         k, src = 1 - 2 ** (-(0.12 / b) ** 2), f"the edge of your tomography (b = {1000 * b:.0f} µm, d = 0.12 mm)"

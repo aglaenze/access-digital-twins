@@ -92,7 +92,7 @@ def iq(M, say=print, cfg=None):
     f = triple(M, cfg)
     if not all(f.values()):
         raise ValueError("measure first the empty beam, the solvent and your batch" +
-                         (" (module 1)" if cfg is None else f" with the collimation {cfg[0]} and the detector at "
+                         (M.renumber(" (module 1)") if cfg is None else f" with the collimation {cfg[0]} and the detector at "
                                                             f"{cfg[2]:g} m"))
     key = hashlib.md5("|".join(f[k] for k in ("sample", "solvent", "empty beam")).encode()).hexdigest()[:10]
     cache = os.path.join(os.path.dirname(M.folder), ".twin", f"iq_{key}.npz")

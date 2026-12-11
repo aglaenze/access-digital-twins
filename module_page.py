@@ -192,6 +192,51 @@ def data_folder(instrument, proposal):
     return user_office.raw_folder(instrument, proposal)
 
 
+# --------------------------------------------------------------------------- module numbers of a page
+_REF = re.compile(r"\b([Mm])odule(s?) (\d+)((?:(?:, | and | or | to |-|–)\d+)*)\b")
+
+
+def renumber_text(text, ids, chosen, here=None):
+    """A text written with the module numbers of experiment.yml (module 1 = the first module of the experiment), read
+    with the numbers of a page that holds the modules chosen (her remark of 2026-12-11: a page without module 1 starts
+    at "module 1"). "module N" becomes "module k" (its number in the page); a module not in the page becomes "an
+    earlier step" (at the start of a sentence: "An earlier step, not in your page,"), or "a later step" when it comes
+    after the module of the text (here: its number in experiment.yml). "modules 1 and 2", "modules 3-4": the ones in
+    the page, numbered again; none: "earlier steps" (or "later steps")."""
+    pos = {i + 1: (chosen.index(m) + 1 if m in chosen else None) for i, m in enumerate(ids)}
+
+    def sub(m):
+        cap, plural, first, rest = m.group(1) == "M", m.group(2), int(m.group(3)), m.group(4) or ""
+        if not plural and not rest:
+            k = pos.get(first)
+            if k:
+                return f"{'M' if cap else 'm'}odule {k}"
+            one = "a later step" if here and first > here else "an earlier step"
+            return one[0].upper() + one[1:] + ", not in your page," if cap else one
+        parts = re.split(r"(, | and | or | to |-|–)", rest)
+        nums, seps = [first] + [int(x) for x in parts[2::2]], parts[1::2]
+        if seps and all(x in (" to ", "-", "–") for x in seps) and len(nums) == 2:
+            nums = list(range(nums[0], nums[1] + 1))        # a range
+        ks = [pos.get(n) for n in nums]
+        absent = [n for n, k in zip(nums, ks) if not k]
+        w = ("later" if here and all(n > here for n in absent) else
+             "earlier" if not here or all(n < here for n in absent) else "other")
+        got = [k for k in ks if k]
+        miss = (f"a{'n' if w != 'later' else ''} {w} step" if len(absent) == 1 else f"{w} steps")
+        if not got:
+            return miss[0].upper() + miss[1:] + ", not in your page," if cap else miss
+        more = f" and {miss}" if absent else ""
+        if len(got) == 1:
+            out = f"module {got[0]}" + more
+        elif got == list(range(got[0], got[-1] + 1)) and len(got) > 2:
+            out = f"modules {got[0]}-{got[-1]}" + more
+        else:
+            out = "modules " + ", ".join(map(str, got[:-1])) + f" and {got[-1]}" + more
+        return out[0].upper() + out[1:] if cap else out
+
+    return _REF.sub(sub, text)
+
+
 class Module:
     def _min(self, m):
         """The minutes of module m for the audience of this page, with its Going further or not (module_minutes)."""
@@ -424,7 +469,7 @@ class Module:
             self._set_ready()
             return
         who = self.exp["catch_up"]["who"]
-        items = "".join(f"<li>{html.escape(self.kit.NEEDS[k]['text'])}</li>" for k in missing)
+        items = "".join(f"<li>{html.escape(self.renumber(self.kit.NEEDS[k]['text']))}</li>" for k in missing)
         bar = w.IntProgress(value=0, min=0, max=len(missing), layout=w.Layout(width="260px"))
         line = w.HTML("Starting...")
         self.box.children = list(self.box.children) + [
@@ -560,12 +605,9 @@ class Module:
         """The "module N" of a text written with the numbers of experiment.yml, read with the numbers of this page; a
         module not in the page becomes "an earlier step" (at the start of a sentence: "An earlier step, not in your
         page,")."""
-        def sub(m):
-            ref = self.module_ref(int(m.group(2)))
-            if ref:
-                return ref.capitalize() if m.group(1) == "M" else ref
-            return "An earlier step, not in your page," if m.group(1) == "M" else "an earlier step"
-        return re.sub(r"\b([Mm])odule (\d+)\b", sub, text)
+        parent = getattr(self, "parent", None)
+        chosen = list(getattr(parent, "chosen", None) or [self.mod["id"]])
+        return renumber_text(text, [m["id"] for m in self.exp["modules"]], chosen, self.index + 1)
 
     def so_far(self, text):
         """The "Before this module" box (titled "So far" until 2026-12-11): what the earlier modules did, in a few
@@ -837,7 +879,7 @@ class Section(Module):
                 by.setdefault(k, m)
         before = self.X.chosen[:self.X.chosen.index(self.mod["id"])]
         above = list({by[k]["id"]: by[k] for k in missing if k in by and by[k]["id"] in before}.values())
-        items = "".join(f"<li>{html.escape(self.kit.NEEDS[k]['text'])}</li>" for k in missing)
+        items = "".join(f"<li>{html.escape(self.renumber(self.kit.NEEDS[k]['text']))}</li>" for k in missing)
         where = ("They are measured in " + ", ".join(
             f"<a href='#sec-{m['id']}'>module {self.X.chosen.index(m['id']) + 1}</a>" for m in above)
             + " above: do it first, then click <b>Check again</b>. Or ") if above else ""
