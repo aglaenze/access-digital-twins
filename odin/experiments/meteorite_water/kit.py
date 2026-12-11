@@ -3309,7 +3309,7 @@ def report_builder(M):
     t = M.truth
     c = best_card(M) or dict(x=t["x1"], y=t["y1"], z=t["z1"], sigma=t["sigma_h1"] * 0.8, matrix=t["sigma_matrix"])
     raw = water_pct(M, c["sigma"])
-    corr = water_pct(M, t["ratio_icon"] * t["sigma_matrix"])
+    corr = water_pct(M, corrected_sigma(M))
     ppm = 1e6 * 0.004 * corr / 100
     far = "front" if c["z"] > 0 else "back"
     slots = [
@@ -3317,8 +3317,9 @@ def report_builder(M):
                                        (f"{raw / 3:.1f} %", False)], "of water by mass,"),
         ("a lower bound because", [("the blur of the tomography lowers Σ in a small grain", True),
                                    ("the noise lowers Σ", False), ("water evaporated in the beam", False)], ";"),
-        ("corrected with the ratio measured at ICON (no blur), about", [(f"{corr:.0f} %", True), (f"{raw:.0f} %", False),
-                                                                       (f"{100 * t['ratio_icon']:.0f} %", False)], "."),
+        ("corrected for the blur measured on the face of the piece, about", [(f"{corr:.0f} %", True),
+                                                                              (f"{raw:.0f} %", False),
+                                                                              (f"{3 * corr:.0f} %", False)], "."),
         ("The noise adds", [("much less than the blur: a fraction of a point", True),
                             ("more than the blur", False)], "."),
         ("These grains fill 0.4 % of the stone, which gives it", [(f"{ppm:.0f} ppm", True), (f"{ppm / 100:.1f} ppm", False),
@@ -3369,7 +3370,7 @@ def open_box(M):
     def show(_=None):
         c = best_card(M)
         raw = water_pct(M, c["sigma"]) if c else None
-        corr = water_pct(M, t["ratio_icon"] * t["sigma_matrix"])
+        corr = water_pct(M, corrected_sigma(M))
         sd = M._state().get("noise_sigma")
         rec = reconstruction(M)
         nvox = 4 / 3 * np.pi * (0.06 / float(rec.pixel)) ** 3
@@ -3377,7 +3378,7 @@ def open_box(M):
         form = 100 * t["water_mass_formula"]
         true = 100 * t["water_mass_true"]
         pts = [("your grain, measured", raw, err, "#9C8F80", "a lower bound: the blur"),
-               ("corrected (ICON ratio)", corr, None, "#4FA3E0", "your best estimate"),
+               ("corrected for the blur", corr, None, "#4FA3E0", "your best estimate (your edge)"),
                ("the formula on the true Σ", form, None, "#7BD88F", "no blur, no noise: the mixture rule alone"),
                ("the water in the model", true, None, "#F2C230", "what the twin holds")]
         vals = [v for _, v, _, _, _ in pts if v is not None]
@@ -3416,36 +3417,55 @@ def open_box(M):
         show()
 
 
-def two_corrections(M):
-    """Objection 1 of the referee: the measured Σ of the grain corrected for the blur in two independent ways, with
-    the edge of module 4 (excess / k) and with the ratio of ICON (no blur there)."""
-    import ipywidgets as w
-    from IPython.display import display
-    t = M.truth
-    c = best_card(M)
-    if not c:
-        display(w.HTML(M.renumber("<i>Measure Σ at a bright grain first (module 4, or the slices below in module 4).</i>")))
-        return
+def blur_k(M):
+    """(k, b in µm, where b comes from): what the center of a grain of 0.12 mm keeps of its excess with the blur b of
+    the student's tomography (measured on the face of the piece in module 4, else fitted here)."""
     e = M._state().get("edge") or {}
-    if e.get("keep"):
-        k, src = float(e["keep"]), M.renumber("your edge of module 4") + f" (b = {e['b']:.0f} µm, d = {e['d']:.2f} mm)"
+    if e.get("b"):
+        b_um, src = float(e["b"]), M.renumber("measured on the face of the piece in module 4")
     else:
-        b = edge_blur(M)[2]
-        k, src = 1 - 2 ** (-(0.12 / b) ** 2), f"the edge of your tomography (b = {1000 * b:.0f} µm, d = 0.12 mm)"
-    s_edge = c["matrix"] + (c["sigma"] - c["matrix"]) / k
-    s_icon = t["ratio_icon"] * t["sigma_matrix"]
-    cards = (("Measured", c["sigma"], "your brightest card", "cl-na"),
-             ("Corrected with the edge", s_edge, f"excess / k, k = {k:.2f} from {src}", "cl-ok"),
-             ("Corrected with ICON", s_icon, f"{t['ratio_icon']:.2f} × {t['sigma_matrix']:.2f}", "cl-ok"))
-    display(w.HTML(LAB_CSS + "<div class='cl-g'>" + "".join(
-        f"<div class='cl-c {cls}'><div class='k'>{h}</div><div class='v'>Σ = {v:.2f} cm⁻¹</div>"
-        f"<div class='v'>{water_pct(M, v):.1f} % water</div><div class='r'>{r}</div></div>"
-        for h, v, r, cls in cards) + "</div>"))
+        b_um, src = 1000 * edge_blur(M)[2], "the face of the piece in your tomography"
+    return 1 - 2 ** (-(120 / b_um) ** 2), b_um, src
+
+
+def corrected_sigma(M):
+    """Σ of the student's best grain corrected for the blur with his own edge: matrix + excess / k (her decision of
+    2026-12-11: the ratio published at ICON is not used to correct, its spectrum is not ODIN's)."""
+    t = M.truth
+    c = best_card(M) or dict(sigma=t["sigma_h1"] * 0.8, matrix=t["sigma_matrix"])
+    k = blur_k(M)[0]
+    return c["matrix"] + (c["sigma"] - c["matrix"]) / k
+
+
+def matrix_by_color(M):
+    """Σ of the matrix in each slice of wavelength of the student's color images (module 4), or None: the rock pixels
+    whose whole-band transmission is near the median (plain matrix, no clast, no edge), crossed over the thickness of
+    the piece at 0°. Checked on her images (2026-12-11): 0.448 cm⁻¹ at 1.75 Å, 0.537 at 3.25 Å."""
+    import h5py
+    st = M._state().get("color") or {}
+    files = st.get("files")
+    if not files or not all(os.path.isfile(os.path.join(M.folder, f)) for f in files):
+        return None
+    cube = []
+    for f in files:
+        with h5py.File(os.path.join(M.folder, f)) as h:
+            cube.append(h["entry/instrument/camera/data"][()].astype(float))
+    S, O = cube
+    Tall = S.sum(0) / np.maximum(O.sum(0), 1)
+    rock = Tall < 0.97
+    if rock.sum() < 50:
+        return None
+    m = rock & (np.abs(Tall - np.median(Tall[rock])) < 0.01)
+    L = M.truth["thickness_mm"] / 10
+    lam = 0.5 * (COLOR_EDGES[1:] + COLOR_EDGES[:-1])
+    return [(float(l), float(-np.log(S[k][m].sum() / O[k][m].sum()) / L)) for k, l in enumerate(lam)]
 
 
 def blur_bench(M):
-    """Objection 1, the blur, measured by hand (her request of 2026-12-11): odin_console.BlurBench, the correction with
-    the face of the piece (k from the edge of module 4) and with the published ratio of ICON, each found by dragging."""
+    """Objection 1, the blur, and the comparison with the published values (her decision of 2026-12-11):
+    odin_console.BlurBench. A: the correction with the face of the piece (k from the edge of module 4), found by
+    dragging. B: Naver et al. like with like: their Σ are at 25 meV (1.8 Å); ODIN measures the matrix at that
+    wavelength in the color images of module 4, and its average over ODIN's spectrum is another number."""
     import ipywidgets as w
     from IPython.display import display
     from odin_console import BlurBench
@@ -3454,18 +3474,18 @@ def blur_bench(M):
     if not c:
         display(w.HTML(M.renumber("<i>Pick a card in the mixer of part 1 first.</i>")))
         return
-    # the b of the student (module 4), the size of Q3 of module 4: the largest H-rich grain is 0.12 mm across in its
-    # thinnest direction (the d left on the gauge of module 4 is whatever the student last dragged)
-    e = M._state().get("edge") or {}
-    if e.get("b"):
-        b_um, src = float(e["b"]), M.renumber("measured on the face of the piece in module 4")
-    else:
-        b_um, src = 1000 * edge_blur(M)[2], "the face of the piece in your tomography"
-    d = 0.12
-    k = 1 - 2 ** (-(1000 * d / b_um) ** 2)
-    wd = BlurBench(ctx=dict(sigma=float(c["sigma"]), matrix=float(c["matrix"]), k=k, b=b_um, d=d, b_src=src,
+    k, b_um, src = blur_k(M)
+    lf = np.round(np.arange(1.0, 8.001, 0.1), 2)
+    sm = _sigma_of(M, "matrix", lf)
+    sh = _sigma_of(M, "H-rich region 1", lf)
+    sm18, sh18 = (float(v[0]) for v in (_sigma_of(M, "matrix", [1.8]), _sigma_of(M, "H-rich region 1", [1.8])))
+    meas = matrix_by_color(M)
+    wd = BlurBench(ctx=dict(sigma=float(c["sigma"]), matrix=float(c["matrix"]), k=k, b=b_um, d=0.12, b_src=src,
                             icon_h1=float(t["icon_h1"]), icon_matrix=float(t["icon_matrix"]),
-                            sigma_matrix=float(t["sigma_matrix"]), ratio_icon=float(t["ratio_icon"])),
+                            sigma_matrix=float(t["sigma_matrix"]), lam_mean=float(t["lam_mean"]),
+                            lam=[float(v) for v in lf], sig_matrix=[float(v) for v in sm],
+                            ratio_18=sh18 / sm18, ratio_odin=float(t["ratio_true"]),
+                            measured=meas, module_color=M.renumber("module 4")),
                    state=dict(M._state().get("blur") or {}))
     wd.observe(lambda ch: M._save_state(blur=dict(ch["new"])), "state")
     display(wd)
@@ -3478,7 +3498,7 @@ def whole_stone(M):
     import ipywidgets as w
     from IPython.display import display
     t = M.truth
-    wc = water_pct(M, t["ratio_icon"] * t["sigma_matrix"]) / 100
+    wc = water_pct(M, corrected_sigma(M)) / 100
     ph = M._state().get("phase") or {}
     f = w.FloatSlider(value=round(float(ph.get("excess", 0.4)), 2), min=0.0, max=2.0, step=0.01,
                       description="Volume (%)", readout_format=".2f", continuous_update=True,

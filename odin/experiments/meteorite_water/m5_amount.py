@@ -1,6 +1,6 @@
 """Module 5 of the meteorite (MSc): "How much water, and how sure?" (her plan of 2026-12-09, the former modules 6
 and 7). A skeptical referee raises objections; each is settled by an experiment of the student: the mixer (from Σ to
-water), the blur (two independent corrections), the noise (his own points of matrix, the radius of the ball), the
+water), the blur (corrected with the student's own edge; Naver et al. compared like with like, at 1.8 Å), the noise (his own points of matrix, the radius of the ball), the
 whole stone; then the report assembled from his own numbers, and the box opened (the truth of the twin). No code."""
 
 
@@ -57,40 +57,48 @@ M.kit.maja("Objection 1. <i>Your grain is small and your tomography blurred. Isn
     P.md(r"""
 ## 2. Objection 1: the blur
 
-Two independent ways to correct the blur, and the referee will believe the result if they agree.
+Your card was measured in a blurred tomography. In a grain barely larger than the blur, the center loses part of its
+excess over the matrix to its surroundings, so $\Sigma$ on the card is **too low**. You measured the blur yourself, on the
+sharp face of the piece: it tells how much the center of the grain keeps, and so how much to lift it.
 
-- **With the face of the piece.** [[m4: In module 4 you measured the blur $b$ of your tomography on the side face of
-  the piece (the sharp edge between rock and air), and the fraction $k$ of its excess that the center of a grain keeps. ||
-  The blur $b$ of the tomography, measured on the side face of the piece (the sharp edge between rock and air), sets the
-  fraction $k$ of its excess that the center of a grain keeps.]] The true excess is the measured one divided by $k$.
-- **With the published measurement.** Before ODIN, Naver *et al.* imaged this piece at ICON, the imaging instrument of
-  the PSI in Switzerland, with voxels of 6 µm: almost no blur on a grain of 0.1 mm. Their **ratio** grain / matrix
-  (1.9 / 0.45) changes little with the spectrum of the neutrons (module 2): that ratio times $\Sigma$ of the matrix in
-  ODIN's beam estimates your grain without blur.
-""")
-    P.md(r"""
-**Your mission**: find both corrected values on the benches below, by dragging. **A**: lift the true grain until,
-blurred, its center falls on your card. **B**: lift ODIN's grain until it stands to ODIN's matrix as ICON's grain to
-ICON's matrix. The water then follows from the mixture of part 1.
+**Your mission**: on panel **A** of the bench below, lift the true grain until, once blurred, its center falls on your
+card. Panel **B** then sets your numbers beside those of Naver *et al.*, measured at ICON without blur: which of them
+can be compared?
 """)
     P.code("M.kit.blur_bench(M)")
     P.code(r"""
 t = M.truth
-s_est = t["ratio_icon"] * t["sigma_matrix"]
-w_icon = 100 * (s_est - t["sigma_clast"]) / t["sigma_water"] / 3.0
-q.number(f"**Corrected with the published measurement.** With the ratio of Naver et al. at ICON ({t['icon_h1']:.1f} / {t['icon_matrix']:.2f}) and Σ of the "
-         f"matrix in ODIN's beam ({t['sigma_matrix']:.2f} cm⁻¹), what is the water by mass of the grain without blur "
+s_corr = M.kit.corrected_sigma(M)
+w_corr = M.kit.water_pct(M, s_corr)
+k_b = M.kit.blur_k(M)[0]
+q.number("**Corrected for the blur.** With the true Σ of your grain found on panel A, what is its water by mass "
          "(%, one decimal)?",
-         value=w_icon, tol=0.06, rel=True, unit="%",
-         mistakes=[(3 * w_icon, "that is f, the fraction of the volume; by mass divide by 3"),
-                   (100 * (t["icon_h1"] - t["icon_clast"]) / t["sigma_water"] / 3.0,
-                    "you mixed ICON's Σ with ODIN's Σ of water: all the values must be in the same beam")],
-         hints=["Σ ≈ (1.9 / 0.45) × Σ_matrix(ODIN), then the mixer: f = (Σ − Σ_clast) / Σ_water, and by mass f / 3."],
-         explanation=f"Σ ≈ {t['ratio_icon']:.2f} × {t['sigma_matrix']:.2f} = {s_est:.2f} cm⁻¹, water ≈ {w_icon:.1f} % "
-                     f"by mass. The ratio is only nearly the same in both beams (here {t['ratio_true']:.2f} against "
-                     f"{t['ratio_icon']:.2f}), and the correction with your edge depends on the shape of the grain: if "
-                     "the two agree within a few points, the referee accepts that the blur is understood.",
+         value=w_corr, tol=0.06, rel=True, unit="%",
+         mistakes=[(3 * w_corr, "that is f, the fraction of the volume; by mass divide by 3"),
+                   (M.kit.water_pct(M, (M.kit.best_card(M) or {"sigma": s_corr})["sigma"]),
+                    "that is your card as measured: the blur is not corrected yet")],
+         hints=["Panel A gives the true Σ of the grain; then the mixer of part 1: f = (Σ − Σ_clast) / Σ_water, and by "
+                "mass f / 3."],
+         explanation=f"The center keeps k = {k_b:.2f} of the excess, so Σ = matrix + excess / k ≈ {s_corr:.2f} cm⁻¹, "
+                     f"and water ≈ {w_corr:.1f} % by mass. This is still a little low if the grain is thinner than "
+                     "0.12 mm in the direction you measured, and the correction assumes a round grain.",
          title="Q2. Corrected for the blur")
+q.choice("**Like with like.** Naver *et al.* measured this grain without blur at ICON: 1.9 against 0.45 cm⁻¹ for the "
+         "matrix, at 1.8 Å. Why not simply multiply that ratio by Σ of the matrix in ODIN's beam to correct your grain?",
+         ["Because the ratio depends on the wavelength: their 1.8 Å is not ODIN's mixture of wavelengths.",
+          "Because their voxels of 6 µm blur the grain more than yours, so their ratio is far too low.",
+          "Because their piece was another sample of NWA 7034, with grains of a different composition.",
+          "Because a ratio of two Σ cannot be used: only the Σ themselves are physical quantities."],
+         answer=0, why={1: "Smaller voxels blur less: 6 µm is far below the size of the grain.",
+                        2: "It is the same sawn piece: Maja glued it on the stage as Naver et al. did.",
+                        3: "A ratio of two Σ measured in the same beam is fine; mixing two beams is the problem."},
+         explanation="Σ of every material grows with λ, but not at the same pace: from 1.8 Å to ODIN's mixture of "
+                     "wavelengths, Σ of the hydrogen grain grows by about a third, that of the matrix by a fifth (the "
+                     "color test of module 4). So the ratio grain / matrix is 4.22 at 1.8 Å "
+                     "but about 4.8 in ODIN's beam: corrected with their ratio, your grain would come out about 11 % "
+                     "too low, more than the blur itself. Compare only what is taken at the same wavelength: the "
+                     "matrix at 1.8 Å in your color images agrees with their 0.45 (panel B).",
+         title="Q3. Like with like")
 """)
     P.code(r"""
 M.kit.maja("Objection 2. <i>What is your error bar? A number without one is not a measurement.</i>", "The referee")
@@ -119,7 +127,7 @@ sig_w = 100 * noise / np.sqrt(nvox) / t["sigma_water"] / 3.0
 def _sd():
     v = M._state().get("noise_sigma")
     if not v:
-        raise ValueError("Add at least 2 points of matrix above first: Q3 starts from your σ.")
+        raise ValueError("Add at least 2 points of matrix above first: Q4 starts from your σ.")
     return float(v)
 
 
@@ -140,7 +148,7 @@ q.number(f"**The noise.** On the bench above, put the ball at **0.06 mm** (about
                               f"points (the matrix of the whole slice gives σ ≈ {noise:.2f}: five points give σ to "
                               "about ±30 %). Neighboring voxels are not independent (the filter and the blur correlate "
                               "them): the true uncertainty is about twice larger."),
-         title="Q3. The noise")
+         title="Q4. The noise")
 q.choice("**What limits you?** Compare the noise with the correction of the blur.",
          ["The blur: it moves the value by several points of water, the noise by a fraction of a point.",
           "The noise: it scatters every voxel, and a longer count would fix everything.",
@@ -149,7 +157,7 @@ q.choice("**What limits you?** Compare the noise with the correction of the blur
                         2: "Both are there; one is much larger."},
          explanation="The blur dominates and always lowers the value: smaller pixels, a smaller pinhole or a shorter "
                      "distance would help more than longer counts. That is what the referee wanted to read.",
-         title="Q4. What limits you?")
+         title="Q5. What limits you?")
 """)
     P.code(r"""
 M.kit.maja("Objection 3. <i>A few grains in a piece of 2 mm: what does it mean for the whole meteorite?</i>",
@@ -184,7 +192,7 @@ q.choice("Without smoothing and with a threshold of 1.5, more than 10 % of the v
          explanation="The red part is the folded low side: plain matrix. One voxel scatters by about 0.8 of the matrix: a threshold of 1.5 is less than one σ above the "
                      "matrix, and the noise alone puts about a quarter of the voxels above it. Subtracting the folded "
                      "low side removes them; smoothing (averaging neighbors) narrows the peak.",
-         hints=["Compare the red and the blue parts of A."], title="Q5. Noise or regions?")
+         hints=["Compare the red and the blue parts of A."], title="Q6. Noise or regions?")
 q.choice("With a smoothing of 2 voxels, the excess stays about flat (near 0.6 % with Maja's tomography) for thresholds "
          "from 1.5 to 1.8, then falls toward 0 above 2.5. Why does it fall?",
          ["The blur and the smoothing have spread the H-rich regions over the matrix: their voxels rarely read more "
@@ -201,7 +209,7 @@ q.choice("With a smoothing of 2 voxels, the excess stays about flat (near 0.6 % 
                      "count reads about half a percent of the volume, near the 0.4 % of Naver et al.; with 1 voxel of "
                      "smoothing it is never flat (0.8 % at 2, 0.15 % at 3): that spread is the honest error bar of such a "
                      "count.",
-         hints=["Part 2: what did the blur do to a small grain?"], title="Q6. Too high a threshold")
+         hints=["Part 2: what did the blur do to a small grain?"], title="Q7. Too high a threshold")
 """)
     P.md(r"""
 Now what such grains bring to the whole stone, with your corrected water (part 2). Start from your count (*Take my
@@ -219,12 +227,12 @@ q.number(f"**A reservoir in the whole stone.** Regions filling 0.4 % of the volu
                    (1e6 * t["water_mass_true"], "times 0.4 % of the volume")],
          hints=["Volume fraction × water by mass in them, then × 10⁶ for ppm."],
          explanation=f"0.004 × {t['water_mass_true']:.3f} = {ppm:.0f} ppm. Naver et al. estimate 635 ppm, with the "
-                     "smaller H-bearing grains counted too.", title="Q7. A reservoir")
+                     "smaller H-bearing grains counted too.", title="Q8. A reservoir")
 q.number("Naver et al. estimate that these regions hold 635 ppm of water, of the about 6000 ppm of the whole "
          "meteorite. What share is that (%)?", value=100 * 635 / 6000, tol=1.0, unit="%",
          hints=["Share = part / whole, × 100 for %."],
          explanation=f"635 / 6000 = {100 * 635 / 6000:.1f} %: a macroscopic reservoir, while most of the water is spread "
-                     "in the fine matrix.", title="Q8. Their share")
+                     "in the fine matrix.", title="Q9. Their share")
 """)
     P.md(r"""
 ## 5. The report, and open the box

@@ -1,12 +1,14 @@
-// Objection 1 of the referee, the blur (kit.blur_bench, module "How much water, and how sure?" of the meteorite, part
-// 2; her request of 2026-12-11: sophisticated visuals that let the student measure what Q2 needs). Two benches:
-//   A. with the face of the piece: the profile of the grain across its center, the true grain (a step of width d,
-//      height to find) and what the blur b leaves of it (its center keeps the fraction k); the student drags the
-//      height of the true grain until its blurred center meets the Σ of his card;
-//   B. with the published measurement: Σ of the matrix and of the grain at ICON (Naver et al., no blur) beside ODIN;
-//      the student drags the grain of ODIN until it stands to ODIN's matrix as ICON's grain to ICON's matrix (the
-//      same ratio: the lines from zero through the two matrix bars and the two grain bars become parallel).
-// The values found are kept (model "state": edge, icon); the water by mass is left to Q2.
+// Objection 1 of the referee, the blur, and Naver et al. like with like (kit.blur_bench, module "How much water, and
+// how sure?" of the meteorite, part 2; her decision of 2026-12-11: the ratio published at ICON does not correct the
+// blur, its beam is not ODIN's; compare instead what is comparable). Two panels:
+//   A. the correction with the face of the piece: the profile of the grain across its center, the true grain (a step
+//      of width d, height to find) and what the blur b leaves of it (its center keeps the fraction k); the student
+//      drags the height of the true grain until its blurred center meets the Σ of his card;
+//   B. Naver et al. at the same wavelength: Σ(λ) of the matrix (NCrystal), the published value at 25 meV (1.8 Å), the
+//      student's own values in each slice of his color images (module 4), and the average over ODIN's spectrum (his
+//      slabs, module 2): equal at 1.8 Å, different on average; so a ratio published at 1.8 Å is not the ratio in
+//      ODIN's beam.
+// The value found is kept (model "state": edge); the water by mass is left to Q2.
 function el(tag, attrs = {}, parent = null) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) { if (k === "text") e.textContent = v; else if (k === "html") e.innerHTML = v; else e.setAttribute(k, v); }
@@ -28,17 +30,17 @@ function erf(x) {                                  // Abramowitz-Stegun 7.1.26
 
 function render({ model, el: root }) {
   const c = model.get("ctx");
-  const st = Object.assign({ edge: null, icon: null }, model.get("state") || {});
+  const st = Object.assign({ edge: null }, model.get("state") || {});
   const save = () => { model.set("state", { ...st }); model.save_changes(); };
   root.classList.add("bp", "cr", "bb");
   const head = el("div", { class: "cr-top" }, root);
-  el("div", { class: "bp-h", text: "Objection 1 · correct the blur, twice" }, head);
+  el("div", { class: "bp-h", text: "Objection 1 · correct the blur, then compare with Naver et al." }, head);
   const grid = el("div", { class: "bb-grid" }, root);
 
   // ------------------------------------------------------------------------------------ A. the face of the piece
   const pA = el("div", { class: "bp-p" }, grid);
-  el("div", { class: "bp-h", text: "A · With the face of the piece" }, pA);
-  el("div", { class: "st-note", html: `Your blur <b>b = ${c.b.toFixed(0)} µm</b> (${c.b_src}); your grain about <b>d = ${c.d.toFixed(2)} mm</b> across. So its center keeps <b>k = ${c.k.toFixed(2)}</b> of its excess over the matrix. <b>Drag the top of the true grain</b> (the dashed step) until its blurred center meets your card.` }, pA);
+  el("div", { class: "bp-h", text: "A · Correct the blur with the face of the piece" }, pA);
+  el("div", { class: "bb-steps", html: `<div><i>1</i>Your blur: <b>b = ${c.b.toFixed(0)} µm</b> (${c.b_src}).</div><div><i>2</i>Your grain, about <b>d = ${c.d.toFixed(2)} mm</b> across, is barely wider: its center keeps only <b>k = ${c.k.toFixed(2)}</b> of its excess over the matrix (the rest is spread around it).</div><div><i>3</i><b>Drag the top of the true grain</b> (dashed) until, blurred (solid), its center falls on your card (yellow).</div>` }, pA);
   const svA = sv("svg", { viewBox: "0 0 520 300", class: "cr-svg bb-drag" }, pA);
   const rA = el("div", { class: "wm-eq" }, pA);
   // the blurred profile: a step of width d convolved with a Gaussian whose σ makes the center keep k
@@ -82,63 +84,50 @@ function render({ model, el: root }) {
   svA.addEventListener("pointermove", (ev) => { if (dragA) { tA = toA(ev); drawA(); } });
   svA.addEventListener("pointerup", () => { dragA = false; });
 
-  // ------------------------------------------------------------------------------------ B. the published measurement
+  // ------------------------------------------------------------------------------------ B. Naver et al., like with like
   const pB = el("div", { class: "bp-p" }, grid);
-  el("div", { class: "bp-h", text: "B · With the published measurement" }, pB);
-  el("div", { class: "st-note", html: `Naver <i>et al.</i> measured this piece at ICON (PSI), with voxels of 6 µm: no blur on the grain. Their Σ are for ICON's neutrons, not ODIN's, but the <b>ratio</b> grain / matrix hardly changes. <b>Drag the grain of ODIN</b> until it stands to ODIN's matrix as ICON's grain to ICON's matrix: the two arrows on the ruler of ratios then meet.` }, pB);
-  const svB = sv("svg", { viewBox: "0 0 520 300", class: "cr-svg bb-drag" }, pB);
+  el("div", { class: "bp-h", text: "B · Naver et al., at the same wavelength" }, pB);
+  el("div", { class: "st-note", html: `Naver <i>et al.</i> give Σ at <b>25 meV, 1.8 Å</b>. ODIN's camera sees many wavelengths at once (mean ${c.lam_mean.toFixed(1)} Å), and Σ grows with λ: compare only values taken at the <b>same</b> wavelength.` }, pB);
+  const svB = sv("svg", { viewBox: "0 0 520 300", class: "cr-svg" }, pB);
   const rB = el("div", { class: "wm-eq" }, pB);
-  let gB = st.icon != null ? st.icon : c.sigma_matrix * 1.5;
-  const yMaxB = Math.max(2.4, c.icon_h1 * 1.15, c.ratio_icon * c.sigma_matrix * 1.3);
   function drawB() {
     svB.innerHTML = "";
-    const L = 56, R = 505, T = 18, B = 250, Y = (v) => B - (B - T) * v / yMaxB;
-    for (let v = 0; v <= yMaxB + 1e-6; v += 0.5) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "#1F2D3B" }, svB); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svB); }
-    sv("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 14 ${(T + B) / 2})`, text: "Σ (cm⁻¹)" }, svB);
-    const bar = (x, v, col, lab, w = 46) => { sv("rect", { x, y: Y(v), width: w, height: B - Y(v), fill: col, rx: 3 }, svB); sv("text", { x: x + w / 2, y: Y(v) - 6, "text-anchor": "middle", class: "bb-l", fill: "#DCE6EE", text: v.toFixed(2) }, svB); sv("text", { x: x + w / 2, y: B + 16, "text-anchor": "middle", class: "cr-tk", text: lab }, svB); };
-    // ICON
-    const xi = 90, xo = 330;
-    bar(xi, c.icon_matrix, "#9C8F80", "matrix"); bar(xi + 60, c.icon_h1, "#C2410C", "grain");
-    bar(xo, c.sigma_matrix, "#9C8F80", "matrix"); bar(xo + 60, gB, "#2A9FD6", "grain");
-    sv("text", { x: xi + 53, y: 292, "text-anchor": "middle", class: "cr-ax", text: "ICON (Naver et al.)" }, svB);
-    sv("text", { x: xo + 53, y: 292, "text-anchor": "middle", class: "cr-ax", text: "ODIN (your beam)" }, svB);
-    // the ratios, as slopes: lines from the foot of each matrix bar through the top of the grain, scaled to the matrix
-    const rI = c.icon_h1 / c.icon_matrix, rO = gB / c.sigma_matrix;
-    // a ruler of ratios between the two groups
-    const rx = 255, RY = (r) => B - (B - T) * r / 6;
-    sv("line", { x1: rx, x2: rx, y1: RY(0), y2: RY(6), stroke: "#3A5064" }, svB);
-    for (let r = 0; r <= 6; r++) sv("text", { x: rx - 6, y: RY(r) + 4, "text-anchor": "end", class: "cr-tk cr-sm", text: `${r}×` }, svB);
-    sv("text", { x: rx, y: T - 4, "text-anchor": "middle", class: "cr-tk cr-sm", text: "grain / matrix" }, svB);
-    sv("polygon", { points: `${rx - 1},${RY(rI)} ${rx - 13},${RY(rI) - 6} ${rx - 13},${RY(rI) + 6}`, fill: "#C2410C" }, svB);
-    sv("polygon", { points: `${rx + 1},${RY(rO)} ${rx + 13},${RY(rO) - 6} ${rx + 13},${RY(rO) + 6}`, fill: "#2A9FD6" }, svB);
-    sv("text", { x: rx - 16, y: RY(rI) + 4, "text-anchor": "end", class: "bb-l", fill: "#E98A5B", text: `${rI.toFixed(2)}×` }, svB);
-    sv("text", { x: rx + 16, y: RY(rO) + 4, class: "bb-l", fill: "#7FD0F5", text: `${rO.toFixed(2)}×` }, svB);
-    sv("rect", { x: xo + 60, y: Y(gB) - 6, width: 46, height: 12, rx: 4, fill: "#F2C230", opacity: 0.9 }, svB);
-    svB._geo = { Y, T, B };
-    const hit = Math.abs(rO - rI) / rI < 0.006;
-    rB.innerHTML = `ODIN: ${gB.toFixed(2)} / ${c.sigma_matrix.toFixed(2)} = <b>${rO.toFixed(2)}</b> × · ICON: ${c.icon_h1.toFixed(2)} / ${c.icon_matrix.toFixed(2)} = <b>${rI.toFixed(2)}</b> × ` +
-      (hit ? `<span class="wm-ok">✓ the same ratio: your grain without blur, in ODIN's beam, is ${gB.toFixed(2)} cm⁻¹</span>` : `<span class="wm-no">${rO < rI ? "higher" : "lower"}</span>`);
-    if (hit && st.icon !== +gB.toFixed(3)) { st.icon = +gB.toFixed(3); save(); summary(); }
+    const L = 56, R = 505, T = 18, B = 250, x0 = 1, x1 = 8, y0 = 0.3, y1 = 0.8;
+    const X = (x) => L + (R - L) * (x - x0) / (x1 - x0), Y = (v) => B - (B - T) * (v - y0) / (y1 - y0);
+    for (let v = 0.3; v <= 0.8 + 1e-6; v += 0.1) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "#1F2D3B" }, svB); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svB); }
+    for (let x = 1; x <= 8; x++) sv("text", { x: X(x), y: B + 16, "text-anchor": "middle", class: "cr-tk", text: x }, svB);
+    sv("text", { x: (L + R) / 2, y: 292, "text-anchor": "middle", class: "cr-ax", text: "wavelength λ (Å)" }, svB);
+    sv("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 14 ${(T + B) / 2})`, text: "Σ of the matrix (cm⁻¹)" }, svB);
+    // the matrix, computed (NCrystal)
+    sv("path", { d: c.lam.map((l, i) => `${i ? "L" : "M"}${X(l).toFixed(1)},${Y(c.sig_matrix[i]).toFixed(1)}`).join(""), fill: "none", stroke: "#9C8F80", "stroke-width": 2 }, svB);
+    sv("text", { x: X(7.9), y: Y(c.sig_matrix[c.sig_matrix.length - 1]) - 8, "text-anchor": "end", class: "bb-l", fill: "#C9BBA8", text: "the matrix (NCrystal)" }, svB);
+    // the average over ODIN's spectrum (the slabs of module 2)
+    sv("line", { x1: X(1), x2: X(8), y1: Y(c.sigma_matrix), y2: Y(c.sigma_matrix), stroke: "#2A9FD6", "stroke-dasharray": "6 4" }, svB);
+    sv("text", { x: X(7.9), y: Y(c.sigma_matrix) + 16, "text-anchor": "end", class: "bb-l", fill: "#7FD0F5", text: `averaged over ODIN's beam: ${c.sigma_matrix.toFixed(2)} (your slabs)` }, svB);
+    // the student's color images
+    if (c.measured) for (const [l, v] of c.measured) sv("circle", { cx: X(l), cy: Y(v), r: 5, fill: "#F2C230", stroke: "#0E1620", "stroke-width": 1.5 }, svB);
+    // Naver et al.
+    const xn = X(1.8), yn = Y(c.icon_matrix);
+    sv("polygon", { points: `${xn},${yn - 9} ${xn + 9},${yn} ${xn},${yn + 9} ${xn - 9},${yn}`, fill: "none", stroke: "#E8590C", "stroke-width": 2.5 }, svB);
+    sv("text", { x: xn + 12, y: yn + 18, class: "bb-l", fill: "#F08C5A", text: `Naver et al.: ${c.icon_matrix.toFixed(2)} at 1.8 Å` }, svB);
+    const m18 = c.measured ? c.measured.reduce((b, p) => (Math.abs(p[0] - 1.8) < Math.abs(b[0] - 1.8) ? p : b)) : null;
+    rB.innerHTML = (m18 ? `<span style="color:#F2C230">●</span> Your color images (${c.module_color}): <b>${m18[1].toFixed(3)}</b> cm⁻¹ at ${m18[0].toFixed(2)} Å, against <b>${c.icon_matrix.toFixed(2)}</b> for Naver <i>et al.</i> at 1.8 Å. ` :
+      `<i>Take the two color images of ${c.module_color} and your own points appear here (yellow).</i> `) +
+      `The same rock gives ${c.sigma_matrix.toFixed(2)} averaged over ODIN's beam. And the hydrogen grain changes with λ differently from the matrix: its ratio to the matrix is <b>${c.ratio_18.toFixed(2)}</b> at 1.8 Å but <b>${c.ratio_odin.toFixed(2)}</b> in ODIN's beam (NCrystal).`;
   }
-  let dragB = false;
-  const toB = (ev) => { const r = svB.getBoundingClientRect(), y = (ev.clientY - r.top) * 300 / r.height, g = svB._geo; return Math.max(0.05, Math.min(yMaxB, Math.round(500 * yMaxB * (g.B - y) / (g.B - g.T)) / 500)); };
-  svB.addEventListener("pointerdown", (ev) => { dragB = true; svB.setPointerCapture(ev.pointerId); gB = toB(ev); drawB(); });
-  svB.addEventListener("pointermove", (ev) => { if (dragB) { gB = toB(ev); drawB(); } });
-  svB.addEventListener("pointerup", () => { dragB = false; });
 
-  // ------------------------------------------------------------------------------------ the three values side by side
+  // ------------------------------------------------------------------------------------ the values side by side
   const sum = el("div", { class: "bb-sum" }, root);
   function summary() {
     sum.innerHTML = "";
-    const items = [["Measured", c.sigma, "your card", "#F2C230"], ["Corrected with the face", st.edge, "bench A", "#7FD0F5"], ["Corrected with the published ratio", st.icon, "bench B", "#2A9FD6"]];
+    const items = [["Measured", c.sigma, "your card", "#F2C230"], ["Corrected for the blur", st.edge, "panel A", "#7FD0F5"]];
     for (const [h, v, r, col] of items) {
       const d = el("div", { class: "bb-c" + (v == null ? " off" : "") }, sum);
       el("div", { class: "cr-k", text: h }, d);
       el("div", { class: "bb-v", html: v == null ? "—" : `Σ = <b style="color:${col}">${v.toFixed(2)}</b> cm⁻¹` }, d);
       el("div", { class: "cr-cxy", text: v == null ? `find it on ${r}` : r }, d);
     }
-    const a = st.edge, b = st.icon;
-    if (a != null && b != null) el("div", { class: "bb-agree", html: `The two corrections differ by <b>${(100 * Math.abs(a - b) / ((a + b) / 2)).toFixed(0)} %</b>. Each lifts your grain well above the card: the blur had hidden ${(100 * (1 - (c.sigma - c.matrix) / (((a + b) / 2) - c.matrix))).toFixed(0)} % of its excess.` }, sum);
+    if (st.edge != null) el("div", { class: "bb-agree", html: `The blur had hidden <b>${(100 * (1 - (c.sigma - c.matrix) / (st.edge - c.matrix))).toFixed(0)} %</b> of the excess of your grain. Ratio to the matrix, corrected: <b>${(st.edge / c.matrix).toFixed(2)}</b>, in ODIN's beam.` }, sum);
   }
   drawA(); drawB(); summary();
 }

@@ -571,3 +571,7 @@
 /* dragging a cursor, a handle or a slider must not select the text of the visual (her remark of 2026-12-11) */
 .bp, .bp * { -webkit-user-select: none; user-select: none; }
 .bp input, .bp textarea, .bp [contenteditable] { -webkit-user-select: text; user-select: text; }
+.bb-steps { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: #C8D4DE; margin-bottom: 6px; }
+.bb-steps div { position: relative; padding-left: 26px; line-height: 1.45; }
+.bb-steps i { position: absolute; left: 0; top: 1px; font-style: normal; width: 18px; height: 18px; border-radius: 50%; background: #F2C230; color: #111; font: 700 11px system-ui; display: inline-flex; align-items: center; justify-content: center; }
+.bb-steps b { color: #F2C230; }
