@@ -49,6 +49,14 @@ CSS = """<style>
 .twq-no {background: #FDF0EE; border-left: 4px solid #B3261E}
 .twq-ans {background: #ECEEE8; border-left: 4px solid #1B1F24}
 .twq-sol pre {background: #F4F5F1; padding: 8px; border-radius: 6px; overflow-x: auto}
+.twq-calc {background: #F4F5F1; border: 1px dashed #BFC5BC; border-radius: 8px; padding: 8px 10px; margin: 4px 0 6px}
+.twq-calc-in input {font-family: ui-monospace, Consolas, monospace}
+.twq-calc-r {font-family: ui-monospace, Consolas, monospace; font-size: 15px; margin-left: 6px}
+.twq-calc-err {color: #B3261E; margin-left: 6px}
+.twq-calc-hist {font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; color: #566057; margin-top: 4px}
+.twq-calc-h {font-size: 12px; color: #566057; margin-top: 4px}
+html[data-theme="dark"] .twq-calc {background: #16212C; border-color: #2E4052}
+html[data-theme="dark"] .twq-calc-hist, html[data-theme="dark"] .twq-calc-h {color: #AFC0CF}
 </style>"""
 _css_shown = [False]
 
@@ -129,6 +137,124 @@ def _hint(item, hints, auto=()):
         return ""
     n = _wrong(item)
     return "<br>**Hint:** " + every[min(max(n, 1), len(every)) - 1]
+
+
+# ------------------------------------------------------------------ the calculator (her request of 2026-12-11: a space to
+# do the operations of every answer that needs a calculation, in every module). Safe: the expression is parsed (ast),
+# only numbers, + - * / ^ ( ), a few functions and constants; nothing else is evaluated.
+import ast as _ast
+import math as _math
+
+_FUN = dict(sqrt=_math.sqrt, exp=_math.exp, ln=_math.log, log=_math.log, log10=_math.log10, sin=_math.sin,
+            cos=_math.cos, tan=_math.tan, abs=abs)
+_CONST = dict(pi=_math.pi, e=_math.e)
+
+
+def calc_eval(expr, ans=None):
+    """The value of a typed expression: 2*(1.64-0.5)/5.6, 3^2, sqrt(2), ln(0.9), ans/3 (ans: the last result).
+    Accepts × ÷ − and a decimal comma. Raises ValueError with a short reason."""
+    t = (expr or "").strip().replace("×", "*").replace("·", "*").replace("÷", "/").replace("−", "-").replace("^", "**")
+    t = t.replace(",", ".").replace("%", "/100")
+    if not t:
+        raise ValueError("type an operation, for example (1.64 - 0.50) / 5.6")
+    try:
+        tree = _ast.parse(t, mode="eval")
+    except SyntaxError:
+        raise ValueError("this is not an operation I can read") from None
+
+    def ev(n):
+        if isinstance(n, _ast.Expression):
+            return ev(n.body)
+        if isinstance(n, _ast.Constant) and isinstance(n.value, (int, float)) and not isinstance(n.value, bool):
+            return float(n.value)
+        if isinstance(n, _ast.Name):
+            if n.id == "ans":
+                if ans is None:
+                    raise ValueError("no earlier result for ans")
+                return ans
+            if n.id in _CONST:
+                return _CONST[n.id]
+            raise ValueError(f"unknown name: {n.id}")
+        if isinstance(n, _ast.UnaryOp) and isinstance(n.op, (_ast.USub, _ast.UAdd)):
+            v = ev(n.operand)
+            return -v if isinstance(n.op, _ast.USub) else v
+        if isinstance(n, _ast.BinOp) and isinstance(n.op, (_ast.Add, _ast.Sub, _ast.Mult, _ast.Div, _ast.Pow)):
+            x, y = ev(n.left), ev(n.right)
+            if isinstance(n.op, _ast.Add):
+                return x + y
+            if isinstance(n.op, _ast.Sub):
+                return x - y
+            if isinstance(n.op, _ast.Mult):
+                return x * y
+            if isinstance(n.op, _ast.Div):
+                if y == 0:
+                    raise ValueError("division by zero")
+                return x / y
+            if abs(y) > 1000:
+                raise ValueError("exponent too large")
+            return x ** y
+        if (isinstance(n, _ast.Call) and isinstance(n.func, _ast.Name) and n.func.id in _FUN and len(n.args) == 1
+                and not n.keywords):
+            try:
+                return float(_FUN[n.func.id](ev(n.args[0])))
+            except (ValueError, OverflowError):
+                raise ValueError(f"{n.func.id} cannot take this value") from None
+        raise ValueError("only numbers, + − × ÷ ^ ( ), sqrt exp ln log10 sin cos tan, pi and ans")
+
+    v = ev(tree)
+    if isinstance(v, complex) or v != v or abs(v) == float("inf"):
+        raise ValueError("the result is not a real number")
+    return float(v)
+
+
+def _calculator(targets):
+    """A folded calculator under a question. targets: [(label, Text box)], the boxes a result can be put into."""
+    toggle = w.Button(description="Calculator", icon="calculator", tooltip="A space for your operations",
+                      layout=w.Layout(width="auto")).add_class("twq-calc-b")
+    expr = w.Text(placeholder="e.g. (1.64 - 0.50) / 5.6", continuous_update=False,
+                  layout=w.Layout(width="300px")).add_class("twq-calc-in")
+    go = w.Button(description="=", layout=w.Layout(width="44px"))
+    res = w.HTML()
+    hist = w.HTML()
+    puts = [w.Button(description=f"→ {lab}" if lab else "→ answer", layout=w.Layout(width="auto", display="none"))
+            for lab, _ in targets]
+    state = dict(ans=None, lines=[])
+    help_ = w.HTML('<div class="twq-calc-h">+ − × (*) ÷ (/) ^, parentheses, sqrt( ) exp( ) ln( ) log10( ) sin( ) '
+                   'cos( ) tan( ) (radians), pi; <b>ans</b> is your last result.</div>')
+
+    def run(_=None):
+        try:
+            v = calc_eval(expr.value, state["ans"])
+        except ValueError as e:
+            res.value = f'<span class="twq-calc-err">{html.escape(str(e))}</span>'
+            for b_ in puts:
+                b_.layout.display = "none"
+            return
+        state["ans"] = v
+        shown = f"{v:.6g}"
+        res.value = f'<span class="twq-calc-r">= <b>{shown}</b></span>'
+        state["lines"] = ([f"{html.escape(expr.value)} = <b>{shown}</b>"] + state["lines"])[:6]
+        hist.value = '<div class="twq-calc-hist">' + "<br>".join(state["lines"]) + "</div>"
+        for b_ in puts:
+            b_.layout.display = ""
+
+    def put(k):
+        def f(_):
+            if state["ans"] is not None:
+                targets[k][1].value = f"{state['ans']:.4g}"
+        return f
+
+    go.on_click(run)
+    expr.observe(lambda ch: run() if ch["new"] else None, "value")
+    for k, b_ in enumerate(puts):
+        b_.on_click(put(k))
+    panel = w.VBox([w.HBox([expr, go, res]), w.HBox(puts), hist, help_],
+                   layout=w.Layout(display="none")).add_class("twq-calc")
+
+    def flip(_):
+        panel.layout.display = "" if panel.layout.display == "none" else "none"
+    toggle.on_click(flip)
+    return w.VBox([toggle, panel])
 
 
 def _can_reveal(item):
@@ -345,7 +471,7 @@ class Quiz:
         display(w.VBox([head, picker, w.HBox([check, reveal]), fb]).add_class("twq"))
 
     def number(self, text, value, tol=None, unit="", mistakes=(), hints=(), explanation="", rel=False, title=None,
-               sig=None, accept=None):
+               sig=None, accept=None, calc=True):
         """A value to compute. tol: accepted distance to value (relative if rel). mistakes: [(value of a typical
         wrong answer, what went wrong)], recognized within the same tolerance. hints: given one by one, try after try.
         The question says how many significant figures to give (sig; by default those down to the digit of the
@@ -460,9 +586,10 @@ class Quiz:
             reveal.layout.display = ""
         elif b and b["tries"] >= REVEAL_AFTER:
             reveal.layout.display = ""
-        display(w.VBox([head, w.HBox([box, w.Label(unit)]), w.HBox([check, reveal]), fb]).add_class("twq"))
+        kids = [head, w.HBox([box, w.Label(unit)])] + ([_calculator([("", box)])] if calc else []) + [w.HBox([check, reveal]), fb]
+        display(w.VBox(kids).add_class("twq"))
 
-    def numbers(self, text, parts, hints=(), explanation="", title=None):
+    def numbers(self, text, parts, hints=(), explanation="", title=None, calc=True):
         """Several values in one question, checked together (her remark of 2026-12-09: "x" and "z" of the same grain
         were two questions). parts: [dict(label, value, tol, unit="", sig=None)], one box each; right when every value
         is within its tolerance; the feedback says which are right. A part may give f(answers) -> its value, computed
@@ -531,7 +658,8 @@ class Quiz:
             reveal.layout.display = ""
         elif b and b["tries"] >= REVEAL_AFTER:
             reveal.layout.display = ""
-        display(w.VBox([head, row, w.HBox([check, reveal]), fb]).add_class("twq"))
+        kids = [head, row] + ([_calculator([(p["label"], b_) for p, b_ in zip(P, boxes)])] if calc else []) + [w.HBox([check, reveal]), fb]
+        display(w.VBox(kids).add_class("twq"))
 
     def solution(self, title, code="", explanation=""):
         """A worked solution behind a button (MSc notebooks: after a check cell). Opening it is recorded."""

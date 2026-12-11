@@ -69,7 +69,8 @@ function render({ model, el: root }) {
   bar.innerHTML = `<span>0</span><div class="bp-grad"></div><span>${c.vmax.toFixed(1)} cm⁻¹</span><span class="bp-u">Σ</span>`;
   const pos = el("div", { class: "vx-pos" }, side);
   const meas = c.measure ? el("button", { class: "bp-play vx-go", text: "◎ Measure Σ here" }, side) : null;
-  const keepB = c.cards ? el("button", { class: "vx-keep", text: "＋ Keep as a card" }, side) : null;
+  const noise = c.cards === "noise";        // module 5, the error bar: points of matrix, one voxel each (2026-12-11)
+  const keepB = c.cards ? el("button", { class: "vx-keep", text: noise ? "＋ Add this point of matrix" : "＋ Keep as a card" }, side) : null;
   const res = el("div", { class: "vx-res" }, left);
   // the cards (module 4: her request of 2026-12-10, the same look as the explorer): each kept measure, a click on a card
   // brings the cross back to it, × removes it
@@ -202,14 +203,23 @@ function render({ model, el: root }) {
     const cs = model.get("cards") || [];
     shelf.innerHTML = "";
     const head = el("div", { class: "vx-sh" }, shelf);
-    head.innerHTML = `<span class="bp-h">Your cards · ${cs.length}</span>` +
+    let sd = null;
+    if (noise && cs.length > 1) { const m = cs.reduce((a, k) => a + k.sigma, 0) / cs.length; sd = Math.sqrt(cs.reduce((a, k) => a + (k.sigma - m) ** 2, 0) / (cs.length - 1)); }
+    head.innerHTML = noise ?
+      `<span class="bp-h">Your points of matrix · ${cs.length}</span>` + (cs.length ? (sd != null ? `<span class="vx-sd">their scatter: <b>σ = ${sd.toFixed(2)} cm⁻¹</b> per voxel</span>` : "") :
+        `<span class="st-note">Put the cross on plain matrix, away from any grain, and press <b>＋ Add this point of matrix</b>: it reads Σ in that one voxel. Collect 5.</span>`) :
+      `<span class="bp-h">Your cards · ${cs.length}</span>` +
       (cs.length ? "" : `<span class="st-note">Put the cross on a grain and press <b>＋ Keep as a card</b>: it measures Σ there and keeps it. Collect 4 to 6.</span>`);
     if (cs.length) { const clr = el("button", { class: "vx-clr", text: "Remove all" }, head); clr.onclick = () => act({ kind: "clear" }); }
     const row = el("div", { class: "vx-cards" }, shelf);
     cs.forEach((k, i) => {
       const r = k.sigma / k.matrix, d = el("div", { class: "vx-card" }, row);
       d.title = "Click: bring the cross back here";
-      d.innerHTML = `<div class="vx-ct"><b>Card ${i + 1}</b><span class="vx-x" title="remove">×</span></div>` +
+      if (noise) d.innerHTML = `<div class="vx-ct"><b>Point ${i + 1}</b><span class="vx-x" title="remove">×</span></div>` +
+        `<img src="data:image/png;base64,${k.png}">` +
+        `<div class="vx-cr">Σ <b>${k.sigma.toFixed(2)}</b> cm⁻¹</div><div class="vx-cs">one voxel</div>` +
+        `<div class="vx-cs">x ${k.x.toFixed(2)} · y ${k.y.toFixed(2)} · z ${k.z.toFixed(2)} mm</div>`;
+      else d.innerHTML = `<div class="vx-ct"><b>Card ${i + 1}</b><span class="vx-x" title="remove">×</span></div>` +
         `<img src="data:image/png;base64,${k.png}">` +
         `<div class="vx-cr">ratio <b>${r.toFixed(2)}</b></div>` +
         `<div class="vx-rb"><i style="width:${Math.min(100, 100 * r / 6)}%"></i></div>` +

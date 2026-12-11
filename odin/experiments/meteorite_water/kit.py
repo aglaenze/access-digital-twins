@@ -679,7 +679,7 @@ def your_grain(M):
     return dict(x=float(xz[0]), y=float(sino["y"]), z=float(xz[1]))
 
 
-def explorer(M, measure=True, start=None, rec=None, keep=True, extra=(), mark=None, cards=False):
+def explorer(M, measure=True, start=None, rec=None, keep=True, extra=(), mark=None, cards=False, on_cards=None):
     """The slices of the tomography with a cross dragged on them (odin_console.VolumeExplorer, her requests of
     2026-12-10: the sliders were slow; drag the cross on the image): the horizontal slice at the height y and the
     vertical slice at the depth z; the cross moves at once, the slice that changed is computed when it is let go (only
@@ -709,7 +709,8 @@ def explorer(M, measure=True, start=None, rec=None, keep=True, extra=(), mark=No
                z1=float(mm[kz[-1]] + step / 2), y0=float(mm[ky[0]] - step / 2), y1=float(mm[ky[-1]] + step / 2))
     wd = odin_console.VolumeExplorer(ctx=dict(box=box, vmax=vmax, step=step, measure=bool(measure),
                                               zlim=[-hd, hd], zoom=6, r_spot=max(0.06, float(rec.pixel)),
-                                              mark=mark or None, cards=bool(cards)),
+                                              mark=mark or None,
+                                              cards="noise" if cards == "noise" else bool(cards)),
                                      x=float(st.get("x", 0.0)), y=float(y0), z=float(st.get("z", 0.0)))
     last = {}
 
@@ -748,10 +749,41 @@ def explorer(M, measure=True, start=None, rec=None, keep=True, extra=(), mark=No
     wd.observe(vslice, "z")
     wd.observe(measure_, "request")
 
+    key = "noise_cards" if cards == "noise" else "cards"
+    stored = lambda: list(M._state().get(key) or [])
+
+    def keep_noise(lst):
+        # the points of matrix of module 5 (her request of 2026-12-11: cards that can be removed, as before): one voxel
+        # each; their scatter is the noise of a voxel
+        vals = [k["sigma"] for k in lst]
+        M._save_state(**{key: lst, "noise_pts": vals,
+                         "noise_sigma": float(np.std(vals, ddof=1)) if len(vals) > 1 else None})
+
     def act(change):
         # the cards (module 4): keep = measure here and keep it, with a thumbnail of the slice around it
         a = change["new"] or {}
-        if a.get("kind") == "keep":
+        if a.get("kind") == "keep" and cards == "noise":
+            h = rec.horizontal(wd.y)
+            ext = _ext()
+            jx = int((wd.x - ext[0]) / (ext[1] - ext[0]) * h.shape[1])
+            jz = int((wd.z - ext[2]) / (ext[3] - ext[2]) * h.shape[0])
+            r = 0.25
+            sel_x = np.where(np.abs(mm - wd.x) <= r)[0]
+            sel_z = np.where(np.abs(mm - wd.z) <= r)[0]
+            Xc, Zc = np.meshgrid(mm[sel_x], mm[sel_z])
+            crop = rec._bp([rec._row(wd.y)], Xc.ravel(), Zc.ravel()).reshape(len(sel_z), len(sel_x))
+            png = base64.b64encode(_png(crop, "magma", 0, vmax)).decode()
+            keep_noise((stored() + [dict(x=round(wd.x, 4), y=round(wd.y, 4), z=round(wd.z, 4),
+                                         sigma=round(float(h[jz, jx]), 4), png=png)])[-10:])
+        elif a.get("kind") == "drop" and cards == "noise":
+            lst = stored()
+            i = int(a.get("i", -1))
+            if 0 <= i < len(lst):
+                lst.pop(i)
+            keep_noise(lst)
+        elif a.get("kind") == "clear" and cards == "noise":
+            keep_noise([])
+        elif a.get("kind") == "keep":
             measure_()
             r = 0.4
             sel_x = np.where(np.abs(mm - last["x"]) <= r)[0]
@@ -771,10 +803,12 @@ def explorer(M, measure=True, start=None, rec=None, keep=True, extra=(), mark=No
             M._save_state(cards=[])
         else:
             return
-        wd.cards = list(_cards(M))
+        wd.cards = stored()
+        if on_cards:
+            on_cards()
 
     if cards:
-        wd.cards = list(_cards(M))
+        wd.cards = stored()
         wd.observe(act, "action")
     hslice()
     vslice()
@@ -3051,80 +3085,38 @@ def water_pick(M):
 
 
 def noise_lab(M):
-    """The error bar: the student measures the matrix at points of his choice (single voxels); their scatter is the
-    noise σ of a voxel. Then the radius of the ball of Measure Σ: σ/√N falls, but the ball spills over the matrix and
-    the value of the grain falls too."""
+    """The error bar (her requests of 2026-12-11): the student adds points of matrix as cards he can remove (one voxel
+    each, explorer cards="noise"); their scatter σ is the noise of a voxel. Then the radius of the ball of Measure Σ,
+    dragged on the slice (odin_console.RadiusBench): σ/√N falls, but the ball spills over the matrix."""
     import ipywidgets as w
-    import matplotlib.pyplot as plt
-    import live_view
     from IPython.display import display
-    t = M.truth
+    from odin_console import RadiusBench
     rec = reconstruction(M)
-    pts = list(M._state().get("noise_pts") or [])
-    add = w.Button(description="Add this point of matrix", icon="plus", button_style="info",
-                   layout=w.Layout(width="auto"))
-    clr = w.Button(description="Start again", icon="undo", layout=w.Layout(width="auto"))
-    res = w.HTML()
-    xs, ys, zs, _ = explorer(M, measure=False, keep=False, extra=[w.HBox([add, clr]), res])
-
-    def show():
-        if len(pts) < 2:
-            res.value = f"{len(pts)} point(s). Put the cross in plain matrix, away from any grain, and add 5 points."
-            return
-        sd = float(np.std(pts, ddof=1))
-        M._save_state(noise_pts=pts, noise_sigma=sd)
-        res.value = (f"{len(pts)} points: " + ", ".join(f"{v:.2f}" for v in pts) + " cm⁻¹. Their scatter: "
-                     f"<b>σ = {sd:.2f} cm⁻¹</b> per voxel (standard deviation).")
-
-    def on_add(_):
-        h = rec.horizontal(ys.value)
-        ext = _ext()
-        jx = int((xs.value - ext[0]) / (ext[1] - ext[0]) * h.shape[1])
-        jz = int((zs.value - ext[2]) / (ext[3] - ext[2]) * h.shape[0])
-        pts.append(round(float(h[jz, jx]), 4))              # one voxel
-        show()
-
-    def on_clr(_):
-        pts.clear()
-        M._save_state(noise_pts=[])
-        show()
-
-    add.on_click(on_add)
-    clr.on_click(on_clr)
-    show()
-    c = best_card(M) or dict(x=t["x1"], y=t["y1"], z=t["z1"])
+    sd_now = lambda: (M._state().get("noise_sigma") or 0.0)
+    c = best_card(M) or dict(x=M.truth["x1"], y=M.truth["y1"], z=M.truth["z1"])
     radii = np.array([0.02, 0.03, 0.04, 0.06, 0.08, 0.1, 0.13, 0.16, 0.2])
     vals = np.array([rec.value(c["x"], c["y"], c["z"], r) for r in radii])
-    r_ = w.FloatSlider(value=float(M._state().get("radius") or 0.06), min=0.02, max=0.2, step=0.01,
-                       description="Ball radius (mm)", readout_format=".2f", continuous_update=True,
-                       style={"description_width": "120px"}, layout=w.Layout(width="480px"))
-    view = live_view.FigureImage()
-    txt = w.HTML()
+    ang = np.linspace(0, 2 * np.pi, 12, endpoint=False)
+    mat = float(np.median([rec.value(c["x"] + d * np.cos(a), c["y"], float(np.clip(c["z"] + d * np.sin(a), -0.85, 0.85)),
+                                     max(0.04, rec.pixel)) for d in (0.4, 0.6) for a in ang]))
+    half = 0.3
+    mm = rec.mm
+    sx = np.where(np.abs(mm - c["x"]) <= half)[0]
+    sz = np.where(np.abs(mm - c["z"]) <= half)[0]
+    Xc, Zc = np.meshgrid(mm[sx], mm[sz])
+    crop = rec._bp([rec._row(c["y"])], Xc.ravel(), Zc.ravel()).reshape(len(sz), len(sx))
+    png = base64.b64encode(_png(crop, "magma", 0, 2.0)).decode()
+    rb = RadiusBench(ctx=dict(png=png, half=half, pixel=float(rec.pixel), radii=[float(v) for v in radii],
+                              vals=[float(v) for v in vals], matrix=mat),
+                     r=float(M._state().get("radius") or 0.06), sd=sd_now() or None,
+                     pts=[float(k["sigma"]) for k in (M._state().get("noise_cards") or [])])
+    rb.observe(lambda ch: M._save_state(radius=float(ch["new"])), "r")
 
-    def draw(_=None):
-        sd = M._state().get("noise_sigma") or 0.3
-        nv = 4 / 3 * np.pi * (radii / rec.pixel) ** 3
-        err = sd / np.sqrt(nv)
-        v_at = float(np.interp(r_.value, radii, vals))
-        e_at = float(np.interp(r_.value, radii, err))
-        with view:
-            fig, ax = plt.subplots(figsize=(9, 3.8))
-            ax.fill_between(radii, vals - err, vals + err, color="#1B5E9A", alpha=0.25, label="± σ/√N (the noise)")
-            ax.plot(radii, vals, "o-", color="#1B5E9A", label="Σ measured at your grain")
-            ax.axvline(r_.value, color="#F2B01E", lw=2)
-            ax.set(xlabel="radius of the ball (mm)", ylabel="Σ (cm⁻¹)",
-                   title="Small ball: noisy. Large ball: diluted by the matrix.")
-            ax.grid(alpha=0.3)
-            ax.legend(fontsize=9)
-            plt.tight_layout()
-        txt.value = (f"Radius {r_.value:.2f} mm: Σ = <b>{v_at:.2f} ± {e_at:.2f}</b> cm⁻¹, water "
-                     f"<b>{water_pct(M, v_at):.1f} ± {100 * e_at / t['sigma_water'] / 3:.1f} %</b> by mass.")
-        M._save_state(radius=r_.value)
-
-    r_.observe(live_view.throttled(draw), "value")
-    display(w.VBox([w.HTML("<b>The radius of the ball of <i>Measure Σ</i></b>, at your brightest grain:"), r_, view,
-                    txt]))
-    draw()
+    def refresh():
+        rb.sd = sd_now() or None
+        rb.pts = [float(k["sigma"]) for k in (M._state().get("noise_cards") or [])]
+    explorer(M, measure=False, keep=False, cards="noise", on_cards=refresh)
+    display(rb)
 
 
 def report_builder(M):
@@ -3234,6 +3226,34 @@ def two_corrections(M):
         f"<div class='cl-c {cls}'><div class='k'>{h}</div><div class='v'>Σ = {v:.2f} cm⁻¹</div>"
         f"<div class='v'>{water_pct(M, v):.1f} % water</div><div class='r'>{r}</div></div>"
         for h, v, r, cls in cards) + "</div>"))
+
+
+def blur_bench(M):
+    """Objection 1, the blur, measured by hand (her request of 2026-12-11): odin_console.BlurBench, the correction with
+    the face of the piece (k from the edge of module 4) and with the published ratio of ICON, each found by dragging."""
+    import ipywidgets as w
+    from IPython.display import display
+    from odin_console import BlurBench
+    t = M.truth
+    c = best_card(M)
+    if not c:
+        display(w.HTML(M.renumber("<i>Pick a card in the mixer of part 1 first.</i>")))
+        return
+    # the b of the student (module 4), the size of Q3 of module 4: the largest H-rich grain is 0.12 mm across in its
+    # thinnest direction (the d left on the gauge of module 4 is whatever the student last dragged)
+    e = M._state().get("edge") or {}
+    if e.get("b"):
+        b_um, src = float(e["b"]), M.renumber("measured on the face of the piece in module 4")
+    else:
+        b_um, src = 1000 * edge_blur(M)[2], "the face of the piece in your tomography"
+    d = 0.12
+    k = 1 - 2 ** (-(1000 * d / b_um) ** 2)
+    wd = BlurBench(ctx=dict(sigma=float(c["sigma"]), matrix=float(c["matrix"]), k=k, b=b_um, d=d, b_src=src,
+                            icon_h1=float(t["icon_h1"]), icon_matrix=float(t["icon_matrix"]),
+                            sigma_matrix=float(t["sigma_matrix"]), ratio_icon=float(t["ratio_icon"])),
+                   state=dict(M._state().get("blur") or {}))
+    wd.observe(lambda ch: M._save_state(blur=dict(ch["new"])), "state")
+    display(wd)
 
 
 def whole_stone(M):

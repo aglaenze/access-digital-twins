@@ -176,6 +176,22 @@ if anywidget is not None:
         ctx = traitlets.Dict().tag(sync=True)
         state = traitlets.Dict().tag(sync=True)
 
+    class BlurBench(anywidget.AnyWidget):
+        """The blur corrected twice (odin_blur.js): the face of the piece, the published ratio. state: edge, icon."""
+        _esm = HERE / "odin_blur.js"
+        _css = HERE / "odin_console.css"
+        ctx = traitlets.Dict().tag(sync=True)
+        state = traitlets.Dict().tag(sync=True)
+
+    class RadiusBench(anywidget.AnyWidget):
+        """The radius of the ball of Measure Σ (odin_radius.js): the ball on the slice, Σ(r) with ± σ/√N."""
+        _esm = HERE / "odin_radius.js"
+        _css = HERE / "odin_console.css"
+        ctx = traitlets.Dict().tag(sync=True)
+        r = traitlets.Float(0.06).tag(sync=True)
+        sd = traitlets.Float(0.0, allow_none=True).tag(sync=True)
+        pts = traitlets.List().tag(sync=True)
+
     class EdgeBench(anywidget.AnyWidget):
         """The blur of a tomography measured on an edge, and what it does to a grain (odin_edge.js)."""
         _esm = HERE / "odin_edge.js"

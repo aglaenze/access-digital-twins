@@ -68,7 +68,12 @@ Two independent ways to correct the blur, and the referee will believe the resul
   (1.9 / 0.45) changes little with the spectrum of the neutrons (module 2): that ratio times $\Sigma$ of the matrix in
   ODIN's beam estimates your grain without blur.
 """)
-    P.code("M.kit.two_corrections(M)")
+    P.md(r"""
+**Your mission**: find both corrected values on the benches below, by dragging. **A**: lift the true grain until,
+blurred, its center falls on your card. **B**: lift ODIN's grain until it stands to ODIN's matrix as ICON's grain to
+ICON's matrix. The water then follows from the mixture of part 1.
+""")
+    P.code("M.kit.blur_bench(M)")
     P.code(r"""
 t = M.truth
 s_est = t["ratio_icon"] * t["sigma_matrix"]
@@ -94,9 +99,11 @@ M.kit.maja("Objection 2. <i>What is your error bar? A number without one is not 
 ## 3. Objection 2: the error bar
 
 The noise of the tomogram makes $\Sigma$ change from voxel to voxel. **Measure it yourself**: put the cross on plain
-matrix, away from any grain, and add 5 points; their scatter $\sigma$ is the noise of one voxel. *Measure Σ* averages
-the $N$ voxels of a ball, which divides the noise by $\sqrt{N}$. Then **choose the radius of the ball**: a small ball
-is noisy, a large one spills over the matrix around the grain. Find the best compromise.
+matrix, away from any grain, and press *＋ Add this point of matrix* five times, at five places. Each point becomes a
+card (× removes it) and a dot on the graph under the slices; their scatter $\sigma$ is the noise of one voxel.
+*Measure Σ* averages the $N$ voxels of a ball, which divides the noise by $\sqrt{N}$. Then **choose the radius of the
+ball**: drag the rim of the yellow ball on the slice of your grain (or click on the curve beside it). A small ball is
+noisy, a large one spills over the matrix around the grain. Find the best compromise.
 """)
     P.code("M.kit.noise_lab(M)")
     P.code(r"""
