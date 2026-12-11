@@ -21,13 +21,13 @@ You are at ESS, on ODIN, with a piece of the Martian meteorite NWA 7034. The Mar
 **water** is: hydrogen bound in some of its grains. They could have put the rock in the X-ray scanner of their own
 lab, for free, tomorrow. They asked for neutrons instead. **Why?** Guess first, then look at the numbers.
 """)
+    P.code("M.kit.maja(\"Our lab has an X-ray scanner: free, and available tomorrow. Before we fly our rock to Sweden, convince us that neutrons are worth it. Make your guess, then look at the numbers.\", \"The Mars team\")")
     P.code("M.kit.beams_guess(M)")
     P.code(r"""
 q.choice("**So, why ODIN?** What would the X-ray scanner of the lab show of this rock, and what does ODIN show?",
-         ["X-rays would show mostly the iron-rich grains, and hardly the hydrogen; neutrons show where the hydrogen "
-          "is, so where the water is.",
-          "X-rays cannot cross a rock; neutrons can.",
-          "Neutrons give sharper images than X-rays.",
+         ["X-rays show mostly the iron-rich grains; neutrons show where the hydrogen is, so the water.",
+          "X-rays cannot cross a rock of 2 mm: it stops them all; neutrons cross it easily.",
+          "Neutrons give sharper images than X-rays: ODIN sees finer details than a lab scanner.",
           "Both show the same: neutrons are only a matter of habit."],
          answer=0,
          why={1: "X-rays cross a 2 mm rock easily (that is how medical scans and lab scanners work).",
@@ -84,6 +84,7 @@ beamline and the gauges, until the gauges are green, and keep an eye on the gaug
 the image of the rock fills on the screen of the camera. The scintillator also blurs a little by itself (the thick one of the 128-pixel
 camera 100 µm, the thin one 20 µm): the blur gauge adds it. Rest the pointer on ⓘ to learn what a gauge means.
 """)
+    P.code("M.kit.maja(\"The instrument is yours. Set the pinhole, the distance and the camera until every gauge is green, with the shortest <b>beam time</b> you can; then choose the exposure and press <b>Count</b>.\")")
     if P.opt["measure"] == "nicos":
         P.md("You measure in **NICOS**: the control room gives you the commands of each image; type them in NICOS.")
     P.code(f"M.kit.control_room(M, nicos={P.opt['measure'] == 'nicos'}, rotation=False)")
@@ -149,6 +150,7 @@ nothing comes through. One image of the rock is not enough: **take the images yo
 control room. Keep the setup of your image of the rock (pinhole, distance, camera, exposure) and change only what is
 in the beam: the shutter, the rock in or out. Each image appears in the calculator below.
 """)
+    P.code("M.kit.maja(\"An image of the rock alone is not a transmission yet. Think about what else you must measure to turn counts into a fraction of the beam, take those images with the same setup, then compute T in the calculator.\")")
     if P.opt["measure"] == "nicos":
         P.md("You measure in **NICOS**: the control room gives you the commands of each image; type them in NICOS.")
     P.code(f"M.kit.control_room(M, nicos={P.opt['measure'] == 'nicos'}, rotation=False)")

@@ -34,8 +34,8 @@ q.choice("Two samples hold spheres of 3 nm and of 30 nm. Which one sends its neu
          title="Q1. Which sample?")
 q.choice("On the right of the figure, why is each curve **flat** at the smallest Q, before it falls?",
          ["There, the waves scattered by all the parts of a sphere are still in step: they add up fully, whatever Q.",
-          "The detector is saturated at small angles.",
-          "No neutron is scattered at small angles: the flat part is the noise.",
+          "The detector is saturated at small angles, so it cannot count more neutrons there and the curve stops rising.",
+          "No neutron is scattered at small angles: the flat part is only the background noise of the detector.",
           "The spheres are too small to be seen there."],
          answer=0, why={1: "The beam stop protects the detector from the direct beam; the flat part is real scattering.",
                         2: "It is the highest part of the curve: the most scattered neutrons per unit of angle.",

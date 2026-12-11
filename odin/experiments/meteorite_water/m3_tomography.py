@@ -49,6 +49,7 @@ height of the dashed line (*↺ Height of Q2* brings you back to it).
 **When it lies on a bright trace, you have found a grain, and its depth.** *Small details only* removes the slow
 change across the piece.
 """)
+    P.code("M.kit.maja(\"Your turn: choose a height, then hunt for a bright sine curve. When your point lies on it, you know where the grain sits in the slice, depth included, which no single radiograph could tell you.\")")
     P.code("ST = M.kit.sino_tracer(M)")
     P.code(r"""
 t = M.truth
@@ -80,35 +81,39 @@ removes it. The four tabs, in order:
    and what an open beam with one bad pixel does to the slice;
 4. **Your slice**: rebuild the slice of your own tomography (fewer angles, filters, click on your grain).
 """)
+    P.code("M.kit.maja(\"This is the step the software usually hides. Go through the tabs in order: the first three show why the shadows must be filtered, the last one is your own slice. Questions Q3 to Q6 follow the tabs.\")")
     P.code("M.kit.reconstruction_tabs(M)")
     P.code(r"""
 q.choice("**Without a filter**, with all the shadows sent back: what does the slice look like?",
-         ["A blurred glow: each point becomes a star fading away from it, and the values are not Σ.",
-          "Sharp, with Σ in cm⁻¹.", "Empty."],
+         ["A blurred glow: each point spreads into a star, and the values are not Σ.",
+          "Sharp, with Σ in cm⁻¹: each shadow goes back exactly where it came from.",
+          "Empty: the shadows sent back from opposite sides cancel each other."],
          answer=0, why={1: "Choose *none* and compare with *ramp*: edges and values.",
                         2: "The piece is there, but blurred."},
-         explanation="Back-projection puts each value along a whole line: a point gets the right sum, but so do its "
+         explanation="Each point becomes a star fading away from it. Back-projection puts each value along a whole line: a point gets the right sum, but so do its "
                      "neighbors, less and less with the distance (as 1/r).", title="Q3. Plain back-projection")
 q.choice("What do the **ramp** and the **window** do?",
-         ["The ramp removes the blur (sharp edges, Σ in cm⁻¹) but raises the noise; the window lowers the noise for a "
-          "little sharpness.",
-          "The ramp lowers the noise; the window sharpens.", "Both only change the colors."],
+         ["The ramp removes the blur but raises the noise; the window lowers the noise for a little sharpness.",
+          "The ramp lowers the noise but blurs the edges; the window then sharpens the edges again.",
+          "Both only change the colors of the slice: the values of Σ stay the same."],
          answer=0, why={1: "The other way round: compare the noise printed for *ramp* and for the window.",
                         2: "Compare the values of Σ printed."},
-         explanation="The ramp |k| gives back to the fine details the weight back-projection takes from them; the "
+         explanation="With the ramp the edges are sharp and the values are Σ in cm⁻¹. The ramp |k| gives back to the fine details the weight back-projection takes from them; the "
                      "finest details are mostly noise, which the window rolls off.", title="Q4. The filters")
 q.choice("With **1 in 4** (about 8 angles over 180°), what happens?",
-         ["Streaks cross the slice: too few directions to cancel each other; the small grains drown in them.",
-          "Nothing changes.", "The slice gets sharper."],
+         ["Streaks cross the slice: too few directions to cancel each other.",
+          "Nothing changes: 8 directions are enough to rebuild the slice.",
+          "The slice gets sharper: fewer images add up fewer blurs."],
          answer=0, why={1: "Look at the straight lines across the slice.",
                         2: "Sharpness comes from the pixels and the pinhole, not from the angles."},
-         explanation="Each projection leaves a line across the slice; with few angles, the lines show. Fewer angles "
+         explanation="Each projection leaves a line across the slice; with few angles, the lines show, and the small "
+                     "grains drown in them. Fewer angles "
                      "save beam time but add artifacts.", title="Q5. Too few angles")
 q.choice("Arcs of circles centered on the rotation axis appear in your slices. Where do they come from? (Tab 3, *Open "
          "beam*.)",
          ["From the open beam: a pixel a little off, in every image.",
-          "From the grains, which are round.",
-          "From the stage, which wobbles as it turns.",
+          "From the grains: they are round, and leave round marks around them.",
+          "From the stage: it wobbles a little as it turns, so each image is shifted.",
           "From the counting noise of each image."],
          answer=0, why={1: "The arcs are centered on the rotation axis, wherever the grains are.",
                         2: "A wobble would blur the slice, not draw arcs.",
@@ -139,14 +144,15 @@ compares the spot with the matrix, almost independently of the spectrum of the b
 start with the grain you followed in part 2 (the dashed pink ring, where the cross starts), then other bright spots, a
 faintly bright one, a dark one. A click on a card brings the cross back to it.
 """)
+    P.code("M.kit.maja(\"We need the <b>candidates</b>: every bright spot of the piece, where it is and how bright. Keep each one as a card; whether it is water, we will ask you next.\", \"The Mars team\")")
     P.code("M.kit.explorer_when_ready(M, measure=True, mark=\"grain\", cards=True)")
     P.code(r"""
 t = M.truth
 q.choice("**Alone or not?** Move through the slices around your grain. The bright grains of the piece are:",
          ["Grouped in clusters: several small grains close together, and large regions with none.",
-          "Spread evenly through the whole piece.",
+          "Spread evenly through the whole piece: a few grains in every part of it.",
           "Only one: your grain.",
-          "Along the edges of the piece."],
+          "Along the edges of the piece: where the rock was in contact with the air."],
          answer=0, why={1: "Drag the cross up and down on the vertical slice: are there bright grains everywhere?",
                         2: "Look around it: there are others, close by.",
                         3: "Look at the middle of the slices too."},
@@ -179,11 +185,12 @@ M.kit.hardening_data(M)
 q.choice("For X-rays in a white beam, a thick sample hardens the beam (the soft photons are absorbed first). What "
          "happens to ODIN's neutrons (all the wavelengths from 1 to 9 Å, added by the camera) crossing the hydrated "
          "rock?",
-         ["The long wavelengths are removed more: the mean wavelength goes down, the neutron analog of beam hardening.",
-          "Nothing: neutrons are not absorbed.", "The short wavelengths are removed more, as for X-rays."],
+         ["The long wavelengths are removed more: the mean wavelength goes down.",
+          "Nothing: neutrons are not absorbed, so the spectrum stays the same.",
+          "The short wavelengths are removed more, as for X-rays: the beam hardens."],
          answer=0, why={1: "Hydrogen and many nuclei remove neutrons strongly: that is the contrast of this experiment.",
                         2: "For neutrons the cross-sections grow with the wavelength."},
-         explanation="A Σ measured with the camera is an average over the spectrum, which changes with the thickness "
+         explanation="The mean wavelength goes down: the neutron analog of beam hardening. A Σ measured with the camera is an average over the spectrum, which changes with the thickness "
                      "crossed. ODIN can avoid it by selecting the wavelength (time of flight).",
          title="X2. Beam hardening, for neutrons")
 M.md(f"**Before X3.** Your slices are made of voxels {1000 * px_mm:.1f} µm wide: a grain of 0.3 mm spans about "
@@ -192,15 +199,15 @@ M.md(f"**Before X3.** Your slices are made of voxels {1000 * px_mm:.1f} µm wide
      "as much as it is bright, like a center of mass. Each voxel also carries some noise.")
 q.choice(f"Your position comes from slices of {1000 * px_mm:.1f} µm voxels, with a blur of about 0.05 mm. How "
          "precisely is the center of a grain of 0.3 mm known?",
-         ["Better than the blur: the center of a blurred spot is found from all its voxels, to a fraction of the blur "
-          "(a few hundredths of a millimeter), as long as the spot stands well above the noise.",
-          "Only to the size of the grain, 0.3 mm.",
-          "Only to the blur of the first quick image of module 1, 0.17 mm.",
+         ["Better than the blur: to a few hundredths of a millimeter, from all the voxels of the spot.",
+          "Only to the size of the grain, 0.3 mm: its center can be anywhere inside it.",
+          "Only to the blur of the first quick image of module 1, 0.17 mm, the coarsest setup.",
           "Exactly: a tomogram has no error."],
          answer=0, why={1: "The size of the grain limits what is drilled, not how well its center is known.",
                         2: "Your tomography was taken with your sharp setup of module 1.",
                         3: "Every measurement has an error: noise and blur."},
-         explanation="A centroid averages over the many voxels of the spot: its error is about the blur divided by the "
+         explanation="The center of a blurred spot is found from all its voxels, to a fraction of the blur, as long as "
+                     "the spot stands well above the noise. A centroid averages over the many voxels of the spot: its error is about the blur divided by the "
                      "square root of the signal-to-noise. The blur limits the smallest grain that can be seen and the "
                      "value of Σ in it, much less the position of a large one.",
          hints=["What is the center of a blurred spot computed from?"], title="X3. How precise")

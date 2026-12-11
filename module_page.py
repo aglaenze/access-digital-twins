@@ -793,6 +793,37 @@ class Experiment(Module):
         return s
 
 
+_SCROLLER = None
+
+
+def _scroller():
+    """A widget of no size that brings the element of id `target` to the top of the page each time `n` changes, or
+    None where anywidget is missing (then the page stays where it is)."""
+    global _SCROLLER
+    if _SCROLLER is None:
+        try:
+            import anywidget
+            import traitlets as t
+        except ImportError:
+            _SCROLLER = False
+            return None
+
+        class Scroller(anywidget.AnyWidget):
+            _esm = """
+            function render({ model, el }) {
+              el.style.cssText = "width:0;height:0;overflow:hidden";
+              model.on("change:n", () => requestAnimationFrame(() => requestAnimationFrame(() => {
+                const e = document.getElementById(model.get("target"));
+                if (e) e.scrollIntoView({ block: "start", behavior: "smooth" });
+              })));
+            }
+            export default { render };"""
+            target = t.Unicode("").tag(sync=True)
+            n = t.Int(0).tag(sync=True)
+        _SCROLLER = Scroller
+    return _SCROLLER() if _SCROLLER else None
+
+
 class Section(Module):
     """One module in a page of several modules: its header (number, title, duration, progress, Open/Fold) and its
     body, which receives the outputs of its cells in order. Its cells run in a namespace of their own (a copy of the
@@ -806,7 +837,7 @@ class Section(Module):
         self.ns = dict(ns)
         self.ns.update(M=self, q=self.q)
         self.is_open = self.started = False
-        self.head = self.body = self.gate = self.btn = self.foot = None
+        self.head = self.body = self.gate = self.btn = self.foot = self.scroller = None
 
     def _head_html(self):
         k = self.X.chosen.index(self.mod["id"])
@@ -833,8 +864,10 @@ class Section(Module):
         self.gate = w.VBox()
         # the Fold button at the end of the module too (her request of 2026-12-11), always the last child of the body
         end = w.Button(description="Fold this module", icon="chevron-up", layout=w.Layout(width="auto"))
-        end.on_click(lambda _: self.fold())
-        self.foot = w.HBox([end], layout=w.Layout(justify_content="flex-end", margin="10px 0 0 0"))
+        end.on_click(lambda _: self.fold(to_next=True))
+        self.scroller = _scroller()
+        self.foot = w.HBox([end] + ([self.scroller] if self.scroller else []),
+                           layout=w.Layout(justify_content="flex-end", margin="10px 0 0 0"))
         self.body = w.VBox([self.gate, self.foot], layout=w.Layout(display="none", padding="0 0 12px 0"))
         display(w.VBox([w.HBox([self.head, self.btn], layout=w.Layout(align_items="center")), self.body])
                 .add_class("mp-sec"))
@@ -853,12 +886,19 @@ class Section(Module):
                                              "the page: this module starts as soon as it is mounted.</div>")]
         self.X.refresh_toc()
 
-    def fold(self):
+    def fold(self, to_next=False):
         self.is_open = False
         self.body.layout.display = "none"
         self.btn.description, self.btn.icon = "Open", "chevron-down"
         self.head.value = self._head_html()
         self.X.refresh_toc()
+        # folded from its end (her request of 2026-12-11): the page goes to the start of the next module (of this one,
+        # if it is the last), not to wherever the shorter page happens to leave it
+        if to_next and self.scroller is not None:
+            ids = self.X.chosen
+            k = ids.index(self.mod["id"])
+            self.scroller.target = f"sec-{ids[k + 1] if k + 1 < len(ids) else ids[k]}"
+            self.scroller.n += 1
 
     def prepare(self):
         """The data of the earlier modules that this one needs: there, the cells run; missing, the catch-up is offered

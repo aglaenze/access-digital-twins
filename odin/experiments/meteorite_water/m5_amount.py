@@ -143,8 +143,8 @@ q.number(f"**The noise.** On the bench above, put the ball at **0.06 mm** (about
          title="Q3. The noise")
 q.choice("**What limits you?** Compare the noise with the correction of the blur.",
          ["The blur: it moves the value by several points of water, the noise by a fraction of a point.",
-          "The noise: a longer count would fix everything.",
-          "Neither: the number is exact."],
+          "The noise: it scatters every voxel, and a longer count would fix everything.",
+          "Neither: both are far below one point of water, so the number can be taken as exact."],
          answer=0, why={1: "A longer count lowers the noise, not the blur.",
                         2: "Both are there; one is much larger."},
          explanation="The blur dominates and always lowers the value: smaller pixels, a smaller pinhole or a shorter "
@@ -174,29 +174,29 @@ their true ratio (part 2), and smoothing fades them a little more.
     P.code(r"""
 q.choice("Without smoothing and with a threshold of 1.5, more than 10 % of the voxels are above it. Why is that not "
          "the H-rich volume?",
-         ["Most of them are plain matrix pushed up by the noise: the red part, the folded low side, is almost all of "
-          "it.",
-          "Because the H-rich regions really fill 10 % of the piece.",
-          "Because the threshold is above the matrix.",
+         ["Most of them are plain matrix pushed up by the noise: the red part is almost all of it.",
+          "Because the H-rich regions really fill 10 % of the piece: the count is right.",
+          "Because the threshold is above the matrix: it misses most of the H-rich voxels.",
           "Because smoothing adds voxels."],
          answer=0, why={1: "Look at the red and blue parts above the threshold: the blue is tiny.",
                         2: "1.5 is close to the matrix (1) for a noise of 0.8 per voxel.",
                         3: "There is no smoothing here."},
-         explanation="One voxel scatters by about 0.8 of the matrix: a threshold of 1.5 is less than one σ above the "
+         explanation="The red part is the folded low side: plain matrix. One voxel scatters by about 0.8 of the matrix: a threshold of 1.5 is less than one σ above the "
                      "matrix, and the noise alone puts about a quarter of the voxels above it. Subtracting the folded "
                      "low side removes them; smoothing (averaging neighbors) narrows the peak.",
          hints=["Compare the red and the blue parts of A."], title="Q5. Noise or regions?")
 q.choice("With a smoothing of 2 voxels, the excess stays about flat (near 0.6 % with Maja's tomography) for thresholds "
          "from 1.5 to 1.8, then falls toward 0 above 2.5. Why does it fall?",
          ["The blur and the smoothing have spread the H-rich regions over the matrix: their voxels rarely read more "
-          "than 2.5. A high threshold misses them, as Measure Σ read less than the true ratio (part 2).",
-          "Because there is no H-rich region at all.",
-          "Because the noise grows at high ratios.",
+          "than 2.5.",
+          "Because there is no H-rich region at all: the flat excess at lower thresholds was only noise.",
+          "Because the noise grows at high ratios: above 2.5 the fold removes the real voxels too.",
           "Because the dry minerals are above 2.5."],
          answer=0, why={1: "Your cards found ratios near 3 before smoothing: they are there.",
                         2: "The noise is the same everywhere; only fewer voxels reach high values.",
                         3: "Dry minerals read 1.8 at most, before any blur."},
-         explanation="The count is a compromise, like the radius of the ball in part 3: too much noise and the fold "
+         explanation="A high threshold misses them, as Measure Σ read less than the true ratio (part 2). "
+                     "The count is a compromise, like the radius of the ball in part 3: too much noise and the fold "
                      "cannot clean it, too high a threshold and the faded regions are missed. Where it is flat, the "
                      "count reads about half a percent of the volume, near the 0.4 % of Naver et al.; with 1 voxel of "
                      "smoothing it is never flat (0.8 % at 2, 0.15 % at 3): that spread is the honest error bar of such a "
@@ -232,6 +232,7 @@ q.number("Naver et al. estimate that these regions hold 635 ppm of water, of the
 Assemble your report to the Mars team from your own numbers: each piece has one right choice. Then **open the box**: a
 twin knows the truth, which a real experiment never does. Was your error bar honest?
 """)
+    P.code("M.kit.maja(\"We are waiting for your report. Build it from your own numbers: we will read every line, and so will the referee.\", \"The Mars team\")")
     P.code("M.kit.report_builder(M)")
     P.code("M.kit.open_box(M)")
     P.md(r"""

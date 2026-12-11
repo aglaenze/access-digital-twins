@@ -109,8 +109,10 @@ q.number("For a full sphere $R_g = \sqrt{3/5}\,R$. Which radius $R$ (in Å) do y
          explanation=f"R = 1.29 × Rg. With the exact Rg it gives {t['radius']:.0f} Å, the true radius of the batch.",
          title="Q3. From Rg to the radius")
 q.choice("Which analysis needs an assumption on the **shape** of the particles: the Guinier fit, or turning Rg into a "
-         "radius?", ["Turning Rg into a radius (R = √(5/3)·Rg holds for full spheres only)", "The Guinier fit",
-                     "Both", "Neither"],
+         "radius?", ["Turning Rg into a radius (R = √(5/3)·Rg holds for full spheres only)",
+                     "The Guinier fit (the straight line of ln I versus Q² holds for spheres only)",
+                     "Both (the Guinier law and R = √(5/3)·Rg are both laws of spheres)",
+                     "Neither (Rg and R are both sizes that hold for any shape)"],
          answer=0, why={1: "The Guinier law holds at small Q for particles of any shape: it gives Rg whatever the shape.",
                         2: "The Guinier fit does not assume a shape.",
                         3: "R = √(5/3)·Rg is the relation of a full sphere; a rod or a shell has another."},

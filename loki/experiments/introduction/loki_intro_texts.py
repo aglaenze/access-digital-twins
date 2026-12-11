@@ -114,11 +114,13 @@ Q6 = r"""
 q.choice("With the rear bank at 5 m (28.5 m from the source), the band 3 to 11.5 Å of one pulse arrives over 61 ms, "
          "less than the 71.4 ms between two pulses. Tomas moves the rear bank from 5 m to 10 m behind the sample and "
          "keeps the same band. What happens?",
-         ["The flight from the source grows from 28.5 to 33.5 m, so the spread of the arrival times grows in the same "
-          "proportion, to about 72 ms: more than 71.4 ms. The band must be made narrower.",
-          "The spread doubles, to about 122 ms: the detector is twice as far.",
+         ["The spread of the arrival times grows to about 72 ms, more than the 71.4 ms between pulses: the band must "
+          "be made narrower.",
+          "The spread doubles, to about 122 ms, because the detector is twice as far: the band must be cut to half "
+          "its width.",
           "Nothing changes: the choppers fix the arrival times.",
-          "The neutrons slow down on the longer path, so the whole band moves to longer wavelengths."],
+          "The neutrons slow down on the longer path, so the whole band moves to longer wavelengths and arrives "
+          "later."],
          answer=0,
          why={1: "Twice as far from the sample, yes, but the flight starts at the source: 28.5 m becomes 33.5 m, only "
                  "18 % longer.",
@@ -129,7 +131,8 @@ q.choice("With the rear bank at 5 m (28.5 m from the source), the band 3 to 11.5
          hints=["The time of flight is counted from the source, not from the sample.",
                 "Arrival time = distance × λ / 3956. How does the difference between 3 Å and 11.5 Å change when the "
                 "distance goes from 28.5 m to 33.5 m?"],
-         explanation="(11.5 − 3) Å × 33.5 m / 3956 = 72 ms, more than the 71.4 ms between pulses (and the pulse itself "
+         explanation="The flight from the source grows from 28.5 to 33.5 m, so the spread of the arrival times grows "
+                     "in the same proportion: (11.5 − 3) Å × 33.5 m / 3956 = 72 ms, more than the 71.4 ms between pulses (and the pulse itself "
                      "lasts 2.86 ms more). A neutron arriving 80 ms after a pulse could then be a slow one of that "
                      "pulse or a fast one of the next: LoKI would give it the wrong wavelength, hence the wrong Q. "
                      "This is why the twin, like LoKI, uses the narrower band 3 to 10 Å (8 m collimation) with the "

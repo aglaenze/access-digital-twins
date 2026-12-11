@@ -58,28 +58,30 @@ q.numbers("Set the **3 cm** pinhole and **20** angles of **5 min**, then compare
 """)
     P.code(r"""
 q.choice("With 128 px the noise is tiny. Why is it still a bad choice tonight?",
-         ["The blur of its voxels (and its thick scintillator) spreads an H-rich region of 0.08 mm over the matrix: "
-          "Measure Σ reads a ratio of about 1.2, as on a dry mineral. Hydrogen can no longer be told.",
-          "It is not: the lower the noise, the better.",
-          "128 px cannot see the piece whole.",
-          "128 px needs more angles than the night allows."],
+         ["The blur of its voxels spreads an H-rich region of 0.08 mm over the matrix: it reads about 1.2, like a dry "
+          "mineral.",
+          "It is not: the lower the noise, the better, and 128 px gives the lowest noise of all.",
+          "128 px cannot see the piece whole: its field is too small for the 8 mm piece.",
+          "128 px needs more angles than the night allows: each large voxel needs more directions to rebuild."],
          answer=0, why={1: "Look at the ruler: the blue dot of the water clast falls next to the dry clast.",
                         2: "The field of the camera is the same, 14 mm, whatever the pixels.",
                         3: "Fewer pixels across the piece need fewer angles, not more."},
          explanation="A grain smaller than the blur keeps only 1 − 2^−(d/b)² of its contrast (module 4). With 128 px "
-                     "the blur of a slice is about 0.24 mm, three times the H-rich region: its ratio falls from 4.8 to "
-                     "about 1.2, the ratio of a dry mineral. The test of module 4 needs 3.",
+                     "the blur of a slice (its voxels and its thick scintillator) is about 0.24 mm, three times the "
+                     "H-rich region: its ratio falls from 4.8 to about 1.2, the ratio of a dry mineral. The test of "
+                     "module 4 needs 3: hydrogen can no longer be told.",
          hints=["Click 128 px and look at the blue dot on the ruler B."], title="Q2. Why not 128 px?")
 q.choice("With 256 px, what happens on the ruler?",
-         ["The water clast reads about 2: between dry and wet. Noise is lower, but the test of module 4 is lost.",
-          "It is the best of both: low noise and a sharp clast.",
-          "Nothing changes from 512 px.",
+         ["The water clast reads about 2, between dry and wet: the test of module 4 is lost.",
+          "It is the best of both: lower noise, and the clast still reads above 3.",
+          "Nothing changes from 512 px: the clast reads the same, only the noise is lower.",
           "The dry clast reads above 3."],
          answer=0, why={1: "Read the blue dot: it is below 3.",
                         2: "The voxels are twice as large: the blur doubles, and the noise falls by 4.",
                         3: "A dry clast stays near 1.2 to 1.3."},
          explanation="With 55 µm voxels the blur of a slice is about 0.11 mm, larger than the 0.08 mm of the H-rich "
-                     "region: it keeps about 30 % of its contrast and reads about 2. Only 512 px keeps the clast above "
+                     "region: it keeps about 30 % of its contrast and reads about 2. The noise is lower, but the test is lost. "
+                     "Only 512 px keeps the clast above "
                      "3; the game is then to count enough neutrons with it, in as little beam as possible.",
          hints=["Click 256 px and look at the blue dot."], title="Q3. And 256 px?")
 """)
@@ -106,10 +108,10 @@ On the **drilling table**, each card sits where you found it on the face of the 
 
 Then **send the target**. You may send again: the last target counts.
 """)
+    P.code("M.kit.maja(\"Our ion probe is booked for the day after tomorrow. Send us <b>one</b> position to drill, and how sure you are: we only get one try.\", \"The Mars team\")")
     P.code(r"""
 q.choice("One of your cards reads a ratio of **1.3**. Do you send it?",
-         ["No: 1.3 is a clast without hydrogen (dry clasts read 1.2 to 1.3, iron oxides up to 1.8). Hydrogen gives 3 "
-          "and more.",
+         ["No: 1.3 is what a dry clast reads; hydrogen gives 3 and more.",
           "Yes: it is brighter than the matrix, so it holds water.",
           "Yes: any spot brighter than the matrix is a clast with water.",
           "No: water makes a spot darker."],
@@ -117,25 +119,24 @@ q.choice("One of your cards reads a ratio of **1.3**. Do you send it?",
                         2: "The clasts without hydrogen are 1.3 times the matrix.",
                         3: "Hydrogen removes neutrons: an H-rich region has a larger Σ, so it is brighter."},
          explanation="The ratio to the matrix is the test of module 4: only hydrogen reaches 3 and more. A grain at "
-                     "1.3 is a clast without hydrogen: drilling it would bring back dry rock.",
+                     "1.3 is a clast without hydrogen (dry clasts read 1.2 to 1.3, iron oxides up to 1.8): drilling it would bring back dry rock.",
          hints=["The green zone of the ruler on the drilling table."], title="Q4. Bright is not enough")
 q.choice("A card reads **2.4**, but its five slices give **1.0, 1.1, 2.4, 1.0, 0.9**. What is it?",
-         ["A speck of noise: the noise of each slice is drawn anew, while an H-rich region (55 µm or more) spans "
-          "two slices of 27.5 µm or more.",
-          "A water clast exactly one slice thick: send it.",
+         ["A speck of noise: it is bright in one slice only, while an H-rich region spans two slices or more.",
+          "A water clast exactly one slice thick, 27.5 µm: send it, 2.4 is bright enough.",
           "A dry clast seen at an angle.",
-          "An error of the five slices: trust the card."],
+          "An error of the five slices: trust the card, it was measured on the spot itself."],
          answer=0, why={1: "The H-rich regions are 55 to 245 µm: two slices or more.",
                         2: "A dry clast reads about 1.3 in every slice where it is.",
                         3: "The five slices measure Σ as Measure Σ does, at other heights."},
-         explanation="The noise of different slices is independent; a clast is not. A real H-rich region is still "
+         explanation="The noise of different slices is independent (drawn anew in each); a clast is not: an H-rich "
+                     "region (55 µm or more) spans two slices of 27.5 µm or more. A real H-rich region is still "
                      "bright one slice up and one slice down; this one falls back to the matrix at once.",
          hints=["What is above and below a clast? and a speck?"], title="Q5. A spot or noise?")
 q.choice("The three large clasts of a piece lie within about 1 mm of each other. How does that help you?",
-         ["They sit in one cluster: around a card at 3 or more, look for its bright neighbors; the large ones are "
-          "there.",
-          "It does not: they are placed at random, each on its own.",
-          "It means the piece was cut through a single clast.",
+         ["They sit in one cluster: around a card at 3 or more, look for its bright neighbors.",
+          "It does not: they are placed at random, each on its own, anywhere in the piece.",
+          "It means the piece was cut through a single clast, seen three times in the slices.",
           "It means the hydrogen moved after the rock formed."],
          answer=0, why={1: "Naver et al. found the H-rich phases in localized clusters, and the twin places them so.",
                         2: "They are distinct clasts, of different sizes.",

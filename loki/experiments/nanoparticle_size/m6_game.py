@@ -24,9 +24,9 @@ Before you start, plan your night.
 q.choice("Which plan for the night?",
          ["One empty beam and one D₂O, then each vial: the references serve the three vials, as they were measured in "
           "the same configuration.",
-          "An empty beam and a D₂O before each vial: three of each.",
+          "An empty beam and a D₂O before each vial: three of each, so that each vial has its own fresh references.",
           "Only the three vials: the references are not needed tonight.",
-          "Only one vial, for as long as possible: the three lines make the same particles."],
+          "Only one vial, for as long as possible: the three lines make the same particles, so one radius serves all."],
          answer=0, why={1: "The empty beam and the solvent do not change between the vials: measuring them three times "
                            "wastes beam time.",
                         2: "Without them, no transmission and no subtraction of the solvent: no I(Q) in absolute units, "
@@ -38,7 +38,8 @@ q.choice("Which plan for the night?",
 q.choice("Module 1 counted the batch for 300 s and found its radius with an uncertainty well below 1 Å. Tonight you "
          "count a vial for 75 s. How large do you expect the uncertainty of its radius?",
          ["About twice as large: 4 times fewer neutrons, and the uncertainty goes as 1/√N.",
-          "4 times larger.", "The same.", "Too large to decide anything."],
+          "4 times larger: 4 times fewer neutrons, and the uncertainty goes as 1/N.", "The same.",
+          "Too large to decide anything: the radius is lost in the noise after only 75 s."],
          answer=0, why={1: "The uncertainty goes as 1/√N, not 1/N: √4 = 2.",
                         2: "Fewer neutrons always mean a larger statistical uncertainty.",
                         3: "Twice a fraction of an Å is still far smaller than the distance to the limits of the window, "

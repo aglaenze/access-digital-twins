@@ -65,22 +65,26 @@ q.choice("**Your verdict.** What do you write in the report to Fyr?", verdicts, 
                 "with your uncertainty."], title="Q2. The verdict")
 q.choice("The statistical uncertainty of your radius is a fraction of an Å. What else could make it wrong, and how would "
          "you check it?",
-         ["The model: the radius assumes full, identical spheres and a known contrast; Guinier (no shape assumed) agreeing "
-          "within a few % with the sphere fit is the check.",
-          "Nothing: the statistical uncertainty is the whole uncertainty.",
-          "The counting time: count ten times longer and the radius will be exact.",
+         ["The model: the radius assumes full, identical spheres; Guinier agreeing with the sphere fit within a few % "
+          "is the check.",
+          "Nothing: the statistical uncertainty is the whole uncertainty, so a fraction of an Å is the true precision.",
+          "The counting time: count ten times longer and the radius becomes exact, whatever the shape of the particles.",
           "The color of the particles."],
          answer=0, why={1: "The statistical uncertainty only says how well the model is pinned down by the data, not "
                            "whether the model is right.",
                         2: "A longer count reduces the statistical uncertainty, not an error of the model.",
                         3: "Neutrons do not see colors: only the scattering length density."},
-         explanation="A systematic error (wrong shape, polydispersity, resolution, contrast) does not shrink with "
-                     "counting. Two independent analyses that agree (Guinier, sphere fit) and a model that leaves only "
+         explanation="The sphere fit also assumes a known contrast; the Guinier fit assumes no shape, which is why "
+                     "their agreement is a check. A systematic error (wrong shape, polydispersity, resolution, contrast) "
+                     "does not shrink with counting. Two independent analyses that agree (Guinier, sphere fit) and a model that leaves only "
                      "noise in the residuals are the usual checks.",
          hints=["Does the fit tell you whether the particles are really spheres?"], title="Q3. Beyond the error bar")
 q.choice("Why does Fyr ask for SANS rather than an electron microscope?",
          ["SANS averages over the billions of particles of the batch, in the liquid; a microscope sees a few hundred, "
-          "dried on a grid.", "The microscope cannot see silica.", "SANS is cheaper.", "SANS gives an image of each particle."],
+          "dried on a grid.",
+          "The microscope cannot see silica: its electrons go straight through the glass without being deflected.",
+          "SANS is cheaper.",
+          "SANS gives an image of each particle, sharper than a microscope since neutrons have a shorter wavelength."],
          answer=0, why={1: "It can; but it sees few particles, out of their liquid.",
                         2: "Beam time at ESS is not cheap; the reason is what it measures.",
                         3: "SANS gives no image: a curve, averaged over all the particles."},
@@ -106,8 +110,7 @@ q.number("The Guinier law holds while $Q R_g$ stays below about 1.3. Up to which
          explanation=f"1.3 / 155 Å = {1.3 / 155:.4f} Å⁻¹: the measured curve must start below it.",
          title="Q5. The Guinier range")
 q.choice("Which configuration of LoKI do you choose for the new particles?",
-         ["8 m collimation, rear bank at 10 m (from about 0.003 Å⁻¹), and count longer: the beam is more parallel, with "
-          "fewer neutrons.",
+         ["8 m collimation, rear bank at 10 m (from about 0.003 Å⁻¹), and count longer: the beam is more parallel.",
           "3 m collimation, rear bank at 5 m: the most neutrons.",
           "The same as for the 5 nm particles: the curve starts at 0.006 Å⁻¹, below the 0.0084 Å⁻¹ needed.",
           "Pulse skipping with the rear bank at 5 m: the longest wavelengths reach the lowest Q."],
@@ -231,16 +234,17 @@ q.number("From the table: how many times fewer neutrons per second does the samp
                      "would need about 12 times longer. That is the price of the low Q.",
          title="Q7. The price of the low Q")
 q.choice("For **your 5 nm batch**, what did the 8 m configuration change?",
-         ["Nothing that matters: the same Rg within the uncertainties. Tomas's settings already covered the Guinier range "
-          "of 5 nm particles, with 12 times more neutrons; the 8 m collimation is for larger particles.",
-          "The radius: with Tomas's settings it was wrong.",
-          "The precision of the radius: 12 times better with the 8 m collimation.",
+         ["Nothing that matters: the same Rg within the uncertainties; Tomas's settings already covered its Guinier "
+          "range.",
+          "The radius: with Tomas's settings it was wrong, since the 3 m collimation smears the curve too much.",
+          "The precision of the radius: 12 times better with the 8 m collimation, whose beam is more parallel.",
           "The 8 m collimation was needed to reach the Guinier range of 5 nm particles."],
          answer=0, why={1: "Compare the two values of Rg in the table with their uncertainties.",
                         2: "Fewer neutrons do not give a more precise result.",
                         3: "Q·Rg < 1.3 means Q < 1.3/39 ≈ 0.033 Å⁻¹ for this batch: both curves start far below."},
          explanation="Choose the configuration from the size you expect: Q·Rg < 1.3 must be covered with points to "
-                     "spare. For 5 nm particles (Q < 0.033 Å⁻¹) the 3 m collimation does it with the most neutrons; for "
+                     "spare. For 5 nm particles (Q < 0.033 Å⁻¹) the 3 m collimation does it, with 12 times more "
+                     "neutrons than the 8 m collimation, which is for larger particles; for "
                      "particles 4 times larger (Q < 0.0084 Å⁻¹) only the 8 m collimation does.",
          hints=["Where does the Guinier range of your batch end? Do both curves start below it?"],
          title="Q8. Which configuration for this batch?")
@@ -276,39 +280,45 @@ which range of $Q$ pins down the size? Then run the test.
                       "accept=M.kit.accept_bank(M, 'middle'))])", OWN_BANKS_SOLUTION, name="banks", timeout=120)
     P.code(r"""
 q.choice("What does the table show?",
-         ["The rear bank alone gives R and φ almost as precisely as all the banks together; the front banks alone give "
-          "them fifteen times less precisely or worse.",
-          "The front banks give the most precise radius: they see the largest angles.",
-          "Every bank gives the same precision: they count the same neutrons.",
+         ["The rear bank alone gives R and φ almost as precisely as all the banks; the front banks alone, far less "
+          "precisely.",
+          "The front banks give the most precise radius: they see the largest angles, where the details of the shape are.",
+          "Every bank gives the same precision: they all count neutrons from the same sample, only at other angles.",
           "The middle banks decide everything."],
          answer=0, why={1: "Read the uncertainties of R in the table: the front banks have by far the largest.",
                         2: "Compare the ± of R and φ line by line.",
                         3: "The middle banks help, but the rear bank alone is already close to all the banks."},
-         explanation="With the detector at 5 m the rear bank covers 0.006-0.26 Å⁻¹: the Guinier range (which fixes the "
+         explanation="The front banks alone give R and φ fifteen times less precisely or worse. With the detector at "
+                     "5 m the rear bank covers 0.006-0.26 Å⁻¹: the Guinier range (which fixes the "
                      "intensity at Q = 0, so φ) and the first minimum at Q = 4.49/R ≈ 0.09 Å⁻¹ (which fixes R). The front "
                      "banks see Q above 0.1 Å⁻¹, where the intensity has fallen a hundred times and more (roughly as "
                      "1/Q⁴): few neutrons, large relative errors.",
          hints=["Where are the Guinier range and the first minimum (Q = 4.49/R) of your batch? Which bank covers them?"],
          title="Q9. Which banks?")
 q.choice("Then why does LoKI have front and middle banks at all?",
-         ["To measure larger Q in the same count: smaller objects, the shape of the particles at short distances, the "
-          "flat background, and samples whose structure lies there (micelles, proteins, pores of 1-2 nm).",
-          "To catch the direct beam.", "Only to measure the transmission.", "They are spares in case the rear bank fails."],
+         ["To measure larger Q in the same count: smaller objects, the flat background, and samples whose structure "
+          "lies there.",
+          "To catch the direct beam, which spreads out after the sample and would otherwise miss the rear bank.",
+          "Only to measure the transmission: they count the neutrons that cross the sample without being scattered.",
+          "They are spares in case the rear bank fails."],
          answer=0, why={1: "The direct beam goes to the beam stop, in the middle of the rear bank.",
                         2: "The transmission is measured by the monitors.",
                         3: "They see other angles, so other Q: they measure at the same time, not instead."},
-         explanation="For Fyr's 5 nm spheres the rear bank carries the result, but LoKI is built for all sizes at once: "
+         explanation="Larger Q shows the shape of the particles at short distances, and the structure of samples such "
+                     "as micelles, proteins or pores of 1-2 nm. For Fyr's 5 nm spheres the rear bank carries the result, but LoKI is built for all sizes at once: "
                      "the nine banks cover Q from about 0.003 to 0.5 Å⁻¹ in one count, from about 100 nm down to 1 nm.",
          hints=["Q ≈ 2π/size: which sizes does Q = 0.3 Å⁻¹ see?"], title="Q10. Nine banks")
 """)
     P.further("Another setting of LoKI.", r"""
 q.choice("With pulse skipping the choppers let one ESS pulse in two through. Why does each bank then see a wider Q range?",
-         ["The pulses used are 143 ms apart instead of 71 ms, so the wavelength band can be twice as wide (3-21.4 Å), and "
-          "each pixel sees Q = 4π sin θ / λ over more wavelengths.",
-          "The detector moves closer.", "There are twice as many neutrons.", "The particles look larger."],
+         ["The pulses used are 143 ms apart instead of 71 ms, so the wavelength band can be twice as wide (3-21.4 Å).",
+          "The detector moves closer to the sample, so each bank covers a wider range of scattering angles.",
+          "There are twice as many neutrons, so the weak signal at the edges of each bank becomes measurable.",
+          "The particles look larger."],
          answer=0, why={1: "Nothing moves: the gain comes from the wavelengths.",
                         2: "The other way round: half of the pulses are lost.",
                         3: "Only the range of Q measured at once changes."},
-         explanation="A wider band of wavelengths at a fixed angle means a wider range of Q in one setting; the price is "
+         explanation="Each pixel sees Q = 4π sin θ / λ over more wavelengths: a wider band of wavelengths at a fixed "
+                     "angle means a wider range of Q in one setting; the price is "
                      "half of the source pulses.", title="X1. Pulse skipping")
 """)

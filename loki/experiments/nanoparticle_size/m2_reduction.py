@@ -81,7 +81,9 @@ first time.
     P.code(r"""
 q.choice("What does the **subtraction of the solvent** remove?",
          ["The scattering of the heavy water and of the quartz cell, which are in both measurements.",
-          "The particles.", "The direct beam.", "The noise of the detector."],
+          "The particles: what is left is the scattering of the heavy water and of the cell.",
+          "The direct beam: the neutrons that crossed the sample without being scattered.",
+          "The noise of the detector."],
          answer=0, why={1: "The particles are only in the sample: they remain.",
                         2: "The direct beam is hidden by the beam stop.",
                         3: "Noise does not subtract away: it adds (the error bars grow)."},
@@ -135,13 +137,16 @@ q.choice("On your curve, where are the **largest structures** of the sample seen
          title="Q3. Reading I(Q)")
 q.choice("Why does it matter that I(Q) is in **absolute units** (cm⁻¹ sr⁻¹)?",
          ["The height of the curve then depends on the amount of particles and their contrast: a fit gives the volume "
-          "fraction, and two instruments can be compared.",
-          "It makes the curve look nicer.", "It is required to read the radius.", "It removes the background."],
+          "fraction.",
+          "It makes the curve look nicer.",
+          "It is required to read the radius: the radius comes from the height of the curve at the smallest Q.",
+          "It removes the background: the scattering of the solvent cancels once the curve is in cm⁻¹ sr⁻¹."],
          answer=0, why={1: "It changes the meaning of the numbers, not the look.",
                         2: "The radius comes from the shape of the curve (where it falls), not its height.",
                         3: "The background is removed by the subtraction."},
          explanation="Normalized by the incident neutrons, the transmission and the thickness, I(Q) no longer depends on "
-                     "the instrument or the counting time: module 4 reads the volume fraction from its height.",
+                     "the instrument or the counting time: module 4 reads the volume fraction from its height, and two "
+                     "instruments can be compared.",
          hints=["What does the height of the curve tell, once in absolute units?"], title="Q4. Absolute units")
 """)
     P.md(r"""
@@ -151,8 +156,8 @@ q.choice("Why does it matter that I(Q) is in **absolute units** (cm⁻¹ sr⁻¹
     P.code(r"""
 q.choice("What does a LoKI detector record for **each neutron** (open *Under the hood* above)?",
          ["Which pixel it hit and when it arrived after the source pulse: the pixel gives the angle, the time gives λ.",
-          "Its scattering vector Q, measured directly.",
-          "The size of the particle that scattered it.",
+          "Its scattering vector Q, measured directly by the detector from the straw it hit and its energy.",
+          "The size of the particle that scattered it, from the angle at which the neutron was deflected.",
           "Nothing: only the total number of neutrons."],
          answer=0, why={1: "Q is computed afterwards, from the angle and the wavelength.",
                         2: "The size comes at the very end, from a model fitted to I(Q).",

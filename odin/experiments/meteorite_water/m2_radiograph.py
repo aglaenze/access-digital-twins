@@ -80,15 +80,16 @@ rock changes with the wavelength. Move the slider.
 t = M.truth
 q.choice(f"**Two values.** Naver et al. give Σ = {t['icon_matrix']:.2f} cm⁻¹ for this matrix, for neutrons of "
          f"25 meV (1.8 Å). You measured about {t['sigma_matrix']:.2f} cm⁻¹ on ODIN. Why is yours larger?",
-         ["ODIN's camera counts neutrons of many wavelengths, mostly longer than 1.8 Å, and the rock attenuates "
-          "slower neutrons more: Σ measured on ODIN is the average of Σ(λ) over its spectrum.",
-          "The piece is thicker on ODIN.",
-          "ODIN's camera is less efficient.",
+         ["ODIN's camera counts neutrons of many wavelengths, mostly longer than 1.8 Å, and the rock stops slow "
+          "neutrons more.",
+          "The piece is thicker on ODIN: the beam crosses more rock, so the rock stops more of its neutrons.",
+          "ODIN's camera is less efficient: it records fewer of the neutrons, so the rock looks darker.",
           "The matrix has changed since it was measured."],
          answer=0, why={1: "It is the same piece: 2 mm along the beam at 0°, and Σ is per cm anyway.",
                         2: "The efficiency of the camera divides out in T: the open beam has it too.",
                         3: "A rock 4.4 billion years old does not change in a few years."},
-         explanation=f"Look at the two plots above: ODIN's camera sees neutrons of mean wavelength {t['lam_mean']:.1f} Å, "
+         explanation=f"Σ measured on ODIN is the average of Σ(λ) over its spectrum. "
+                     f"Look at the two plots above: ODIN's camera sees neutrons of mean wavelength {t['lam_mean']:.1f} Å, "
                      "and Σ of the matrix grows with λ (slower neutrons stay longer near each nucleus: absorption grows "
                      "as λ, and hydrogen scatters slow neutrons more). Averaged over ODIN's spectrum, Σ is larger than "
                      "at 1.8 Å. A value of Σ always goes with its neutrons: compare values of the same beam. "
@@ -113,16 +114,16 @@ q.number("**The dark grains.** Put the probe on one of the darkest grains of the
                      "quick image. With a noise over a grain of 0.2 %, each is measured to about ±0.2 %: why Maja wanted "
                      "it ten times smaller than the contrast.", title="Q6. The dark grains")
 q.choice("**What are they?** Can you tell from this image that the dark grains hold water?",
-         ["No. They stop more neutrons than the rock, as hydrogen would. But one image adds up all the rock along the "
-          "beam: a grain of iron oxide, or two grains one behind the other, would look the same.",
-          "Yes: only hydrogen can make a grain darker.",
-          "No: they are noise."],
+         ["No. They stop more neutrons than the rock, as hydrogen would, but so would a grain of iron oxide.",
+          "Yes: only hydrogen can make a grain this much darker than the rock, so each one holds water.",
+          "No: they are noise, specks left by counting too few neutrons in each pixel."],
          answer=0,
          why={1: "Iron stops neutrons too[[m1:  (look at the chart of module 1) || ]], and so does a grain that is simply thicker "
                  "along the beam.",
               2: "Noise changes from one image to the next; the grains stay at the same place in every image."},
          explanation="One image cannot tell what a dark grain is, nor how deep it sits in the rock: each pixel adds up "
-                     "the whole 2 mm along the beam. Part 2 shows why.", title="Q7. Water?")
+                     "the whole 2 mm along the beam. A grain of iron oxide, or two grains one behind the other, would "
+                     "look the same. Part 2 shows why.", title="Q7. Water?")
 """)
     P.md(r"""
 ## 2. Where are the grains?
@@ -133,13 +134,14 @@ to put a grain (choose first its kind: with water or without), drag it to move i
 or the *Size* slider, until your model (blue line) follows what the camera measured (gray dots). Then **turn the
 rock** (*Turn*, or the slider) and look again: does your model still fit at every angle?
 """)
+    P.code("M.kit.maja(\"Now play the camera backward. Put grains in the slice until your blue line follows the gray dots, then <b>turn the rock</b>: a model that fits at one angle only is not the right one.\")")
     P.code("M.kit.shadow_lab(M)")
     P.code(r"""
 q.choice("**At θ = 0°.** You moved a grain toward the front or the back of the slice (its depth z). What happened to "
          "the profile your model gives at 0°?",
-         ["Nothing: at 0° the beam crosses the whole depth, and the camera adds up everything along it.",
-          "The peak moved on the camera.",
-          "The peak got higher when the grain came closer to the camera.",
+         ["Nothing: at 0° the camera adds up everything along the beam, whatever the depth.",
+          "The peak moved on the camera: it shifted sideways as the grain went deeper.",
+          "The peak got higher when the grain came closer to the camera: its shadow spread less.",
           "The peak got wider."],
          answer=0, why={1: "Move z at θ = 0° and watch: the peak stays where it is.",
                         2: "The beam is parallel: the distance to the camera does not change the shadow.",
@@ -168,12 +170,12 @@ q.number(f"**A faint contrast.** An H-rich grain has Σ = {t['sigma_h1']:.2f} cm
                      "among 2 mm of rock.", title="Q10. A faint shadow")
 q.choice("Turn the rock from 0° to 180° and compare the profiles at 0° and at 180°. Why does a tomography with ODIN's "
          "parallel beam stop at 180°?",
-         ["At 180° the camera sees the same lines through the rock, crossed the other way: the profile of 0°, mirrored.",
-          "To save time: 360° would be better.",
-          "The stage cannot turn further."],
+         ["At 180° the camera sees the same lines through the rock, crossed the other way.",
+          "To save time: 360° would give a better slice, but it takes twice as long.",
+          "The stage cannot turn further: its cables stop it just past 180°."],
          answer=0, why={1: "The second half would hold no new line: only more neutrons, as longer images would.",
-                        2: "It can."},
-         explanation="With parallel rays, p(θ + 180°, x′) = p(θ, −x′). An X-ray tube makes a cone: it needs 360°.",
+                        2: "It can: it turns all the way round."},
+         explanation="The profile at 180° is the profile of 0°, mirrored. With parallel rays, p(θ + 180°, x′) = p(θ, −x′). An X-ray tube makes a cone: it needs 360°.",
          hints=["Set θ = 0, then θ = 180, and look at the measured profile."], title="Q11. Why 180°")
 """)
 

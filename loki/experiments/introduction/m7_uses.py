@@ -21,9 +21,9 @@ gives sizes and amounts. The catalogue of the app has, or will have, a request f
     P.code(r"""
 q.choice("Why does a SANS measurement of particles in a liquid also need a measurement of the liquid alone?",
          ["The liquid and the cell scatter neutrons too: this is subtracted to keep the scattering of the particles.",
-          "To clean the instrument between two samples.",
+          "To clean the instrument between two samples, so that no trace of the last sample stays in the beam.",
           "To measure the wavelength of the neutrons.",
-          "It is not needed if the count is long enough."],
+          "It is not needed if the count is long enough: the scattering of the liquid averages out to zero."],
          answer=0, why={1: "Nothing is cleaned: it is a measurement, analyzed with the others.",
                         2: "The wavelength comes from the arrival time of each neutron (module 5).",
                         3: "Counting longer reduces the noise, not the scattering of the liquid: the curve would stay "
@@ -41,7 +41,7 @@ size $d$ needs points around $Q = 2\pi/d$, and a little below.
 q.choice("You want to measure the large pores (150 nm) of an electrode. Which setting do you choose?",
          ["Rear bank at 10 m with the 8 m collimation: the smallest Q, and you count longer.",
           "Rear bank at 5 m with the 3 m collimation: the most neutrons.",
-          "Only the front banks.",
+          "Only the front banks: they are the closest to the sample, so they collect the most scattered neutrons.",
           "Any: all settings cover all sizes."],
          answer=0, why={1: "The most neutrons, but its smallest Q (0.0057 Å⁻¹) is too large for 150 nm objects.",
                         2: "The front banks cover large angles: small objects.",

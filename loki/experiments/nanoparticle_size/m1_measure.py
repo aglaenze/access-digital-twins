@@ -65,8 +65,9 @@ Every SANS experiment measures, **in the same configuration**:
     P.code(r"""
 q.choice("Why measure the **solvent** alone (D₂O in the same cell)?",
          ["The liquid and the cell scatter too: their scattering is subtracted from the sample's, leaving that of the "
-          "particles.", "To check that the solvent is clean.", "To calibrate the wavelength.",
-          "It is not needed: D₂O does not scatter."],
+          "particles.", "To check that the solvent is clean.",
+          "To calibrate the wavelength: the D₂O run tells how fast the neutrons cross the cell of the sample.",
+          "It is not needed: D₂O does not scatter, since heavy water is transparent to neutrons of these wavelengths."],
          answer=0, why={1: "That is a side benefit; the reason is the subtraction.",
                         2: "The wavelength comes from the time of flight, not from the solvent.",
                         3: "Every liquid scatters a little (incoherently, mostly the hydrogen and deuterium), and the cell too."},
@@ -87,10 +88,12 @@ neutrons of 2 MW for 150 s); the monitors count more too, so the reduced curve i
 """)
     P.code(r"""
 q.choice("Why is the empty beam counted for only 60 s, but the solvent and the sample for 300 s each?",
-         ["The empty beam only measures the full beam on the monitor, with many neutrons; the scattering of the solvent "
-          "and of the sample is weak and needs long counts.",
-          "The empty beam could damage the detector.", "The empty beam is not used in the analysis.",
-          "To save beam time for the sample: the empty beam would need as long."],
+         ["The empty beam only measures the full beam on the monitor; the scattering of the solvent and of the sample "
+          "is weak.",
+          "The empty beam could damage the detector: the full beam hits it directly, so it is exposed as little as "
+          "possible.",
+          "The empty beam is not used in the analysis.",
+          "To save beam time for the sample: the empty beam would need as long, but its error bars matter less."],
          answer=0, why={1: "The beam stop protects the detector; the reason is statistics.",
                         2: "It is: it gives the transmission of the sample and of the solvent.",
                         3: "It does not: a monitor in the full beam counts many neutrons in a few seconds."},
@@ -142,8 +145,9 @@ which sits closer to the sample.
     P.code(r"""
 q.choice("Why is there a **beam stop** in the middle of the detector?",
          ["The direct beam, much more intense than the scattered neutrons, would blind (and wear out) the detector "
-          "there.", "To stop the neutrons scattered at large angles.",
-          "To hold the sample.", "To measure the transmission."],
+          "there.", "To stop the neutrons scattered at large angles, which would otherwise hide the signal at small angles.",
+          "To hold the sample.",
+          "To measure the transmission: it counts the neutrons that went straight through the sample."],
          answer=0, why={1: "Those arrive far from the center, on the front banks.",
                         2: "The sample is 5 m upstream.",
                         3: "The transmission is measured by the monitor, not the beam stop."},

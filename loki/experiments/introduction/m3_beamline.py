@@ -60,10 +60,12 @@ q.choice("Objects of 2 nm scatter around Q = 2π / 20 Å = 0.31 Å⁻¹. With fi
                      "curves must agree (a check of the measurement).", title="Q1. Which banks?")
 q.choice("The beam on the sample is 1 cm × 1 cm. A colleague brings a precious sample only 5 mm wide and mounts it as "
          "it is. What goes wrong?",
-         ["Part of the beam passes beside the sample: those neutrons are counted as if they had crossed it, so the "
-          "transmission and the absolute intensity are wrong. A smaller aperture is needed, with fewer neutrons.",
-          "Nothing: only the neutrons that hit the sample are scattered.",
-          "The sample is too small to scatter: nothing is measured.",
+         ["Part of the beam passes beside the sample and is counted as if it had crossed it: the transmission and "
+          "the absolute intensity are wrong.",
+          "Nothing: only the neutrons that hit the sample are scattered, so the curve is simply weaker and keeps its "
+          "true height.",
+          "The sample is too small to scatter: below the size of the beam, nothing reaches the detector and nothing "
+          "is measured.",
           "The beam stop no longer works."],
          answer=0, why={1: "True for the scattering, but the beam beside the sample reaches the monitor behind it and "
                            "the normalization: the instrument believes all of the beam crossed the sample.",

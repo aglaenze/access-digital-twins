@@ -669,7 +669,8 @@ class Quiz:
 
     def numbers(self, text, parts, hints=(), explanation="", title=None, calc=True):
         """Several values in one question, checked together (her remark of 2026-12-09: "x" and "z" of the same grain
-        were two questions). parts: [dict(label, value, tol, unit="", sig=None)], one box each; right when every value
+        were two questions). parts: [dict(label, value, tol, unit="", sig=None, hint=None)], one box each (hint: shown
+        when this part is wrong); right when every value
         is within its tolerance; the feedback says which are right. A part may give f(answers) -> its value, computed
         from the values typed in the other boxes (her remark of 2026-12-11: "what the center keeps" depends on the b the
         student found, not only on the fitted one); its "value" is then the one shown by Show the answer."""
@@ -680,7 +681,7 @@ class Quiz:
             p["sig"] = p["sig"] or _sig_figures(p["value"], p["tol"])
         rule = ('<div class="twq-fmt">' + "; ".join(
             f"{html.escape(p['label'])}: <b>{p['sig']} significant figure{'s' if p['sig'] > 1 else ''}</b> (accepted "
-            f"within ±{p['tol']:g}{' ' + p['unit'] if p['unit'] else ''})" for p in P) + ".</div>")
+            f"within ±{_round(p['tol'], 2)}{' ' + p['unit'] if p['unit'] else ''})" for p in P) + ".</div>")
         head = w.HTMLMath(f'<div class="twq-q">{html.escape(title or item["id"])}</div>{_md(text)}{rule}')
         boxes = [w.Text(placeholder="your value", layout=w.Layout(width="120px")) for _ in P]
         row = w.HBox([w.HBox([w.Label(p["label"]), b_, w.Label(p["unit"])], layout=w.Layout(margin="0 18px 0 0"))
@@ -707,7 +708,11 @@ class Quiz:
                 return
             each = "; ".join(f"{p['label']}: " + ("right" if ok else ("too large" if x > v else "too small"))
                              for p, x, v, ok in zip(P, xs, vals, oks))
-            fb.value = _box("no", f"**Not quite**: {each}." + _hint(item, hints, THINK_NUMBER))
+            # the hint of the part that is wrong, if it has one (her remark of 2026-12-11: b right, kept wrong, and the
+            # hint was about b); else the hints of the question, one per try
+            own = [p["hint"] for p, ok in zip(P, oks) if not ok and p.get("hint")]
+            fb.value = _box("no", f"**Not quite**: {each}." + (f"<br>**Hint:** {' '.join(own)}" if own else
+                                                                  _hint(item, hints, THINK_NUMBER)))
             reveal.layout.display = "" if _can_reveal(item) or teacher_view() else "none"
 
         def show_answer():

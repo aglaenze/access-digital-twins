@@ -40,7 +40,9 @@ q.number("Around which Q do objects of 10 nm (100 Å) scatter? Use Q ≈ 2π / d
 q.choice("With the picture above: the neutron lands 10 cm from the axis on the detector at 5 m. You then move the "
          "detector to 10 m and look at the neutrons landing at the same 10 cm. What happens to Q?",
          ["Q is halved: the same place is seen under half the angle, so larger objects are measured.",
-          "Q doubles.", "Q does not change: it depends only on the sample.", "Q is divided by 4."],
+          "Q doubles: the neutron flew twice as far, so the same place now stands for smaller objects.",
+          "Q does not change: it depends only on the sample.",
+          "Q is divided by 4: the same place is seen under half the angle, and Q goes as the angle squared."],
          answer=0, why={1: "A detector twice as far sees the same 10 cm under half the angle: Q decreases.",
                         2: "Q of a pixel depends on where the pixel is: it changes with the distance.",
                         3: "For small angles Q is proportional to the angle, which is halved, not divided by 4."},

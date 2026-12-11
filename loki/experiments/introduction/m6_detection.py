@@ -15,8 +15,9 @@ def make(P):
     P.code(r"""
 q.choice("Figure (b): a neutron hits a straw of 1 m, and end A receives 80 % of the charge. Where did it hit?",
          ["20 cm from end A: the end closer to the neutron receives more of the charge.",
-          "80 cm from end A.", "In the middle: the charge always splits evenly.",
-          "Nowhere precise: only the straw is known."],
+          "80 cm from end A: the share of the charge at A is the distance traveled from A.",
+          "In the middle: the charge always splits evenly.",
+          "Nowhere precise: only the straw is known, not where along it."],
          answer=0, why={1: "80 cm from A is 20 cm from B: then B, the closer end, would receive more of the charge.",
                         2: "It splits evenly only when the neutron hits the middle.",
                         3: "The share of the charge gives the position along the straw: the second coordinate."},
@@ -26,8 +27,8 @@ q.choice("Figure (b): a neutron hits a straw of 1 m, and end A receives 80 % of 
                      "gets most of the charge.", title="Q1. Where along the straw?")
 q.choice("Why does the rear bank have a beam stop in front of it?",
          ["The direct beam is far too intense for the detector and carries no information on the sample's structure.",
-          "To stop the neutrons scattered at large angles.",
-          "To measure the wavelength of the neutrons.",
+          "To stop the neutrons scattered at large angles, which would blur the small-angle signal on the rear bank.",
+          "To measure the wavelength of the neutrons, from how many of them the beam stop absorbs.",
           "To protect the sample from the neutrons."],
          answer=0, why={1: "Those reach the front and middle banks; the beam stop only covers the beam axis.",
                         2: "The wavelength comes from the arrival time (module 5).",

@@ -64,7 +64,9 @@ bars.
 q.choice("The data of a batch have their first dip at Q = 0.090 Å⁻¹. If the particles are full spheres, what is their "
          "radius?",
          ["About 50 Å: the first zero is at QR = 4.49, so R = 4.49 / 0.090 Å⁻¹.",
-          "About 70 Å: R = 2π / Q.", "About 11 Å: R = 1 / Q.", "About 86 Å: the second zero, QR = 7.73."],
+          "About 70 Å: R = 2π / Q, the size that scatters at this Q.",
+          "About 11 Å: R = 1 / Q, since Q is the inverse of a length.",
+          "About 86 Å: the second zero, QR = 7.73."],
          answer=0, why={1: "2π/Q is a rough size of what scatters at Q, not the radius of a sphere.",
                         2: "The zeros of a sphere are at QR = 4.49, 7.73...: R = 4.49 / Q for the first one.",
                         3: "The first dip of the curve is the first zero, QR = 4.49."},
@@ -110,17 +112,18 @@ the data.
     P.code(r"""
 q.choice("The ellipsoid gives a slightly lower χ² than the sphere, with two radii close to each other. What do you "
          "conclude?",
-         ["The data do not tell them apart: the extra parameter only absorbs details such as the smoothing of the "
-          "minima by the resolution. The simplest model, the sphere, is kept.",
-          "The particles are ellipsoids: the lowest χ² wins.",
-          "The particles are rods: the cylinder has two sizes as well.",
+         ["The data do not tell them apart: the extra parameter only absorbs small details. The simplest model, the "
+          "sphere, is kept.",
+          "The particles are ellipsoids: the lowest χ² wins, so the model with two radii describes them best.",
+          "The particles are rods: the cylinder has two sizes as well, so it fits as well as the ellipsoid.",
           "All the fits are wrong, since none has χ² = 1 exactly."],
          answer=0, why={1: "A model with more parameters always fits at least as well. A small gain in χ² is no proof, "
                            "and two nearly equal radii make a sphere.",
                         2: "Compare the χ² and the residuals of the cylinder: its dips are not where the data have them.",
                         3: "χ² scatters around 1 for a good model, and the error bars of the reduction are approximate: "
                            "compare the models with each other."},
-         explanation="An ellipsoid with nearly equal radii is a sphere. Without other information (a microscope image, "
+         explanation="An ellipsoid with nearly equal radii is a sphere: its extra parameter only absorbs details such "
+                     "as the smoothing of the minima by the resolution. Without other information (a microscope image, "
                      "say), the simplest model that describes the data within their error bars is kept: here the "
                      "sphere.",
          hints=["How different are the two radii of the ellipsoid?",
@@ -186,7 +189,8 @@ it in. Real particles, never all of the same size, fill them in more (*Going fur
     P.code(r"""
 q.choice("You fit the sphere model **without** the resolution. Where should the residuals show it?",
          ["Around the minima: the model has deep dips, the data shallow ones, so the residuals show a pattern there.",
-          "At the lowest Q only, where the beam stop is.", "Everywhere the same: the resolution scales the whole curve.",
+          "At the lowest Q only, next to the beam stop, where the angles are smallest and hardest to measure.",
+          "Everywhere the same: the resolution scales the whole curve up or down by a constant factor.",
           "Nowhere: the resolution only changes the error bars."],
          answer=0, why={1: "At low Q the curve is flat and smooth: averaging over a small range changes little.",
                         2: "Averaging a smooth curve changes little; it is the sharp features that are smeared.",
@@ -201,7 +205,8 @@ q.choice("You fit the sphere model **without** the resolution. Where should the 
 q.choice("Real batches are **polydisperse**: the particles do not all have the same radius. What would that do to the "
          "curve?",
          ["The minima, at a different Q for each size, would be smeared out: shallower, or gone for a wide spread.",
-          "The curve would move to higher Q.", "Nothing: only the mean radius counts.",
+          "The whole curve would move to higher Q: the smallest particles of the batch set where it falls.",
+          "Nothing: only the mean radius counts, so the curve stays that of identical spheres of that radius.",
           "The curve would get a second Guinier region."],
          answer=0, why={1: "The mean size sets where the curve falls; the spread smears the details.",
                         2: "The minima of each size are at 4.49/R: a spread of R spreads them.",
@@ -212,13 +217,15 @@ q.choice("Real batches are **polydisperse**: the particles do not all have the s
          title="X1. Polydispersity")
 q.choice("You forget to subtract the solvent. Which result of the sphere fit suffers most, if no flat background is "
          "fitted?",
-         ["The volume fraction and the radius at once: the scattering of D₂O, flat, lifts the high-Q part of the "
-          "curve, which the model can only follow by changing R and φ.", "Nothing: the solvent does not scatter.",
-          "Only the χ²: the radius stays exact.", "Only the lowest Q."],
+         ["The volume fraction and the radius at once: the flat scattering of D₂O lifts the high-Q part of the "
+          "curve.", "Nothing: the solvent does not scatter.",
+          "Only the χ²: the radius stays exact, since a flat level does not move the dips of the curve.",
+          "Only the lowest Q, where the scattering of the solvent is strongest compared with the particles."],
          answer=0, why={1: "D₂O scatters, mostly incoherently: a flat level under the whole curve.",
                         2: "A flat level added to a curve that falls as Q⁻⁴ changes its shape at high Q, which the "
                            "radius follows.",
                         3: "The level is flat: it matters most where the particles scatter little, at high Q."},
-         explanation="Fitting a flat background absorbs most of it, but the incoherent scattering of the solvent "
+         explanation="Without a fitted background, the model can only follow that lift by changing R and φ. Fitting "
+                     "a flat background absorbs most of it, but the incoherent scattering of the solvent "
                      "also adds noise: subtracting a measured solvent is the clean way.", title="X2. The solvent")
 """)
