@@ -448,7 +448,9 @@ def so_far_figure(M, module):
     with view:
         if module in ("m2_radiograph", "m3_tomography"):
             fig, ax = plt.subplots(figsize=(5.6, 4.4))
-            r = _radiograph(ax, M, "own", "Your radiograph of module 1")
+            own, ref = bool(M._state().get("setup")), M.module_ref(1)
+            r = _radiograph(ax, M, "own", f"Your radiograph of {ref}" if own and ref else
+                            "Your first radiograph" if own else "The first radiograph (Maja's setup)")
             if r:
                 fig.colorbar(r[0], ax=ax, label="T")
         else:                                              # after the tomography: a slice through the largest clast
@@ -457,7 +459,7 @@ def so_far_figure(M, module):
             fig, ax = plt.subplots(figsize=(9, 3.6))
             im = ax.imshow(rec.horizontal(y), origin="lower", extent=_ext(), cmap="magma", vmin=0, vmax=2.0)
             ax.set(xlim=(-4.6, 4.6), ylim=(-1.6, 1.6), xlabel="x (mm)", ylabel="depth z (mm)",
-                   title=f"Module 3: a horizontal slice of your tomography, at y = {y:.2f} mm")
+                   title=f"A horizontal slice of the tomography, at y = {y:.2f} mm")
             spot = M._state().get("spot")
             if spot:
                 ax.plot(spot["x"], spot["z"], "c+", ms=14, mew=1.5)

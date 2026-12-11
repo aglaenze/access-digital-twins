@@ -149,8 +149,8 @@ modules:
     generator: m2_radiograph.py
     measures: false
     so_far: >-
-      Module 1 set up the camera of ODIN to see grains of 0.15 mm, and found the transmission of the rock from your own
-      images: it lets about {t_matrix_pct:.0f} % of the neutrons through, and clusters of small dark grains appear.
+      Module 1 set up the camera of ODIN to see grains of 0.15 mm, and found the transmission of the rock from a first
+      radiograph: it lets about {t_matrix_pct:.0f} % of the neutrons through, and clusters of small dark grains appear.
       The same setup is used in every module.
     goal: >-
       Find the law of attenuation and Σ of the rock from slabs of it, why the paper gives another value, measure the
@@ -188,7 +188,7 @@ modules:
     measures: true
     so_far: >-
       Module 2 showed that one radiograph adds up the whole rock along the beam: the dark grains cannot be placed in
-      depth. The tomography is taken with the setup of module 1 (the figure: your radiograph).
+      depth. The tomography is taken with the setup of module 1 (the figure: the radiograph).
     goal: >-
       Take the tomography with your setup of module 1, follow a grain in its sinogram, rebuild a slice yourself, look
       inside, and give the Mars team the position of your grain: a target, if it proves to hold water.
@@ -256,7 +256,7 @@ modules:
     generator: m5_amount.py
     so_far: >-
       Module 4 showed that the bright grains hold hydrogen: their Σ is 3 to 4 times that of the matrix, more than any
-      dry mineral, and it grows with the wavelength as only hydrogen does. The cross on the slice is your grain.
+      dry mineral, and it grows with the wavelength as only hydrogen does. The cross on the slice is the grain followed.
     goal: >-
       Turn the Σ of your grain into an amount of water, answer the objections of a referee (the blur, the error bar,
       the whole stone), write the report, and open the box.

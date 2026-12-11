@@ -31,6 +31,7 @@ import html
 import importlib.util
 import json
 import os
+import re
 import shutil
 import sys
 import threading
@@ -545,13 +546,36 @@ class Module:
         return ok
 
     # ------------------------------------------------------------------ pieces of pages
+    def module_ref(self, n):
+        """"module k" for module n of the experiment (numbered from 1 in experiment.yml), k its number in this page;
+        None when it is not in the page (her remark of 2026-12-11: a page without module 1 starts at "module 1")."""
+        ids = [m["id"] for m in self.exp["modules"]]
+        parent = getattr(self, "parent", None)
+        chosen = list(getattr(parent, "chosen", None) or [self.mod["id"]])
+        if not 1 <= n <= len(ids) or ids[n - 1] not in chosen:
+            return None
+        return f"module {chosen.index(ids[n - 1]) + 1}"
+
+    def renumber(self, text):
+        """The "module N" of a text written with the numbers of experiment.yml, read with the numbers of this page; a
+        module not in the page becomes "an earlier step" (at the start of a sentence: "An earlier step, not in your
+        page,")."""
+        def sub(m):
+            ref = self.module_ref(int(m.group(2)))
+            if ref:
+                return ref.capitalize() if m.group(1) == "M" else ref
+            return "An earlier step, not in your page," if m.group(1) == "M" else "an earlier step"
+        return re.sub(r"\b([Mm])odule (\d+)\b", sub, text)
+
     def so_far(self, text):
-        """The "So far" box: what the earlier modules did, in a few lines (its numbers from the sample mounted:
-        {name} replaced by M.truth[name]) and a figure from the student's own files (kit.so_far_figure)."""
+        """The "Before this module" box (titled "So far" until 2026-12-11): what the earlier modules did, in a few
+        lines (its numbers from the sample mounted: {name} replaced by M.truth[name]; its module numbers those of the
+        page, renumber) and a figure from the student's files (kit.so_far_figure)."""
         import ipywidgets as w
         from IPython.display import display
-        display(w.HTML(CSS + "<div class='mp-box mp-sofar'><div class='mp-h'>So far</div>"
-                       + html.escape(text.format(**self.truth)).replace("&lt;b&gt;", "<b>").replace("&lt;/b&gt;", "</b>")
+        text = self.renumber(text.format(**self.truth))
+        display(w.HTML(CSS + "<div class='mp-box mp-sofar'><div class='mp-h'>Before this module</div>"
+                       + html.escape(text).replace("&lt;b&gt;", "<b>").replace("&lt;/b&gt;", "</b>")
                        + "</div>"))
         try:
             self.kit.so_far_figure(self, self.mod["id"])
