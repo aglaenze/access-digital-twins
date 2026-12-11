@@ -3258,7 +3258,9 @@ def report_builder(M):
 
 
 def open_box(M):
-    """Open the box: the twin knows the truth; the student's values beside it."""
+    """Open the box: the twin knows the truth. The student's values on one line of water (% by mass): measured with
+    its error bar from the noise (part 3), corrected, the formula on the true Σ, the water put in the model; then
+    what each step moved (her request of 2026-12-11: a visual, not a table)."""
     import ipywidgets as w
     from IPython.display import display
     t = M.truth
@@ -3269,14 +3271,44 @@ def open_box(M):
         c = best_card(M)
         raw = water_pct(M, c["sigma"]) if c else None
         corr = water_pct(M, t["ratio_icon"] * t["sigma_matrix"])
-        out.value = LAB_CSS + "<div class='cl-g'>" + "".join(
-            f"<div class='cl-c {cls}'><div class='k'>{k}</div><div class='v'>{v}</div><div class='r'>{r}</div></div>"
-            for k, v, r, cls in (
-                ("Your grain, as measured", f"{raw:.1f} %" if raw is not None else "—", "a lower bound", "cl-na"),
-                ("Corrected with the ICON ratio", f"{corr:.1f} %", "your best estimate", "cl-na"),
-                ("The formula on the true Σ", f"{100 * t['water_mass_formula']:.1f} %", "no blur, no noise", "cl-ok"),
-                ("The water put in the model", f"{100 * t['water_mass_true']:.1f} %",
-                 "what the twin holds (Naver et al.: up to 15 wt% OH)", "cl-ok"))) + "</div>"
+        sd = M._state().get("noise_sigma")
+        rec = reconstruction(M)
+        nvox = 4 / 3 * np.pi * (0.06 / float(rec.pixel)) ** 3
+        err = 100 * sd / np.sqrt(nvox) / t["sigma_water"] / 3 if sd else None
+        form = 100 * t["water_mass_formula"]
+        true = 100 * t["water_mass_true"]
+        pts = [("your grain, measured", raw, err, "#9C8F80", "a lower bound: the blur"),
+               ("corrected (ICON ratio)", corr, None, "#4FA3E0", "your best estimate"),
+               ("the formula on the true Σ", form, None, "#7BD88F", "no blur, no noise: the mixture rule alone"),
+               ("the water in the model", true, None, "#F2C230", "what the twin holds")]
+        vals = [v for _, v, _, _, _ in pts if v is not None]
+        hi = max(vals) * 1.15 + 0.5
+        X = lambda v: 40 + 800 * v / hi
+        svg = ["<svg viewBox='0 0 880 250' style='width:100%;max-width:880px;background:#0E1620;border-radius:12px;"
+               "font-family:system-ui'>"]
+        for k in range(0, int(hi) + 1, max(1, int(hi // 8) or 1)):
+            svg.append(f"<line x1='{X(k)}' x2='{X(k)}' y1='20' y2='205' stroke='#1F2D3B'/>"
+                       f"<text x='{X(k)}' y='222' fill='#AFC0CF' font-size='12' text-anchor='middle'>{k}</text>")
+        svg.append("<text x='440' y='243' fill='#7FA3C0' font-size='13' text-anchor='middle'>water in the grain "
+                   "(% by mass)</text>")
+        for r, (lab, v, e, col, note) in enumerate(pts):
+            y = 40 + 45 * r
+            if v is None:
+                svg.append(f"<text x='{X(0)}' y='{y + 4}' fill='#8EA3B5' font-size='12'>{lab}: no card yet</text>")
+                continue
+            if e:
+                svg.append(f"<rect x='{X(v - e)}' y='{y - 7}' width='{max(2, X(v + e) - X(v - e))}' height='14' "
+                           f"fill='{col}' opacity='.3' rx='3'/>")
+            svg.append(f"<circle cx='{X(v)}' cy='{y}' r='8' fill='{col}' stroke='#0E1620' stroke-width='2'/>"
+                       f"<text x='{X(v) + 14}' y='{y - 2}' fill='{col}' font-size='13' font-weight='600'>{lab}: "
+                       f"{v:.1f} %" + (f" ± {e:.1f}" if e else "") + f"</text><text x='{X(v) + 14}' y='{y + 13}' "
+                       f"fill='#8EA3B5' font-size='11'>{note}</text>")
+        svg.append("</svg>")
+        gap = (f"The blur moved your value by <b>{corr - raw:+.1f}</b> points; the noise, ± {err:.1f}. "
+               if raw is not None and err else "")
+        out.value = ("".join(svg) + f"<div style='margin-top:6px'>{gap}The mixture rule itself (a dry clast plus "
+                     f"water) gives {form:.1f} % on the true Σ, against {true:.1f} % put in the model: the rest is the "
+                     "rule (the clast is not exactly 1.27 times the matrix, the hydrogen is not exactly water).</div>")
         M._save_state(box_opened=True)
 
     btn.on_click(show)
@@ -3341,29 +3373,132 @@ def blur_bench(M):
 
 
 def whole_stone(M):
-    """Objection 3: the water the H-rich grains bring to the whole stone, for the volume fraction of the slider."""
+    """Objection 3: the water the H-rich grains bring to the whole stone. The volume fraction is the student's count
+    (phase_lab, above) or the slider; the bar sets it against Naver et al. (635 ppm in these regions, about 6000 ppm
+    in the whole meteorite)."""
     import ipywidgets as w
     from IPython.display import display
     t = M.truth
     wc = water_pct(M, t["ratio_icon"] * t["sigma_matrix"]) / 100
-    f = w.FloatSlider(value=0.4, min=0.0, max=2.0, step=0.05, description="Volume (%)", readout_format=".2f",
-                      continuous_update=True, layout=w.Layout(width="460px"))
+    ph = M._state().get("phase") or {}
+    f = w.FloatSlider(value=round(float(ph.get("excess", 0.4)), 2), min=0.0, max=2.0, step=0.01,
+                      description="Volume (%)", readout_format=".2f", continuous_update=True,
+                      layout=w.Layout(width="460px"))
+    use = w.Button(description="Take my count", icon="arrow-down", layout=w.Layout(width="auto"))
     out = w.HTML()
 
     def draw(_=None):
+        ph = M._state().get("phase") or {}
         ppm = 1e6 * f.value / 100 * wc
         X = lambda v: 20 + v / 8000 * 840
-        out.value = (f"<svg viewBox='0 0 880 90' style='width:100%;max-width:880px;background:#0E1620;border-radius:12px'>"
-                     f"<rect x='{X(0)}' y='30' width='{X(6000) - X(0)}' height='24' fill='#243344'/>"
-                     f"<rect x='{X(0)}' y='30' width='{X(ppm) - X(0)}' height='24' fill='#2A9FD6'/>"
-                     f"<line x1='{X(635)}' x2='{X(635)}' y1='22' y2='62' stroke='#F2C230' stroke-width='2'/>"
-                     f"<text x='{X(635) + 4}' y='20' fill='#F2C230' font-size='12'>Naver et al.: 635 ppm</text>"
-                     f"<text x='{X(6000)}' y='76' fill='#AFC0CF' font-size='12' text-anchor='end'>the whole meteorite: "
-                     f"about 6000 ppm</text><text x='{X(0)}' y='76' fill='#7FD0F5' font-size='12'>these grains: "
-                     f"{ppm:.0f} ppm</text></svg><br>"
-                     f"With {100 * wc:.1f} % of water by mass in grains filling {f.value:.2f} % of the volume: "
-                     f"<b>{ppm:.0f} ppm</b> of the stone.")
+        mine = ph.get("excess")
+        out.value = (f"<svg viewBox='0 0 880 110' style='width:100%;max-width:880px;background:#0E1620;border-radius:12px'>"
+                     f"<rect x='{X(0)}' y='34' width='{X(6000) - X(0)}' height='26' fill='#243344'/>"
+                     f"<rect x='{X(0)}' y='34' width='{X(ppm) - X(0)}' height='26' fill='#2A9FD6'/>"
+                     f"<line x1='{X(635)}' x2='{X(635)}' y1='26' y2='68' stroke='#F2C230' stroke-width='2'/>"
+                     f"<text x='{X(635) + 4}' y='22' fill='#F2C230' font-size='12'>Naver et al.: 635 ppm in these "
+                     f"regions</text>"
+                     f"<text x='{X(6000)}' y='84' fill='#AFC0CF' font-size='12' text-anchor='end'>the whole meteorite: "
+                     f"about 6000 ppm</text><text x='{X(0)}' y='84' fill='#7FD0F5' font-size='13'>these grains: "
+                     f"<tspan font-weight='700'>{ppm:.0f} ppm</tspan></text>"
+                     + (f"<text x='{X(0)}' y='102' fill='#8EA3B5' font-size='11.5'>your count above: "
+                        f"{mine:.2f} % of the volume</text>" if mine is not None else "")
+                     + f"</svg><br>{100 * wc:.1f} % of water by mass (your corrected value) × {f.value:.2f} % of the "
+                     f"volume = <b>{ppm:.0f} ppm</b> of the stone (the grains taken as dense as the rock).")
+
+    def take(_=None):
+        ph = M._state().get("phase") or {}
+        if ph.get("excess") is not None:
+            f.value = round(float(ph["excess"]), 2)
+        draw()
 
     f.observe(draw, "value")
-    display(w.VBox([f, out]))
+    use.on_click(take)
+    _AFTER_PHASE[:] = [draw]
+    display(w.VBox([w.HBox([f, use]), out]))
     draw()
+
+
+# --------------------------------------------------------------------------- module 5, part 4: how much is H-rich
+# Her request of 2026-12-11 (module 5 lacked visuals where the student measures): the student measures the volume
+# fraction of H-rich regions in his own tomography, by counting the voxels above a threshold and removing what the
+# noise alone gives (the left side of the matrix peak folded to the right: noise is symmetric, the regions only add
+# on the right). Checked on her tomography (512 px, 30 × 600 s, 2026-12-11, work/sttest/mkphase.py), for 0.475 %
+# of H-rich regions truly in these voxels: no smoothing, 0.1 % whatever the threshold (noise 0.8 of the matrix per
+# voxel); 1 voxel, 2.5 % at 1.5 down to 0.15 % at 3 (0.83 % at 2); 2 voxels, flat 0.56-0.58 % from 1.5 to 1.8, then
+# 0.07 % at 2.5. The rings of the reconstruction around the axis are counted too.
+PHASE_YS = np.linspace(-5.5, 5.5, 24)        # mm: the heights of the slices counted
+PHASE_BOX = (3.5, 0.8)                       # mm: |x| and |z| of the voxels counted (inside the piece)
+PHASE_BINS = np.round(np.arange(-2.0, 5.0001, 0.05), 3)
+PHASE_SMOOTH = {"0": (0.0, "none"), "1": (1.0, "1 voxel"), "2": (2.0, "2 voxels")}
+PHASE_SHOW = (1, 5, 9, 14, 18, 22)           # the slices shown (indices in PHASE_YS)
+
+
+def _phase_volumes(M):
+    """The voxels of the slices counted, as ratios to the matrix (the median of all), for each smoothing."""
+    from scipy.ndimage import gaussian_filter
+    rec = reconstruction(M)
+    mm = rec.mm
+    kx = np.where(np.abs(mm) <= PHASE_BOX[0])[0]
+    kz = np.where(np.abs(mm) <= PHASE_BOX[1])[0]
+    X, Z = np.meshgrid(mm[kx], mm[kz])
+    V = np.array([rec._bp([rec._row(y)], X.ravel(), Z.ravel()).reshape(len(kz), len(kx)) for y in PHASE_YS])
+    out = {}
+    for k, (s, _) in PHASE_SMOOTH.items():
+        W = np.array([gaussian_filter(v, s) for v in V]) if s else V
+        out[k] = W / np.median(W)
+    return out
+
+
+def phase_stats(h, thr):
+    """above, noise alone, excess (% of the voxels) for a histogram on PHASE_BINS (as odin_phase.js)."""
+    c = (PHASE_BINS[:-1] + PHASE_BINS[1:]) / 2
+    d = PHASE_BINS[1] - PHASE_BINS[0]
+    mode = c[int(np.argmax(h))]
+    j = np.round((2 * mode - c - PHASE_BINS[0]) / d - 0.5).astype(int)
+    mirror = np.where((j >= 0) & (j < len(h)), np.asarray(h)[np.clip(j, 0, len(h) - 1)], 0)
+    sel = c > thr
+    n = float(np.sum(h))
+    a = float(np.sum(np.asarray(h)[sel]))
+    m = float(np.sum(np.minimum(mirror, h)[sel]))
+    return 100 * a / n, 100 * m / n, 100 * (a - m) / n
+
+
+def phase_lab(M):
+    """Part 4 of module 5: count the H-rich voxels of the student's slices (odin_phase.js); kept: threshold, smoothing,
+    the excess (state "phase")."""
+    import odin_console
+    from IPython.display import HTML, display
+    if len(tomography(M)) < 10:
+        display(HTML(M.renumber("<div class='tw-note'>No tomography in your folder yet: take it in module 3, then come "
+                                "back.</div>")))
+        return
+    vols = _phase_volumes(M)
+    vmax = 5.0
+    smooth = {}
+    hists = {}
+    for k, W in vols.items():
+        h, _ = np.histogram(W.ravel(), bins=PHASE_BINS)
+        hists[k] = h
+        sl_ = []
+        for i in PHASE_SHOW:
+            q = np.clip(255 * np.clip(W[i], 0, vmax) / vmax, 0, 255).astype(np.uint8)[::-1]
+            sl_.append(dict(nx=int(q.shape[1]), ny=int(q.shape[0]), y=float(PHASE_YS[i]),
+                            data=base64.b64encode(q.tobytes()).decode()))
+        smooth[k] = dict(h=[int(x) for x in h], n=int(h.sum()), label=PHASE_SMOOTH[k][1], slices=sl_)
+    st = dict(M._state().get("phase") or {})
+    wd = odin_console.PhaseCounter(ctx=dict(bins=[float(b) for b in PHASE_BINS], smooth=smooth, vmax=vmax),
+                                   thr=float(st.get("thr", 1.5)), smooth=str(st.get("smooth", "0")))
+
+    def keep(_=None):
+        a, m, ex = phase_stats(hists[wd.smooth], wd.thr)
+        M._save_state(phase=dict(thr=wd.thr, smooth=wd.smooth, above=a, noise=m, excess=ex))
+        for f in list(_AFTER_PHASE):
+            f()
+
+    wd.observe(keep, "thr")
+    wd.observe(keep, "smooth")
+    display(wd)
+
+
+_AFTER_PHASE = []         # what follows the threshold (the whole stone, below)

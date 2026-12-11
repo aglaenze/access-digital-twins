@@ -192,6 +192,14 @@ if anywidget is not None:
         sd = traitlets.Float(0.0, allow_none=True).tag(sync=True)
         pts = traitlets.List().tag(sync=True)
 
+    class PhaseCounter(anywidget.AnyWidget):
+        """How much of the stone is H-rich (odin_phase.js): histogram of the voxels, threshold, noise folded."""
+        _esm = HERE / "odin_phase.js"
+        _css = HERE / "odin_console.css"
+        ctx = traitlets.Dict().tag(sync=True)
+        thr = traitlets.Float(2.0).tag(sync=True)
+        smooth = traitlets.Unicode("1").tag(sync=True)
+
     class NightPlanner(anywidget.AnyWidget):
         """The night of beam of the game (odin_night.js): settings, timeline, ruler, gauges, sketch of a slice."""
         _esm = HERE / "odin_night.js"

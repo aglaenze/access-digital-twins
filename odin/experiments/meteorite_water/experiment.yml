@@ -271,9 +271,10 @@ modules:
       - "how an excess of Σ becomes a fraction of water (the attenuation of a mixture);"
       - how to correct a bias in two independent ways, and check that they agree;
       - how to measure the noise and choose the size of a measurement (noise against dilution);
+      - how to count a phase in a tomography when noise and blur both distort the count;
       - how to write a result with its error bar and the direction of its bias.
-    questions: [how much water, corrected for the blur, the noise, what limits you, a reservoir, their share,
-                the report]
+    questions: [how much water, corrected for the blur, the noise, what limits you, noise or regions,
+                too high a threshold, a reservoir, their share, the report]
     further: []
     needs: [tomography]
     conclusion:

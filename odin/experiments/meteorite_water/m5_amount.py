@@ -158,8 +158,54 @@ M.kit.maja("Objection 3. <i>A few grains in a piece of 2 mm: what does it mean f
     P.md(r"""
 ## 4. Objection 3: the whole stone
 
-Naver *et al.* found that the H-rich regions fill about **0.4 %** of the volume of the meteorite. Move the slider to see
-what such grains bring to the whole stone, with your corrected water.
+Naver *et al.* report that the H-rich regions fill about **0.4 %** of the volume of the meteorite. Can you check it
+on your own tomography? **Count the voxels**: 24 slices spread through the piece, each voxel as its ratio to the
+matrix. A voxel of an H-rich region reads high; but so does a voxel of plain matrix that the noise pushed up. The
+noise is symmetric (as many voxels pushed down as up), the H-rich regions only add on the high side: fold the low side
+of the peak over the high side, and what stands above it is the regions.
+
+Two things spoil a simple count. The **noise** (one voxel scatters by almost the matrix itself): smoothing the
+slices, each voxel averaged with its neighbors, narrows the peak. And the **blur**: it fades the small regions below
+their true ratio (part 2), and smoothing fades them a little more.
+
+**Your mission**: drag the threshold, try the three smoothings, and find a count you would defend before the referee.
+""")
+    P.code("M.kit.phase_lab(M)")
+    P.code(r"""
+q.choice("Without smoothing and with a threshold of 1.5, more than 10 % of the voxels are above it. Why is that not "
+         "the H-rich volume?",
+         ["Most of them are plain matrix pushed up by the noise: the red part, the folded low side, is almost all of "
+          "it.",
+          "Because the H-rich regions really fill 10 % of the piece.",
+          "Because the threshold is above the matrix.",
+          "Because smoothing adds voxels."],
+         answer=0, why={1: "Look at the red and blue parts above the threshold: the blue is tiny.",
+                        2: "1.5 is close to the matrix (1) for a noise of 0.8 per voxel.",
+                        3: "There is no smoothing here."},
+         explanation="One voxel scatters by about 0.8 of the matrix: a threshold of 1.5 is less than one σ above the "
+                     "matrix, and the noise alone puts about a quarter of the voxels above it. Subtracting the folded "
+                     "low side removes them; smoothing (averaging neighbors) narrows the peak.",
+         hints=["Compare the red and the blue parts of A."], title="Q5. Noise or regions?")
+q.choice("With a smoothing of 2 voxels, the excess stays about flat (near 0.6 % with Maja's tomography) for thresholds "
+         "from 1.5 to 1.8, then falls toward 0 above 2.5. Why does it fall?",
+         ["The blur and the smoothing have spread the H-rich regions over the matrix: their voxels rarely read more "
+          "than 2.5. A high threshold misses them, as Measure Σ read less than the true ratio (part 2).",
+          "Because there is no H-rich region at all.",
+          "Because the noise grows at high ratios.",
+          "Because the dry minerals are above 2.5."],
+         answer=0, why={1: "Your cards found ratios near 3 before smoothing: they are there.",
+                        2: "The noise is the same everywhere; only fewer voxels reach high values.",
+                        3: "Dry minerals read 1.8 at most, before any blur."},
+         explanation="The count is a compromise, like the radius of the ball in part 3: too much noise and the fold "
+                     "cannot clean it, too high a threshold and the faded regions are missed. Where it is flat, the "
+                     "count reads about half a percent of the volume, near the 0.4 % of Naver et al.; with 1 voxel of "
+                     "smoothing it is never flat (0.8 % at 2, 0.15 % at 3): that spread is the honest error bar of such a "
+                     "count.",
+         hints=["Part 2: what did the blur do to a small grain?"], title="Q6. Too high a threshold")
+""")
+    P.md(r"""
+Now what such grains bring to the whole stone, with your corrected water (part 2). Start from your count (*Take my
+count*) or move the slider.
 """)
     P.code("M.kit.whole_stone(M)")
     P.code(r"""
@@ -173,12 +219,12 @@ q.number(f"**A reservoir in the whole stone.** Regions filling 0.4 % of the volu
                    (1e6 * t["water_mass_true"], "times 0.4 % of the volume")],
          hints=["Volume fraction × water by mass in them, then × 10⁶ for ppm."],
          explanation=f"0.004 × {t['water_mass_true']:.3f} = {ppm:.0f} ppm. Naver et al. estimate 635 ppm, with the "
-                     "smaller H-bearing grains counted too.", title="Q5. A reservoir")
+                     "smaller H-bearing grains counted too.", title="Q7. A reservoir")
 q.number("Naver et al. estimate that these regions hold 635 ppm of water, of the about 6000 ppm of the whole "
          "meteorite. What share is that (%)?", value=100 * 635 / 6000, tol=1.0, unit="%",
          hints=["Share = part / whole, × 100 for %."],
          explanation=f"635 / 6000 = {100 * 635 / 6000:.1f} %: a macroscopic reservoir, while most of the water is spread "
-                     "in the fine matrix.", title="Q6. Their share")
+                     "in the fine matrix.", title="Q8. Their share")
 """)
     P.md(r"""
 ## 5. The report, and open the box
