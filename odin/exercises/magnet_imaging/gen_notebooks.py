@@ -209,22 +209,27 @@ print("correlation twin / RADEN, front view, per component (xx xy xz / yx yy yz 
 QUESTIONS = {
     "solenoid": r'''
 q.choice("Part 3: why measure without the sample first?",
-         ["To find P0, the polarization the polarizer and analyzer give without field: the images of the sample are "
-          "divided by it, or a perfect sample would seem to depolarize the beam.",
-          "To find the dark current of the camera.", "To align the coil.", "It is not needed: P is a ratio."],
+         ["To find P0, the polarization the polarizer and analyzer give without field: the sample images are divided "
+          "by it.",
+          "To find the dark current of the camera, which is then subtracted from every polarization image.", "To align the coil.",
+          "It is not needed: P is a ratio, so the imperfect polarizer cancels between the two images."],
          answer=0, why={1: "There is no dark here: the shutter stays open.", 2: "The coil is not in the beam then.",
                         3: "The ratio cancels the attenuation, not the imperfect polarizer."},
-         explanation="P0 ≈ 0.91 here (flipping ratio 22, Sales et al.); it multiplies all the measured P.",
+         explanation="P0 ≈ 0.91 here (flipping ratio 22, Sales et al.); it multiplies all the measured P. Without "
+                     "dividing by it, a perfect sample would seem to depolarize the beam.",
          hints=["Without field, what should Pyy be? What do you measure?"], title="Q1. P0")
 q.choice("Part 5: for the coil, 'one component' (Pyy) and 'the trace' give about the same ∫B dl at the center. Why, "
          "and when would Pyy fail?",
-         ["The field is along x, perpendicular to y: a spin along y turns fully and Pyy = cos φ. If the field had a "
-          "component along y, Pyy would stay closer to 1 and give too small an angle; the trace works for any "
-          "direction.", "Both always agree.", "Pyy is better: it has less noise.", "The trace fails for a coil."],
+         ["The field is along x, perpendicular to y: a spin along y turns fully, Pyy = cos φ. A field along y would "
+          "leave Pyy too close to 1.",
+          "Both always agree: Pyy and the trace give the same rotation angle, whatever the direction of the field is.",
+          "Pyy is better: it has less noise than the trace, which adds up three noisy components.",
+          "The trace fails for a coil."],
          answer=0, why={1: "Try the fragment: they do not.", 2: "The trace adds three noisy components but is right "
                         "for any field; Pyy is right only for a field perpendicular to y.",
                         3: "The trace is a property of any rotation."},
-         explanation="Rodrigues: Pyy = cos φ + B̂y²(1 − cos φ). Only for B̂y = 0 is it cos φ.",
+         explanation="Rodrigues: Pyy = cos φ + B̂y²(1 − cos φ). Only for B̂y = 0 is it cos φ; a component along y "
+                     "gives too small an angle. The trace works for any direction.",
          hints=["Look at the Rodrigues formula for Pyy."], title="Q2. One component or the trace")
 q.number("Part 5: ∫B dl at the center of the coil, from the trace (µT·m):", calc=False, value=5.58, tol=0.4, unit="µT·m",
          hints=["Put the point at (0, 0), method 'the trace'."], explanation="Biot–Savart: 5.58 µT·m.",
@@ -235,11 +240,14 @@ q.number("The largest ∫B dl the arccos method can measure with λ up to 6 Å, 
                      "continuously from short to long λ (unwrapping).", title="Q4. The limit")
 q.choice("Part 3: adding 4 × 4 pixels instead of 2 × 2:",
          ["divides the noise per pixel by 2 and doubles the pixel (0.44 mm): fine for the coil, whose field changes "
-          "over millimeters; it would blur the field of a rock whose regions are 1 mm.",
-          "changes ∫B dl.", "makes the image sharper.", "has no effect."],
+          "over millimeters.",
+          "changes ∫B dl: the larger pixels add up more of the field, so the integral grows with their area.",
+          "makes the image sharper: 4 times more neutrons per pixel give a cleaner, better-resolved field map.",
+          "has no effect."],
          answer=0, why={1: "It averages; the value stays.", 2: "Coarser, not sharper.",
                         3: "Look at the noise printed in the title."},
-         explanation="Noise ∝ 1/√N: 4 times more neutrons, half the noise.",
+         explanation="Noise ∝ 1/√N: 4 times more neutrons, half the noise. But 0.44 mm pixels would blur the field of "
+                     "a rock whose regions are 1 mm.",
          hints=["Compare the noise in the title of part 3."], title="Q5. Resolution and noise")
 q.number("Part 7: the mean field inside the coil along the beam (mT):", value=0.51, tol=0.06, unit="mT",
          hints=["B = ∫B dl / L, with L the length of the path inside the coil: part 7 prints it."], explanation="5.58 × 10⁻⁶ / 0.011 = 0.51 mT; Biot–Savart at the "
@@ -249,23 +257,28 @@ q.report()
 ''',
     "meteorite": r'''
 q.choice("Part 3: why measure without the sample first?",
-         ["To find P0, the polarization the polarizer and analyzer give without field: the images of the sample are "
-          "divided by it, or a perfect sample would seem to depolarize the beam.",
-          "To find the dark current of the camera.", "To magnetize the sample.", "It is not needed: P is a ratio."],
+         ["To find P0, the polarization the polarizer and analyzer give without field: the sample images are divided "
+          "by it.",
+          "To find the dark current of the camera, which is then subtracted from every polarization image.", "To magnetize the sample.",
+          "It is not needed: P is a ratio, so the imperfect polarizer cancels between the two images."],
          answer=0, why={1: "There is no dark here: the shutter stays open.", 2: "The sample was magnetized before.",
                         3: "The ratio cancels the attenuation, not the imperfect polarizer."},
-         explanation="P0 ≈ 0.91 here (0.87 on average at RADEN).",
+         explanation="P0 ≈ 0.91 here (0.87 on average at RADEN). Without dividing by it, a perfect sample would seem "
+                     "to depolarize the beam.",
          hints=["Without field, what should Pyy be? What do you measure?"], title="Q1. P0")
 q.choice("Part 5: at the strongest point of the fragment, 'one component' (Pyy) gives a smaller ∫B dl than the "
          "trace (by 10 % or more). Why?",
-         ["The field there has a component along y (the axis printed: y about 0.4): a spin along y turns less, Pyy "
-          "stays closer to 1. The trace gives the angle for any direction.", "Pyy is noisier.",
-          "The trace overestimates the field.", "The sample attenuates the y component."],
+         ["The field there has a component along y (the axis printed: y about 0.4): a spin along y turns less, so "
+          "Pyy stays closer to 1.",
+          "Pyy is noisier: one component carries more noise than the trace, and noise lowers the angle read from it.",
+          "The trace overestimates the field: it adds up three components, so their noise reads as extra rotation.",
+          "The sample attenuates the y component."],
          answer=0, why={1: "It is not noise: the difference is systematic.",
                         2: "On the coil both agree: the trace is right.",
                         3: "P is a ratio: the attenuation cancels."},
          explanation="Rodrigues: Pyy = cos φ + B̂y²(1 − cos φ): for B̂y = 0.4 and φ = 1.5 rad, Pyy = 0.22 instead of "
-                     "cos φ = 0.07, read as φ = 1.35 rad. Elsewhere in the fragment B̂y is larger and the error too.",
+                     "cos φ = 0.07, read as φ = 1.35 rad. Elsewhere in the fragment B̂y is larger and the error too. The "
+                     "trace gives the angle for any direction.",
          hints=["Read the axis of the rotation printed under the plot."], title="Q2. One component or the trace")
 q.number("Part 5: the largest ∫B dl you find, from the trace (µT·m):", calc=False, value=8.5, tol=2.0, unit="µT·m",
          hints=["Move the point onto the strongest region (part 6 shows it)."],
@@ -277,22 +290,26 @@ q.number("The largest ∫B dl the arccos method can measure with λ up to 6 Å, 
 q.choice("Part 6: the measured map is a little above the calculated one outside the fragment and where the field is "
          "weak. Why?",
          ["Noise: the trace of a noisy matrix is below 3 on average, which reads as an angle φ > 0. It is a bias, "
-          "not a field; more neutrons (or adding pixels) reduce it.",
-          "The aluminum holder is magnetic.", "The Earth's field.", "The meteorite magnetizes the air."],
+          "not a field.",
+          "The aluminum holder is slightly magnetic: its weak field adds to that of the fragment all around it.",
+          "The Earth's field: it turns the spins a little all along the beam, inside and outside the fragment.",
+          "The meteorite magnetizes the air."],
          answer=0, why={1: "Aluminum is not magnetic (the authors checked the holder).",
                         2: "A field outside the sample would also turn the spin without the sample: P0 would show it.",
                         3: "No."},
-         explanation="arccos of a noisy quantity near its maximum is biased upward: the noise floor of the method.",
+         explanation="arccos of a noisy quantity near its maximum is biased upward: the noise floor of the method. More "
+                     "neutrons (or adding pixels) reduce it.",
          hints=["Compare the bias with the noise per pixel of part 3."], title="Q5. The noise floor")
 q.choice("Part 7: the twin and RADEN agree well in the front view. What does it test?",
          ["That the field reconstructed by Qvistgaard et al. from 33 angles reproduces their own projection at 0°: a "
-          "consistency check of their tomography (and of the twin).",
-          "That the meteorite is uniformly magnetized.", "Nothing: the twin copies the measurement.",
+          "consistency check.",
+          "That the meteorite is uniformly magnetized: a single field direction explains all of the front view.",
+          "Nothing: the twin copies the measured images, so the two must agree pixel by pixel by construction.",
           "That RADEN and ODIN have the same polarizer."],
          answer=0, why={1: "Q2 of the page: it is not.", 2: "The twin computes the images from the 3D field, not from "
                         "the measured images.", 3: "The P0 differ (0.87 and 0.91)."},
-         explanation="The forward model of the twin (the field → the spin → P) applied to their reconstruction gives "
-                     "back their measured images.", hints=["What does the twin use as input?"],
+         explanation="A consistency check of their tomography (and of the twin): the forward model of the twin (the "
+                     "field → the spin → P) applied to their reconstruction gives back their measured images.", hints=["What does the twin use as input?"],
          title="Q6. What the comparison tests")
 q.report()
 ''',

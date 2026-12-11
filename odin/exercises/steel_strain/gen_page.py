@@ -552,8 +552,8 @@ q.number("At which wavelength is the (111) edge of the specimen **without load**
                      "2d = 4.164 Å (the value measured on the real specimen at V20).", title="Q1. The edge without load")
 q.choice("The transmission measurement gives the strain of the lattice in one direction only. Which one?",
          ["Along the beam: at the edge the neutrons are scattered straight back, by the planes facing the beam.",
-          "Along the force: this is where the steel is stretched.",
-          "The average over all directions.",
+          "Along the force: this is where the steel is stretched, so the planes there move apart the most.",
+          "The average over all directions: every grain of the steel contributes to the edge.",
           "Along the width of the specimen (vertical, across the beam)."],
          answer=0, why={1: "The planes that set the edge are those facing the beam (back-scattering, λ = 2d): their "
                            "distance is measured along the beam, not along the force.",
@@ -587,11 +587,12 @@ q.number("Which strain **along the beam** did you measure in the middle at 10.75
                      "if it agrees within about twice this uncertainty. V20 measured −7.6 ± 3.0 × 10⁻⁴.",
          title="Q5. Your measurement")
 q.choice("Why measure the specimen **without load** rather than use the textbook value of the edge?",
-         ["The strain is a difference of 10⁻⁴: the alloy and the instrument shift the edge by as much or more, the same "
-          "way in both measurements, so the difference removes it.",
-          "The textbook value is for 0 K.",
+         ["The strain is a difference of 10⁻⁴: the alloy and the instrument shift the edge by as much or more, alike "
+          "in both measurements.",
+          "The textbook value is for 0 K: at room temperature the lattice has expanded, which would look like a strain.",
           "To subtract the background of the detector.",
-          "It is not needed: the textbook value would give the same strain."],
+          "It is not needed: the textbook value would give the same strain, since the load shifts the edge from "
+          "either one."],
          answer=0, why={1: "Thermal expansion matters, but it is one of several shifts; what removes them all?",
                         2: "The background is removed by the dark run.",
                         3: "The lattice parameter of a stainless steel depends on its exact composition (3.59–3.61 Å): "
@@ -601,16 +602,15 @@ q.choice("Why measure the specimen **without load** rather than use the textbook
                      "identical with and without load. The difference removes them.",
          hints=["How well is the lattice parameter of 'a stainless steel' known?"], title="Q6. The reference")
 q.choice("The edge is about 0.02 Å wide and moves by 0.004 Å. How can such a small shift be measured?",
-         ["A smoothed step is fitted to all the points of the edge: its position is known far better than its "
-          "width, the better the more neutrons are counted.",
-          "It cannot: a shift smaller than the width is not measurable.",
+         ["A smoothed step is fitted to all the points of the edge: its position is known far better than its width.",
+          "It cannot: a shift smaller than the width of the edge is lost in the resolution of ODIN.",
           "By using wavelength bins of 0.0001 Å.",
-          "By reading the highest point of the edge."],
+          "By reading the highest point of the edge in each spectrum, which moves with the lattice."],
          answer=0, why={1: "You have just done it: look at the uncertainties of part 3.",
                         2: "Narrower bins hold fewer neutrons each: the noise grows, the information is the same.",
                         3: "A single point is noisy; the fit uses all of them."},
          explanation="The position of a known shape is found with a precision of about its width divided by the "
-                     "square root of the number of neutrons that draw it.",
+                     "square root of the number of neutrons that draw it: the more neutrons, the better.",
          hints=["How many points of the spectrum does the fit use?",
                 "The mean of N values is known √N times better than one value."],
          title="Q7. Smaller than the resolution")
@@ -636,14 +636,15 @@ q.number("Which Poisson's ratio ν do your measurements give (part 5)?", calc=Fa
                      "more loads and longer counts would tighten it.", title="Q10. Poisson's ratio")
 q.choice("**Your verdict for Fyr.** What do your measurements show?",
          ["Under 600 MPa the lattice contracts across the specimen by about 10⁻³ in the middle, less in the wide ends: "
-          "the strain follows the stress, as elasticity predicts with ν ≈ 0.3.",
-          "The middle has yielded: its strain is larger than that of the ends.",
-          "The strain is the same everywhere: the force is the same in every section.",
+          "elastic, with ν ≈ 0.3.",
+          "The middle has yielded: its strain is larger than that of the ends, so the steel there flows plastically.",
+          "The strain is the same everywhere: the force is the same in every section, and so is the contraction "
+          "across it.",
           "Nothing: the shifts are within the error bars."],
          answer=0, why={1: "A larger strain is what elasticity predicts for a smaller cross-section (a larger stress).",
                         2: "The force is the same, but not the stress: the middle has a smaller cross-section.",
                         3: "In the middle the shift is about 3 times its uncertainty: detected, as at V20."},
-         explanation="The strain is proportional to the stress, the same law in the middle and in the ends: the "
+         explanation="The strain follows the stress, as elasticity predicts: the same law in the middle and in the ends, the "
                      "signature of elastic behavior, as found at V20 (−7.6 ± 3.0 × 10⁻⁴ for −8.6 × 10⁻⁴ expected).",
          hints=["Look at part 5: are the points on one line through zero?",
                 "Same force, different cross-sections: how do the stresses compare?"],
@@ -664,31 +665,35 @@ q.number("The (111) edge of the specimen is at 4.163 Å (part 3), so d₁₁₁ 
                      "they stop scattering: the transmission jumps.", title="X1. The edge and the diffractometer")
 q.choice("Why measure the strain of this 2.8 mm steel specimen with neutrons rather than with a laboratory "
          "diffractometer (Cu Kα, 8 keV)?",
-         ["Cu Kα X-rays enter steel by a few micrometers only (μ ≈ 2400 cm⁻¹): they see the surface. Neutrons cross the "
-          "whole specimen (Σ ≈ 1.1 to 1.4 cm⁻¹ from 1.8 to 4 Å: about 70 % transmitted through 2.8 mm) and give the "
-          "strain through its thickness.",
-          "X-rays cannot be diffracted by steel.",
-          "Neutrons have a better wavelength resolution than any X-ray diffractometer.",
+         ["Cu Kα X-rays enter steel by a few micrometers only: they see the surface. Neutrons cross all 2.8 mm and "
+          "give the strain through the thickness.",
+          "X-rays cannot be diffracted by steel: its iron atoms absorb them all before a reflection can build up.",
+          "Neutrons have a better wavelength resolution than any X-ray diffractometer: only they can resolve a "
+          "strain of 10⁻⁴.",
           "X-rays would deform the specimen."],
          answer=0, why={1: "They are: steel is studied with X-rays every day, at its surface.",
                         2: "A laboratory diffractometer resolves d to 10⁻⁴ or better; the reason is the depth.",
                         3: "X-rays do not deform steel."},
-         explanation="Attenuation lengths: in iron, Cu Kα 8 keV about 4 µm, synchrotron 80 keV about 2 mm; neutrons in "
+         explanation="Cu Kα in steel: μ ≈ 2400 cm⁻¹; neutrons: Σ ≈ 1.1 to 1.4 cm⁻¹ from 1.8 to 4 Å, about 70 % "
+                     "transmitted through 2.8 mm. Attenuation lengths: in iron, Cu Kα 8 keV about 4 µm, synchrotron 80 keV about 2 mm; neutrons in "
                      "this steel 7 to 9 mm. Only high-energy synchrotron X-rays and neutrons see the bulk; neutrons do it "
                      "with a large field of view at once (here 14 mm × 14 mm in one exposure).",
          title="X2. Surface or bulk")
 q.choice("Your strain map gives one value per pixel. What exactly is it, compared with a diffraction measurement (X-rays "
          "or neutrons) in a small gauge volume?",
-         ["An average along the whole path of the beam through the specimen, for the planes perpendicular to the beam "
-          "only; a diffraction gauge volume gives the strain at one point, in the direction of its scattering vector.",
-          "The strain at the surface facing the camera.",
+         ["An average along the whole path of the beam, for the planes perpendicular to the beam only; a gauge volume "
+          "gives the strain at one point.",
+          "The strain at the surface facing the camera: the neutrons that reach it come from the last layer they "
+          "crossed.",
           "The strain in the middle of the thickness only.",
-          "The full strain tensor at each point."],
+          "The full strain tensor at each point: the edges of the different planes give every direction at once, as "
+          "in diffraction."],
          answer=0, why={1: "Transmission sees every layer the beam crosses, not only the surface.",
                         2: "All the thickness counts, not the middle only.",
                         3: "One direction only (along the beam); the tensor needs other directions, hence rotations "
                            "(strain tomography) or diffraction."},
-         explanation="Bragg-edge imaging trades the point-by-point gauge volume for a full 2D map in one measurement, "
+         explanation="A diffraction gauge volume gives the strain at one point, in the direction of its scattering "
+                     "vector. Bragg-edge imaging trades the point-by-point gauge volume for a full 2D map in one measurement, "
                      "averaged along the beam. For a plate pulled in its plane, as here, that average is what matters; "
                      "for a strain that varies through the thickness, diffraction or strain tomography is needed.",
          title="X3. What a pixel measures")

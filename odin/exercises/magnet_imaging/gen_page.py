@@ -490,8 +490,8 @@ q.number("Without the sample, the polarization you measured (part 2): P0 =", cal
                      "P0 = 21/23 = 0.91). All the images are divided by P0.", title="Q1. Without the sample")
 q.choice("In the coil, which component of the matrix stays at 1 (part 3), and why?",
          ["Pxx: a spin along the field, which is along x, does not turn.",
-          "Pzz: the beam goes along z.",
-          "Pyy: y is vertical.",
+          "Pzz: the beam goes along z, so a spin along z keeps its direction.",
+          "Pyy: y is vertical, so the field of the coil has no effect on it.",
           "None: all the components change."],
          answer=0, why={1: "Pzz turns: a spin along z is perpendicular to the field (x).",
                         2: "Pyy turns: look at it while you move the λ slider.",
@@ -501,8 +501,8 @@ q.choice("In the coil, which component of the matrix stays at 1 (part 3), and wh
          title="Q2. The direction of the field")
 q.choice("When λ gets longer, Pyy in the coil:",
          ["goes down, from 1 toward 0: the slower neutrons spend more time in the field and turn more.",
-          "stays the same: the field does not change.",
-          "goes up: the faster neutrons turn more.",
+          "stays the same: the field does not change, so every wavelength turns by the same angle.",
+          "goes up: the faster neutrons turn more, as they cross more field lines per second.",
           "changes sign at every bin: noise."],
          answer=0, why={1: "The angle φ = c λ B L grows with λ.", 2: "Slow neutrons (long λ) turn more.",
                         3: "It changes smoothly; the noise is much smaller."},
@@ -519,34 +519,36 @@ q.number("The beam crosses the coil over its diameter, 11 mm. The mean field ins
                      "center: the mean along the path is 0.51 mT.", title="Q5. The field inside")
 q.choice("The formula of a long solenoid, B = μ0 N I / ℓ = 4π × 10⁻⁷ × 13.5 × 0.6 / 0.0155 = 0.66 mT, gives more than "
          "you measured. Why?",
-         ["The coil is short (15.5 mm long for 11 mm wide): the field lines spread out at its ends, so the field is "
-          "weaker than in an infinitely long coil.",
+         ["The coil is short (15.5 mm long, 11 mm wide): the field lines spread out at its ends, so the field "
+          "inside is weaker.",
           "The neutrons slow the field down.",
-          "Aluminum screens the field.",
-          "The measurement is wrong by 25 %."],
+          "Aluminum screens the field: the coil former absorbs part of it before the neutrons cross it.",
+          "The measurement is wrong by 25 %: the counting noise of the images shifts the measured angle."],
          answer=0, why={1: "The neutrons do not change the field.", 2: "Aluminum is not magnetic.",
                         3: "Your uncertainty is a few %; the difference is real."},
-         explanation="μ0 N I / ℓ holds for a coil much longer than wide. For this short coil, Biot–Savart gives "
+         explanation="μ0 N I / ℓ holds for a coil much longer than wide (infinitely long, in the limit). For this short coil, Biot–Savart gives "
                      "0.54 mT at the center: the field the neutrons see.", hints=["Compare the length and the diameter."],
          title="Q6. A short coil")
 q.choice("Part 4 also gives the direction of the field at the center. It is:",
          ["along x, tilted by a few degrees toward z: the axis of the coil.",
-          "along the beam (z).", "vertical (y).", "random: it changes with λ."],
+          "along the beam (z): the neutrons fly along the axis of the coil.", "vertical (y).",
+          "random: it changes with λ, as the slow neutrons turn more."],
          answer=0, why={1: "The z component is small (about 0.15).", 2: "The y component is almost zero.",
                         3: "It is the same at all wavelengths: the field does not depend on the neutrons."},
          explanation="About (0.99, 0.0, −0.15): the axis of the coil, tilted by 9° (sin 9° = 0.16), as in the paper.",
          hints=["Read the line printed under the plot of part 4."], title="Q7. The direction")
 q.choice("**Your report to the workshop.**",
-         ["The field inside is along the axis of the coil, about 0.5 mT, uniform over the middle: as designed for a "
-          "short coil (Biot–Savart), 20 % below the long-solenoid formula; the method sees it without touching the "
-          "windings.",
-          "The coil is faulty: it gives 25 % less than μ0 N I / ℓ.",
-          "The field is along the beam.",
+         ["The field inside is along the coil axis, about 0.5 mT: as Biot–Savart predicts for a short coil, 20 % "
+          "below the long-solenoid formula.",
+          "The coil is faulty: it gives 25 % less than μ0 N I / ℓ, so part of its windings must be short-circuited "
+          "inside.",
+          "The field is along the beam: Pzz stays at 1 over the coil, so the field lines run along z.",
           "Neutrons cannot measure a field of 0.5 mT."],
          answer=0, why={1: "The formula of a long solenoid does not apply to a short coil.",
                         2: "Pxx = 1: the field is along x.", 3: "It turns the spin by about 1 rad: easily measured."},
-         explanation="This is the test of the method by Sales et al. (2018): the field of a known coil, measured by "
-                     "neutrons, agrees with its calculation.", hints=["Q5, Q6 and Q7 together."],
+         explanation="The field is also uniform over the middle of the coil, and the method sees it without touching "
+                     "the windings. This is the test of the method by Sales et al. (2018): the field of a known coil, "
+                     "measured by neutrons, agrees with its calculation.", hints=["Q5, Q6 and Q7 together."],
          title="Q8. The report")
 q.report()
 """,
@@ -556,21 +558,22 @@ q.number("Without the sample, the polarization you measured (part 2): P0 =", cal
          explanation="About 0.91: the polarizer and the analyzer are not perfect (at RADEN: 0.87 on average). All "
                      "the images are divided by P0.", title="Q1. Without the sample")
 q.choice("Is the field the same over the whole fragment (part 3, front view)?",
-         ["No: some parts turn the spin one way, others the other way (Pxy red in one region, blue in another): "
-          "regions magnetized in opposite directions.",
-          "Yes: the fragment is one uniform magnet.",
-          "There is no field: P stays at 1 everywhere.",
+         ["No: some parts turn the spin one way, others the other way (Pxy red in one region, blue in another).",
+          "Yes: the fragment is one uniform magnet, with the same field everywhere inside it.",
+          "There is no field: P stays at 1 everywhere, as in the measurement without the sample.",
           "The field is only outside the fragment."],
          answer=0, why={1: "Pxy changes sign across the fragment.", 2: "Pxx and Pyy drop well below 1 inside it.",
                         3: "Outside the fragment P stays at 1: no field there."},
-         explanation="Like Qvistgaard et al.: the field is not uniform; regions of opposite field also cancel each "
+         explanation="Like Qvistgaard et al.: the field is not uniform, with regions magnetized in opposite directions; regions of opposite field also cancel each "
                      "other along a line of sight.", hints=["Move the λ slider and look at Pxy and Pyx."],
          title="Q2. A uniform magnet?")
 q.choice("In the front view, Pxy and Pyx are large and of opposite signs. The Rodrigues formula gives "
          "Pxy = B̂x B̂y (1 − cos φ) − B̂z sin φ and Pyx = B̂y B̂x (1 − cos φ) + B̂z sin φ. Which component of the "
          "field do they show?",
          ["Bz, along the beam: the terms ± B̂z sin φ have opposite signs in Pxy and Pyx.",
-          "Bx, horizontal.", "By, vertical.", "None: they show the attenuation."],
+          "Bx, horizontal: the product B̂x B̂y appears in both Pxy and Pyx.",
+          "By, vertical: the term B̂y B̂x (1 − cos φ) appears in both Pxy and Pyx.",
+          "None: they show the attenuation."],
          answer=0, why={1: "Bx alone would make Pxy = Pyx (same sign).", 2: "By alone would make Pxy = Pyx too.",
                         3: "P is a ratio of two images: the attenuation cancels."},
          explanation="The antisymmetric part Pyx − Pxy = 2 B̂z sin φ: a field along the beam, through the 2 mm "
@@ -587,14 +590,16 @@ q.number("The fragment is 2 mm thick along the beam (front view). The mean field
                      "whiteboard magnet in the iron oxides of the rock.", title="Q5. How strong")
 q.choice("Qvistgaard et al. measured the fragment at 33 angles and computed the field in 3D (a tomography). Why is "
          "one view not enough?",
-         ["Each pixel adds up the field along the beam: regions of opposite field cancel, and a field along the "
-          "line of sight cannot be placed along it. Views from many angles give the field at each point.",
-          "One view is enough; the other angles only reduce the noise.",
+         ["Each pixel adds up the field along the beam: opposite fields cancel, and a field cannot be placed along "
+          "the line of sight.",
+          "One view is enough: the other angles only reduce the noise, as a longer count at one angle would.",
           "The neutrons need to cross the sample several times to turn.",
-          "The camera sees only one component per angle."],
+          "The camera sees only one component of the matrix per angle, so many angles are needed to measure all "
+          "nine."],
          answer=0, why={1: "Turn the sample (rotation 90°): the images change completely.",
                         2: "The spin turns in one crossing.", 3: "The 9 components are measured at every angle."},
-         explanation="As for an ordinary tomography: a projection loses the depth. The authors found a domain along y "
+         explanation="As for an ordinary tomography: a projection loses the depth, and views from many angles give the "
+                     "field at each point. The authors found a domain along y "
                      "with an opposite wrapping field behind it, which cancel in the front view.",
          hints=["Compare the views at 0° and 90°."], title="Q6. Why a tomography")
 q.number("At RADEN each of the 9 components took 2 × 150 s, at each of the 33 angles. The whole tomography took how "
@@ -602,17 +607,19 @@ q.number("At RADEN each of the 9 components took 2 × 150 s, at each of the 33 a
          hints=["Count the images: angles × components × images per component, times the length of one image; then convert seconds into hours."], explanation="33 × 9 × 300 s = 89 100 s = 24 h 45 min, as in the paper.",
          title="Q7. Beam time")
 q.choice("**Your report to the Mars team.**",
-         ["Polarized neutrons show where the field is inside the rock and its strength (a few mT here), without "
-          "cutting it; one view adds up opposite fields, a tomography (a day of beam) places them in 3D. A weak "
-          "natural remanence (µT) would turn the spin a thousand times less: the method suits strongly magnetized "
-          "regions.",
-          "Neutrons measure the field of the planet in which the rock formed directly.",
-          "The fragment is uniformly magnetized at 4 mT.",
+         ["Polarized neutrons show where the field is inside the rock and how strong (a few mT), without cutting "
+          "it; a tomography (a day of beam) places it in 3D.",
+          "Neutrons directly measure the field of the planet in which the rock formed, frozen in its minerals ever "
+          "since it cooled.",
+          "The fragment is uniformly magnetized at 4 mT: one front view gives its field, and a tomography would add "
+          "nothing new to it.",
           "Neutrons cannot see fields inside a rock."],
          answer=0, why={1: "They measure the field of the magnetized minerals today.",
                         2: "Q2: the field is not uniform.", 3: "You have just seen it."},
-         explanation="This is the conclusion of Qvistgaard et al. (2026): a first 3D map of the field inside a "
-                     "meteorite fragment, with the limits of sensitivity of the method.",
+         explanation="One view adds up opposite fields; the tomography separates them. A weak natural remanence (µT) "
+                     "would turn the spin a thousand times less: the method suits strongly magnetized regions. This is "
+                     "the conclusion of Qvistgaard et al. (2026): a first 3D map of the field inside a meteorite "
+                     "fragment, with the limits of sensitivity of the method.",
          hints=["Q2, Q5 and Q6 together."], title="Q8. The report")
 q.report()
 """,

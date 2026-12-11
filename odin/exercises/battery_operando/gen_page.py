@@ -415,32 +415,39 @@ Your score on the questions of the page, and a report to download.
 
 code(r"""
 q.choice("Part 1: why can neutrons see the lithium in the electrode, when X-rays hardly can?",
-         ["Lithium absorbs neutrons strongly (natural Li: 70 barn at 1.8 Å, mostly its isotope ⁶Li); X-rays interact "
-          "with electrons, and lithium has only three.",
-          "Neutrons are smaller than X-rays.", "Lithium is magnetic.", "Neutrons are charged and lithium ions too."],
+         ["Lithium absorbs neutrons strongly (mostly its isotope ⁶Li); X-rays interact with electrons, and lithium has "
+          "only three.",
+          "Neutrons are smaller than X-rays, so they fit between the graphite layers where the lithium sits.",
+          "Lithium is magnetic.",
+          "Neutrons are charged, and so are the lithium ions: the ions deflect the neutrons out of the beam."],
          answer=0, why={1: "Size is not the point: the interaction is.", 2: "It is not.", 3: "Neutrons have no charge."},
-         explanation="Neutron contrast depends on the nucleus, not on the number of electrons: light elements (H, Li, "
+         explanation="Natural lithium absorbs 70 barn at 1.8 Å. "
+                     "Neutron contrast depends on the nucleus, not on the number of electrons: light elements (H, Li, "
                      "B) can stand out.", hints=["What do X-rays interact with? And neutrons?"], title="Q1. Why neutrons")
 q.choice("Part 5: why divide each image by the image of the pristine cell (0 h)?",
          ["Everything that does not change (casing, steel, electrolyte, graphite) cancels: only the lithium that moved "
-          "remains.", "To correct the dark of the camera.", "To make the image brighter.",
-          "Because the open beam changes during the cycle."],
+          "remains.", "To correct the dark of the camera: its offset drifts slowly during the 55 hours of the cycle.",
+          "To make the image brighter.",
+          "Because the open beam changes during the cycle: the source power drifts over 55 hours."],
          answer=0, why={1: "The dark is subtracted before.", 2: "It is about contrast, not brightness.",
                         3: "The open beam is the same."},
          explanation="Strobl et al. did the same: the attenuation integrates all the materials along the beam; the "
                      "change since t = 0 is the lithium.", hints=["What changes during the cycle?"],
          title="Q2. The reference")
 q.choice("Part 5, early in the lithiation (5 to 10 h): where does the lithium enter first?",
-         ["Near the separator: the ions arrive through the separator and fill the side of the electrode facing it "
-          "first; the far side follows later.", "Near the steel collector.", "Evenly across the electrode.",
+         ["Near the separator: the ions arrive through it and fill the side of the electrode facing it first.",
+          "Near the steel collector: the electrons arrive there, so the lithium is reduced there first.",
+          "Evenly across the electrode: the electrolyte soaks the whole thickness at once.",
           "In the separator."],
          answer=0, why={1: "Δμ is lower there.", 2: "There is a clear gradient.",
                         3: "The separator hardly changes: the ions cross it."},
-         explanation="A gradient from the separator side, as observed by Strobl et al.; it fades as the lithiation goes "
+         explanation="A gradient from the separator side (the far side follows later), as observed by Strobl et al.; it fades as the lithiation goes "
                      "on.", hints=["Compare 'near the separator' and 'near the collector'."], title="Q3. Where first")
 q.choice("Part 5, at the end of the lithiation (30 h):",
          ["The profile is nearly flat: the lithium has reached the whole thickness at this slow rate (C/35).",
-          "All the lithium is still near the separator.", "The electrode is empty.", "The lithium is in the separator."],
+          "All the lithium is still near the separator: it diffuses too slowly to cross the electrode.",
+          "The electrode is empty: the lithium has gone back to the metal counter electrode.",
+          "The lithium is in the separator."],
          answer=0, why={1: "Look at the profile at 30 h.", 2: "Δμ is largest at 30 h.", 3: "The separator stays flat."},
          explanation="At C/35 the ions have time to diffuse: the final LiC₆ phase is nearly homogeneous (the paper). "
                      "At a faster rate the gradient would remain: the limit of thick electrodes.",
@@ -455,18 +462,24 @@ q.number("Part 6: the mean x left after the whole cycle (55 h):", calc=False, va
                      "0.27 × 372 = 100 mAh/g of irreversible capacity, as in the paper.", title="Q6. Lost lithium")
 q.choice("Where does the lithium that stays after the cycle sit?",
          ["Mostly near the separator: where the lithium entered first and where the SEI formed most.",
-          "Evenly.", "Near the collector.", "In the lithium metal."],
+          "Evenly across the electrode: the SEI covers every graphite grain in the same way.",
+          "Near the collector: the lithium that arrived last is trapped there when the current reverses.",
+          "In the lithium metal."],
          answer=0, why={1: "Look at the profile at 55 h.", 2: "It is lowest there.",
                         3: "The change is in the graphite electrode."},
          explanation="The irreversible losses are significantly more pronounced at the separator side (Strobl et al.).",
          hints=["The last profile of part 5."], title="Q7. Where it is lost")
 q.choice("**Your report to Fyr.**",
-         ["At C/35 the lithium reaches the whole 0.4 mm electrode (entering from the separator side, homogeneous at the "
-          "end); about 0.27 of LiC₆ (100 mAh/g) is lost in the first cycle, mostly near the separator. Faster charging "
-          "of thick electrodes must be tested: the gradient would grow.",
-          "Thick electrodes cannot be filled.", "No lithium is lost.", "The lithium goes into the separator."],
+         ["At C/35 the lithium fills the whole 0.4 mm electrode from the separator side; about 0.27 of LiC₆ "
+          "(100 mAh/g) is lost in the first cycle, mostly near the separator.",
+          "Thick electrodes cannot be filled: at C/35 the lithium stays near the separator and the far side of the "
+          "0.4 mm electrode stays empty to the end.",
+          "No lithium is lost in the first cycle: at the end the profile is back to that of the pristine cell, "
+          "within the noise of the images.",
+          "The lithium goes into the separator."],
          answer=0, why={1: "At C/35 they are filled.", 2: "Q6.", 3: "The separator stays unchanged."},
-         explanation="The conclusions of Strobl et al. (2025).", hints=["Q3 to Q7 together."], title="Q8. The report")
+         explanation="The conclusions of Strobl et al. (2025). Faster charging of thick electrodes must be tested: the "
+                     "gradient would grow.", hints=["Q3 to Q7 together."], title="Q8. The report")
 q.report()
 """)
 

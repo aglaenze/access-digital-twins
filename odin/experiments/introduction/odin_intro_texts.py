@@ -68,10 +68,10 @@ q.choice("You want to see where the water is inside a running fuel cell with ste
                      "neutron imaging.", hints=["Which element stops neutrons strongly?"], title="Q#. Neutrons or X-rays?")
 q.choice("With the figure: a layer of water 1 cm thick sits behind 1 cm of iron. How much does the water change what "
          "reaches the camera, with each beam?",
-         ["X-rays: the water removes only 16 % of a beam that the iron has already cut to 5 %. Neutrons: the water "
-          "removes 97 % of what the iron lets through. Only the neutron picture shows the water clearly.",
-          "X-rays: the water stands out more, because it is much lighter than the iron around it.",
-          "Both the same: the water is 1 cm thick in both cases.",
+         ["X-rays: the water removes 16 % of a beam already cut to 5 %. Neutrons: it removes 97 % of what the iron "
+          "lets through.",
+          "X-rays: the water stands out more, because it is much lighter than the iron around it and contrasts with it.",
+          "Both the same: the water is 1 cm thick in both cases, so it removes the same share of each beam.",
           "Neither: 1 cm of iron stops both beams completely."],
          answer=0, why={1: "Light means few electrons: water hardly stops X-rays (84 % of them cross 1 cm).",
                         2: "The thickness is the same, but the attenuation coefficients are not: read the two bars of water.",
@@ -118,10 +118,10 @@ The dots show the timing and the paths; they are drawn, not simulated (the twin'
 """), ("code", IW + "iw.beamline_3d('odin')"), ("code", r"""
 q.choice("ESS sends 14 pulses per second. A slow neutron of 6 Å needs 92 ms to fly from the source to the camera. "
          "When it arrives, where is the next pulse?",
-         ["It has already left the source: pulses leave every 1000 / 14 = 71.4 ms, so the next one left 20 ms earlier, "
-          "and its fastest neutrons may reach the camera together with this slow one.",
-          "It has not left yet: the next pulse leaves when the last neutron of this one has arrived.",
-          "It leaves exactly when this neutron arrives: the pulses are timed on the camera.",
+         ["It left 20 ms earlier: pulses leave every 71.4 ms, so the fast neutrons of the next pulse may arrive with "
+          "this one.",
+          "It has not left yet: the next pulse leaves only when the last neutron of this one has reached the camera.",
+          "It leaves exactly when this neutron arrives: the pulses are timed on the camera, not on the source.",
           "There is no next pulse: ESS sends one pulse per measurement."],
          answer=0, why={1: "The source does not wait: the protons hit the target 14 times per second, whatever the neutrons "
                            "in flight do.",
@@ -163,18 +163,17 @@ half of the center.
 """), ("code", r"""
 q.choice("A client brings a steel plate 6 cm wide and wants one picture of all of it, with the full-field lens "
          "(10 cm) at position 1. Is the plate evenly lit?",
-         ["Nearly: the beam is about 27 cm wide and varies by about 10 % at most across the 10 cm field; dividing by "
-          "the open beam removes what is left.",
-          "No: the beam is only as wide as the pinhole, 3 cm.",
+         ["Nearly: the beam is about 27 cm wide and varies by 10 % at most across the 10 cm field.",
+          "No: the beam is only as wide as the pinhole, 3 cm, so the plate is lit in its middle only.",
           "No: only the 14 mm zoom field is lit.",
-          "Yes, perfectly: a pinhole always gives a perfectly even beam."],
+          "Yes, perfectly: a pinhole always gives a perfectly even beam, whatever the field."],
          answer=0, why={1: "The pinhole is 10.5 m upstream: the neutrons that pass it spread apart, and the beam is about "
                            "27 cm wide on the sample (figure (a)).",
                         2: "The zoom lens chooses what the camera films; the beam lights much more (figure (a)).",
                         3: "Look at the green curves of (b) and (c): the beam is brightest in the middle."},
          explanation="Within ±5 cm of the center the beam keeps 88 to 98 % of its central brightness. The rest of the "
-                     "unevenness is the same in the picture of the sample and in the open beam, so it cancels in the "
-                     "transmission.", hints=["Read the green curves of (b) and (c) between −5 and +5 cm."],
+                     "unevenness is the same in the picture of the sample and in the open beam, so dividing by the "
+                     "open beam removes it in the transmission.", hints=["Read the green curves of (b) and (c) between −5 and +5 cm."],
          title="Q#. A large plate")
 """))
 
@@ -260,16 +259,16 @@ uneven beam as long as it stays the same in every image; an even beam is safer, 
 """), ("code", r"""
 q.choice("You need the sharpest image of a large sample, the same quality everywhere on it, and you have time. "
          "Diffuser in or out?",
-         ["In: the beam is even over the whole camera, and the blur does not change (the diffuser sits at the pinhole); "
-          "it costs about 40 % of the neutrons, paid with a longer exposure.",
-          "Out: the diffuser blurs the image.",
-          "Out: an even beam does not matter, since the open beam divides everything out."],
+         ["In: the beam is even over the whole camera and the blur does not change; the 40 % of neutrons it costs is "
+          "paid with time.",
+          "Out: the diffuser scatters the neutrons, so they no longer fly straight and the image gets blurred.",
+          "Out: an even beam does not matter, since the open beam divides everything out in every image."],
          answer=0, why={1: "It scatters the neutrons right at the pinhole: they still come from the opening of width D, "
                            "so the blur l·D/L is the same.",
                         2: "The open beam divides out what stays the same from one image to the next; an even beam "
                            "also gives the same noise everywhere on the sample."},
          explanation="With the diffuser, the beam is even to about 2 % instead of 9 %, for about 40 % fewer neutrons "
-                     "(the twin). Without it, more neutrons: useful when time is short and the sample small.",
+                     "(the twin), paid with a longer exposure; the diffuser sits at the pinhole, so the blur is unchanged. Without it, more neutrons: useful when time is short and the sample small.",
          hints=["Look at panels (a) and (b), then at (c)."], title="Q#. The diffuser")
 """))
 
@@ -375,9 +374,9 @@ added to the twin's pictures as a small uniform level.
 """), ("code", r"""
 q.choice("Why do the band choppers of ODIN let through only one pulse in two?",
          ["So that the slow neutrons of one pulse do not arrive mixed with the fast neutrons of the next.",
-          "To protect the camera from too many neutrons.",
+          "To protect the camera from too many neutrons: half the pulses is all it can count.",
           "To make the neutrons slower.",
-          "To make the picture sharper."],
+          "To make the picture sharper: fewer neutrons in flight means less blur at the camera."],
          answer=0, why={1: "The camera stands the full beam; the point is to know which pulse each neutron comes from.",
                         2: "A chopper does not change the speed of a neutron: it only lets it pass or stops it.",
                         3: "The sharpness of the picture is set by the pinhole (part 3)."},
@@ -401,8 +400,8 @@ q.choice("In the natural mode, the long pulse blurs every wavelength by the same
 q.choice("You must measure how much a steel part is stretched: its Bragg edge moves by 0.1 % of its wavelength. "
          "Which chopper mode do you choose?",
          ["wfm: the only one that knows the wavelength well enough, even with fewer neutrons.",
-          "natural: the most neutrons, so the best measurement.",
-          "Any: the mode does not matter for an edge."],
+          "natural: the most neutrons, so the best measurement of where the edge sits.",
+          "Any: the mode does not matter for an edge, only the counting time does."],
          answer=0, why={1: "Natural mode knows the wavelength to about 5 % at 4 Å: 50 times too coarse for 0.1 %.",
                         2: "It does: the edge is smeared by the uncertainty of the wavelength."},
          explanation="Only WFM reaches a fraction of a percent. The price is about 93 % of the neutrons, so a longer count: "
@@ -638,10 +637,10 @@ projection is smeared back across the slice along the direction of its beam; whe
 the clasts appear. Hundreds of projections over half a turn give every slice of the sample: its inside in 3D.
 """), ("code", r"""
 q.choice("With the right-hand figure: why does 1 cm of iron let more neutrons through above 4.05 Å than below?",
-         ["Above 4.05 Å = 2d, Bragg's law has no solution for the largest family of planes: no grain reflects these "
-          "neutrons out of the beam any more.",
-          "Slow neutrons are absorbed less by iron nuclei.",
-          "Above 4.05 Å the neutrons are too slow to reach the camera.",
+         ["Above 4.05 Å = 2d, Bragg's law has no solution for the largest plane spacing: no grain reflects them out of "
+          "the beam.",
+          "Slow neutrons are absorbed less by iron nuclei, and above 4.05 Å their absorption drops at once.",
+          "Above 4.05 Å the neutrons are too slow to reach the camera within the time of the measurement.",
           "The camera detects slow neutrons better."],
          answer=0, why={1: "Absorption grows slowly with the wavelength; it cannot make a sudden jump. The jump is set by "
                            "the distance between planes.",
@@ -654,10 +653,10 @@ q.choice("With the right-hand figure: why does 1 cm of iron let more neutrons th
          title="Q#. The Bragg edge")
 q.choice("Two hydrogen-rich clasts sit one behind the other along the beam. What does a single radiograph show, and "
          "what does the tomography add?",
-         ["One dark spot, as if there were a single clast; turning the sample separates them, and the tomography gives "
-          "where each one is inside.",
-          "Two spots: neutrons go through the first clast and see the second.",
-          "Nothing: a clast behind another one is hidden.",
+         ["One dark spot, as if there were a single clast; turning the sample separates them, and the tomography "
+          "places each one.",
+          "Two spots: neutrons go through the first clast and see the second one behind it, slightly shifted.",
+          "Nothing: a clast behind another one is hidden by it, so the tomography can only find the first one.",
           "Two spots, but only with the Timepix3 camera."],
          answer=0, why={1: "The camera only receives what is left of the beam: both clasts darken the same pixels.",
                         2: "Both clasts remove neutrons, so the spot is darker; but one cannot tell one clast from two.",

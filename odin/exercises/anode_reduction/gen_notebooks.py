@@ -163,33 +163,45 @@ display(w.VBox([cell, img_m, txt_m])); draw_map()
 '''
 QUESTIONS = r'''
 q.choice("Part 3: the edges Ni(111) (4.07 Å) and NiO(200) (4.18 Å) give the worst calibration lines. Why?",
-         ["They are only 0.11 Å apart: the band read above Ni(111) is the band read below NiO(200), so each height "
-          "picks up the other edge (Makowska et al. used their ratio instead).",
-          "Ni(111) is a weak edge.", "Neutrons of 4 Å are absorbed by Ni.", "The resolution is worse at 4 Å."],
+         ["They are 0.11 Å apart: the band read above Ni(111) is the band read below NiO(200), so each height "
+          "picks up the other edge.",
+          "Ni(111) is a weak edge of nickel: its height hardly stands out above the counting noise of each cell.",
+          "Neutrons of 4 Å are absorbed by Ni.",
+          "The resolution is worse at 4 Å: there the WFM sub-pulses are longer, so these two edges are broadened most."],
          answer=0, why={1: "It is one of the strongest of Ni.", 2: "Absorption is smooth: no edge.",
                         3: "The relative resolution of WFM is about the same over the band."},
-         explanation="Overlapping edges must be separated by a model (a fit of both), or used as a ratio.",
+         explanation="Overlapping edges must be separated by a model (a fit of both), or used as a ratio, as Makowska "
+                     "et al. did.",
          hints=["Look at the bands of each edge (ph.SIDES)."], title="Q1. Overlapping edges")
 q.number("Part 4: the reduction degree in area A (bent part), %:", calc=False, value=39, tol=6, unit="%",
          hints=["Part 4, either method."], explanation="39 % in the paper (ECS Trans. 2015).", title="Q2. Area A")
 q.number("Part 4: the reduction degree of the reference bar, %:", calc=False, value=27, tol=6, unit="%", hints=["Part 4."],
          explanation="27 % in the paper.", title="Q3. The reference")
 q.choice("Part 4: 'whole spectrum' against 'edge heights':",
-         ["The whole spectrum uses every wavelength bin: a smaller uncertainty for the same neutrons, but it assumes "
-          "that Σ(λ) changes with r exactly as between the standards (same porosity, texture).",
-          "Edge heights are always better.", "They measure different things.", "The whole spectrum needs no standards."],
+         ["The whole spectrum uses every bin: a smaller uncertainty for the same neutrons, but it assumes "
+          "that Σ(λ) changes with r as between the standards.",
+          "Edge heights are always better: they read only the bins where NiO and Ni differ, so they are more precise "
+          "and unbiased.",
+          "They measure different things.",
+          "The whole spectrum needs no standards: it fits the measured Σ(λ) with cross sections computed from the crystal "
+          "structures."],
          answer=0, why={1: "Compare the uncertainties printed.", 2: "Both give r.",
                         3: "It needs two standards: Σ0 and Σ at 92 %."},
-         explanation="A linear combination fit of reference spectra (unmixing) is the usual next step.",
+         explanation="The whole spectrum assumes the bar and the standards share the same porosity and texture. A "
+                     "linear combination fit of reference spectra (unmixing) is the usual next step.",
          hints=["Compare the ± of the two methods."], title="Q4. The method")
 q.choice("Part 5: cells of 0.5 mm against 3.5 mm:",
-         ["49 times fewer neutrons per cell of 0.5 mm than of 3.5 mm: 7 times the noise; 3.5 mm cells are quiet but "
-          "blur the gradient across the 6 mm height of the bar (tension at the top, compression at the bottom).",
-          "The smaller cells are always better.", "The size of the cells does not change the noise.",
+         ["49 times fewer neutrons per 0.5 mm cell than per 3.5 mm cell, so 7 times the noise; 3.5 mm cells are "
+          "quiet but blur the gradient across the 6 mm bar.",
+          "The smaller cells are always better: they resolve the gradient, and their noise averages out when the map "
+          "is read by eye.",
+          "The size of the cells does not change the noise: each cell is divided by its own open-beam cell, so the "
+          "counts cancel.",
           "The 2 mm cells are biased."],
          answer=0, why={1: "Look at the scatter printed.", 2: "Look at the scatter printed.",
                         3: "They average; they do not bias a uniform bar."},
-         explanation="Noise ∝ 1/√N: the cell size trades noise against resolution, as the counting time does.",
+         explanation="Noise ∝ 1/√N: the cell size trades noise against resolution, as the counting time does. Across "
+                     "the 6 mm height the bar goes from tension at the top to compression at the bottom.",
          hints=["Compare the scatter of the reference bar."], title="Q5. Cells")
 q.report()
 '''

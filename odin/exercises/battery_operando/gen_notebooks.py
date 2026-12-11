@@ -142,30 +142,41 @@ display(w.VBox([conv, img_x, txt_x])); draw_x()
 QUESTIONS = r'''
 q.choice("Part 3: with the open beam as reference, the profile of the electrode is high from the start. Why use the "
          "pristine cell?",
-         ["The open-beam reference gives μ of everything on the line (casing, PTFE, electrolyte, graphite); the pristine "
-          "cell cancels what does not change and leaves the lithium that moved.",
-          "The open beam is noisier.", "The pristine cell is brighter.", "The open beam includes the dark."],
+         ["The open beam gives μ of everything on the line (casing, PTFE, electrolyte, graphite); the pristine cell "
+          "cancels what does not change.",
+          "The open beam is noisier: it is counted for a shorter time, so dividing by it adds noise to every point "
+          "of the profile.",
+          "The pristine cell is brighter.",
+          "The open beam includes the dark: the camera offset is still in it, so every μ of the profile comes out "
+          "too high."],
          answer=0, why={1: "Both are images of 120 s.", 2: "It is darker than the open beam.",
                         3: "The dark is subtracted from both."},
-         explanation="As Strobl et al.: μ integrates all phases on the path; only the change is the lithium.",
+         explanation="As Strobl et al.: μ integrates all phases on the path; only the change is the lithium that moved.",
          hints=["Switch the reference and compare at 0 h."], title="Q1. The reference")
 q.choice("Part 3: averaging the rows over ±6.5 mm instead of ±0.5 mm:",
-         ["13 times more pixels: about 3.6 times less noise; it assumes the lithium is the same along x, which the "
-          "electrode is built for (a flat disk), though the path through it gets shorter away from the center.",
-          "Changes the mean value a lot.", "Blurs the profile in y.", "Has no effect on the noise."],
+         ["13 times more pixels: about 3.6 times less noise, assuming the lithium is the same along x, as in a flat "
+          "disk.",
+          "Changes the mean value a lot: the rows far from the center carry a different amount of lithium.",
+          "Blurs the profile in y: the wider band of rows mixes the separator side with the collector side.",
+          "Has no effect on the noise."],
          answer=0, why={1: "Compare: it hardly changes.", 2: "It averages along x, not y.",
                         3: "Look at the noise printed."},
          explanation="Averaging along the layers trades lateral information for noise: √N. Near the edge of the disk "
                      "the path is shorter than 16 mm: a bias if D is taken as 16 mm everywhere.",
          hints=["Compare the noise printed for both widths."], title="Q2. Averaging")
 q.choice("Part 4: the two conversions give different x. Which one is right, and why?",
-         ["The transmitted spectrum: the beam (natural mode, 1 to 9 Å) is hardened by 16 mm of cell (the slow neutrons, which lithium "
-          "absorbs most, are already removed), so the open-beam spectrum overestimates Δμ per unit of x and "
-          "underestimates x.", "The open-beam spectrum: it is simpler.", "They are equal.",
+         ["The transmitted spectrum: 16 mm of cell hardens the beam, so the open-beam spectrum overestimates Δμ per "
+          "unit of x and underestimates x.",
+          "The open-beam spectrum: it is the spectrum that actually enters the cell, so it gives the right weight "
+          "to each λ.",
+          "They are equal: the conversion depends only on the cross section of lithium, not on the spectrum.",
           "Neither: x cannot be measured."],
-         answer=0, why={1: "Simpler, but biased.", 2: "Compare the values printed.",
+         answer=0, why={1: "It is what enters the cell, but the slow neutrons are absorbed first: the beam that crosses "
+                           "the electrode is harder.", 2: "Compare the values printed: the cross section depends on λ.",
                         3: "It can, within the accuracy of the conversion."},
-         explanation="Beam hardening is the classic bias of quantification with a polychromatic beam; wavelength-resolved imaging (as "
+         explanation="The beam (natural mode, 1 to 9 Å) is hardened by 16 mm of cell: the slow neutrons, which lithium "
+                     "absorbs most, are already removed. "
+                     "Beam hardening is the classic bias of quantification with a polychromatic beam; wavelength-resolved imaging (as "
                      "Strobl et al. at SENJU) avoids it.", hints=["Compare with the charge at 30 h."],
          title="Q3. Beam hardening")
 q.number("Part 4: x after the whole cycle (spectrum transmitted by the cell):", calc=False, value=0.27, tol=0.1, hints=["Part 4 prints it."],

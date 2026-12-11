@@ -417,22 +417,25 @@ Your score on the questions of the page, and a report to download.
 
 code(r"""
 q.choice("Part 1: when the reduction goes on (r from 0 to 100 %), the edges...",
-         ["NiO(220) and NiO(200) shrink, Ni(200) and Ni(111) grow: each edge follows the amount of its phase.",
-          "All the edges grow: the bar gets denser.",
-          "All the edges move to longer wavelengths.",
+         ["The NiO edges shrink and the Ni edges grow: each edge follows the amount of its phase.",
+          "All the edges grow together: the bar gets denser, so every phase scatters more.",
+          "All the edges move to longer wavelengths: the lattice swells as the oxygen leaves.",
           "Nothing changes: the zirconia dominates."],
          answer=0, why={1: "The NiO edges shrink: NiO is used up.", 2: "They stay at 2d of their phase; only "
                         "their heights change.", 3: "Move the slider: the edges of NiO and Ni change a lot."},
-         explanation="The height of an edge is proportional to the amount of the phase that makes it.",
+         explanation="NiO(220) and NiO(200) shrink, Ni(200) and Ni(111) grow: the height of an edge is proportional "
+                     "to the amount of the phase that makes it.",
          hints=["Move the slider from 0 to 100 % and watch each edge."], title="Q1. The edges")
 q.choice("Why measure standards of known reduction instead of computing the heights from the crystal structures?",
-         ["The real heights also depend on the porosity, the texture, the size of the grains and the resolution of "
-          "the instrument; standards made and measured the same way include all that.",
-          "The crystal structures of NiO and Ni are unknown.",
+         ["The heights also depend on porosity, texture, grain size and resolution; standards made and measured "
+          "the same way include all that.",
+          "The crystal structures of NiO and Ni are not known well enough to compute the heights of their edges reliably.",
           "To save beamtime.",
-          "The standards are needed to find the positions of the edges."],
+          "The standards are needed to find the positions of the edges, which shift slightly with the reduction degree."],
          answer=0, why={1: "They are well known.", 2: "They cost beamtime.", 3: "The positions are 2d: known."},
-         explanation="This is why Makowska et al. calibrated on whole bars weighed before and after reduction.",
+         explanation="The real heights depend on the porosity, the texture, the size of the grains and the resolution "
+                     "of the instrument. This is why Makowska et al. calibrated on whole bars weighed before and after "
+                     "reduction.",
          hints=["What else, besides the amount of a phase, changes the height of an edge?"], title="Q2. Why standards")
 q.number("The reduction degree of the reference bar (part 6, %):", calc=False, value=27, tol=6, unit="%",
          hints=["The line 'reference bar' of part 6."],
@@ -443,32 +446,37 @@ q.number("The reduction degree in area B, beyond the load point (%):", calc=Fals
          hints=["Part 6."], explanation="28 % in the paper: the same as the reference, as it carries no stress.",
          title="Q5. Beyond the load")
 q.choice("Part 6 and the map: across the bent part (top, middle, bottom slices), where is the reduction fastest?",
-         ["At the top and the bottom edges, stretched and compressed: both tension and compression speed it up; the "
-          "middle line, without stress, follows the reference.",
-          "Only at the top (tension).", "Only at the bottom (compression).", "Evenly across the height."],
+         ["At both the top and the bottom edges: tension and compression both speed it up; the stress-free middle "
+          "follows the reference.",
+          "Only at the top, in tension: the stretched lattice opens paths for the gas, while compression closes them.",
+          "Only at the bottom (compression).",
+          "Evenly across the height: the gas surrounds the bar, so every slice reduces at the same rate."],
          answer=0, why={1: "Look at the bottom slice.", 2: "Look at the top slice.",
                         3: "The middle slice is lower than both edges."},
          explanation="Makowska et al. (their figure 8): both compressed and tensed slices reduced faster than the "
                      "center; the difference between them was not obvious.", hints=["Compare the three slices."],
          title="Q6. Tension and compression")
 q.choice("The map shows the strongest reduction near the clamp. Why there?",
-         ["The bending moment is largest at the clamp and falls to zero at the load point: so does the stress.",
-          "The clamp heats the bar.", "The gas reaches the clamp first.", "It is noise."],
+         ["The bending moment, and so the stress, is largest at the clamp and zero at the load point.",
+          "The clamp heats the bar: its metal jaws carry heat from the furnace wall into it.",
+          "The gas reaches the clamp first: it flows in from that side of the furnace.", "It is noise."],
          answer=0, why={1: "The whole bar is at 700 °C.", 2: "The gas surrounds the whole bar.",
                         3: "It is seen in all the cells near the clamp, far above the noise."},
          explanation="For a cantilever loaded at one point, M(x) ∝ (x_load − x): largest at the clamp.",
          hints=["Where does a cantilever bend most?"], title="Q7. Near the clamp")
 q.choice("**Your report to Fyr.**",
-         ["A load speeds up the reduction where it creates stress (39 % against 28 % in 5 min at 700 °C), both in "
-          "tension and in compression: the reduction of a stack under load will be uneven, which must be planned "
-          "for (load, temperature, time).",
-          "The load has no effect: the two bars reduce alike.",
-          "The load slows down the reduction.",
+         ["A load speeds up the reduction where it creates stress (39 % against 28 %), in tension and in "
+          "compression: a stack under load will reduce unevenly.",
+          "The load has no effect: the two bars reduce alike, and the differences are within the uncertainty of the "
+          "edge heights.",
+          "The load slows down the reduction: the compressed pores let less hydrogen in, so the stressed parts keep "
+          "their NiO longer.",
           "Neutrons cannot tell NiO from Ni."],
          answer=0, why={1: "Area A of the loaded bar is well above the reference.", 2: "It speeds it up.",
                         3: "Their edges are at different wavelengths."},
-         explanation="The conclusion of Makowska et al. (2015, 2016): stress enhances the reduction rate of NiO-YSZ "
-                     "anode supports.", hints=["Q3, Q4 and Q6 together."], title="Q8. The report")
+         explanation="39 % against 28 % in 5 min at 700 °C. The conclusion of Makowska et al. (2015, 2016): stress "
+                     "enhances the reduction rate of NiO-YSZ anode supports, so the reduction of a stack under load "
+                     "must be planned for (load, temperature, time).", hints=["Q3, Q4 and Q6 together."], title="Q8. The report")
 q.report()
 """)
 

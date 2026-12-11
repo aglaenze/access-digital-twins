@@ -220,7 +220,8 @@ real instrument? Then check your understanding.
 """), md("## My answer\n\n(your conclusion)"), code(r"""
 q.choice("You count 4 times longer. What happens to the uncertainty of the edge and to the distance between your edge "
          "and the truth?", ["The uncertainty is halved; the distance to the truth stays about the same.",
-                            "Both are halved.", "Both stay the same.", "The uncertainty is divided by 4."],
+                            "Both are halved: four times more neutrons improve every error by √4 = 2.", "Both stay the same.",
+                            "The uncertainty is divided by 4: it falls in proportion to the counting time."],
          answer=0, why={1: "The distance to the truth is a systematic error: it does not depend on the number of "
                            "neutrons.",
                         2: "More neutrons always shrink the statistical uncertainty: as 1/√N.",
@@ -231,7 +232,9 @@ q.choice("You count 4 times longer. What happens to the uncertainty of the edge 
          title="Statistical or systematic?")
 q.choice("How is such a systematic error corrected at a real instrument?",
          ["By measuring a reference sample whose plane spacings are known, and correcting the wavelength scale.",
-          "By counting longer.", "By using a wider fit range.", "It cannot be corrected."],
+          "By counting longer, until the edge position no longer moves from one measurement to the next.",
+          "By using a wider fit range, so that the fit sees more of the transmission on both sides of the edge.",
+          "It cannot be corrected."],
          answer=0, why={1: "Counting longer only shrinks the statistical error.",
                         2: "The range changes the fit a little but does not remove an error of the wavelength scale.",
                         3: "It can: the wavelength scale is calibrated."},
@@ -262,11 +265,11 @@ The transmission is then $T(\lambda) = \dfrac{\text{sample} - \text{dark}}{\text
 wavelength (part 5 adds the corrections).
 """), code(r"""
 q.choice("Why is the open beam measured with exactly the same chopper settings and pinhole as the sample?",
-         ["Because the transmission divides the two: they must see the same beam, so that only the sample makes the "
+         ["The transmission divides the two: they must see the same beam, so that only the sample makes the "
           "difference.",
-          "To save time: the instrument does not have to move.",
+          "To save time: the instrument does not have to move its choppers and pinhole between the two.",
           "Because NICOS refuses other settings.",
-          "It does not matter: the reduction corrects any change of settings."],
+          "It does not matter: the reduction corrects any change of settings with the proton charge."],
          answer=0, why={1: "Moving the choppers takes a few seconds; the reason is the physics of the ratio.",
                         2: "NICOS would accept them; the ratio would then mix two different beams.",
                         3: "The reduction cannot correct a different beam: it only divides."},
@@ -374,10 +377,10 @@ list_filewriting_jobs()
 lists your three files: dark, open beam, iron plate.
 """), code(r"""
 q.choice("In step 4, why is the plate moved 500 mm away rather than taken off the instrument?",
-         ["The camera sees only 14 mm × 14 mm: 500 mm aside, the plate is far out of the beam, and the stage brings it "
-          "back exactly to the same place for step 5.",
-          "Because 500 mm is the length of the plate.",
-          "To protect the plate from the neutrons.",
+         ["The camera sees only 14 mm × 14 mm: 500 mm aside the plate is out of the beam, and the stage brings it "
+          "back exactly for step 5.",
+          "Because 500 mm is the length of the plate: the stage slides it along until its far end is in the beam.",
+          "To protect the plate from the neutrons: a long exposure would activate the iron and change its edges.",
           "Because the open beam must be measured through the plate."],
          answer=0, why={1: "The plate is 10 mm wide; 500 mm is the travel of the stage.",
                         2: "The plate is not damaged by the beam; the open beam is a measurement without it.",
@@ -387,8 +390,8 @@ q.choice("In step 4, why is the plate moved 500 mm away rather than taken off th
          hints=["How large is the field of view of the camera?"], title="Q2. The open beam")
 q.choice("You forgot `move(shutter, 'open')` before the open beam. What will your open-beam file look like?",
          ["Like a second dark: almost no neutrons, so the transmission cannot be computed.",
-          "Like the sample: the plate is still in the beam.",
-          "Normal: the shutter only protects the camera.",
+          "Like the sample: the plate is still in the beam, so the transmission comes out close to 1.",
+          "Normal: the shutter only protects the camera from light, not from the neutron beam.",
           "NICOS refuses to count."],
          answer=0, why={1: "The plate was moved away; with the shutter closed no neutron arrives at all.",
                         2: "A closed shutter stops the beam before the sample: nothing reaches the camera.",
@@ -422,9 +425,9 @@ Q_PART = {
     "## 3.": r"""
 q.choice("What does the camera record for each neutron?",
          ["Which pixel it hit and when it arrived after the source pulse.",
-          "Its wavelength, measured directly.",
+          "Its wavelength, measured directly by the pixel it hit.",
           "An image, one per second.",
-          "Its energy, measured by the pixel."],
+          "Its energy, measured by the pixel from the size of the signal."],
          answer=0, why={1: "The wavelength is computed later, from the arrival time (part 4).",
                         2: "The file holds events, one per neutron; images are made from them.",
                         3: "A pixel only says that a neutron arrived, and when."},
@@ -435,10 +438,11 @@ q.choice("What does the camera record for each neutron?",
     "## 4.": r"""
 q.choice("The sample spectrum is lower than the open-beam spectrum. Why can the transmission not simply be the ratio "
          "of these two raw spectra?",
-         ["Both contain the background of the dark, and the source may not have sent the same number of protons "
+         ["Both contain the dark background, and the source may not have sent the same number of protons "
           "during the two counts.",
-          "Because the two spectra have different wavelengths.",
-          "It can: the raw ratio is the transmission.",
+          "Because the two spectra have different wavelengths: each count has its own chopper phase and wavelength "
+          "bins.",
+          "It can: the raw ratio is the transmission, since the open beam already contains every correction.",
           "Because the plate is not in the ROI."],
          answer=0, why={1: "Both are computed on the same wavelength bins.",
                         2: "The background and the power of the source would bias it (part 5 corrects both).",
@@ -450,9 +454,9 @@ q.choice("The sample spectrum is lower than the open-beam spectrum. Why can the 
     "## 5.": r"""
 q.choice("On the plate, T ≈ 0.6 at many wavelengths. What does it mean?",
          ["60 % of the neutrons of that wavelength cross the 5 mm of iron without being stopped or deflected.",
-          "60 % of the neutrons are absorbed.",
+          "60 % of the neutrons of that wavelength are absorbed by the iron nuclei in the 5 mm.",
           "The plate is 60 % iron.",
-          "The camera detects 60 % of the neutrons."],
+          "The camera detects 60 % of the neutrons: the rest cross the scintillator without a flash."],
          answer=0, why={1: "T is the fraction that comes through; 40 % are stopped or deflected.",
                         2: "The plate is pure iron; T depends on its thickness and on λ.",
                         3: "The efficiency of the camera cancels in the ratio sample / open beam."},

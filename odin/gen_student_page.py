@@ -325,9 +325,9 @@ q.number("In a cubic lattice the (110) planes are $d_{110} = a/\\sqrt{2}$ apart.
          title="Q3. The lattice parameter")
 q.choice("**Your verdict for Fyr.** α-iron (body-centered cubic, a = 2.87 Å) has its edges at 4.05, 2.87 and "
          "2.34 Å; γ-iron (face-centered cubic, a = 3.59 Å) would have its last edges at 4.15 and 3.59 Å. What do you "
-         "write?", ["The plates are α-iron (ferritic): edges at 4.05, 2.87 and 2.34 Å, a = 2.87 Å.",
-                    "The plates are γ-iron (austenitic).",
-                    "Neutrons cannot tell: both are iron.",
+         "write?", ["The plates are α-iron (ferritic): body-centered cubic, a = 2.87 Å.",
+                    "The plates are γ-iron (austenitic): face-centered cubic, a = 3.59 Å.",
+                    "Neutrons cannot tell: both are iron, with the same atoms.",
                     "We would have to cut a plate to know."],
          answer=0, why={1: "γ-iron would show an edge at 3.59 Å and its last edge at 4.15 Å, not at 4.05 Å.",
                         2: "The atoms are the same, but not their arrangement: the edges come from the distances "
@@ -338,10 +338,10 @@ q.choice("**Your verdict for Fyr.** α-iron (body-centered cubic, a = 2.87 Å) h
          hints=['Compare the edges you measured with the two lists given in the question.', 'Which list does your last edge match? And do you see the extra edge that only γ-iron would have?'],
          title="Q4. The verdict")
 q.choice("You measure the sample again but forget to open the shutter. How can you notice it **without** reducing the "
-         "data?", ["The logbook (part 2) shows only a few hundred counts, like the dark run, instead of tens of millions.",
+         "data?", ["The logbook (part 2) shows a few hundred counts, like the dark run, not tens of millions.",
                    "The transmission is larger than 1.",
-                   "Nothing shows it before the reduction.",
-                   "The Bragg edges move to shorter wavelengths."],
+                   "Nothing shows it before the reduction: the logbook only lists the settings.",
+                   "The Bragg edges of the raw spectrum move to shorter wavelengths, as if the iron had shrunk."],
          answer=0, why={1: "The transmission would rather be close to 0: almost no neutrons reach the detector.",
                         2: "The number of counts of each file is in the logbook: a closed shutter divides it by about "
                            "10⁵.",
@@ -380,10 +380,11 @@ q.number("Suppose the band-pass choppers were stopped, so that every pulse goes 
                      "arrives after the next pulse has started, mixed with fast neutrons of that pulse.",
          title="Q8. Time of flight")
 q.choice("So why does ODIN let through only one pulse in two (band-pass choppers) when it measures the spectrum?",
-         ["Otherwise slow neutrons of one pulse would arrive together with fast neutrons of the next one: the arrival "
-          "time would no longer give a single λ. With one pulse in two, and a band of wavelengths, they never meet.",
-          "To protect the detector from too many neutrons.",
-          "To make the neutrons slower.",
+         ["Otherwise slow neutrons of one pulse would arrive with fast ones of the next: an arrival time would no "
+          "longer give a single λ.",
+          "To protect the detector: with every pulse let through, the count rate would saturate its pixels and lose "
+          "events.",
+          "To make the neutrons slower: the choppers brake the fast ones, so that each spends more time in the plate.",
           "Because the iron plate blocks the slow neutrons."],
          answer=0, why={1: "The detector stands the full beam; the problem is the wavelength.",
                         2: "A chopper only lets a neutron pass or stops it: it does not change its speed.",

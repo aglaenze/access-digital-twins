@@ -69,14 +69,16 @@ $10^{-3}$ needs) and the 3 cm pinhole; **4 counts of 60 s** for the open beam an
 (the analysis adds them up: the strain to about ± 3 × 10⁻⁴, the precision V20 reached in 25 + 48 hours).
 """), code(r'''
 q.choice("Why must the open beam, the reference and the loaded measurements all use the same choppers and pinhole?",
-         ["The transmission is a ratio: both terms must see the same beam (spectrum, resolution); and the shape of "
-          "the pulses shifts the fitted edge, by the same amount only if the beam is the same.",
-          "Because NICOS refuses other settings.",
-          "It does not matter for a strain, only for a transmission."],
+         ["The transmission is a ratio: both terms must see the same beam; and the pulse shape shifts the fitted "
+          "edge alike only if the beam is the same.",
+          "Because NICOS refuses other settings: once a proposal has started, the choppers and pinhole are locked.",
+          "It does not matter for a strain, only for a transmission: the strain compares two edge positions, not "
+          "two intensities."],
          answer=0, why={1: "NICOS would accept them; the ratio would then mix two different beams.",
                         2: "The strain is a difference of two edge positions of 10⁻³: any change of the beam shifts them."},
-         explanation="A strain of 10⁻³ is a shift of 0.004 Å. The resolution and the pulse shape change the fitted "
-                     "position by as much: they cancel in the difference only if they are identical.",
+         explanation="Same beam means same spectrum and same resolution. A strain of 10⁻³ is a shift of 0.004 Å. The "
+                     "resolution and the pulse shape change the fitted position by as much: they cancel in the "
+                     "difference only if they are identical.",
          hints=["What does a ratio cancel, and what does it not cancel?"], title="Q1. The same beam")
 '''), md(r"""
 ## 0. Your measurements
@@ -277,7 +279,9 @@ q.choice("Which shape of edge describes your data (reduced χ² close to 1, no s
          title="Q2. The model")
 q.choice("Why fit the reference and the loaded specimen with the same model and range?",
          ["The fitted position depends a little on the model and range; the same choices give the same bias, which "
-          "cancels in the difference.", "To save time.", "Because the builder cannot change them."],
+          "cancels in the difference.",
+          "To save time: the builder can reuse the fit of the reference as the starting point for the loaded specimen.",
+          "Because the builder cannot change them once the reference has been fitted."],
          answer=0, why={1: "It is about the result, not the time.", 2: "It can: try."},
          explanation="A change of model or range can move λ_edge by 0.001 Å or more: as much as the strain signal. "
                      "With the same choices the bias is the same and cancels.", hints=["What is the size of the shift?"],
@@ -297,19 +301,21 @@ q.number("Poisson's ratio from all your points (part 6):", calc=False, value=0.2
          hints=["Part 6 prints ν."], explanation="ν ≈ 0.29 for this steel; with one load your uncertainty is about ± 0.1.",
          title="Q6. Poisson's ratio")
 q.choice("Part 7: what does the textbook reference do to the strain?",
-         ["It is off by several times the strain itself: the alloy (a = 3.59 to 3.61 Å for these steels) and the "
-          "instrument shift the edge by far more than the load does; a measured reference cancels them.",
-          "Nothing: both give the same strain.",
-          "It improves it: the textbook value has no error bar."],
+         ["It is off by several times the strain itself: the alloy and the instrument shift the edge far more than "
+          "the load does.",
+          "Nothing: both give the same strain, since the load shifts the edge by the same amount from either one.",
+          "It improves it: the textbook value has no error bar, so only the loaded measurement adds noise."],
          answer=0, why={1: "Look at the two numbers of part 7.",
                         2: "It has no statistical error, but a systematic one as large as the signal."},
          explanation="The difference between the fitted unloaded edge and the textbook 4.145 Å (≈ 0.018 Å, 4 × 10⁻³ in "
-                     "strain, five times the signal) is a systematic error. Real strain measurements need a stress-free reference of the same material, "
+                     "strain, five times the signal) is a systematic error: the alloy (a = 3.59 to 3.61 Å for these "
+                     "steels) and the instrument shift the edge, and a measured reference cancels them. Real strain measurements need a stress-free reference of the same material, "
                      "measured with the same instrument: often the hardest part of the experiment.",
          hints=["Compare the two strains of part 7 with your uncertainty."], title="Q7. The reference, again")
 q.choice("Your uncertainty must be twice smaller. What do you change?",
-         ["Count 4 times longer (both the reference and the loaded specimen).", "Count twice longer.",
-          "Use bins of 0.001 Å.", "Fit a narrower range."],
+         ["Count 4 times longer (both the reference and the loaded specimen).",
+          "Count twice longer (both the reference and the loaded specimen).",
+          "Use bins of 0.001 Å, so that the edge is sampled more finely.", "Fit a narrower range."],
          answer=0, why={1: "√2 only.", 2: "Narrower bins hold fewer neutrons each: same information.",
                         3: "Fewer points: a larger uncertainty."},
          explanation="Uncertainty ∝ 1/√N: 4 times the neutrons for half the error, on both measurements of the "
