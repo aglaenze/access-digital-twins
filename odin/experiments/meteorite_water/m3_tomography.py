@@ -67,22 +67,17 @@ q.numbers(f"**Your grain.** At the height **y = {t['y1']:.2f} mm** (the dashed l
 The Mars team wants a **map** of the slice, Σ at every point, not shadows. Turning the shadows into a map is the
 **reconstruction**: here you do it for every point at once, as tomography software does.
 
-**Step 1 · Send the shadows back.** A bump in a shadow says only "something along this line of the beam". So each
-shadow is sent back across the slice along the path of the neutrons, and the shadows are added: the bands cross where
-the grain is.
+**The idea.** A bump in a shadow says only "something along this line of the beam", not how deep. So each shadow
+is **sent back** across the slice along the path of the neutrons, and the shadows are added: they cross where the
+grain is. Sent back as they are, they leave a blur around every point; a **filter** applied to each shadow first
+removes it. The four tabs, in order:
+
+1. **One point**: send back the shadows of a single point, one by one, without and with the filter;
+2. **Why a filter**: why the plain sum blurs, and why the filter is a *ramp*;
+3. **The filters**: what the ramp and the window do to one shadow, and to its noise;
+4. **Your slice**: rebuild the slice of your own tomography (fewer angles, filters, click on your grain).
 """)
-    P.figure("meteorite_backproj.png", "Sending the shadows back: one band per shadow; where they cross, the grain.")
-    P.md(r"""
-**Step 2 · Sharpen.** Before it is sent back, each shadow can go through a **filter**: the *ramp* adds negative dips
-beside every edge (below); the *window* softens the ramp at the finest scale. In the lab, try them and watch the
-slice.
-""")
-    P.figure("meteorite_filters.png", "One shadow, before and after the ramp filter.")
-    P.md(r"""
-**Step 3 · Fewer angles**: what you lose by saving beam time. **Step 4 · Find your grain**: click on it.
-Move the mouse over the slice to read x, z and Σ.
-""")
-    P.code("M.kit.backprojection_lab(M)")
+    P.code("M.kit.reconstruction_tabs(M)")
     P.code(r"""
 q.choice("**Without a filter**, with all the shadows sent back: what does the slice look like?",
          ["A blurred glow: each point becomes a star fading away from it, and the values are not Σ.",

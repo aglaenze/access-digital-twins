@@ -2209,6 +2209,24 @@ def _grain_answer(M):
     return None
 
 
+def reconstruction_tabs(M):
+    """Part 3 of the tomography in four tabs (her request of 2026-12-11: the filters were better explained in the ICON
+    notebook 02, with more sophisticated visuals, in tabs so that the part does not look too long): 1. one point sent
+    back, with and without the ramp (ICON 02 §1.2), 2. why the ramp (the spokes of the wheel, ICON 02 §1.1), 3. the
+    filters on one shadow, 4. the lab of the student's own slice (backprojection_lab)."""
+    import ipywidgets as w
+    import odin_console
+    from IPython.display import display
+    from page_output import into
+    lab = w.Output()
+    with into(lab):
+        backprojection_lab(M)
+    tabs = w.Tab(children=[odin_console.FbpExplain(ctx=dict(mode=m)) for m in ("point", "fourier", "filters")] + [lab])
+    for k, t in enumerate(("1 · One point", "2 · Why a filter", "3 · The filters", "4 · Your slice")):
+        tabs.set_title(k, t)
+    display(tabs.add_class("twin-coach-tabs"))
+
+
 def backprojection_lab(M):
     """Rebuild the slice yourself (odin_console.BackProjection, her decision of 2026-12-09: the goal said first, one
     thing at a time): 1. the shadows smeared back one by one (the shadow, it smeared, the sum), 2. the filters, 3. fewer

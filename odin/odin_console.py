@@ -151,6 +151,12 @@ if anywidget is not None:
         busy = traitlets.Bool(False).tag(sync=True)
 
 
+    class FbpExplain(anywidget.AnyWidget):
+        """How a slice is rebuilt from its shadows (odin_fbp_explain.js): ctx.mode = point, fourier or filters."""
+        _esm = HERE / "odin_fbp_explain.js"
+        _css = HERE / "odin_console.css"
+        ctx = traitlets.Dict().tag(sync=True)
+
     class EdgeBench(anywidget.AnyWidget):
         """The blur of a tomography measured on an edge, and what it does to a grain (odin_edge.js)."""
         _esm = HERE / "odin_edge.js"
