@@ -761,7 +761,7 @@ class Section(Module):
         self.ns = dict(ns)
         self.ns.update(M=self, q=self.q)
         self.is_open = self.started = False
-        self.head = self.body = self.gate = self.btn = None
+        self.head = self.body = self.gate = self.btn = self.foot = None
 
     def _head_html(self):
         k = self.X.chosen.index(self.mod["id"])
@@ -786,7 +786,11 @@ class Section(Module):
         self.btn = w.Button(description="Open", icon="chevron-down", layout=w.Layout(width="auto"))
         self.btn.on_click(lambda _: self.fold() if self.is_open else self.open())
         self.gate = w.VBox()
-        self.body = w.VBox([self.gate], layout=w.Layout(display="none", padding="0 0 12px 0"))
+        # the Fold button at the end of the module too (her request of 2026-12-11), always the last child of the body
+        end = w.Button(description="Fold this module", icon="chevron-up", layout=w.Layout(width="auto"))
+        end.on_click(lambda _: self.fold())
+        self.foot = w.HBox([end], layout=w.Layout(justify_content="flex-end", margin="10px 0 0 0"))
+        self.body = w.VBox([self.gate, self.foot], layout=w.Layout(display="none", padding="0 0 12px 0"))
         display(w.VBox([w.HBox([self.head, self.btn], layout=w.Layout(align_items="center")), self.body])
                 .add_class("mp-sec"))
 
@@ -884,6 +888,10 @@ class Section(Module):
                 pass
 
     # ------------------------------------------------------------------ the cells of the section
+    def _add(self, out):
+        """An output at the end of the body, before the Fold button."""
+        self.body.children = [c for c in self.body.children if c is not self.foot] + [out, self.foot]
+
     def md(self, text):
         """A text of the module (markdown), in its section."""
         if self.opt["notebook"]:
@@ -896,7 +904,7 @@ class Section(Module):
         out = w.Output()
         with into(out):           # (not "with out:": it can block the first run of the page by Voila, page_output.py)
             display(Markdown(text))
-        self.body.children = list(self.body.children) + [out]
+        self._add(out)
 
     def run(self, code):
         if self.opt["notebook"]:
@@ -906,7 +914,7 @@ class Section(Module):
             return
         import ipywidgets as w
         out = w.Output()
-        self.body.children = list(self.body.children) + [out]
+        self._add(out)
         if self.ready:
             self._exec_into(out, code, self.ns)
         else:
