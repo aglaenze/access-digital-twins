@@ -2254,6 +2254,127 @@ def _png(arr, cmap="gray", vmin=None, vmax=None):
     return buf.getvalue()
 
 
+def _tomo_scheme(theta, taken, angles, hw, hd, grain, others=(), image_b64=None):
+    """The tomography seen from above, at the angle theta (degrees; her request of 2026-12-11: the rock turning in
+    the beam beside each image of the tomography). Left to right: the beam (from the pinhole), the rock on the
+    rotation stage (its outline, its bright grains, the grain followed in pink), the scintillator with the shadow of
+    the rock and of the grain at x' = x cos θ + z sin θ (module 3, part 2), and a dial of the angles taken. Not to scale
+    along the beam (the pinhole is 10.5 m away). SVG, 640 x 300."""
+    import math
+    W, H = 640, 300
+    cx, cy = 250, 150                         # center of the stage (px)
+    s = min(26.0, 100.0 / math.hypot(hw, hd))  # px per mm: the piece fills the stage
+    xd = 450                                  # the scintillator (px)
+    th = math.radians(theta)
+    c, sn = math.cos(th), math.sin(th)
+
+    def proj(x, z):                           # (x', z') of a point of the rock, turned by theta
+        return x * c + z * sn, -x * sn + z * c
+
+    def px(x, z):                             # x' up the picture, z' along the beam (left to right)
+        xp, zp = proj(x, z)
+        return cx + zp * s, cy - xp * s
+
+    o = [f"<svg viewBox='0 0 {W} {H}' width='100%' style='max-width:{W}px;font:12px system-ui,sans-serif'>",
+         "<defs><linearGradient id='ts-beam' x1='0' x2='1'><stop offset='0' stop-color='#58C98A' stop-opacity='0'/>"
+         "<stop offset='.35' stop-color='#58C98A' stop-opacity='.28'/><stop offset='1' stop-color='#58C98A' "
+         "stop-opacity='.12'/></linearGradient>"
+         "<radialGradient id='ts-stage'><stop offset='0' stop-color='#E9EDF1'/><stop offset='1' stop-color='#BCC4CC'/>"
+         "</radialGradient>"
+         "<linearGradient id='ts-rock' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#8A7E70'/>"
+         "<stop offset='1' stop-color='#5E554B'/></linearGradient>"
+         "<marker id='ts-arr' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto'>"
+         "<path d='M0,0 L10,5 L0,10 z' fill='#1E7B4E'/></marker></defs>"]
+    # the beam, wide enough to light the whole rock
+    o.append(f"<rect x='10' y='{cy - 120}' width='{xd - 10}' height='240' fill='url(#ts-beam)'/>")
+    for k in range(5):
+        y = cy - 96 + 48 * k
+        o.append(f"<line x1='18' y1='{y}' x2='92' y2='{y}' stroke='#1E7B4E' stroke-width='1.6' marker-end='url(#ts-arr)'/>")
+    o.append("<text x='14' y='22' fill='#1E7B4E'>neutrons from the pinhole</text>")
+    # the stage and the rock
+    r_st = s * math.hypot(hw, hd) + 10
+    o.append(f"<circle cx='{cx}' cy='{cy}' r='{r_st:.1f}' fill='url(#ts-stage)' stroke='#9AA3AC'/>")
+    for k in range(12):                      # the graduations of the stage turn with it
+        a = th + k * math.pi / 6
+        o.append(f"<line x1='{cx + (r_st - 6) * math.sin(a):.1f}' y1='{cy - (r_st - 6) * math.cos(a):.1f}' "
+                 f"x2='{cx + r_st * math.sin(a):.1f}' y2='{cy - r_st * math.cos(a):.1f}' stroke='#7B848D'/>")
+    pts = [px(x, z) for x, z in ((-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd))]
+    o.append("<polygon points='" + " ".join(f"{a:.1f},{b:.1f}" for a, b in pts)
+             + "' fill='url(#ts-rock)' stroke='#3E3832' stroke-width='1.2' stroke-linejoin='round'/>")
+    for x, z in others:
+        a, b = px(x, z)
+        o.append(f"<circle cx='{a:.1f}' cy='{b:.1f}' r='2.6' fill='#E8D9B0' opacity='.9'/>")
+    gx, gz = grain
+    a, b = px(gx, gz)
+    o.append(f"<circle cx='{a:.1f}' cy='{b:.1f}' r='4.2' fill='#E0559A' stroke='#fff' stroke-width='1.2'/>")
+    # the rays through the edges of the rock and through the grain, to the scintillator
+    xs = [proj(x, z)[0] for x, z in ((-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd))]
+    lo, hi = min(xs), max(xs)
+    zback = max(proj(x, z)[1] for x, z in ((-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd)))   # the back of the rock
+    o.append(f"<rect x='{cx + zback * s:.1f}' y='{cy - hi * s:.1f}' width='{xd - cx - zback * s:.1f}' "
+             f"height='{(hi - lo) * s:.1f}' fill='#3E3832' opacity='.10'/>")
+    gxp = proj(gx, gz)[0]
+    o.append(f"<line x1='{a:.1f}' y1='{b:.1f}' x2='{xd}' y2='{cy - gxp * s:.1f}' stroke='#E0559A' stroke-width='1.3' "
+             "stroke-dasharray='4 3'/>")
+    # the scintillator and the camera box
+    o.append(f"<rect x='{xd}' y='{cy - 118}' width='7' height='236' rx='2' fill='#58C98A'/>")
+    o.append(f"<rect x='{xd + 7}' y='{cy - 118}' width='30' height='236' rx='3' fill='#2F343A'/>")
+    o.append(f"<text x='{xd + 22}' y='{cy + 4}' fill='#fff' transform='rotate(-90 {xd + 22} {cy})' "
+             "text-anchor='middle'>scintillator · camera</text>")
+    o.append(f"<rect x='{xd - 3}' y='{cy - hi * s:.1f}' width='4' height='{(hi - lo) * s:.1f}' fill='#3E3832'/>")
+    o.append(f"<circle cx='{xd + 1}' cy='{cy - gxp * s:.1f}' r='4' fill='#E0559A' stroke='#fff'/>")
+    o.append(f"<text x='{xd - 8}' y='{cy - gxp * s - 8:.1f}' text-anchor='end' fill='#B0336F'>x′ = {gxp:+.2f} mm</text>")
+    # the angle, and the dial of the angles taken
+    o.append(f"<text x='{cx + 30}' y='{H - 12}' text-anchor='middle' fill='#1B1F24'>rock seen from above · θ = "
+             f"<tspan font-weight='bold'>{theta:.0f}°</tspan></text>")
+    dx, dy, R = 580, 70, 42
+    o.append(f"<path d='M{dx - R},{dy} A{R},{R} 0 0 1 {dx + R},{dy}' fill='none' stroke='#D9DED9' stroke-width='9'/>")
+    for t_ in angles:
+        a_ = math.radians(180 - t_)
+        col = "#1E7B4E" if t_ in taken else "#C9CFD6"
+        o.append(f"<line x1='{dx + (R - 5) * math.cos(a_):.1f}' y1='{dy - (R - 5) * math.sin(a_):.1f}' "
+                 f"x2='{dx + (R + 5) * math.cos(a_):.1f}' y2='{dy - (R + 5) * math.sin(a_):.1f}' stroke='{col}' "
+                 "stroke-width='2'/>")
+    a_ = math.radians(180 - theta)
+    o.append(f"<line x1='{dx}' y1='{dy}' x2='{dx + (R + 9) * math.cos(a_):.1f}' y2='{dy - (R + 9) * math.sin(a_):.1f}' "
+             "stroke='#E0559A' stroke-width='2.2'/>")
+    o.append(f"<text x='{dx}' y='{dy + 18}' text-anchor='middle' fill='#1B1F24'>{len(taken)} of {len(angles)} "
+             "angles</text><text x='{0}' y='{1}' text-anchor='middle' fill='#6B746B' font-size='11'>0° to 180°</text>"
+             .format(dx, dy + 33))
+    o.append("<circle cx='18' cy='270' r='4.2' fill='#E0559A' stroke='#fff'/><text x='28' y='274' fill='#1B1F24' "
+             "font-size='11'>the grain you follow</text><circle cx='18' cy='288' r='2.6' fill='#E8D9B0'/>"
+             "<text x='28' y='292' fill='#1B1F24' font-size='11'>other bright grains</text>")
+    o.append(f"<text x='{W - 8}' y='{H - 12}' text-anchor='end' fill='#6B746B' font-size='11'>not to scale along "
+             "the beam</text>")
+    o.append("</svg>")
+    svg = "".join(o)
+    img = (f"<img src='data:image/png;base64,{image_b64}' style='width:100%;border-radius:8px;display:block'>"
+           if image_b64 else "<div style='aspect-ratio:1;border-radius:8px;background:#EEF1F4;display:flex;"
+           "align-items:center;justify-content:center;color:#6B746B'>the image of each angle<br>appears here</div>")
+    return ("<div style='display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:1px solid #D9DED9;"
+            "border-radius:10px;padding:10px;background:#FBFCFD'>"
+            f"<div style='flex:1 1 420px;min-width:320px'>{svg}</div>"
+            f"<div style='flex:0 0 240px'><div style='font-size:12px;color:#6B746B;margin-bottom:4px'>"
+            f"the camera at θ = {theta:.0f}°</div>{img}</div></div>")
+
+
+
+def _tomo_scene(M):
+    """For _tomo_scheme: the half width and half depth of the piece (mm), the grain followed (x1, z1: the largest
+    H-rich region) and the other H-rich regions (x, z), seen from above."""
+    import sample_library as sl
+    size = M.spec["scene"]["bodies"][0]["shape"]["size"]
+    others = []
+    try:
+        for b, _, _ in sl.SceneSample(M.spec).scene.walk():
+            if str(getattr(b, "material", "")).startswith("H-rich") and b.material != "H-rich region 1":
+                c = b.shape.bounding_sphere()[0]
+                others.append((float(c[0]), float(c[2])))
+    except Exception:                                    # noqa: BLE001 (the drawing does without them)
+        pass
+    return float(size[0]) / 2, float(size[2]) / 2, (float(M.truth["x1"]), float(M.truth["z1"])), others[:14]
+
+
 def tomography_room(M):
     """The tomography, with the setup of the series locked (her decision of 2026-12-09: the same parameters in every
     module, those found in module 1): the student chooses how many angles and runs
@@ -2277,10 +2398,14 @@ def tomography_room(M):
     go = w.Button(description="Run the tomography", button_style="success", icon="play", layout=w.Layout(width="auto"))
     bar = w.IntProgress(min=0, max=30, layout=w.Layout(width="320px"))
     line = w.HTML()
-    pic = w.HTML()
+    hw, hd, grain, others = _tomo_scene(M)
+    # the rock turning in the beam beside each image (her request of 2026-12-11)
+    pic = w.HTML(_tomo_scheme(0, [], list(np.arange(0, 180, 6)), hw, hd, grain, others))
 
     def show_cost(_=None):
         bar.max = n.value          # (no cost written here: Q1 asks it, her remark of 2026-12-10)
+        if not go.disabled:
+            pic.value = _tomo_scheme(0, [], list(np.arange(0, 180, 180 / n.value)), hw, hd, grain, others)
 
     def run(_=None):
         go.disabled = True
@@ -2296,8 +2421,9 @@ def tomography_room(M):
                 line.value = f"Image {k} of {nn}, at {angles[k - 1]:.0f}°: <b>{os.path.basename(f)}</b>"
                 img = odin.last_image.astype(float)
                 lo, hi = np.percentile(img, [1, 99])
-                pic.value = (f"<img src='data:image/png;base64,{base64.b64encode(_png(img, 'gray', lo, hi)).decode()}'"
-                             " style='width:260px;border-radius:8px'>")
+                pic.value = _tomo_scheme(float(angles[k - 1]), [float(a) for a in angles[:k]], [float(a) for a in angles],
+                                         hw, hd, grain, others,
+                                         base64.b64encode(_png(img, 'gray', lo, hi)).decode())
             odin.tomography(angles, s["t"], title="tomography", pixels=s["px"], progress=prog)
             line.value += " &nbsp; <b>Done</b>: the rest of the page uses this tomography."
         except Exception as e:                       # noqa: BLE001

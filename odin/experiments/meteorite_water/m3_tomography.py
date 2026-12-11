@@ -16,8 +16,9 @@ M.kit.maja("One radiograph adds up the whole rock along the beam: it cannot say 
 
 The setup is the one you chose in module 1 (the same camera, pinhole, distance and exposure through the whole
 series: the images of one experiment must be comparable). Maja's advice: **30 angles over 180°** (one every 6°). The
-twin computes them in a few minutes, and shows each image as it comes. Try another number of angles if you want: the
-rest of the page uses your last tomography (at least 10 images).
+twin computes them in a few minutes, and shows each image as it comes, beside the rock seen from above as it turns
+in the beam: watch the pink grain, and where its shadow falls on the scintillator. Try another number of angles if you
+want: the rest of the page uses your last tomography (at least 10 images).
 """)
     P.code("M.kit.tomography_room(M)")
     P.code(r"""
