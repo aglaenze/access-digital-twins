@@ -39,7 +39,8 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 import module_page  # noqa: E402
 
-LEVELS = {"HS": "High school", "BSc": "Bachelor", "MSc": "Master"}
+# the difficulty of a module, in stars out of 3 (her request of 2026-12-11: no "level" shown in the modules)
+LEVELS = {"HS": "Difficulty ★☆☆", "BSc": "Difficulty ★★☆", "MSc": "Difficulty ★★★"}
 OPTIONS = dict(measure="panel", further=False, code=1, samples=None, audience="bsc")
 
 SPEED, module_minutes = module_page.SPEED, module_page.module_minutes     # (the durations: module_page.py)
@@ -210,14 +211,14 @@ def _section_head(P, k, chosen):
     pos = chosen.index(mod["id"]) + 1
     if P.notebook:
         P.cells.append(nbf.v4.new_markdown_cell(
-            f"## Module {pos} of {len(chosen)}: {mod['title']}\n\n*About {mod['minutes']} minutes. Level: "
+            f"## Module {pos} of {len(chosen)}: {mod['title']}\n\n*About {mod['minutes']} minutes. "
             f"{LEVELS.get(mod['level'], mod['level'])}.*"))
     P.raw(f'M = X.section("{mod["id"]}")\nq = M.q')
     P.section = True
     ren = lambda t: module_page.renumber_text(t, [m["id"] for m in exp["modules"]], chosen, k + 1)
     learn = "".join(f"\n- {ren(x)}" for x in mod.get("learn", []))
     P.md(f"""
-*Level: {LEVELS.get(mod['level'], mod['level'])}.*
+*{LEVELS.get(mod['level'], mod['level'])}.*
 
 **This module.** {ren(' '.join(str(mod['goal']).split()))}
 
