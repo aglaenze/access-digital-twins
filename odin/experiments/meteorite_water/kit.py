@@ -179,6 +179,44 @@ def _shoot(odin, setup, kind, t, title):
     return odin.camera(t, title=title, pixels=px)
 
 
+# What waits for the tomography (her remark of 2026-12-11: Maja took it, and the cells below still said "no
+# tomography yet"): each cell that needs it registers here, and runs as soon as a tomography is in the folder, taken
+# by the student (tomography_room) or by Maja (make). Keyed by the cell, so a cell run again replaces its entry.
+_AFTER_TOMO = {}
+
+
+def when_tomography(key, fn):
+    """Run fn once a tomography is in the folder (now if it already is)."""
+    _AFTER_TOMO[key] = fn
+
+
+def _wait_tomography(M, key, fn, text):
+    """Show text, then fn(M) in its place as soon as a tomography is in the folder."""
+    import ipywidgets as w
+    from IPython.display import display
+    from page_output import into
+    note = w.HTML(f"<div class='tw-note'>{text}</div>")
+    out = w.Output()
+    display(w.VBox([note, out]))
+
+    def later():
+        if len(tomography(M)) >= 10:
+            note.value = ""
+            _AFTER_TOMO.pop(key, None)
+            with into(out):
+                fn(M)
+    when_tomography(key, later)
+
+
+def tomography_ready():
+    """Called when a tomography has just been taken: runs what waits for it."""
+    for key, fn in list(_AFTER_TOMO.items()):
+        try:
+            fn()
+        except Exception as e:                       # noqa: BLE001
+            print(f"{key}: {e}")
+
+
 def make(M, key, say):
     """Takes the measurements of `key` as an earlier module would (titles marked "(Maja)")."""
     odin = M.instrument
@@ -211,6 +249,7 @@ def make(M, key, say):
                             progress=lambda k, n, f: say(f"Maja: tomography, image {k} of {n}"))
         finally:
             odin.move(stage_rot=0.0)
+        tomography_ready()
     else:
         raise KeyError(key)
 
@@ -829,8 +868,10 @@ def explorer_when_ready(M, **kw):
 
     def go(_=None):
         if len(tomography(M)) < 30:
-            msg.value = "No tomography in your folder yet: take it above, then click again."
+            msg.value = "No tomography in your folder yet: the slices appear as soon as it is taken above."
+            when_tomography("explorer", go)
             return
+        _AFTER_TOMO.pop("explorer", None)
         msg.value = "Filtering the projections (a few seconds)..."
         with into(out):
             explorer(M, **kw)
@@ -2261,8 +2302,20 @@ def sino_tracer(M):
     files = tomography(M)
     _, O, D = images_of(M, tomography_key(M)) if files else (None, None, None)
     if len(files) < 10 or O is None:
-        display(w.HTML("<i>No tomography in your folder yet: take it above, then run this cell again.</i>"))
+        from page_output import into
+        note = w.HTML("<i>No tomography in your folder yet: this part fills itself as soon as it is taken above.</i>")
+        out = w.Output()
+        display(w.VBox([note, out]))
+
+        def later():
+            if len(tomography(M)) >= 10:
+                note.value = ""
+                _AFTER_TOMO.pop("sino", None)
+                with into(out):
+                    sino_tracer(M)
+        when_tomography("sino", later)
         return None
+    _AFTER_TOMO.pop("sino", None)
     a, P = tomo.sinogram(files, O, D)
     n = P.shape[2]
     half = float(tomo.extent()[1])
@@ -2366,8 +2419,10 @@ def backprojection_lab(M):
         files = tomography(M)
         _, O, D = images_of(M, tomography_key(M)) if files else (None, None, None)
         if len(files) < 10 or O is None:
-            msg.value = "No tomography in your folder yet: take it above, then click again."
+            msg.value = "No tomography in your folder yet: this part fills itself as soon as it is taken above."
+            when_tomography("backprojection", go)
             return
+        _AFTER_TOMO.pop("backprojection", None)
         msg.value = "Reading the shadows of your tomography (a few seconds)..."
         n = tomo.image(files[0])["data"].shape[0]
         y0 = round(M.truth["y1"] / tomo.pixel_mm(n)) * tomo.pixel_mm(n)
@@ -2580,6 +2635,7 @@ def tomography_room(M):
                                          base64.b64encode(_png(img, 'gray', lo, hi)).decode())
             odin.tomography(angles, s["t"], title="tomography", pixels=s["px"], progress=prog)
             line.value += " &nbsp; <b>Done</b>: the rest of the page uses this tomography."
+            tomography_ready()
         except Exception as e:                       # noqa: BLE001
             line.value = f"Not taken: {e}"
         finally:
@@ -2757,7 +2813,8 @@ def size_compare(M):
     try:
         rec = reconstruction(M)
     except ValueError:
-        display(HTML("<i>No tomography yet: take it in module 3 first.</i>"))
+        _wait_tomography(M, "size", size_compare, M.renumber("No tomography yet: this part fills itself as soon "
+                                                                      "as it is taken (module 3)."))
         return
     probe = VirtualOdin(session="spectrum")
     probe.move(choppers=CHOPPERS, pinhole=0.01, diffuser="in", shutter="open")
@@ -3471,8 +3528,8 @@ def phase_lab(M):
     import odin_console
     from IPython.display import HTML, display
     if len(tomography(M)) < 10:
-        display(HTML(M.renumber("<div class='tw-note'>No tomography in your folder yet: take it in module 3, then come "
-                                "back.</div>")))
+        _wait_tomography(M, "phase", phase_lab, M.renumber("No tomography in your folder yet: this part fills itself as "
+                                                             "soon as it is taken (module 3)."))
         return
     vols = _phase_volumes(M)
     vmax = 5.0

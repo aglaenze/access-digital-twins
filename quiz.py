@@ -223,9 +223,15 @@ def _calculator(targets):
                    'cos( ) tan( ) (radians), pi; <b>ans</b> is your last result.</div>')
 
     def run(_=None):
+        # once per expression: leaving the box (or Enter) evaluates it, and the click on "=" that follows must not
+        # evaluate it again (with "ans" in it, it would give a second, different value)
+        if expr.value == state.get("done"):
+            return
+        state["done"] = expr.value
         try:
             v = calc_eval(expr.value, state["ans"])
         except ValueError as e:
+            state["done"] = None
             res.value = f'<span class="twq-calc-err">{html.escape(str(e))}</span>'
             for b_ in puts:
                 b_.layout.display = "none"
