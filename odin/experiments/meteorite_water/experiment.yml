@@ -132,8 +132,11 @@ modules:
       show: M.kit.module1_summary(M)
       known:
         - the rock lets most of the neutrons through;
-        - your camera shows dark grains of 0.15 mm;
-        - how to make a clean transmission from the images you count.
+        - 'your camera shows dark grains of 0.15 mm: the blur of the pinhole is $l \times D / L$, and blurs add as
+          $\sqrt{a^2 + b^2}$;'
+        - 'how to make a clean transmission from the images you count: $T = (S - D) / (O - D)$ (sample, open beam,
+          dark);'
+        - 'the noise of $N$ counted neutrons: $1/\sqrt{N}$ of the signal.'
       open:
         - what these grains are made of;
         - how deep inside the rock they sit.
@@ -167,7 +170,8 @@ modules:
     needs: [radio]
     conclusion:
       known:
-        - "the law of attenuation, and Σ of the matrix measured on slabs;"
+        - 'the law of attenuation, $T = e^{-\Sigma L}$ (so $\ln T = -\Sigma L$), and Σ of the matrix measured on
+          slabs;'
         - why Σ measured on ODIN differs from the value measured at ICON;
         - how much darker than the rock the grains are;
         - "what one radiograph cannot tell: the depth of a grain, one grain or two in a row."
@@ -205,7 +209,8 @@ modules:
     conclusion:
       known:
         - what a tomography costs in beam time;
-        - how a grain draws a sine curve in the sinogram;
+        - 'how a grain draws a sine curve in the sinogram: a point at $(x, z)$ casts its shadow at
+          $x'' = x\cos\theta + z\sin\theta$;'
         - how the shadows, sent back and sharpened, make a slice;
         - where your grain is, in three coordinates.
       open:
@@ -239,7 +244,8 @@ modules:
     needs: [tomography]
     conclusion:
       known:
-        - Σ of your grains, compared with what the minerals of the rock could give;
+        - 'Σ of your grains, compared with what the minerals of the rock could give; a grain of thickness $d$ adds a
+          shadow $1 - e^{-\Delta\Sigma\, d}$;'
         - the blur of your tomography, measured on an edge, and what it does to a small grain;
         - what the colors of the neutrons say about your grains.
       open:
@@ -271,7 +277,8 @@ modules:
     needs: [tomography]
     conclusion:
       known:
-        - how much water your grain holds, with its error bar and the direction of its bias;
+        - 'how much water your grain holds, $f = (\Sigma - \Sigma_\text{clast}) / \Sigma_\text{water}$ by volume
+          (about $f/3$ by mass), with its error bar $\sigma / \sqrt{N}$ (N voxels) and the direction of its bias;'
         - how to answer the objections of a referee;
         - how your number compares with the whole stone.
       open:
