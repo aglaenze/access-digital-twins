@@ -121,18 +121,25 @@ for their compositions, each scaled to fit your points at best).
 """)
     P.code("M.kit.color_lab(M)")
     P.code(r"""
-c18, c5 = M.kit.color_contrast(M, 1.8), M.kit.color_contrast(M, 5.0)
-q.number(f"**Why it works.** In ODIN's beam a 0.3 mm H-rich grain lowers the transmission by {c18:.1f} % at 1.8 Å, "
-         "against the matrix around it. With Σ(grain) − Σ(matrix) = "
-         f"{M.kit._sigma_of(M, 'H-rich region 1', [5.0])[0] - M.kit._sigma_of(M, 'matrix', [5.0])[0]:.2f} cm⁻¹ at 5 Å "
-         "(NCrystal), by how much at **5 Å** (%)?", value=c5, tol=0.05, rel=True, unit="%",
-         mistakes=[(c18, "that is 1.8 Å"), (100 * (1 - np.exp(-(M.kit._sigma_of(M, 'H-rich region 1', [5.0])[0]
-                                                               - M.kit._sigma_of(M, 'matrix', [5.0])[0]) * 0.3)),
-                                          "0.3 mm is 0.03 cm")],
-         hints=["1 − exp(−ΔΣ × d), d in cm."],
-         explanation=f"{c5:.1f} % at 5 Å against {c18:.1f} % at 1.8 Å: the grain darkens with the wavelength, because "
-                     "the scattering by hydrogen grows fast with it. A dry Fe-Ti oxide grows much less (its iron absorbs "
-                     "more slowly with λ).", title="Q5. Why it works")
+rd = (M._state().get("color") or {}).get("read")
+if rd:
+    h18, h5 = rd["hydrogen"]
+    o18, o5 = rd["oxide"]
+    q.numbers("**Why it works.** Put the yellow cursor of panel C at **1.8 Å**, then at **5 Å** (the scales at their best). "
+              "How dark would your grain be at each wavelength if it holds hydrogen (%)? And how many times darker at "
+              "5 Å than at 1.8 Å?",
+              [dict(label="at 1.8 Å", value=h18, tol=max(0.05, 0.04 * abs(h18)), unit="%", sig=2),
+               dict(label="at 5 Å", value=h5, tol=max(0.05, 0.04 * abs(h5)), unit="%", sig=2),
+               dict(label="5 Å / 1.8 Å", value=h5 / h18, f=lambda xs: xs[1] / xs[0], tol=0.08, unit="×", sig=2)],
+              hints=["Click on the plot at λ = 1.8 Å: the readout under it gives the value of each curve there.",
+                     "The ratio is your second value divided by your first."],
+              explanation=f"For hydrogen {h18:.2f} % at 1.8 Å and {h5:.2f} % at 5 Å: **{h5 / h18:.2f} times** darker, "
+                          f"because the scattering by hydrogen grows with the wavelength. Read the oxide the same way: "
+                          f"{o18:.2f} % and {o5:.2f} %, **{o5 / o18:.2f} times**: it darkens too, but less (only its "
+                          "absorption grows). The ratio does not depend on the scale, that is on the thickness of the "
+                          "grain: it is a property of the material, its color.", title="Q5. Why it works")
+else:
+    M.md("*Q5 and Q6 read your two color images: take them above first.*")
 q.choice("**The verdict of the colors.** Which curve does your grain follow?",
          ["The one of hydrogen: it passes through all the points; the oxide, nearly flat below 2.5 Å, misses the "
           "short wavelengths.",

@@ -1,0 +1,304 @@
+// The color test (kit.color_lab, module "Is it water?" of the meteorite; her request of 2026-12-11: a room like the
+// control room, Maja saying which settings to choose, the images filling up as they are counted, then the analysis
+// shown explicitly). Three steps:
+//   1. the settings: pixels and exposure to choose, camera, choppers and band fixed with their reason; Maja answers
+//      each choice;
+//   2. the counting: the rock, then the open beam, fill up (binomial thinning of the final counts: the noise of a
+//      shorter count at each moment), with the spectrum below;
+//   3. the analysis: the image in colors (one band of wavelength per color), the grain and the ring of rock around
+//      it; the grain in each band; its contrast against λ beside the two suspects (NCrystal), scaled to fit (the
+//      scale can be dragged; "best" puts the fit back).
+// Python takes the images and computes the analysis (model "data"); everything is drawn here.
+function el(tag, attrs = {}, parent = null) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === "text") e.textContent = v; else if (k === "html") e.innerHTML = v; else e.setAttribute(k, v); }
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const NS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (k === "text") e.textContent = v; else e.setAttribute(k, v); }
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function f32(b64) {
+  const s = atob(b64), b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return new Float32Array(b.buffer);
+}
+const BAND_COL = [[90, 120, 255], [60, 200, 230], [90, 220, 120], [250, 200, 60], [250, 90, 70]];   // short λ → long λ
+let seed = 12345;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+function thin(N, f) { if (f >= 1) return N; const m = N * f, v = N * f * (1 - f); return Math.max(0, Math.round(m + Math.sqrt(v) * gauss())); }
+
+function render({ model, el: root }) {
+  const c = model.get("ctx");
+  root.classList.add("bp", "cr");
+  const head = el("div", { class: "cr-top" }, root);
+  el("div", { class: "bp-h", text: "The color test · Timepix3 in histogram mode" }, head);
+  const steps = el("div", { class: "cr-steps" }, head);
+  const stepEls = ["1 · Settings", "2 · Counting", "3 · The analysis"].map((t) => el("span", { text: t }, steps));
+  const setStep = (k) => stepEls.forEach((s, i) => { s.classList.toggle("on", i === k); s.classList.toggle("done", i < k); });
+
+  // ------------------------------------------------------------------------------------------- Maja
+  const mj = el("div", { class: "cr-maja" }, root);
+  el("div", { class: "cr-face", html: c.maja.face || "" }, mj);
+  const mjb = el("div", { class: "cr-bub" }, mj);
+  el("div", { class: "cr-who", text: "Maja", style: `color:${c.maja.color}` }, mjb);
+  const mjt = el("div", {}, mjb);
+  const say = (h) => { mjt.innerHTML = h; };
+
+  // ------------------------------------------------------------------------------------------- the grain: a card
+  const pickRow = el("div", { class: "cr-pick" }, root);
+  let pick = c.pick;
+  function drawCards() {
+    pickRow.innerHTML = "";
+    const cs = c.cards || [];
+    el("div", { class: "cr-k", html: cs.length ? `Your grain<br><small>${pick == null ? "none chosen: the grain of Q2 of the tomography. Click a card." : "click a card to change"}</small>` : "Your grain" }, pickRow);
+    if (!cs.length) { el("div", { class: "cr-why", text: "the grain of Q2 of the tomography (no card collected)" }, pickRow); return; }
+    const wrap = el("div", { class: "cr-cards" }, pickRow);
+    cs.forEach((cd, i) => {
+      const b = el("button", { class: "cr-card" + (pick === i ? " on" : "") }, wrap);
+      el("div", { class: "cr-cn", text: `Card ${i + 1}` }, b);
+      if (cd.png) el("img", { src: "data:image/png;base64," + cd.png }, b);
+      else el("div", { class: "cr-cl", text: cd.label || "" }, b);
+      el("div", { class: "cr-cr", html: `ratio <b>${cd.ratio.toFixed(2)}</b>` }, b);
+      el("div", { class: "cr-cxy", text: `x ${cd.x.toFixed(2)} · y ${cd.y.toFixed(2)} mm` }, b);
+      b.onclick = () => { pick = i; drawCards(); model.set("request", { kind: "pick", i, at: Date.now() }); model.save_changes(); };
+    });
+  }
+  drawCards();
+
+  // ------------------------------------------------------------------------------------------- 1. settings
+  const set = el("div", { class: "cr-set" }, root);
+  const row = (k, v, why, fixed) => {
+    const r = el("div", { class: "cr-row" + (fixed ? " fixed" : "") }, set);
+    el("div", { class: "cr-k", text: k }, r);
+    const vv = el("div", { class: "cr-v" }, r);
+    if (typeof v === "string") vv.textContent = v; else vv.appendChild(v);
+    el("div", { class: "cr-why", html: why }, r);
+    return r;
+  };
+  row("Camera", "Timepix3, histogram mode", "it times every neutron: its wavelength from its time of flight", true);
+  row("Choppers", "natural mode", "broad colors are enough here: all the neutrons, 2 % resolution", true);
+  row("Wavelengths", "1 to 8 Å, 14 slices of 0.5 Å", "grouped into 5 colors for the statistics", true);
+  const segs = (opts, val, on) => {
+    const g = el("div", { class: "cr-seg" });
+    const bs = opts.map(([v, t]) => { const b = el("button", { class: "bp-seg", text: t }, g); b.onclick = () => { pick(v); on(v); }; return [v, b]; });
+    const pick = (v) => bs.forEach(([x, b]) => b.classList.toggle("on", x === v));
+    pick(val);
+    return g;
+  };
+  let px = 128, t = 3600;
+  row("Pixels", segs([[128, "128 (110 µm)"], [64, "64 (220 µm)"]], px, (v) => { px = v; advise(); }), "", false);
+  row("Exposure, each image", segs([[1800, "30 min"], [3600, "1 h"], [7200, "2 h"]], t, (v) => { t = v; advise(); }), "", false);
+  const goRow = el("div", { class: "cr-go" }, set);
+  const go = el("button", { class: "cr-btn", text: "▶ Take the rock, then the open beam" }, goRow);
+  const stat = el("span", { class: "cr-stat" }, goRow);
+  function advise() {
+    const pmm = 14.08 / px, across = 0.3 / pmm;
+    const noise = 100 * Math.sqrt(2 / (420 * (t / 3600) * (px === 64 ? 4 : 1) * Math.max(1, Math.round(across) ** 2)));
+    say((px === 128 ?
+      `<b>128 pixels</b> of 110 µm: your grain of 0.3 mm covers about <b>${across.toFixed(1)} pixels</b> across, and the rock around it many more. Good.` :
+      `<b>64 pixels</b> of 220 µm: four times more neutrons per pixel, but your grain of 0.3 mm is only <b>${across.toFixed(1)} pixel</b> across: mixed with the rock, its contrast melts. I would keep 128.`) +
+      ` ${t === 1800 ? "<b>30 min</b>: quick, but the points of the long wavelengths will be noisy." : t === 3600 ? "<b>1 h</b> each: the error on each color is about " + noise.toFixed(1) + " %, enough to tell the suspects apart." : "<b>2 h</b> each: smaller error bars (" + noise.toFixed(1) + " %), for twice the beam time."}` +
+      ` The open beam is counted as long as the rock: its noise counts as much.` +
+      ((c.cards || []).length ? " And test the card with the <b>largest ratio</b>: if any grain holds hydrogen, it is that one, and its colors are the clearest." : ""));
+  }
+  advise();
+  go.onclick = () => { if (model.get("busy")) return; model.set("request", { kind: "take", px, t, at: Date.now() }); model.save_changes(); };
+
+  // ------------------------------------------------------------------------------------------- 2. counting
+  const cnt = el("div", { class: "cr-cnt" }, root);
+  const cell = (title) => { const d = el("div", { class: "bp-p" }, cnt); el("div", { class: "bp-h", text: title }, d); const w = el("div", { class: "cr-img" }, d); const cv = el("canvas", {}, w); const ov = el("div", { class: "cr-ov" }, w); return { d, cv, ov }; };
+  const cS = cell("The rock (all colors)"), cO = cell("The open beam");
+  const pSp = el("div", { class: "bp-p cr-spec" }, cnt);
+  el("div", { class: "bp-h", text: "The spectrum counted" }, pSp);
+  const svSp = sv("svg", { viewBox: "0 0 300 170", class: "cr-svg" }, pSp);
+  const clock = el("div", { class: "cr-clock" }, pSp);
+
+  // ------------------------------------------------------------------------------------------- 3. analysis
+  const ana = el("div", { class: "cr-ana" }, root);
+  const a1 = el("div", { class: "bp-p" }, ana); el("div", { class: "bp-h", text: "A · Your rock in colors" }, a1);
+  const wC = el("div", { class: "cr-img cr-color" }, a1), cvC = el("canvas", {}, wC), ovC = sv("svg", { class: "cr-ovs", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, wC);
+  el("div", { class: "st-note", html: "Each color is one band of wavelength (blue: 1–2 Å … red: 6–8 Å), scaled to the rock. A grain that stops the slow neutrons more turns <b>blue</b>. Yellow: the pixels of your grain; dashed: the rock around it." }, a1);
+  const a2 = el("div", { class: "bp-p" }, ana); el("div", { class: "bp-h", text: "B · Your grain, color by color" }, a2);
+  const strip = el("div", { class: "cr-strip" }, a2);
+  el("div", { class: "st-note", text: "Transmission around your grain in each band (the same gray scale). Under each: how much darker the grain is than the rock around it." }, a2);
+  const a3 = el("div", { class: "bp-p cr-fitp" }, ana); el("div", { class: "bp-h", text: "C · The contrast against the wavelength, and the two suspects" }, a3);
+  const svF = sv("svg", { viewBox: "0 0 1000 330", class: "cr-svg" }, a3);
+  const curTxt = el("div", { class: "cr-cur" }, a3);
+  const fitCtl = el("div", { class: "cr-fitctl" }, a3);
+  let curL = 5.0;                                   // the cursor: drag it on the plot to read the curves at any λ
+  const fromX = (ev) => { const r = svF.getBoundingClientRect(); return Math.max(1, Math.min(8, Math.round(20 * (1 + 7 * ((ev.clientX - r.left) * 1000 / r.width - 70) / 915)) / 20)); };
+  let dragging = false;
+  svF.addEventListener("pointerdown", (ev) => { dragging = true; svF.setPointerCapture(ev.pointerId); curL = fromX(ev); drawFit(); });
+  svF.addEventListener("pointermove", (ev) => { if (dragging) { curL = fromX(ev); drawFit(); } });
+  svF.addEventListener("pointerup", () => { dragging = false; });
+  const fitTxt = el("div", { class: "fx-txt" }, root);
+
+  let D = null, anim = null;
+  const show = (k) => { set.style.display = k === 0 ? "" : "none"; cnt.style.display = k === 1 ? "" : "none"; ana.style.display = k === 2 ? "" : "none"; fitTxt.style.display = k === 2 ? "" : "none"; setStep(k); };
+
+  function grayImage(cv, arr, n, scale) {        // counts → gray, y up
+    cv.width = n; cv.height = n;
+    const g = cv.getContext("2d"), im = g.createImageData(n, n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const v = Math.max(0, Math.min(255, 255 * (arr[(n - 1 - y) * n + x] / scale - 0.6) / 0.45)), i = 4 * (y * n + x);
+      im.data[i] = v; im.data[i + 1] = v; im.data[i + 2] = v; im.data[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+  }
+  function drawSpec(fr) {
+    svSp.innerHTML = "";
+    const e = D.edges, nb = e.length - 1, mx = Math.max(...D.spec_O) * Math.max(fr.s, fr.o, 1e-3);
+    const X = (l) => 30 + 260 * (l - e[0]) / (e[nb] - e[0]), Y = (v) => 140 - 120 * v / mx;
+    for (let k = 0; k < nb; k++) {
+      const band = D.bands.findIndex(([a, b]) => e[k] >= a - 1e-6 && e[k + 1] <= b + 1e-6), col = BAND_COL[Math.max(0, band)];
+      sv("rect", { x: X(e[k]) + 1, width: X(e[k + 1]) - X(e[k]) - 2, y: Y(D.spec_O[k] * fr.o), height: 140 - Y(D.spec_O[k] * fr.o), fill: `rgba(${col.join(",")},.35)` }, svSp);
+      sv("rect", { x: X(e[k]) + 3, width: X(e[k + 1]) - X(e[k]) - 6, y: Y(D.spec_S[k] * fr.s), height: 140 - Y(D.spec_S[k] * fr.s), fill: `rgb(${col.join(",")})` }, svSp);
+    }
+    for (const l of [1, 2, 4, 6, 8]) sv("text", { x: X(l), y: 156, "text-anchor": "middle", class: "cr-tk cr-sm", text: `${l} Å` }, svSp);
+    sv("text", { x: 290, y: 14, "text-anchor": "end", class: "cr-tk cr-sm", text: "pale: open beam · bright: rock" }, svSp);
+  }
+  function counting(done) {
+    show(1);
+    const n = D.n, N = n * n, sumS = f32(D.sumS), sumO = f32(D.sumO);
+    let top = 0; for (let i = 0; i < N; i++) top = Math.max(top, sumO[i]); top *= 1.05;
+    const T = 7000, t0 = performance.now();
+    const tot = D.t || 3600;
+    const frame = (now) => {
+      const u = Math.min(1, (now - t0) / T), fs = Math.min(1, 2 * u), fo = Math.max(0, Math.min(1, 2 * u - 1));
+      const a = new Float64Array(N), b = new Float64Array(N);
+      for (let i = 0; i < N; i++) { a[i] = thin(sumS[i], fs); b[i] = thin(sumO[i], fo); }
+      grayImage(cS.cv, a, n, top * Math.max(fs, 1e-3)); grayImage(cO.cv, b, n, top * Math.max(fo, 1e-3));
+      cS.ov.textContent = fs < 1 ? `counting… ${Math.round(100 * fs)} %` : "done";
+      cO.ov.textContent = fo <= 0 ? "waiting" : fo < 1 ? `counting… ${Math.round(100 * fo)} %` : "done";
+      drawSpec({ s: fs, o: fo });
+      const el_ = Math.round(tot * (fs + fo));
+      clock.innerHTML = `beam time <b>${Math.floor(el_ / 3600)} h ${String(Math.floor(el_ % 3600 / 60)).padStart(2, "0")} min</b> of ${(2 * tot / 3600).toFixed(1)} h`;
+      if (u < 1) anim = requestAnimationFrame(frame); else { anim = null; setTimeout(done, 700); }
+    };
+    anim = requestAnimationFrame(frame);
+  }
+
+  // the fit: the suspects scaled (k, draggable) against the points
+  const kk = {};
+  function analysis() {
+    show(2);
+    const n = D.n, nb = D.bands.length, N = n * n, TT = f32(D.T);
+    // the transmission in each band, divided by that of the rock around the grain (Python)
+    const Tb = [], ref = [];
+    for (let b = 0; b < nb; b++) { Tb.push(TT.subarray(b * N, (b + 1) * N)); ref.push(1); }
+    cvC.width = n; cvC.height = n;
+    const g = cvC.getContext("2d"), im = g.createImageData(n, n), gain = 18;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const i = (n - 1 - y) * n + x, k = 4 * (y * n + x);
+      let R = 0, G = 0, B = 0, W = 0;
+      for (let b = 0; b < nb; b++) { const v = Math.max(0, Math.min(1, 0.55 + gain * (Tb[b][i] / ref[b] - 1))); R += v * BAND_COL[b][0]; G += v * BAND_COL[b][1]; B += v * BAND_COL[b][2]; W += 1; }
+      im.data[k] = R / W * 1.25; im.data[k + 1] = G / W * 1.25; im.data[k + 2] = B / W * 1.25; im.data[k + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    // zoom on the grain: the view shows ±(hr+4) pixels around it
+    const zr = D.hr + 4, x0 = D.ix - zr, y0 = D.iy - zr, span = 2 * zr + 1;
+    cvC.style.width = `${100 * n / span}%`; cvC.style.height = `${100 * n / span}%`;
+    cvC.style.left = `${-100 * x0 / span}%`; cvC.style.top = `${-100 * (n - 1 - (D.iy + zr)) / span}%`;
+    ovC.innerHTML = "";
+    const P = (x, y) => [100 * (x - x0) / span, 100 * (1 - (y - y0 + 1) / span)];
+    for (const i of D.mask) { const [X, Y] = P(i % n, Math.floor(i / n)); sv("rect", { x: X, y: Y, width: 100 / span, height: 100 / span, fill: "none", stroke: "#F2C230", "stroke-width": 0.6, "vector-effect": "non-scaling-stroke" }, ovC); }
+    { const [X1, Y1] = P(D.ix - D.hr, D.iy + D.hr); sv("rect", { x: X1, y: Y1, width: 100 * (2 * D.hr + 1) / span, height: 100 * (2 * D.hr + 1) / span, fill: "none", stroke: "#E6FFFB", "stroke-dasharray": "3 2", "vector-effect": "non-scaling-stroke" }, ovC); }
+    { const [X1, Y1] = P(D.ix - D.hb, D.iy + D.hb); sv("rect", { x: X1, y: Y1, width: 100 * (2 * D.hb + 1) / span, height: 100 * (2 * D.hb + 1) / span, fill: "rgba(0,0,0,.25)", stroke: "#E6FFFB", "stroke-dasharray": "3 2", "vector-effect": "non-scaling-stroke" }, ovC); }
+    // B: the grain in each band, gray, the same scale
+    strip.innerHTML = "";
+    for (let b = 0; b < nb; b++) {
+      const cardb = el("div", { class: "cr-th" }, strip);
+      el("div", { class: "cr-thh", text: `${D.bands[b][0]}–${D.bands[b][1]} Å`, style: `color:rgb(${BAND_COL[b].join(",")})` }, cardb);
+      const cv = el("canvas", {}, cardb); cv.width = span; cv.height = span;
+      const gg = cv.getContext("2d"), ii = gg.createImageData(span, span);
+      for (let yy = 0; yy < span; yy++) for (let xx = 0; xx < span; xx++) {
+        const x = x0 + xx, y = D.iy + zr - yy, k = 4 * (yy * span + xx);
+        const v = x >= 0 && y >= 0 && x < n && y < n ? Math.max(0, Math.min(255, 128 + 2400 * (Tb[b][y * n + x] / ref[b] - 1))) : 0;
+        ii.data[k] = v; ii.data[k + 1] = v; ii.data[k + 2] = v; ii.data[k + 3] = 255;
+      }
+      gg.putImageData(ii, 0, 0);
+      el("div", { class: "cr-thv", html: `<b>${D.c[b].toFixed(1)} %</b> ± ${D.err[b].toFixed(1)}` }, cardb);
+    }
+    // C: the fit
+    for (const key of Object.keys(D.fits)) kk[key] = D.fits[key].k;
+    fitCtl.innerHTML = "";
+    for (const [key, f] of Object.entries(D.fits)) {
+      const r = el("div", { class: "cr-krow" }, fitCtl);
+      el("span", { class: "cr-kl", html: `<i style="background:${f.color}"></i>${f.label}: scale` }, r);
+      const sl = el("input", { type: "range", min: 0, max: (3 * Math.abs(f.k) + 1e-6).toFixed(4), step: (Math.abs(f.k) / 100 + 1e-7).toFixed(6), value: f.k }, r);
+      const v = el("span", { class: "cr-kv" }, r);
+      const best = el("button", { class: "bp-seg", text: "best" }, r);
+      sl.oninput = () => { kk[key] = +sl.value; drawFit(); };
+      best.onclick = () => { kk[key] = f.k; sl.value = f.k; drawFit(); };
+      f._v = v;
+    }
+    drawFit();
+  }
+  function drawFit() {
+    svF.innerHTML = "";
+    const L = 70, R = 985, T = 16, B = 280, lo = 1, hi = 8;
+    const all = D.c.map((v, i) => v + D.err[i]).concat(...Object.values(D.fits).map((f) => f.d_f.map((d) => d * kk[Object.keys(D.fits).find((k) => D.fits[k] === f)])));
+    const ymax = Math.max(1, ...all) * 1.15, ymin = Math.min(0, ...D.c.map((v, i) => v - D.err[i])) * 1.1;
+    const X = (l) => L + (R - L) * (l - lo) / (hi - lo), Y = (v) => B - (B - T) * (v - ymin) / (ymax - ymin);
+    for (let k = 0; k <= 4; k++) { const v = ymin + (ymax - ymin) * k / 4; sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "#243344" }, svF); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svF); }
+    for (let l = 1; l <= 8; l++) sv("text", { x: X(l), y: B + 16, "text-anchor": "middle", class: "cr-tk", text: l }, svF);
+    sv("text", { x: (L + R) / 2, y: 322, "text-anchor": "middle", class: "cr-ax", text: "wavelength λ (Å)" }, svF);
+    sv("text", { x: 16, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 16 ${(T + B) / 2})`, text: "contrast of the grain (%)" }, svF);
+    D.bands.forEach(([a, b], i) => sv("rect", { x: X(a), width: X(b) - X(a), y: T, height: B - T, fill: `rgba(${BAND_COL[i].join(",")},.06)` }, svF));
+    const txt = [];
+    for (const [key, f] of Object.entries(D.fits)) {
+      const k = kk[key];
+      // the raw shape (the scale of the best fit: thin dashed), and the curve scaled as chosen
+      let d = "", d0 = "";
+      D.lf.forEach((l, i) => { d += (i ? "L" : "M") + X(l).toFixed(1) + " " + Y(k * f.d_f[i]).toFixed(1); });
+      sv("path", { d, fill: "none", stroke: f.color, "stroke-width": 2.4 }, svF);
+      let chi = 0; D.lb.forEach((l, i) => { chi += ((D.c[i] - k * f.d_b[i]) / D.err[i]) ** 2; }); chi /= D.lb.length;
+      f._v.innerHTML = `× ${(k / (f.k || 1)).toFixed(2)} of the best · misfit <b>${chi.toFixed(1)}</b>`;
+      txt.push([f.label, chi]);
+    }
+    D.lb.forEach((l, i) => {
+      sv("line", { x1: X(l), x2: X(l), y1: Y(D.c[i] - D.err[i]), y2: Y(D.c[i] + D.err[i]), stroke: "#E5795F", "stroke-width": 2 }, svF);
+      sv("circle", { cx: X(l), cy: Y(D.c[i]), r: 5.5, fill: "#E5795F", stroke: "#0E1620", "stroke-width": 1.2 }, svF);
+    });
+    sv("line", { x1: L, x2: R, y1: Y(0), y2: Y(0), stroke: "#5A6B7C" }, svF);
+    // the cursor
+    const at = (f, k) => { const i = Math.min(D.lf.length - 2, Math.max(0, Math.floor((curL - D.lf[0]) / (D.lf[1] - D.lf[0])))), u = (curL - D.lf[i]) / (D.lf[1] - D.lf[0]); return k * (f.d_f[i] + u * (f.d_f[i + 1] - f.d_f[i])); };
+    sv("line", { x1: X(curL), x2: X(curL), y1: T, y2: B, stroke: "#F2C230", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svF);
+    sv("rect", { x: X(curL) - 7, y: T - 2, width: 14, height: 10, rx: 3, fill: "#F2C230" }, svF);
+    const parts = [];
+    for (const [key, f] of Object.entries(D.fits)) {
+      const v = at(f, kk[key]);
+      sv("circle", { cx: X(curL), cy: Y(v), r: 5, fill: f.color, stroke: "#0E1620", "stroke-width": 1.5 }, svF);
+      parts.push(`<span><i style="background:${f.color}"></i>${f.label}: <b>${v.toFixed(2)} %</b></span>`);
+    }
+    const bi = D.bands.findIndex(([a, b]) => curL >= a && curL <= b);
+    if (bi >= 0) parts.push(`<span><i style="background:#E5795F;border-radius:50%"></i>your point (${D.bands[bi][0]}–${D.bands[bi][1]} Å): <b>${D.c[bi].toFixed(1)} %</b> ± ${D.err[bi].toFixed(1)}</span>`);
+    curTxt.innerHTML = `<span class="cr-curl">cursor λ = <b>${curL.toFixed(2)} Å</b></span>` + parts.join("") + `<span class="cr-hint">drag on the plot to move it</span>`;
+    const [h, o] = txt;
+    const best = Object.values(D.fits).map((f) => f.chi), both = Math.max(...best) < 2, none = Math.min(...best) > 2;
+    say(both ? "Both curves pass through your points, each with its own scale: these colors alone do not tell the two suspects apart." :
+      none ? "Neither curve passes through your points. Look at panel A: are the yellow pixels on your grain?" :
+      `Only one curve passes through your points: <b>${D.fits[Object.keys(D.fits).find((k) => D.fits[k].chi === Math.min(...best))].label}</b>.`);
+    fitTxt.innerHTML = `<b>How the page reads your images.</b> In each band of wavelength it adds the neutrons of the pixels of your grain (yellow, panel A) and of the rock around it (dashed ring), divides by the open beam, and compares the two: the <b>contrast</b> of the grain (panel B, then the points of panel C, with the error of the counting). Beside them, what each suspect would give: its Σ minus that of the matrix, computed by NCrystal for its composition, and multiplied by one <b>scale</b> (the thickness of the grain, unknown) chosen to pass as close as possible to your points. The <b>misfit</b> says how close: near 1, the curve passes through your points within their error bars; much larger, it cannot, whatever the scale. Here: ${h[0]} ${h[1].toFixed(1)}, ${o[0]} ${o[1].toFixed(1)}. Move a scale to see that no other value does better.`;
+  }
+
+  function fromData() {
+    D = model.get("data");
+    if (!D || !D.T) { show(0); return; }
+    if (anim) cancelAnimationFrame(anim);
+    if (D.replay) counting(analysis); else analysis();
+  }
+  const redo = el("button", { class: "bp-seg cr-redo", text: "↺ New settings" }, head);
+  redo.onclick = () => show(0);
+  model.on("change:data", fromData);
+  model.on("change:busy", () => { go.disabled = model.get("busy"); stat.textContent = model.get("busy") ? "Counting on the instrument…" : ""; });
+  model.on("change:status", () => { stat.textContent = model.get("status") || ""; });
+  fromData();
+}
+export default { render };

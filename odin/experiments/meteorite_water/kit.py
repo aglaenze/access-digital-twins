@@ -2808,41 +2808,40 @@ COLOR_BANDS = [(0, 2), (2, 4), (4, 7), (7, 10), (10, 14)]      # the slices of 0
 
 
 def color_lab(M):
-    """The color test: two wavelength-resolved images (Timepix3 in histogram mode, the rock and the open beam), the
-    contrast of the student's grain against the matrix around it in each slice of wavelength, beside what a grain of
-    each suspect would give (NCrystal, scaled to fit at best): hydrogen grows fast with λ, a dry oxide does not."""
+    """The color test (her request of 2026-12-11: a room like the control room, Maja saying which settings to choose,
+    the images filling up, then the analysis shown explicitly): odin_console.ColorRoom. Python takes the two
+    wavelength-resolved images (Timepix3 in histogram mode, the rock and the open beam) and analyses them: the grain
+    (the pixels of a box around the measure darker than the rock around) against a ring of rock around it, in five
+    bands of wavelength, beside what a grain of each suspect would give (NCrystal ΔΣ(λ), scaled to fit at best)."""
+    import base64
     import h5py
-    import ipywidgets as w
-    import matplotlib.pyplot as plt
-    import live_view
     from IPython.display import display
+    from odin_console import ColorRoom
     st = M._state().get("color") or {}
-    t_ = w.ToggleButtons(options=[("30 min each", 1800), ("1 h each", 3600)], value=3600, description="Exposure")
-    go = w.Button(description="Take the two color images", button_style="success", icon="camera",
-                  layout=w.Layout(width="auto"))
-    say = w.HTML()
-    view = live_view.FigureImage()
     lc = 0.5 * (COLOR_EDGES[1:] + COLOR_EDGES[:-1])
-    sm, sh, so = (_sigma_of(M, n, lc) for n in ("matrix", "H-rich region 1", "Fe-Ti oxide"))
+    lb = np.array([lc[a:b].mean() for a, b in COLOR_BANDS])
+    lf = np.linspace(1.0, 8.0, 71)
+    sm_b, sm_f = _sigma_of(M, "matrix", lb), _sigma_of(M, "matrix", lf)
+    SUS = (("hydrogen", "if it holds hydrogen", "H-rich region 1", "#4FA3E0"),
+           ("oxide", "if it is a dry Fe-Ti oxide", "Fe-Ti oxide", "#C9C9C9"))
+    shapes = {k: (_sigma_of(M, mat, lb) - sm_b, _sigma_of(M, mat, lf) - sm_f) for k, _, mat, _ in SUS}
 
-    def analyse():
-        files = st.get("files")
-        if not files or not all(os.path.isfile(os.path.join(M.folder, f)) for f in files):
-            return False
+    def analyse(files):
         cube = []
         for f in files:
             with h5py.File(os.path.join(M.folder, f)) as h:
                 cube.append(h["entry/instrument/camera/data"][()].astype(float))
         S, O = cube
-        sp = spot(M) or dict(x=M.truth["x1"], y=M.truth["y1"])
-        px = 14.08 / S.shape[2]
-        ix = int(round(sp["x"] / px + S.shape[2] / 2 - 0.5))
+        n = S.shape[2]
+        px = 14.08 / n
+        sp = where()
+        ix = int(round(sp["x"] / px + n / 2 - 0.5))
         iy = int(round(sp["y"] / px + S.shape[1] / 2 - 0.5))
-        # the grain: the pixels of a 7 x 7 box around the measure that are darker than the rock around (all λ
-        # together); the rock: a ring of 15 x 15 pixels without the box. Five wide bands of λ, for the statistics
+        hb, hr = max(1, round(0.33 / px)), max(3, round(0.8 / px))        # the box (±0.33 mm), the ring (±0.8 mm)
         Sg = np.array([S[a:b].sum(0) for a, b in COLOR_BANDS])
         Og = np.array([O[a:b].sum(0) for a, b in COLOR_BANDS])
-        box, ring = (slice(iy - 3, iy + 4), slice(ix - 3, ix + 4)), (slice(iy - 7, iy + 8), slice(ix - 7, ix + 8))
+        box = (slice(iy - hb, iy + hb + 1), slice(ix - hb, ix + hb + 1))
+        ring = (slice(iy - hr, iy + hr + 1), slice(ix - hr, ix + hr + 1))
         Tall = S.sum(0) / np.maximum(O.sum(0), 1)
         ref = float(np.median(Tall[ring]))
         mask = np.zeros(Tall.shape, bool)
@@ -2857,57 +2856,88 @@ def color_lab(M):
         Tr = Sg[:, rmask].sum(1) / Og[:, rmask].sum(1)
         c = 100 * (1 - Tg / Tr)
         err = 100 * np.sqrt(1 / Sg[:, mask].sum(1) + 1 / Og[:, mask].sum(1))
-        lb = np.array([lc[a:b].mean() for a, b in COLOR_BANDS])
-        lf = np.linspace(1.0, 8.0, 60)
-        sm_b, sm_f = _sigma_of(M, "matrix", lb), _sigma_of(M, "matrix", lf)
-        fits = []
-        for name, mat, col in (("if it holds hydrogen", "H-rich region 1", "#1B5E9A"),
-                               ("if it is a dry Fe-Ti oxide", "Fe-Ti oxide", "#3A3A3A")):
-            d_b = _sigma_of(M, mat, lb) - sm_b                     # contrast ≈ ΔΣ × thickness: scaled to fit at best
+        fits = {}
+        for key, label, mat, col in SUS:
+            d_b, d_f = shapes[key]
             k = float(np.sum(c * d_b / err ** 2) / np.sum(d_b ** 2 / err ** 2))
-            chi = float(np.mean(((c - k * d_b) / err) ** 2))
-            fits.append((name, k * (_sigma_of(M, mat, lf) - sm_f), chi, col))
-        M._save_state(color=dict(st, misfit={n: round(ch, 2) for n, _, ch, _ in fits}))
-        with view:
-            fig, ax = plt.subplots(figsize=(9, 4.2))
-            ax.errorbar(lb, c, err, fmt="o", color="#B5634B", ms=7, capsize=3, label="your grain, against the rock around")
-            for name, curve, chi, col in fits:
-                ax.plot(lf, curve, color=col, lw=2, label=f"{name} (best scale; misfit {chi:.1f})")
-            ax.set(xlabel="wavelength λ (Å)", ylabel="contrast of the grain (%)",
-                   title="How dark your grain is, color by color")
-            ax.axhline(0, color="#999", lw=0.8)
-            ax.grid(alpha=0.3)
-            ax.legend(fontsize=9)
-            plt.tight_layout()
-        say.value = ("The <b>misfit</b>: near 1, the curve passes through your points within their error bars; much "
-                     "larger, it does not.")
-        return True
+            fits[key] = dict(label=label, color=col, k=k, d_b=[float(v) for v in d_b], d_f=[float(v) for v in d_f],
+                             chi=float(np.mean(((c - k * d_b) / err) ** 2)))
+        # what the cursor of panel C reads on each curve at 1.8 and 5 Å (Q5 "Why it works", her request of 2026-12-11:
+        # to answer by measuring on the figure)
+        two = np.array([1.8, 5.0])
+        read = {key: [round(fits[key]["k"] * float(v), 3) for v in _sigma_of(M, mat, two) - _sigma_of(M, "matrix", two)]
+                for key, _, mat, _ in SUS}
+        st.update(files=files, read=read)
+        M._save_state(color=dict(st, files=files, read=read,
+                                 misfit={SUS[0][1]: round(fits["hydrogen"]["chi"], 2),
+                                         SUS[1][1]: round(fits["oxide"]["chi"], 2)}))
+        f32 = lambda a: base64.b64encode(np.asarray(a, "<f4").tobytes()).decode()
+        Tb = Sg / np.maximum(Og, 1)
+        Tb /= np.array([np.median(Tb[k][rmask]) for k in range(len(COLOR_BANDS))])[:, None, None]
+        return dict(n=n, px=px, bands=[[float(COLOR_EDGES[a]), float(COLOR_EDGES[b])] for a, b in COLOR_BANDS],
+                    T=f32(Tb), sumS=f32(S.sum(0)), sumO=f32(O.sum(0)), spec_S=[float(v) for v in S.sum((1, 2))],
+                    spec_O=[float(v) for v in O.sum((1, 2))], edges=[float(v) for v in COLOR_EDGES],
+                    ix=ix, iy=iy, hb=hb, hr=hr, mask=[int(v) for v in np.flatnonzero(mask)],
+                    lb=[float(v) for v in lb], c=[float(v) for v in c], err=[float(v) for v in err],
+                    lf=[float(v) for v in lf], fits=fits, grain=dict(x=float(sp["x"]), y=float(sp["y"])))
 
-    def take(_=None):
-        go.disabled = True
-        odin = M.instrument
-        files = []
+    # the grain to test: one of the cards (her request of 2026-12-11: choose the spot with the largest ratio), else
+    # the grain of Q2 of the tomography
+    cards = _cards(M)
+
+    def where():
+        k = st.get("pick")
+        if k is not None and 0 <= k < len(cards):
+            return cards[k]
+        return spot(M) or dict(x=M.truth["x1"], y=M.truth["y1"])
+
+    s = the_setup(M)
+    char = CHARACTERS.get("Maja") or {}
+    wd = ColorRoom(ctx=dict(maja=dict(face=char.get("face", ""), color=char.get("color", "#C97A3A")),
+                            px_setup=int(s["px"]), grain_mm=0.3, flux_hint=1.0,
+                            cards=[dict(x=c["x"], y=c["y"], z=c.get("z", 0), ratio=round(c["sigma"] / c["matrix"], 2),
+                                        png=c.get("png", ""), label=c.get("label", ""), who=c.get("who", ""))
+                                   for c in cards],
+                            pick=st.get("pick")))
+    files = st.get("files")
+    if files and all(os.path.isfile(os.path.join(M.folder, f)) for f in files):
         try:
-            s = the_setup(M)
+            wd.data = dict(analyse(files), replay=False)
+        except Exception as e:                     # noqa: BLE001
+            wd.status = f"Your earlier images could not be read: {e}"
+
+    def on_request(change):
+        r = change["new"] or {}
+        if r.get("kind") == "pick":
+            st["pick"] = int(r["i"])
+            M._save_state(color=dict(st))
+            fs = st.get("files")
+            if fs and all(os.path.isfile(os.path.join(M.folder, f)) for f in fs):
+                wd.data = dict(analyse(fs), replay=False)
+            return
+        if r.get("kind") != "take" or wd.busy:
+            return
+        wd.busy = True
+        odin = M.instrument
+        got = []
+        try:
             for kind, sx in (("meteorite", 0.0), ("open beam", 0.5)):
-                say.value = f"Counting the {kind}, {_fmt_t(t_.value)}, Timepix3 in histogram mode..."
+                wd.status = f"Counting the {kind}..."
                 odin.move(sample=M.sample, choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="open",
                           stage_x=sx, stage_rot=0.0, detector_distance=s["l_mm"] / 1000)
-                f = odin.tof_image(float(t_.value), title=f"color {kind}", pixels=128,
+                f = odin.tof_image(float(r["t"]), title=f"color {kind}", pixels=int(r["px"]),
                                    lam_range=(float(COLOR_EDGES[0]), float(COLOR_EDGES[-1])), lam_bin=0.5)
-                files.append(os.path.basename(f))
-            st["files"] = files
-            M._save_state(color=dict(st))
-            analyse()
-        except Exception as e:                       # noqa: BLE001
-            say.value = f"Not taken: {e}"
+                got.append(os.path.basename(f))
+            wd.status = ""
+            wd.data = dict(analyse(got), replay=True, t=float(r["t"]))
+        except Exception as e:                     # noqa: BLE001
+            wd.status = f"Not taken: {e}"
         finally:
             odin.move(detector_distance=DET_DIST_M)
-            go.disabled = False
+            wd.busy = False
 
-    go.on_click(take)
-    display(w.VBox([t_, go, say, view]))
-    analyse()
+    wd.observe(on_request, "request")
+    display(wd)
 
 
 def color_contrast(M, lam, d_mm=0.3, name="H-rich region 1"):

@@ -157,6 +157,18 @@ if anywidget is not None:
         _css = HERE / "odin_console.css"
         ctx = traitlets.Dict().tag(sync=True)
 
+    class ColorRoom(anywidget.AnyWidget):
+        """The color test (odin_colors.js): the settings with Maja, the two images filling up, then the analysis laid
+        out (the grain and the rock around it, each slice of wavelength, the suspects scaled to fit). request: what the
+        page asks of Python (take); data: the images and the analysis."""
+        _esm = HERE / "odin_colors.js"
+        _css = HERE / "odin_console.css"
+        ctx = traitlets.Dict().tag(sync=True)
+        data = traitlets.Dict().tag(sync=True)
+        request = traitlets.Dict().tag(sync=True)
+        busy = traitlets.Bool(False).tag(sync=True)
+        status = traitlets.Unicode("").tag(sync=True)
+
     class EdgeBench(anywidget.AnyWidget):
         """The blur of a tomography measured on an edge, and what it does to a grain (odin_edge.js)."""
         _esm = HERE / "odin_edge.js"
