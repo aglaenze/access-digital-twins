@@ -2606,6 +2606,91 @@ def suspects_ruler(M):
     draw()
 
 
+def _two_grains(M):
+    """Two regions of the same hydrogen-rich material ("H-rich region" of the model), a small one (about 0.12 mm) and
+    a large one (the largest), inside the field and away from the faces: [(label, diameter mm, (x, y, z))]."""
+    import sample_library as sl
+    found = []
+    for body, _, _ in sl.SceneSample(M.spec).scene.walk():
+        if getattr(body, "material", None) != "H-rich region":
+            continue
+        c, r = body.shape.bounding_sphere()
+        c = [float(v) for v in c]
+        if abs(c[0]) < 3.5 and abs(c[1]) < 5.5 and abs(c[2]) < 0.6:
+            found.append((2 * float(r), c))
+    big = max(found)
+    small = min(found, key=lambda f: abs(f[0] - 0.12))
+    return [("a small grain", small[0], small[1]), ("a large grain", big[0], big[1])]
+
+
+def size_compare(M):
+    """A small and a large grain of the same hydrogen-rich material, measured in the student's tomogram as a card is
+    (Σ in a ball of 0.06 mm, the matrix 0.4-0.6 mm around it): same true ratio, measured ratios far apart (her remark
+    of 2026-12-11: "A lower bound" could not be answered from one grain)."""
+    import base64
+    import io
+    import html as H
+    import matplotlib.pyplot as plt
+    import odin_radiography as tomo
+    import sample_library as sl
+    from IPython.display import HTML, display
+    from odin_virtual import VirtualOdin
+    try:
+        rec = reconstruction(M)
+    except ValueError:
+        display(HTML("<i>No tomography yet: take it in module 3 first.</i>"))
+        return
+    probe = VirtualOdin(session="spectrum")
+    probe.move(choppers=CHOPPERS, pinhole=0.01, diffuser="in", shutter="open")
+    spectrum = probe.camera_spectrum()
+    mats = sl.material_cfgs(M.spec)
+    true = tomo.effective_sigma(mats["H-rich region"], spectrum) / tomo.effective_sigma(mats["matrix"], spectrum)
+    ext = _ext()
+    cards = []
+    for label, d, (x, y, z) in _two_grains(M):
+        r0 = max(0.06, rec.pixel)
+        s_spot = rec.value(x, y, z, r0)
+        ang = np.linspace(0, 2 * np.pi, 12, endpoint=False)
+        mat = float(np.median([rec.value(x + e * np.cos(a), y, float(np.clip(z + e * np.sin(a), -0.85, 0.85)),
+                                         max(0.04, rec.pixel)) for e in (0.4, 0.6) for a in ang]))
+        ratio = s_spot / mat
+        h = rec.horizontal(y)
+        nz, nx = h.shape
+        xc = np.linspace(ext[0], ext[1], nx)
+        zc = np.linspace(ext[2], ext[3], nz)
+        cx, cz = np.abs(xc - x) <= 0.5, np.abs(zc - z) <= 0.5
+        fig, ax = plt.subplots(figsize=(2.2, 2.2))
+        ax.imshow(h[np.ix_(cz, cx)], origin="lower", cmap="gray", vmin=0, vmax=1.8 * mat,
+                  extent=(xc[cx][0], xc[cx][-1], zc[cz][0], zc[cz][-1]), interpolation="nearest")
+        ax.add_patch(plt.Circle((x, z), d / 2, fill=False, ec="#F2C230", lw=1.2, ls="--"))
+        ax.axis("off")
+        buf = io.BytesIO()
+        fig.savefig(buf, format="png", dpi=110, bbox_inches="tight", pad_inches=0)
+        plt.close(fig)
+        kept = (ratio - 1) / (true - 1)
+        cards.append((label, d, ratio, kept, base64.b64encode(buf.getvalue()).decode()))
+    bar = lambda v, c: (f"<div style='height:10px;border-radius:5px;background:#243344;margin:3px 0 8px'><div style='"
+                        f"width:{min(100, 100 * v / (1.1 * true)):.0f}%;height:100%;border-radius:5px;background:{c}'>"
+                        "</div></div>")
+    cells = "".join(
+        f"<div style='flex:1 1 240px;background:#121C26;border:1px solid #2E4052;border-radius:12px;padding:10px 12px'>"
+        f"<div style='color:#7FA3C0;font-size:11px;letter-spacing:.08em;text-transform:uppercase'>{H.escape(label)} · "
+        f"{1000 * d:.0f} µm across</div><div style='display:flex;gap:12px;align-items:center;margin-top:6px'>"
+        f"<img src='data:image/png;base64,{png}' style='width:120px;border-radius:6px;image-rendering:pixelated'>"
+        f"<div style='flex:1;color:#DCE6EE;font-size:13px'>true ratio <b style='color:#AFC0CF'>{true:.1f}</b>{bar(true, '#5C7A99')}"
+        f"measured <b style='color:#F2C230;font-size:16px'>{ratio:.1f}</b>{bar(ratio, '#F2C230')}"
+        f"<span style='color:#8EA3B5'>contrast kept: <b style='color:#4FD1C5'>{100 * kept:.0f} %</b></span></div></div></div>"
+        for label, d, ratio, kept, png in cards)
+    display(HTML("<div style='background:#0E1620;border-radius:14px;padding:12px;color:#DCE6EE'>"
+                 "<div style='color:#8EA3B5;font-size:11px;letter-spacing:.08em;margin-bottom:8px'>TWO GRAINS OF THE SAME "
+                 "HYDROGEN-RICH MATERIAL, MEASURED IN YOUR TOMOGRAPHY AS A CARD IS</div>"
+                 f"<div style='display:flex;gap:10px;flex-wrap:wrap'>{cells}</div>"
+                 "<div style='color:#8EA3B5;font-size:12px;margin-top:8px'>Dashed: the size of the grain in the model. "
+                 "Contrast kept = (measured − 1) / (true − 1): the excess over the matrix that survives the blur.</div>"
+                 "</div>"))
+    return cards
+
+
 def _edge_profile(M, y=None):
     """Σ across the side face of the piece (x from 3.3 to 4.7 mm), the median over the depths |z| < 0.7 mm of 15
     slices around height y: the edge spread of the tomography, as the resolution is measured in practice (on an

@@ -73,7 +73,10 @@ q.numbers("**Your blur, and what it costs.** Which blur b fits the edge (µm)? T
                       f"{kept(b_fit):.0f} % of its contrast at its very center (the % kept is checked with the b you "
                       "gave), and much less if the ball of <i>Measure Σ</i> (0.06 mm) also takes its edges. This is why "
                       "your ratio is below the true one.", title="Q3. Your blur")
-q.choice("So the ratio you measured for a small grain is:",
+M.md("**Two grains, one material.** Below, a small and a large grain of the same hydrogen-rich material, so with the "
+     "same true ratio to the matrix, measured in your tomography exactly as a card is.")
+M.kit.size_compare(M)
+q.choice("Compare the two grains. So the ratio you measured for a small grain is:",
          ["A lower bound: the blur mixes it with the matrix, and the true ratio is higher.",
           "An upper bound: the blur adds the brightness of the neighbors.",
           "Exact: the blur averages out."],
