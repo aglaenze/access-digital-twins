@@ -107,8 +107,9 @@ function render({ model, el: root }) {
   el("div", { class: "bp-h", text: "2 · Fit the slope: drag a yellow handle" }, p2);
   const W = 420, Hh = 250, L = 46, R = 12, T = 12, B = 34;
   const g2 = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, class: "eb-plot" }, p2);
+  const base = c.c || 0, top = base + c.a;                 // the level outside the piece (fitted), and inside
   const zs = c.z, ps = c.p, xmin = Math.min(...zs), xmax = Math.max(...zs);
-  const ymax = 1.18 * Math.max(c.a, ...ps), ymin = Math.min(0, ...ps) - 0.05 * ymax;
+  const ymax = 1.18 * Math.max(top, ...ps), ymin = Math.min(0, ...ps) - 0.05 * ymax;
   const PX = (x) => L + (W - L - R) * (x - xmin) / (xmax - xmin), PY = (y) => T + (Hh - T - B) * (1 - (y - ymin) / (ymax - ymin));
   const IX = (px) => xmin + (px - L) / (W - L - R) * (xmax - xmin);
   for (let k = 0; k <= 4; k++) {
@@ -120,7 +121,7 @@ function render({ model, el: root }) {
     sv("text", { x: PX(x), y: Hh - B + 16, "text-anchor": "middle", class: "eb-tk", text: x.toFixed(1) }, g2);
   sv("text", { x: (L + W - R) / 2, y: Hh - 4, "text-anchor": "middle", class: "eb-ax", text: "x across the face (mm)" }, g2);
   sv("text", { x: 12, y: (T + Hh - B) / 2, "text-anchor": "middle", class: "eb-ax", transform: `rotate(-90 12 ${(T + Hh - B) / 2})`, text: "Σ (cm⁻¹)" }, g2);
-  sv("path", { d: `M${PX(xmin)} ${PY(c.a)} H${PX(c.z0)} V${PY(0)} H${PX(xmax)}`, fill: "none", stroke: "#8EA3B5", "stroke-dasharray": "4 3" }, g2);
+  sv("path", { d: `M${PX(xmin)} ${PY(top)} H${PX(c.z0)} V${PY(base)} H${PX(xmax)}`, fill: "none", stroke: "#8EA3B5", "stroke-dasharray": "4 3" }, g2);
   ps.forEach((p, i) => sv("circle", { cx: PX(zs[i]), cy: PY(p), r: 3.2, fill: "#E5795F", stroke: "#0E1620", "stroke-width": 0.8 }, g2));
   const curve = sv("path", { fill: "none", stroke: "#4FD1C5", "stroke-width": 2.6 }, g2);
   const brk = sv("g", {}, g2);
@@ -133,14 +134,14 @@ function render({ model, el: root }) {
     let d = "";
     for (let k = 0; k <= 200; k++) {
       const x = xmin + (xmax - xmin) * k / 200;
-      d += (k ? "L" : "M") + PX(x).toFixed(1) + " " + PY(c.a / 2 * erfc((x - c.z0) / (Math.SQRT2 * s))).toFixed(1);
+      d += (k ? "L" : "M") + PX(x).toFixed(1) + " " + PY(base + c.a / 2 * erfc((x - c.z0) / (Math.SQRT2 * s))).toFixed(1);
     }
     curve.setAttribute("d", d);
-    const xl = c.z0 - b / 2, xr = c.z0 + b / 2, yl = PY(0.881 * c.a), yr = PY(0.119 * c.a);
+    const xl = c.z0 - b / 2, xr = c.z0 + b / 2, yl = PY(base + 0.881 * c.a), yr = PY(base + 0.119 * c.a);
     hL.setAttribute("cx", PX(xl)); hL.setAttribute("cy", yl);
     hR.setAttribute("cx", PX(xr)); hR.setAttribute("cy", yr);
     brk.innerHTML = "";
-    const yb = PY(1.08 * c.a);
+    const yb = PY(base + 1.08 * c.a);
     sv("line", { x1: PX(xl), x2: PX(xl), y1: yl, y2: yb, stroke: "#F2C230", "stroke-dasharray": "2 2" }, brk);
     sv("line", { x1: PX(xr), x2: PX(xr), y1: yr, y2: yb, stroke: "#F2C230", "stroke-dasharray": "2 2" }, brk);
     sv("line", { x1: PX(xl), x2: PX(xr), y1: yb, y2: yb, stroke: "#F2C230", "stroke-width": 2 }, brk);

@@ -2631,16 +2631,21 @@ _EDGE = {}
 
 
 def _edge_fit(z, p):
+    """(step a, face z0, blur FWHM, level c outside the piece): p = c + a/2 erfc((z − z0) / (√2 σ)). The level outside
+    is fitted too (her remark of 2026-12-11: the curve sat above every point outside the piece): a filtered slice is a
+    little below zero next to an object (the negative dips of the ramp, and a small offset of the whole field)."""
     from scipy.optimize import curve_fit
     from scipy.special import erfc
-    f = lambda z, a, z0, s: a / 2 * erfc((z - z0) / (np.sqrt(2) * s))
-    (a, z0, s), _ = curve_fit(f, z, p, p0=(float(np.median(p[:5])), 4.0, 0.03), maxfev=5000)
-    return float(a), float(z0), abs(float(s)) * 2.3548
+    f = lambda z, a, z0, s, c: c + a / 2 * erfc((z - z0) / (np.sqrt(2) * s))
+    c0 = float(np.median(p[-5:]))
+    (a, z0, s, c), _ = curve_fit(f, z, p, p0=(float(np.median(p[:5])) - c0, 4.0, 0.03, c0), maxfev=5000)
+    return float(a), float(z0), abs(float(s)) * 2.3548, float(c)
 
 
 def edge_blur(M):
     """(Σ of the matrix, face position, blur FWHM in mm) fitted on the edge: the blur of the student's tomography."""
-    return _edge_fit(*_edge_profile(M))
+    a, z0, b, c = _edge_fit(*_edge_profile(M))
+    return a + c, z0, b
 
 
 def edge_lab(M):
@@ -2654,7 +2659,7 @@ def edge_lab(M):
     from odin_console import EdgeBench
     st = M._state().get("edge") or {}
     z, p = _edge_profile(M)
-    a, z0, b_fit = _edge_fit(z, p)
+    a, z0, b_fit, c0 = _edge_fit(z, p)
     rec = reconstruction(M)
     yy = (spot(M) or {}).get("y", M.truth["y1"])
     h = rec.horizontal(yy)
@@ -2665,11 +2670,11 @@ def edge_lab(M):
     cx = (xc > 2.9) & (xc < 4.9)
     cz = np.abs(zc) < 1.25
     crop = h[np.ix_(cz, cx)]
-    vmax = 1.6 * a
+    vmax = 1.6 * (a + c0)
     img = dict(nx=int(cx.sum()), nz=int(cz.sum()), x0=float(xc[cx][0]), x1=float(xc[cx][-1]), z0=float(zc[cz][0]),
                z1=float(zc[cz][-1]),
                data=base64.b64encode((np.clip(crop / vmax, 0, 1) * 255).astype(np.uint8).tobytes()).decode())
-    wd = EdgeBench(ctx=dict(z=[float(v) for v in z], p=[float(v) for v in p], a=float(a), z0=float(z0), img=img,
+    wd = EdgeBench(ctx=dict(z=[float(v) for v in z], p=[float(v) for v in p], a=float(a), c=float(c0), z0=float(z0), img=img,
                             band=[3.3, 4.7, -0.7, 0.7]),
                    b=float(st.get("b", 200.0)), d=float(st.get("d", 0.3)))
 
