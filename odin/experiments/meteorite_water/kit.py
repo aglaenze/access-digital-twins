@@ -2392,8 +2392,8 @@ def reconstruction_tabs(M):
     lab = w.Output()
     with into(lab):
         backprojection_lab(M)
-    tabs = w.Tab(children=[odin_console.FbpExplain(ctx=dict(mode=m)) for m in ("point", "fourier", "filters")] + [lab])
-    for k, t in enumerate(("1 · One point", "2 · Why a filter", "3 · The filters", "4 · Your slice")):
+    tabs = w.Tab(children=[odin_console.FbpExplain(ctx=dict(mode=m)) for m in ("point", "halo", "filters")] + [lab])
+    for k, t in enumerate(("1 · One point", "2 · Why a halo", "3 · The filters, on a slice", "4 · Your slice")):
         tabs.set_title(k, t)
     display(tabs.add_class("twin-coach-tabs"))
 

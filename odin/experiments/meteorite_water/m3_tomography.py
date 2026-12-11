@@ -74,8 +74,10 @@ grain is. Sent back as they are, they leave a blur around every point; a **filte
 removes it. The four tabs, in order:
 
 1. **One point**: send back the shadows of a single point, one by one, without and with the filter;
-2. **Why a filter**: why the plain sum blurs, and why the filter is a *ramp*;
-3. **The filters**: what the ramp and the window do to one shadow, and to its noise;
+2. **Why a halo**: drag a probe around a point and count the bands that cross it: why the plain sum leaves a halo,
+   and how the filter removes it;
+3. **The filters, on a slice**: a test slice rebuilt with each filter, its grain and the noise of its rock measured;
+   and what an open beam with one bad pixel does to the slice;
 4. **Your slice**: rebuild the slice of your own tomography (fewer angles, filters, click on your grain).
 """)
     P.code("M.kit.reconstruction_tabs(M)")
@@ -102,17 +104,21 @@ q.choice("With **1 in 4** (about 8 angles over 180°), what happens?",
                         2: "Sharpness comes from the pixels and the pinhole, not from the angles."},
          explanation="Each projection leaves a line across the slice; with few angles, the lines show. Fewer angles "
                      "save beam time but add artifacts.", title="Q5. Too few angles")
-q.choice("Circles centered on the rotation axis appear in the slices. Where do they come from?",
-         ["From the open beam. Each of its pixels has its own small counting error, and every image of the tomography "
-          "is divided by this same open beam: one column of the camera is then a little too bright (or too dark) at "
-          "every angle. Sent back from all the angles, that column draws a circle around the axis.",
+q.choice("Arcs of circles centered on the rotation axis appear in your slices. Where do they come from? (Tab 3, *Open "
+         "beam*.)",
+         ["From the open beam: a pixel a little off, in every image.",
           "From the grains, which are round.",
-          "From the stage, which wobbles as it turns."],
-         answer=0, why={1: "The circles are centered on the rotation axis, wherever the grains are.",
-                        2: "A wobble would blur the slice, not draw circles."},
-         explanation="An error that is the same in every image does not average out: it comes back at every angle. "
-                     "Hence a long open beam, so that its own noise is small: Maja counts it at least as long as one "
-                     "image of the tomography.",
+          "From the stage, which wobbles as it turns.",
+          "From the counting noise of each image."],
+         answer=0, why={1: "The arcs are centered on the rotation axis, wherever the grains are.",
+                        2: "A wobble would blur the slice, not draw arcs.",
+                        3: "The counting noise is new in every image: it averages out and speckles the slice (tab 3, "
+                           "*Counting noise*), it draws no arc."},
+         explanation="Every image of the tomography is divided by the same open beam. A pixel of the open beam a little "
+                     "off makes one column of the camera a little off at every angle; sent back from all the angles, "
+                     "that column draws an arc around the axis. An error that is the same in every image does not "
+                     "average out: hence a long open beam, so that its own noise is small (Maja counts it at least as "
+                     "long as one image of the tomography).",
          title="Q6. The rings")
 """)
     P.md(r"""

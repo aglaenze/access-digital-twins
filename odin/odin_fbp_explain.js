@@ -4,9 +4,10 @@
 //   "point":   the example of ICON 02 §1.2, live: one point; its shadow, the band it is sent back as, the sum angle
 //              after angle (red +, blue −), and the value of the sum against the distance from the point (halo 1/r
 //              without filter, zero with the ramp);
-//   "fourier": why the ramp |k|: the shadows fill the plane of the spatial frequencies like the spokes of a wheel,
-//              crowded at the center (1/|k| of the measurements per ring); the ramp gives every frequency one weight;
-//   "filters": one shadow through no filter, the ramp, the ramp with a window: the negative dips, the noise.
+//   "halo" (or "fourier", its former name): why a filter: a probe dragged around a point reads the bands that cross
+//              it (1/r without filter, 0 with the ramp);
+//   "filters": a test slice rebuilt with each filter, its grain and the noise of its rock measured; and the ring an
+//              open beam with one bad pixel draws.
 // Everything is computed here (a few thousand points): nothing is asked of Python.
 function el(tag, attrs = {}, parent = null) {
   const e = document.createElement(tag);
@@ -126,89 +127,154 @@ function point(root) {
   return draw;
 }
 
-// ------------------------------------------------------------------------------------------------- 2. the frequencies
-function fourier(root) {
-  let K = 12, filt = "none";
+// ------------------------------------------------------------------------------------------------- 2. why a halo
+// Her remark of 2026-12-11 (the frequencies were incomprehensible): the halo shown and measured in the slice itself.
+// One point in the middle; the bands of its shadows sent back. A probe (a small circle) is dragged anywhere: the
+// bands that cross it are lit, and the probe reads what they bring there. Without a filter every band brings a
+// positive value, and the bands crowd near the point: the probe reads more the closer it is (about 1/r) and never 0.
+// With the ramp each band is a positive line between two negative ones: near the point but off it, the probe gets the
+// positive center of a few bands and the negative sides of the others, and reads 0.
+function halo(root) {
+  const S = 100, R0 = 2.2;                 // the slice: −50 to 50 units; the point σ = 2.2; bands as wide
+  let K = 24, filt = "none", P = { x: 18, y: -10 };
+  const q = (d) => {                        // the profile of one band at a distance d from its center line
+    const g = Math.exp(-d * d / (2 * R0 * R0));
+    if (filt === "none") return g;
+    // the ramp-filtered Gaussian, written in real space (positive center, negative sides; integral 0)
+    const u = d / R0; return (1 - u * u) * Math.exp(-u * u / 2) * 0.9 + 0.1 * g - 0.1 * Math.exp(-d * d / (2 * (3 * R0) ** 2)) / 3;
+  };
+  const read = (x, y) => { let s = 0; for (let k = 0; k < K; k++) { const t = Math.PI * k / K; s += q(Math.abs(x * Math.sin(t) - y * Math.cos(t))); } return s / K; };
   const ctl = el("div", { class: "fx-ctl" }, root);
-  seg(ctl, "Shadows (angles)", [[6, "6"], [12, "12"], [24, "24"], [48, "48"]], K, (v) => { K = v; draw(); });
-  seg(ctl, "Weight of each measurement", [["none", "the same (no filter)"], ["ramp", "× |k| (ramp)"]], filt, (v) => { filt = v; draw(); });
+  seg(ctl, "Filter", [["none", "none"], ["ramp", "ramp"]], filt, (v) => { filt = v; draw(); });
+  seg(ctl, "Shadows (angles)", [[6, "6"], [12, "12"], [24, "24"], [90, "90"]], K, (v) => { K = v; draw(); });
   const grid = el("div", { class: "fx-grid2" }, root);
-  const a = el("div", { class: "bp-p" }, grid); el("div", { class: "bp-h", text: "1 · What the shadows measure: the plane of the spatial frequencies" }, a);
-  const NS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "-110 -110 220 220"); svg.setAttribute("class", "fx-wheel"); a.appendChild(svg);
-  el("div", { class: "st-note", html: "Each shadow gives one line through the center (the central-slice theorem): its fine details far out, its slow changes near the center. Dots: the measurements, as many on every line." }, a);
-  const b = el("div", { class: "bp-p" }, grid); el("div", { class: "bp-h", text: "2 · The weight each frequency gets in the sum" }, b);
+  const a = el("div", { class: "bp-p" }, grid); el("div", { class: "bp-h", text: "1 · The point, its bands, and your probe" }, a);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "-50 -50 100 100"); svg.setAttribute("class", "fx-wheel fx-probe"); a.appendChild(svg);
+  el("div", { class: "st-note", html: "The point is in the middle. Each band is one shadow sent back (<b style='color:#D64541'>red</b>: positive, <b style='color:#4285D6'>blue</b>: negative). <b>Drag the yellow probe</b>: the bands that cross it are lit." }, a);
+  const b = el("div", { class: "bp-p" }, grid); el("div", { class: "bp-h", text: "2 · What the probe reads, against its distance to the point" }, b);
   const cv = el("canvas", { class: "fx-plot" }, b);
-  el("div", { class: "st-note", html: "<span style='color:#8EA3B5'>gray</span>: measurements per ring of the plane, ∝ 1/|k|; <span style='color:#4FD1C5'>teal</span>: the filter; <span style='color:#F2C230'>yellow</span>: what the slice gets, their product." }, b);
+  const rd = el("div", { class: "fx-read" }, b);
+  el("div", { class: "st-note", html: "Yellow curve: the reading of a probe at distance r from the point, in % of the point itself (top of the frame: 100 %; gray line: 0). Dot: your probe. Dashed: 1/r." }, b);
   const txt = el("div", { class: "fx-txt" }, root);
+  const mk = (t, at, par = svg) => { const e = document.createElementNS("http://www.w3.org/2000/svg", t); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); par.appendChild(e); return e; };
   function draw() {
     svg.innerHTML = "";
-    const mk = (t, at) => { const e = document.createElementNS(NS, t); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); svg.appendChild(e); return e; };
-    for (const r of [25, 50, 75, 100]) mk("circle", { cx: 0, cy: 0, r, fill: "none", stroke: "rgba(255,255,255,.12)" });
+    mk("rect", { x: -50, y: -50, width: 100, height: 100, fill: "#0B1219" });
+    const lit = [];
     for (let k = 0; k < K; k++) {
       const t = Math.PI * k / K, c = Math.cos(t), s = Math.sin(t);
-      mk("line", { x1: -100 * c, y1: -100 * s, x2: 100 * c, y2: 100 * s, stroke: "rgba(242,194,48,.35)", "stroke-width": 0.8 });
-      for (let m = -10; m <= 10; m++) if (m) {
-        const w = filt === "ramp" ? Math.abs(m) / 10 : 0.45;
-        mk("circle", { cx: 10 * m * c, cy: 10 * m * s, r: 1.2 + 2.6 * w, fill: filt === "ramp" ? "#F2C230" : "#4FD1C5", opacity: 0.85 });
-      }
+      const d = Math.abs(P.x * s - P.y * c), on = d < 3.2 * R0;
+      lit.push(on);
+      const g = mk("g", { transform: `rotate(${(180 * t / Math.PI).toFixed(2)})`, opacity: on ? 0.95 : 0.28 });
+      if (filt === "ramp") { mk("rect", { x: -80, y: -2.6 * R0, width: 160, height: 1.6 * R0, fill: "#4285D6" }, g); mk("rect", { x: -80, y: R0, width: 160, height: 1.6 * R0, fill: "#4285D6" }, g); }
+      mk("rect", { x: -80, y: -R0, width: 160, height: 2 * R0, fill: "#D64541" }, g);
     }
-    mk("circle", { cx: 0, cy: 0, r: 3, fill: "#E6FFFB" });
-    const lab = (x, y, t, a) => { const e = mk("text", { x, y, "text-anchor": a, fill: "#AFC0CF", "font-size": 8, stroke: "#0B1118", "stroke-width": 2.5, "paint-order": "stroke" }); e.textContent = t; };
-    lab(0, 16, "center: slow changes", "middle");
-    lab(108, 107, "far out: fine details", "end");
-    const n = 100, ks = Array.from({ length: n }, (_, i) => (i + 1) / n);
-    const dens = ks.map((k) => 0.06 / k), filtr = ks.map((k) => (filt === "ramp" ? k : 1)), prod = ks.map((k, i) => dens[i] * filtr[i] / (filt === "ramp" ? 0.06 : 1));
-    plot(cv, [{ y: dens.map((v) => Math.min(v, 1.6)), color: "rgba(142,163,181,.55)", w: 9 }, { y: filtr, color: "#4FD1C5", w: 2, dash: true }, { y: prod.map((v) => Math.min(v, 1.6)), color: "#F2C230" }], 0, 1.65, { h: 260, labels: [[0, "|k| small: slow changes", "left"], [n - 1, "fine details", "right"]] });
+    mk("circle", { cx: 0, cy: 0, r: 2, fill: "#fff" });
+    mk("circle", { cx: P.x, cy: P.y, r: 4, fill: "none", stroke: "#F2C230", "stroke-width": 1.4 });
+    mk("line", { x1: 0, y1: 0, x2: P.x, y2: P.y, stroke: "#F2C230", "stroke-dasharray": "2 2", "stroke-width": 0.6 });
+    // the curve: reading against r, averaged over the directions
+    const v0 = read(0, 0), n = 48, rs = Array.from({ length: n }, (_, i) => 1 + i), dirs = 16;
+    const y = rs.map((r) => { let s = 0; for (let j = 0; j < dirs; j++) { const t = (j + 0.37) * Math.PI / dirs; s += read(r * Math.cos(t), r * Math.sin(t)); } return 100 * s / dirs / v0; });
+    const inv = rs.map((r) => (filt === "none" && r > 3 ? 100 * 2 * R0 * 1.25 / (Math.PI * r) : NaN));
+    plot(cv, [{ y, color: "#F2C230" }].concat(filt === "none" ? [{ y: inv.map((v) => (isNaN(v) ? 1e3 : v)), color: "#8EA3B5", dash: true, w: 2 }] : []), -25, 105, { h: 230, labels: [[0, "r = 1", "left"], [n - 1, "r = 48", "right"]] });
+    const r = Math.hypot(P.x, P.y), my = 100 * read(P.x, P.y) / v0;
+    const g = cv.getContext("2d"), W = cv.width, H = cv.height, X = (i) => 12 + (W - 24) * i / (n - 1), Y = (v) => H - 16 - (H - 32) * (v + 25) / 130;
+    const ix = Math.max(0, Math.min(n - 1, r - 1));
+    g.fillStyle = "#F2C230"; g.beginPath(); g.arc(X(ix), Y(Math.max(-25, Math.min(105, my))), 9, 0, 7); g.fill();
+    const nl = lit.filter(Boolean).length;
+    rd.innerHTML = `Probe at r = <b>${r.toFixed(0)}</b> · bands crossing it: <b>${nl}</b> of ${K} · it reads <b>${my.toFixed(1)} %</b> of the point`;
     txt.innerHTML = filt === "none" ?
-      `All the lines pass through the center: near it the measurements are crowded, far out they spread apart. Adding the shadows with one weight gives each frequency the weight of its crowd, <b>1/|k|</b>: the slow changes count far too much, the fine details too little. That is the halo of tab 1. More angles (${K}) fill the gaps between the lines far out, but the center stays as crowded.` :
-      `The ramp multiplies each measurement by |k|, its distance to the center: 1/|k| × |k| = 1, <b>every frequency gets the same weight</b>, the slice is sharp. The price: the fine details are mostly noise, and the ramp raises them most (tab 3).`;
+      `Every band brings a positive value to whatever it crosses. Near the point many bands pass through the probe, far away only the few that happen to be aimed at it: the reading falls as <b>1/r</b> but never reaches 0. That is the <b>halo</b> around every point: a small grain is spread over the matrix around it. Move the probe closer and farther, and read the dot.` :
+      `With the ramp, each band is a red line between two blue ones, and the blue cancels the red on average. Off the point, the probe gets the red center of some bands and the blue sides of others: it reads about <b>0</b>${K < 12 ? ", except along the few directions measured (streaks): add angles" : ""}. Only where all the red centers meet, at the point, does something remain. That is the job of the filter: <b>remove the halo</b>.`;
   }
+  let drag = false;
+  const at = (ev) => { const r = svg.getBoundingClientRect(); P = { x: Math.max(-46, Math.min(46, (ev.clientX - r.left) / r.width * 100 - 50)), y: Math.max(-46, Math.min(46, (ev.clientY - r.top) / r.height * 100 - 50)) }; draw(); };
+  svg.addEventListener("pointerdown", (ev) => { drag = true; svg.setPointerCapture(ev.pointerId); at(ev); });
+  svg.addEventListener("pointermove", (ev) => { if (drag) at(ev); });
+  svg.addEventListener("pointerup", () => { drag = false; });
   draw();
   return draw;
 }
 
 // ------------------------------------------------------------------------------------------------- 3. the filters
+// Her remark of 2026-12-11: what each filter does, shown on a slice rebuilt here (a test slice: a slab of rock with
+// two grains), with two numbers measured on it: the contrast of the small grain and the noise in the rock. And the
+// rings: an open beam with one pixel off, the same in every image, draws a ring (her Q6).
 function filters(root) {
-  const n = 160, C = n / 2;
-  let filt = "ramp";
-  // a shadow like those of the piece (made up): the chord of a slab of rock, two small grains, counting noise
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
-  const clean = new Float64Array(n), noisy = new Float64Array(n);
-  for (let i = 0; i < n; i++) {
-    const x = (i - C) / 60;
-    clean[i] = (Math.abs(x) < 1 ? 0.6 * Math.sqrt(1 - x * x) : 0) + 0.25 * Math.exp(-((i - 98) ** 2) / 4) + 0.18 * Math.exp(-((i - 60) ** 2) / 3);
-    noisy[i] = clean[i] + 0.012 * gauss();
+  const N = 96, A = 90, C = (N - 1) / 2;
+  let filt = "ramp", noise = 1, ring = false;
+  // the test slice (Σ in cm⁻¹, pixels of 27.5 µm): a slab 2.6 mm × 1.3 mm of matrix (0.53), a grain of 0.16 mm
+  // (1.9), a larger grain of 0.3 mm (0.9)
+  const truth = new Float64Array(N * N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = i - C, y = j - C; let v = 0;
+    if (Math.abs(x) < 42 && Math.abs(y) < 22) v = 0.53;
+    if ((x - 12) ** 2 + (y + 4) ** 2 < 9) v = 1.9;
+    if ((x + 20) ** 2 + (y - 6) ** 2 < 30) v = 0.9;
+    truth[j * N + i] = v;
   }
-  const h = ramlak(n);
-  // the window: the ramp rolled off at the finest scale (Hann), as a kernel: the ramp kernel smoothed by [1/4, 1/2, 1/4]
-  const hw = new Float64Array(h.length); for (let k = 0; k < h.length; k++) hw[k] = 0.5 * h[k] + 0.25 * ((h[k - 1] || 0) + (h[k + 1] || 0));
-  const out = { none: noisy, ramp: conv(noisy, h), window: conv(noisy, hw) };
-  const outClean = { none: clean, ramp: conv(clean, h), window: conv(clean, hw) };
+  // the projections (sums along the beam, by sampling), once
+  const P0 = []; for (let a = 0; a < A; a++) {
+    const t = Math.PI * a / A, c = Math.cos(t), s = Math.sin(t), p = new Float64Array(N);
+    for (let u = 0; u < N; u++) { let sum = 0; for (let v = 0; v < N; v++) { const x = (u - C) * c - (v - C) * s + C, y = (u - C) * s + (v - C) * c + C, xi = Math.round(x), yi = Math.round(y); if (xi >= 0 && xi < N && yi >= 0 && yi < N) sum += truth[yi * N + xi]; } p[u] = sum; }
+    P0.push(p);
+  }
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+  const E = Array.from({ length: A }, () => Float64Array.from({ length: N }, gauss));    // the counting noise, fixed
+  const h = ramlak(N), hw = new Float64Array(h.length);
+  for (let k = 0; k < h.length; k++) hw[k] = 0.5 * h[k] + 0.25 * ((h[k - 1] || 0) + (h[k + 1] || 0));
   const ctl = el("div", { class: "fx-ctl" }, root);
   seg(ctl, "Filter", [["none", "none"], ["ramp", "ramp"], ["window", "ramp + window"]], filt, (v) => { filt = v; draw(); });
-  const grid = el("div", { class: "fx-grid2" }, root);
-  const a = el("div", { class: "bp-p" }, grid); el("div", { class: "bp-h", text: "1 · One shadow (made up: a slab of rock, two grains)" }, a);
+  seg(ctl, "Counting noise", [[0, "none"], [1, "normal"], [2, "short images"]], noise, (v) => { noise = v; draw(); });
+  seg(ctl, "Open beam", [[false, "good"], [true, "one pixel 3 % off"]], ring, (v) => { ring = v; draw(); });
+  const grid = el("div", { class: "fx-grid3" }, root);
+  const a = el("div", { class: "bp-p" }, grid); el("div", { class: "bp-h", text: "1 · One shadow, at 0°" }, a);
   const cvA = el("canvas", { class: "fx-plot" }, a);
-  el("div", { class: "st-note", text: "What the camera gives at one angle: a wide hump (the rock), two narrow bumps (the grains), and the noise of the counting." }, a);
-  const b = el("div", { class: "bp-p" }, grid); const hb = el("div", { class: "bp-h" }, b);
-  const cvB = el("canvas", { class: "fx-plot" }, b);
-  el("div", { class: "st-note", text: "What is sent back across the slice. Red: positive, blue: negative." }, b);
+  el("div", { class: "st-note", html: "Across the camera (left to right): how much the slice stops along each line of the beam. Gray: as measured. <b style='color:#E6FFFB'>White</b>: after the filter, what is sent back (red +, blue −)." }, a);
+  const b = el("div", { class: "bp-p" }, grid); el("div", { class: "bp-h", text: "2 · The slice rebuilt from 90 shadows" }, b);
+  const wb = el("div", { class: "fx-sq" }, b), cvS = el("canvas", {}, wb);
+  el("div", { class: "st-note", html: "A test slice: a slab of rock, a small bright grain (right), a larger faint one (left). The filtered slices share one color scale; the plain sum (no filter) has no unit and is scaled to show." }, b);
+  const c3 = el("div", { class: "bp-p" }, grid); el("div", { class: "bp-h", text: "3 · Measured on the slice" }, c3);
+  const meas = el("div", { class: "fx-meas" }, c3);
+  el("div", { class: "st-note", html: "<b>Grain</b>: Σ at the small grain (truly 1.9). <b>Rock</b>: Σ of the rock (truly 0.53) and its noise, the scatter between its pixels." }, c3);
   const txt = el("div", { class: "fx-txt" }, root);
   function draw() {
-    plot(cvA, [{ y: Array.from(noisy), color: "#F2C230" }], -0.1, 0.95, { h: 170 });
-    hb.textContent = `2 · After the filter: ${filt === "none" ? "none" : filt === "ramp" ? "the ramp" : "the ramp + window"}`;
-    const y = out[filt], m = Math.max(...Array.from(outClean[filt], Math.abs)) * 1.15;
-    plot(cvB, [{ y: Array.from(y), color: "#E6FFFB", fill: true, w: 2 }], -m, m, { h: 170 });
-    // the noise: the spread of (noisy − clean) after the filter, compared with the height of the bump of the grain
-    let s = 0; for (let i = 0; i < n; i++) s += (y[i] - outClean[filt][i]) ** 2;
-    const noise = Math.sqrt(s / n), bump = Math.abs(outClean[filt][98]) || 1e-9;
-    txt.innerHTML = filt === "none" ?
-      "Without a filter the shadow is sent back as it is: positive everywhere, hence the halo (tab 1). Its noise is small compared with the bumps." :
-      filt === "ramp" ?
-      `The ramp keeps what changes fast and removes what changes slowly: the wide hump of the rock is nearly flattened, each edge and each grain gets a <b>negative dip on each side</b>, the ones that cancel the halo. But the noise changes fastest of all: it is raised most (here <b>${(100 * noise / bump).toFixed(0)} %</b> of the bump of the grain).` :
-      `The window rolls the ramp off at the finest scale, where there is mostly noise: the noise falls to <b>${(100 * noise / bump).toFixed(0)} %</b> of the bump of the grain, and the bump gets a little wider: a little sharpness for a lot less noise. In the lab (tab 4), compare the slices with each filter.`;
+    const k = filt === "none" ? null : filt === "ramp" ? h : hw;
+    const acc = new Float64Array(N * N);
+    let shown = null;
+    for (let a = 0; a < A; a++) {
+      // −ln T in units of Σ (cm⁻¹) × pixels (27.5 µm): an error of 0.03 in −ln T is 0.03 / 0.00275 ≈ 11
+      const p = Float64Array.from(P0[a], (v, u) => v + noise * 2.9 * E[a][u] + (ring && u === 62 ? 11 : 0));
+      const q = k ? conv(p, k) : p;
+      if (a === 0) shown = [p, q];
+      const t = Math.PI * a / A, c = Math.cos(t), s = Math.sin(t);
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const u = (i - C) * c + (j - C) * s + C, u0 = Math.floor(u), f = u - u0;
+        if (u0 >= 0 && u0 < N - 1) acc[j * N + i] += q[u0] * (1 - f) + q[u0 + 1] * f;
+      }
+    }
+    // the filtered sum is Σ (cm⁻¹); the plain sum has no unit: scaled so that its peak sits at the grain's color
+    const scale = k ? Math.PI / A : 1.9 / Math.max(...acc);
+    for (let i = 0; i < acc.length; i++) acc[i] *= scale;
+    const vmax = 2.2;
+    image(cvS, N, (i, j) => { const v = Math.max(0, Math.min(1, acc[j * N + i] / vmax)); return [255 * Math.min(1, 1.6 * v), 255 * Math.max(0, Math.min(1, 1.8 * v - 0.45)), 255 * Math.max(0, Math.min(1, 2.5 * v - 1.5)) * 0.9 + 40 * (1 - v)]; });
+    const [p, q] = shown, mq = Math.max(...Array.from(q, Math.abs)) * 1.1, mp = Math.max(...p) * 1.1;
+    plot(cvA, [{ y: Array.from(p, (v) => v / mp * mq), color: "rgba(175,192,207,.6)", w: 2 }, { y: Array.from(q), color: "#E6FFFB", fill: !!k, w: 2 }], k ? -mq : -0.1 * mq, mq, { h: 190, labels: [[0, "camera left", "left"], [N - 1, "right", "right"]] });
+    // measures: the small grain (3 × 3 at its center), the rock (a box away from the grains), its scatter
+    const at = (i, j) => acc[j * N + i];
+    let g = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) g += at(Math.round(C + 12 + di), Math.round(C - 4 + dj)); g /= 9;
+    const rock = []; for (let j = Math.round(C + 8); j < C + 18; j++) for (let i = Math.round(C + 22); i < C + 38; i++) rock.push(at(i, j));
+    const m = rock.reduce((s, v) => s + v, 0) / rock.length, sd = Math.sqrt(rock.reduce((s, v) => s + (v - m) ** 2, 0) / rock.length);
+    meas.innerHTML = k ?
+      `<div class="fx-m"><span>Grain</span><b>${g.toFixed(2)}</b><i>cm⁻¹ (true 1.9)</i></div><div class="fx-m"><span>Rock</span><b>${m.toFixed(2)}</b><i>cm⁻¹ (true 0.53)</i></div><div class="fx-m"><span>Noise of the rock</span><b>± ${sd.toFixed(2)}</b><i>cm⁻¹</i></div>` :
+      `<div class="fx-m"><span>Grain</span><b>—</b><i>no unit: the plain sum is not Σ</i></div><div class="fx-m"><span>Contrast grain / rock</span><b>${(g / m).toFixed(2)}</b><i>(true 3.6)</i></div>`;
+    txt.innerHTML = ring ?
+      "One pixel of the open beam is 3 % too bright. Every image is divided by this same open beam, so one column of the camera is a little off <b>at every angle</b>. Sent back from all the angles, that column draws an <b>arc of a circle around the axis</b> (the middle of the slice; half a circle, as the stage turns 180°): an error that is the same in every image does not average out." :
+      filt === "none" ? "Without a filter the slice is a glow: the edges of the rock are soft, the small grain is spread into the rock around it (contrast far below the true 3.6), and the values are not Σ (the halo of tab 2)." :
+      filt === "ramp" ? `The ramp gives the true Σ (read panel 3): sharp edges, the small grain at its value. But look at the rock: it is speckled. The ramp raises what changes fastest, and the counting noise changes fastest of all${noise === 2 ? " (with short images, twice as much)" : ""}.` :
+      "The window rolls the ramp off on the finest details, which are mostly noise: the rock is smoother (compare its noise in panel 3), and the small grain loses a little of its peak. A little sharpness for a lot less noise: the usual choice.";
   }
   draw();
   return draw;
@@ -217,7 +283,7 @@ function filters(root) {
 function render({ model, el: root }) {
   const c = model.get("ctx");
   root.classList.add("bp", "fx");
-  const draw = ({ point, fourier, filters })[c.mode](root);
+  const draw = ({ point, fourier: halo, halo, filters })[c.mode](root);
   // a tab not shown has no width: the plots are drawn again when it appears or changes size
   let w0 = 0;
   const ro = new ResizeObserver(() => { const wd = root.clientWidth; if (wd && Math.abs(wd - w0) > 4) { w0 = wd; draw(); } });
