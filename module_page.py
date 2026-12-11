@@ -193,6 +193,7 @@ def data_folder(instrument, proposal):
 
 
 # --------------------------------------------------------------------------- module numbers of a page
+_IF = re.compile(r"\[\[m(\d+): ?(.*?) ?\|\| ?(.*?)\]\]", re.S)
 _REF = re.compile(r"\b([Mm])odule(s?) (\d+)((?:(?:, | and | or | to |-|–)\d+)*)\b")
 
 
@@ -234,6 +235,8 @@ def renumber_text(text, ids, chosen, here=None):
             out = "modules " + ", ".join(map(str, got[:-1])) + f" and {got[-1]}" + more
         return out[0].upper() + out[1:] if cap else out
 
+    # a text that depends on a module being in the page: [[m1: if module 1 is in the page || if it is not]]
+    text = _IF.sub(lambda m: m.group(2) if pos.get(int(m.group(1))) else m.group(3), text)
     return _REF.sub(sub, text)
 
 

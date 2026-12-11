@@ -14,7 +14,7 @@ M.kit.maja("One radiograph adds up the whole rock along the beam: it cannot say 
     P.md(r"""
 ## 1. Your tomography
 
-The setup is the one you chose in module 1 (the same camera, pinhole, distance and exposure through the whole
+The setup is [[m1: the one you chose in module 1 || Maja's, the one of the first radiograph]] (the same camera, pinhole, distance and exposure through the whole
 series: the images of one experiment must be comparable). Maja's advice: **30 angles over 180°** (one every 6°). The
 twin computes them in a few minutes, and shows each image as it comes, beside the rock seen from above as it turns
 in the beam: watch the pink grain, and where its shadow falls on the scintillator. Try another number of angles if you
@@ -42,16 +42,18 @@ profiles, one line per angle: that is the **sinogram** (d), where each grain dra
     P.figure("meteorite_sinogram.png", "How a sinogram is made: one slice seen from above at 0°, 45° and 90° (a–c), "
              "and the profiles of the camera stacked, one line per angle (d).")
     P.md(r"""
-**Your sinogram.** Drag the yellow line to choose a height, then drag the point in the slice: its sine curve is drawn
-on the sinogram.
+**Your sinogram.** Drag the yellow line to choose a height: the sinogram follows. Then drag the point in the slice:
+its sine curve is drawn on the sinogram. The rock has many grains, at many heights: Q2 asks about one of them, at the
+height of the dashed line (*↺ Height of Q2* brings you back to it).
 **When it lies on a bright trace, you have found a grain, and its depth.** *Small details only* removes the slow
 change across the piece.
 """)
     P.code("ST = M.kit.sino_tracer(M)")
     P.code(r"""
 t = M.truth
-q.numbers("**Your grain.** Follow the brightest thin trace at this height, from 0° to 180°. Where is its grain in the "
-          "slice: across the piece (x) and in depth (z: front −, back +)?",
+q.numbers(f"**Your grain.** At the height **y = {t['y1']:.2f} mm** (the dashed line on the radiograph), follow the "
+          "brightest thin trace of the sinogram, from 0° to 180°. Where is its grain in the slice: across the piece (x) "
+          "and in depth (z: front −, back +)?",
           [dict(label="x", value=t["x1"], tol=0.2, unit="mm"), dict(label="z", value=t["z1"], tol=0.2, unit="mm")],
           hints=["Move *Point x* until the curve starts on the trace at θ = 0°: there x′ = x.",
                  "At θ = 90°, x′ = z: move *Point z* until the curve meets the trace there."],

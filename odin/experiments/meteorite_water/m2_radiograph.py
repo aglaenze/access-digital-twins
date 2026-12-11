@@ -51,8 +51,9 @@ q.number("**The slope.** Plot your points in ln T: they fall on a straight line 
                      "tells what a region is made of.", title="Q3. Σ of the rock")
 """)
     P.md(r"""
-**Your own piece.** Now the piece of the Mars team itself, 2 mm thick along the beam: the transmission you made in
-module 1, from your own images (if you did not do module 1, Maja's, with the setup that meets her limits). Check that
+**Your own piece.** Now the piece of the Mars team itself, 2 mm thick along the beam: [[m1: the transmission you made in
+module 1, from your own images (if you did not find it there, Maja's, with the setup that meets her limits). || the
+transmission of Maja's first radiograph, made with her setup (the one that meets her limits).]] Check that
 its matrix has the same $\Sigma$ as the slabs.
 """)
     P.code("R2 = {}\nM.kit.radiograph_box(M, 'own', 0.0, R2)")
@@ -99,7 +100,7 @@ q.choice(f"**Two values.** Naver et al. give Σ = {t['icon_matrix']:.2f} cm⁻¹
     P.md(r"""
 ### The dark grains of your radiograph
 
-Your radiograph of module 1 shows clusters of dark grains. Measure them: drag the orange box onto a cluster, then
+[[m1: Your radiograph of module 1 || The first radiograph of the piece]] shows clusters of dark grains. Measure them: drag the orange box onto a cluster, then
 click a dark grain in the zoom.
 """)
     P.code("R3 = {}\nM.kit.reduction_view(M, R3)")
@@ -117,7 +118,7 @@ q.choice("**What are they?** Can you tell from this image that the dark grains h
           "Yes: only hydrogen can make a grain darker.",
           "No: they are noise."],
          answer=0,
-         why={1: "Iron stops neutrons too (look at the chart of module 1), and so does a grain that is simply thicker "
+         why={1: "Iron stops neutrons too[[m1:  (look at the chart of module 1) || ]], and so does a grain that is simply thicker "
                  "along the beam.",
               2: "Noise changes from one image to the next; the grains stay at the same place in every image."},
          explanation="One image cannot tell what a dark grain is, nor how deep it sits in the rock: each pixel adds up "

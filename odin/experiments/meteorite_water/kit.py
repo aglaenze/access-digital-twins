@@ -2159,8 +2159,24 @@ def sino_tracer(M):
     r0 = P[0, :k * (n // k), :k * (n // k)].reshape(n // k, k, n // k, k).mean(axis=(1, 3))
     radio = dict(n=n // k, data=b64(r0, float(np.percentile(r0, 99.5))))
     y0 = round(M.truth["y1"] / pix) * pix
+
+    # every height at once, lighter (her remark of 2026-12-11: the sinogram should follow the line while it is
+    # dragged): rows binned by ky, columns by kx, each height scaled to its own 99.5 %; the exact row follows on release
+    ky, kx = max(1, -(-n // 100)), max(1, -(-n // 128))
+    ny, nx = n // ky, n // kx
+    Q = P[:, :ny * ky, :nx * kx].reshape(len(a), ny, ky, nx, kx).mean(axis=(2, 4)).transpose(1, 0, 2)
+
+    def stack(arr):
+        hi = np.maximum(np.percentile(arr, 99.5, axis=(1, 2), keepdims=True), 1e-9)
+        v = np.clip(255 * arr / hi, 0, 255).astype(np.uint8)
+        return base64.b64encode(np.ascontiguousarray(v).tobytes()).decode()
+
+    Qf = Q - gaussian_filter1d(Q, 8 / kx, axis=2)
+    Qf = gaussian_filter(Qf, (0, 0, max(0.6, 1.2 / kx)))
+    preview = dict(ny=ny, nx=nx, ky=ky, raw=stack(Q), fine=stack(Qf))
     wd = odin_console.SinoTrace(ctx=dict(angles=[float(x) for x in a], half=half, pixel_mm=pix, radio=radio,
-                                         piece_hw=float(size[0]) / 2, piece_hd=float(size[2]) / 2, fine=True),
+                                         piece_hw=float(size[0]) / 2, piece_hd=float(size[2]) / 2, fine=True,
+                                         preview=preview, y_task=float(y0)),
                                 x=1.5, z=0.5, y=float(y0))
 
     def send(_=None):

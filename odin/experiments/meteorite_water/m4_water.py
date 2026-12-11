@@ -66,7 +66,7 @@ q.choice("A card shows a grain at **1.8 times** the matrix. Do you tell the Mars
     P.md(r"""
 ## 3. Why does a small grain look fainter?
 
-Every image is a little blurred, and your tomography too: the blur $b$ of your setup (module 1), plus the voxels and
+Every image is a little blurred, and your tomography too: the blur $b$ of [[m1: your setup (module 1) || the setup]], plus the voxels and
 the filter. **How is it measured?** As on every instrument: on a sharp **edge**. The four pictures below say how.
 **Your mission**: fit the slope of the face of the piece to find your $b$ (panel 2), then see what it does to a grain
 (panel 3).

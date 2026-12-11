@@ -194,7 +194,7 @@ modules:
       Module 2 showed that one radiograph adds up the whole rock along the beam: the dark grains cannot be placed in
       depth. The tomography is taken with the setup of module 1 (the figure: the radiograph).
     goal: >-
-      Take the tomography with your setup of module 1, follow a grain in its sinogram, rebuild a slice yourself, look
+      Take the tomography with [[m1: your setup of module 1 || the setup of the first radiograph]], follow a grain in its sinogram, rebuild a slice yourself, look
       inside, and give the Mars team the position of your grain: a target, if it proves to hold water.
     learn:
       - what a tomography costs in beam time;

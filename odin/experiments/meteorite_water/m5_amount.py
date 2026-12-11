@@ -16,7 +16,7 @@ M.kit.maja("I have read the abstract. Before I believe a number, I want to know 
 
 Your brightest grain is a dry clast with part of its volume filled by water (the hydrogen of the oxyhydroxides counted
 as the water it would make). **Fill the clast with water**: move $f$, the fraction of its volume filled with water,
-until the bar reaches the $\Sigma$ of your grain (the yellow line, your brightest card of module 4). Both $\Sigma$ are in
+until the bar reaches the $\Sigma$ of your grain (the yellow line, [[m4: your brightest card of module 4 || the brightest card]]). Both $\Sigma$ are in
 ODIN's beam: the dry clast is 1.27 times the matrix, as at ICON (Naver *et al.*), and water is computed by NCrystal for
 the spectrum of ODIN's camera.
 """)
@@ -29,7 +29,7 @@ q.number("**How much water?** The water by mass in your brightest grain (%, one 
          mistakes=[(300 * t["water_mass_formula"], "that is f, the fraction of the volume; by mass divide by 3")],
          hints=["Move f until the mixer says *Matched*: it prints the % by mass."],
          explanation=f"The formula applied to the true Σ of the largest H-rich region ({t['sigma_h1']:.2f} cm⁻¹) gives "
-                     f"{100 * t['water_mass_formula']:.1f} %. Your grain gives less: module 4 told you why.",
+                     f"{100 * t['water_mass_formula']:.1f} %. Your grain gives less: [[m4: module 4 told you why || the blur of the tomography lowers it (below)]].",
          title="Q1. How much water?")
 """)
     P.code(r"""
@@ -41,8 +41,9 @@ M.kit.maja("Objection 1. <i>Your grain is small and your tomography blurred. Isn
 
 Two independent ways to correct the blur, and the referee will believe the result if they agree.
 
-- **With your edge.** In module 4 you measured the blur $b$ of your tomography on an edge, and the fraction $k$ of its
-  excess that the center of a grain keeps. The true excess is the measured one divided by $k$.
+- **With [[m4: your || the]] edge.** [[m4: In module 4 you measured the blur $b$ of your tomography on an edge, and the
+  fraction $k$ of its excess that the center of a grain keeps. || The blur $b$ of the tomography, measured on a sharp
+  edge, sets the fraction $k$ of its excess that the center of a grain keeps.]] The true excess is the measured one divided by $k$.
 - **With ICON.** At ICON the voxels were 6 µm: almost no blur. The **ratio** grain / matrix measured there (1.9 / 0.45)
   changes little with the spectrum (module 2): that ratio times $\Sigma$ of the matrix in ODIN's beam estimates the
   unblurred grain.

@@ -227,11 +227,17 @@
 
 /* the sinogram tracer (odin_sinotrace.js) */
 .st { padding: 14px 16px 16px; }
-.st-grid { display: grid; grid-template-columns: minmax(200px, 0.8fr) minmax(360px, 1.5fr) minmax(260px, 1fr); gap: 10px; align-items: start; }
-.st-sq { aspect-ratio: 1; border-radius: 6px; overflow: hidden; }
+.st { --sh: 270px; }
+.st-grid { display: grid; grid-template-columns: auto minmax(300px, 1fr) auto; gap: 12px; align-items: stretch; }
+.st-grid > .bp-p { display: flex; flex-direction: column; }
+.st-sq { height: var(--sh); aspect-ratio: 1; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #2E4052; }
+.st-qtag { position: absolute; right: 3px; transform: translateY(-115%); font: 600 10px ui-monospace, Consolas, monospace; color: #0E1620; background: #4FD1C5; border-radius: 4px; padding: 0 4px; pointer-events: none; }
+.st-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.st-row .st-read { margin-top: 6px; }
+.st-row .bp-seg { margin-top: 6px; padding: 3px 8px; font-size: 11.5px; }
 .st-sq canvas { width: 100%; height: 100%; image-rendering: pixelated; }
 .st-drag-y { cursor: ns-resize; touch-action: none; }
-.st-sino { height: 300px; margin-left: 50px; border-radius: 6px; }
+.st-sino { height: var(--sh); margin-left: 50px; border-radius: 6px; box-shadow: 0 0 0 1px #2E4052; }
 .st-cvs { width: 100%; height: 100%; image-rendering: pixelated; border-radius: 6px; }
 .st-axy { position: absolute; left: -34px; top: 0; bottom: 0; width: 30px; font: 11px ui-monospace, Consolas, monospace; color: #AFC0CF; }
 .st-axy span { position: absolute; right: 2px; transform: translateY(50%); }
@@ -241,12 +247,14 @@
 .st-read { margin-top: 6px; font-size: 13px; color: #DCE6EE; }
 .st-read b { color: #F2C230; font-family: ui-monospace, Consolas, monospace; }
 .st-note { font-size: 11.5px; color: #8EA3B5; line-height: 1.35; margin-top: 4px; }
+.st-grid > .bp-p > .st-note:last-child { margin-top: auto; padding-top: 6px; }
+.st-grid > .bp-p:first-child, .st-grid > .bp-p:last-child { max-width: calc(var(--sh) * 1.12 + 22px); }
 .st-tg { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
 .st-tg .st-note { flex: 1 1 200px; margin: 0; }
-.st-pad { width: 100%; height: auto; display: block; background: rgba(8, 14, 20, .6); border-radius: 8px; touch-action: none; cursor: crosshair; }
+.st-pad { height: var(--sh); width: auto; aspect-ratio: 300 / 270; display: block; background: rgba(8, 14, 20, .6); border-radius: 8px; touch-action: none; cursor: crosshair; }
 .st-svt { font: 11px system-ui, sans-serif; }
 .st-busy { color: #F2C230; font-size: 11.5px; }
-@media (max-width: 1000px) { .st-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .st-grid { grid-template-columns: 1fr; } .st-grid > .bp-p { max-width: none !important; } }
 .st-ayl { position: absolute; left: -50px; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); font-size: 11.5px; color: #7FA3C0; white-space: nowrap; }
 
 /* the volume explorer (odin_volume.js) */

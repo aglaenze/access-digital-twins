@@ -1,7 +1,8 @@
 // "Follow a grain in the sinogram" (kit.sino_tracer, module 3 of the meteorite): the radiograph at 0° with the height
 // to drag, the sinogram of that height, and the slice seen from above with a point to drag (her request of 2026-12-10:
 // the sliders were slow and badly laid out). Everything is drawn here: only a change of height asks Python for the
-// sinogram of the new row (model "row"). A point (x, z) is seen at x' = x cos θ + z sin θ (odin_radiography).
+// sinogram of the new row (model "row"); while the line is dragged, a lighter copy of every row (ctx.preview) is drawn
+// at once (her remark of 2026-12-11). A point (x, z) is seen at x' = x cos θ + z sin θ (odin_radiography).
 function el(tag, attrs = {}, parent = null) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) { if (k === "text") e.textContent = v; else if (k === "html") e.innerHTML = v; else e.setAttribute(k, v); }
@@ -47,8 +48,16 @@ function render({ model, el: root }) {
   const ovR = sv("svg", { class: "bp-ov st-drag-y", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, wR);
   const yLine = sv("line", { x1: 0, x2: 100, stroke: "#F2C230", "stroke-width": 0.8, "vector-effect": "non-scaling-stroke" }, ovR);
   const yBand = sv("rect", { x: 0, width: 100, height: 3, fill: "rgba(242,194,48,.18)" }, ovR);
-  const yRead = el("div", { class: "st-read" }, pR);
-  el("div", { class: "st-note", text: "Your radiograph at 0°. Drag the yellow line: the sinogram of that row of the camera appears." }, pR);
+  const yTask = c.y_task, fTask = 100 * (H - yTask) / (2 * H);
+  if (yTask != null) {          // the height of the question "Your grain" (Q2)
+    sv("line", { x1: 0, x2: 100, y1: fTask, y2: fTask, stroke: "#4FD1C5", "stroke-width": 1, "stroke-dasharray": "4 3", "vector-effect": "non-scaling-stroke" }, ovR);
+    const tag = el("div", { class: "st-qtag", text: "Q2" }, wR);
+    tag.style.top = `${fTask}%`;
+  }
+  const yRow = el("div", { class: "st-row" }, pR);
+  const yRead = el("div", { class: "st-read" }, yRow);
+  const bTask = el("button", { class: "bp-seg", text: "↺ Height of Q2" }, yRow);
+  el("div", { class: "st-note", text: "Your radiograph at 0°. Drag the yellow line: the sinogram of that row of the camera follows. The dashed line is the height of Q2." }, pR);
   {
     const r = c.radio, n = r.n, d = u8(r.data);
     cvR.width = n; cvR.height = n;
@@ -84,7 +93,7 @@ function render({ model, el: root }) {
   // ---------------------------------------------------------------- 3. the slice seen from above: the point to drag
   const pP = el("div", { class: "bp-p" }, grid);
   el("div", { class: "bp-h", text: "3 · Your point in the slice" }, pP);
-  const W = 300, Hh = 230, X0 = c.piece_hw + 1.3, Z0 = c.piece_hd + 1.6;
+  const W = 300, Hh = 270, X0 = c.piece_hw + 1.3, Z0 = c.piece_hd + 1.6;
   const sx = (x) => W / 2 + x * (W - 30) / (2 * X0), sz = (z) => Hh / 2 - z * (Hh - 20) / (2 * Z0);
   const pad = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, class: "st-pad" }, pP);
   sv("rect", { x: sx(-X0), y: sz(Z0 - 0.15), width: sx(X0) - sx(-X0), height: 7, fill: "#2FB862", rx: 3 }, pad);
@@ -106,12 +115,9 @@ function render({ model, el: root }) {
   el("div", { class: "st-note", text: "Drag the point anywhere in the piece: its sine curve follows on the sinogram. When the curve lies on a bright trace, the point is a grain." }, pP);
 
   // ---------------------------------------------------------------- drawing
-  let row = null;
-  function drawSino() {
-    const r = model.get("row");
-    if (!r || !r.raw) return;
-    row = r;
-    const n = r.n, d = u8(bFine.classList.contains("on") ? r.fine : r.raw);
+  const N = Math.round(2 * H / c.pixel_mm), pv = c.preview;
+  const pvRaw = pv ? u8(pv.raw) : null, pvFine = pv ? u8(pv.fine) : null;
+  function paint(d, n) {
     cvS.width = n; cvS.height = A;
     const g = cvS.getContext("2d"), im = g.createImageData(n, A);
     for (let k = 0; k < A; k++) for (let x = 0; x < n; x++) {
@@ -119,7 +125,22 @@ function render({ model, el: root }) {
       im.data[i] = R; im.data[i + 1] = G; im.data[i + 2] = B; im.data[i + 3] = 255;
     }
     g.putImageData(im, 0, 0);
-    sRead.innerHTML = `${A} angles, one every ${+step.toFixed(2)}°`;
+  }
+  function drawPreview(y) {          // the lighter copy of the row at height y, while the line moves
+    if (!pv) return;
+    const r = Math.min(N - 1, Math.max(0, Math.round(y / c.pixel_mm + (N - 1) / 2)));
+    const j = Math.min(pv.ny - 1, Math.floor(r / pv.ky)), sz = A * pv.nx;
+    paint((bFine.classList.contains("on") ? pvFine : pvRaw).subarray(j * sz, (j + 1) * sz), pv.nx);
+    sRead.innerHTML = `${A} angles, one every ${+step.toFixed(2)}° · <span class='st-busy'>preview</span>`;
+  }
+  let row = null;
+  function drawSino() {
+    const r = model.get("row");
+    if (!r || !r.raw) return;
+    row = r;
+    if (Math.abs(r.y - model.get("y")) > 1e-6) { drawPreview(model.get("y")); return; }
+    paint(u8(bFine.classList.contains("on") ? r.fine : r.raw), r.n);
+    sRead.innerHTML = `${A} angles, one every ${+step.toFixed(2)}° · row at y = ${r.y.toFixed(2)} mm`;
   }
   function drawPoint() {
     const x = model.get("x"), z = model.get("z");
@@ -169,8 +190,9 @@ function render({ model, el: root }) {
   dragOn(ovR, (ev) => {
     const r = ovR.getBoundingClientRect();
     yLocal = q(H - 2 * H * (ev.clientY - r.top) / r.height, -H, H, c.pixel_mm);
-    model.set("y", yLocal); drawY();
-  }, () => model.save_changes());          // the new row is asked when the line is let go
+    model.set("y", yLocal); drawY(); drawPreview(yLocal);
+  }, () => model.save_changes());          // the exact row is asked when the line is let go
+  bTask.onclick = () => { if (yTask == null) return; model.set("y", yTask); drawY(); drawPreview(yTask); model.save_changes(); };
 
   bFine.classList.toggle("on", !!c.fine); bCurve.classList.add("on");
   bFine.onclick = () => { bFine.classList.toggle("on"); drawSino(); model.set("fine", bFine.classList.contains("on")); model.save_changes(); };
