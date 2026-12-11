@@ -60,18 +60,19 @@ the filter (module 3). **How is it measured?** As on every instrument: on a shar
     P.code("B_FIT = M.kit.edge_lab(M)")
     P.code(r"""
 b_fit = 1000 * M.kit.edge_blur(M)[2]
-keep = 1 - 2 ** (-(0.12 / (b_fit / 1000)) ** 2)
+kept = lambda b: 100 * (1 - 2 ** (-(120 / max(b, 1.0)) ** 2))       # % kept at the center of a grain of 0.12 mm
 q.numbers("**Your blur, and what it costs.** Which blur b fits the edge (µm)? The largest H-rich grain is only about "
-          "**0.12 mm** across in its thinnest direction (Naver et al.): which fraction of its excess of Σ does its "
-          "center keep?",
+          "**0.12 mm** across in its thinnest direction (Naver et al.): with your b, which **percentage** of its excess "
+          "of Σ does its center keep?",
           [dict(label="b", value=b_fit, tol=0.3 * b_fit, unit="µm", sig=2),
-           dict(label="kept", value=keep, tol=0.1, unit="", sig=2)],
+           dict(label="kept", value=kept(b_fit), f=lambda xs: kept(xs[0]), tol=5, unit="%", sig=2)],
           hints=["Drag a yellow handle until the blue curve has the slope of your points, not only their two levels.",
-                 "Then drag the edge of the grain to d = 0.12 mm and read the %; give it as a fraction (0.8 for 80 %)."],
-          explanation=f"The edge gives b ≈ {b_fit:.0f} µm: the blur of the setup (geometry and scintillator), widened by "
-                      f"the voxels and the window of the filter. A grain of 0.12 mm keeps {keep:.2f} of its contrast at "
-                      "its very center, and much less if the ball of <i>Measure Σ</i> (0.06 mm) also takes its edges. "
-                      "This is why your ratio is below the true one.", title="Q3. Your blur")
+                 "Then, with this b, drag the edge of the grain (panel 3) to d = 0.12 mm and read the % of the gauge."],
+          explanation=f"The fit of the edge gives b ≈ {b_fit:.0f} µm: the blur of the setup (geometry and scintillator), "
+                      f"widened by the voxels and the window of the filter. With it, a grain of 0.12 mm keeps "
+                      f"{kept(b_fit):.0f} % of its contrast at its very center (the % kept is checked with the b you "
+                      "gave), and much less if the ball of <i>Measure Σ</i> (0.06 mm) also takes its edges. This is why "
+                      "your ratio is below the true one.", title="Q3. Your blur")
 q.choice("So the ratio you measured for a small grain is:",
          ["A lower bound: the blur mixes it with the matrix, and the true ratio is higher.",
           "An upper bound: the blur adds the brightness of the neighbors.",

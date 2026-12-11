@@ -465,7 +465,9 @@ class Quiz:
     def numbers(self, text, parts, hints=(), explanation="", title=None):
         """Several values in one question, checked together (her remark of 2026-12-09: "x" and "z" of the same grain
         were two questions). parts: [dict(label, value, tol, unit="", sig=None)], one box each; right when every value
-        is within its tolerance; the feedback says which are right."""
+        is within its tolerance; the feedback says which are right. A part may give f(answers) -> its value, computed
+        from the values typed in the other boxes (her remark of 2026-12-11: "what the center keeps" depends on the b the
+        student found, not only on the fitted one); its "value" is then the one shown by Show the answer."""
         _css()
         item = self._new("numbers", text)
         P = [dict(unit="", sig=None) | dict(p) for p in parts]
@@ -481,8 +483,9 @@ class Quiz:
         check = w.Button(description="Check", button_style="primary", icon="check")
         reveal = w.Button(description="Show the answer", icon="eye", layout=w.Layout(display="none"))
         fb = w.HTMLMath()
-        ans = lambda: ", ".join(f"{p['label']} = **{_round(p['value'], p['sig'])}{' ' + p['unit'] if p['unit'] else ''}**"
-                                for p in P)
+        ans = lambda vals=None: ", ".join(
+            f"{p['label']} = **{_round(v, p['sig'])}{' ' + p['unit'] if p['unit'] else ''}**"
+            for p, v in zip(P, vals or [p["value"] for p in P]))
 
         def on_check(_):
             try:
@@ -490,14 +493,15 @@ class Quiz:
             except ValueError:
                 fb.value = _box("no", "Type a number in every box first (for example 1.25).")
                 return
-            oks = [abs(x - p["value"]) <= p["tol"] for x, p in zip(xs, P)]
+            vals = [p["f"](xs) if p.get("f") else p["value"] for p in P]
+            oks = [abs(x - v) <= p["tol"] for x, v, p in zip(xs, vals, P)]
             self._record(item, xs, all(oks))
             if all(oks):
-                fb.value = _box("ok", f"**Right** ({ans()}). {explanation}")
+                fb.value = _box("ok", f"**Right** ({ans(xs)}). {explanation}")
                 reveal.layout.display = "" if teacher_view() else "none"   # (the teacher keeps it: 2026-12-10)
                 return
-            each = "; ".join(f"{p['label']}: " + ("right" if ok else ("too large" if x > p["value"] else "too small"))
-                             for p, x, ok in zip(P, xs, oks))
+            each = "; ".join(f"{p['label']}: " + ("right" if ok else ("too large" if x > v else "too small"))
+                             for p, x, v, ok in zip(P, xs, vals, oks))
             fb.value = _box("no", f"**Not quite**: {each}." + _hint(item, hints, THINK_NUMBER))
             reveal.layout.display = "" if _can_reveal(item) or teacher_view() else "none"
 
