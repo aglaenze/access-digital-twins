@@ -116,19 +116,31 @@ n_ = sl_.shape[1]
 noise = float(np.nanstd(sl_[sl_.shape[0] // 2 - 15:sl_.shape[0] // 2 + 15, n_ // 2 - 60:n_ // 2 + 60]))
 nvox = 4 / 3 * np.pi * (0.06 / tomo.pixel_mm(n_)) ** 3
 sig_w = 100 * noise / np.sqrt(nvox) / t["sigma_water"] / 3.0
-q.number(f"**The noise.** With your σ per voxel and a ball of 0.06 mm (about {nvox:.0f} voxels of "
-         f"{1000 * tomo.pixel_mm(n_):.1f} µm), and the voxels taken as independent, what is the uncertainty of the "
-         "water by mass of your grain, in **percentage points**?",
-         value=sig_w, tol=0.4, rel=True, unit="%",
-         mistakes=[(100 * noise / t["sigma_water"] / 3.0, "that is the noise of one voxel; the ball averages many"),
-                   (100 * noise / np.sqrt(nvox) / t["sigma_water"], "that is the uncertainty of f (by volume); by mass "
-                                                                     "divide by 3")],
-         hints=["σ / √N, then divide by Σ_water, and by 3 for the mass.",
-                "The panel under the radius slider prints it for the radius you choose."],
-         explanation=f"The matrix of the slice scatters by σ ≈ {noise:.2f} cm⁻¹ per voxel; {noise:.2f} / √{nvox:.0f} / "
-                     f"{t['sigma_water']:.2f} / 3 ≈ {sig_w:.2f} points. Your 5 points give σ to about ±30 %. Neighboring "
-                     "voxels are not independent (the filter and the blur correlate them): the true uncertainty is "
-                     "about twice larger.", title="Q3. The noise")
+def _sd():
+    v = M._state().get("noise_sigma")
+    if not v:
+        raise ValueError("Add at least 2 points of matrix above first: Q3 starts from your σ.")
+    return float(v)
+
+
+q.number(f"**The noise.** On the bench above, put the ball at **0.06 mm** (about {nvox:.0f} voxels of "
+         f"{1000 * tomo.pixel_mm(n_):.1f} µm): it reads Σ ± σ/√N, with **your** σ, the scatter of your points of "
+         "matrix (the voxels taken as independent). What uncertainty does it give on the water by mass of your grain, "
+         "in **percentage points**?",
+         value=lambda: 100 * _sd() / np.sqrt(nvox) / t["sigma_water"] / 3.0, tol=0.1, rel=True, unit="%", sig=2,
+         mistakes=lambda: [(100 * _sd() / t["sigma_water"] / 3.0, "that is the noise of one voxel; the ball averages "
+                                                                   "many"),
+                           (100 * _sd() / np.sqrt(nvox) / t["sigma_water"], "that is the uncertainty of f (by "
+                                                                             "volume); by mass divide by 3")],
+         hints=["Read the ± under the bench at r = 0.060 mm: that is σ/√N, in cm⁻¹.",
+                "Water by mass = (Σ − Σ_clast) / Σ_water / 3 (part 1): an uncertainty on Σ becomes ± / Σ_water / 3, "
+                f"with Σ_water = {t['sigma_water']:.2f} cm⁻¹."],
+         explanation=lambda: (f"Your points scatter by σ = {_sd():.2f} cm⁻¹ per voxel; {_sd():.2f} / √{nvox:.0f} / "
+                              f"{t['sigma_water']:.2f} / 3 ≈ {100 * _sd() / np.sqrt(nvox) / t['sigma_water'] / 3:.2f} "
+                              f"points (the matrix of the whole slice gives σ ≈ {noise:.2f}: five points give σ to "
+                              "about ±30 %). Neighboring voxels are not independent (the filter and the blur correlate "
+                              "them): the true uncertainty is about twice larger."),
+         title="Q3. The noise")
 q.choice("**What limits you?** Compare the noise with the correction of the blur.",
          ["The blur: it moves the value by several points of water, the noise by a fraction of a point.",
           "The noise: a longer count would fix everything.",
