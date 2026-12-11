@@ -95,8 +95,9 @@ M.kit.maja("You may wonder: <i>do people calibrate this with a test grain of kno
     P.md(r"""
 ## 3. The color test
 
-A ratio of 3 to 4 says *hydrogen*, but a referee could still say: *a strange heavy mineral, or two grains one behind
-the other*. ODIN can do what a reactor instrument like ICON does only by throwing most of its neutrons away (with a velocity
+A ratio of 3 to 4 says *hydrogen*, but a referee could still say: *a dry mineral that is not on your ruler, an iron
+oxide richer in iron than those of the table for instance* (the tomography has already ruled out two grains one behind
+the other). ODIN can do what a reactor instrument like ICON does only by throwing most of its neutrons away (with a velocity
 selector): it knows the **wavelength** of every neutron, from its time of flight since the pulse of the source. Hydrogen scatters slow neutrons much more than fast ones, so a
 grain with hydrogen gets darker and darker toward long wavelengths, already from 1 Å on; a dry iron oxide changes
 little below 2.5 Å, then darkens slowly as its iron absorbs more of the slower neutrons.
