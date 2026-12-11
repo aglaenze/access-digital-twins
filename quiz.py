@@ -233,8 +233,8 @@ def _calculator(targets):
         state["ans"] = v
         shown = f"{v:.6g}"
         res.value = f'<span class="twq-calc-r">= <b>{shown}</b></span>'
-        state["lines"] = ([f"{html.escape(expr.value)} = <b>{shown}</b>"] + state["lines"])[:6]
-        hist.value = '<div class="twq-calc-hist">' + "<br>".join(state["lines"]) + "</div>"
+        # only the last result (her remark of 2026-12-11: "=" shows the last value computed, no list)
+        hist.value = ""
         for b_ in puts:
             b_.layout.display = ""
 

@@ -2500,13 +2500,14 @@ def _tomo_scheme(theta, taken, angles, hw, hd, grain, others=(), image_b64=None)
              "the beam</text>")
     o.append("</svg>")
     svg = "".join(o)
-    img = (f"<img src='data:image/png;base64,{image_b64}' style='width:100%;border-radius:8px;display:block'>"
+    img = (f"<img src='data:image/png;base64,{image_b64}' style='width:100%;border-radius:8px;display:block;"
+           "image-rendering:pixelated'>"
            if image_b64 else "<div style='aspect-ratio:1;border-radius:8px;background:#EEF1F4;display:flex;"
            "align-items:center;justify-content:center;color:#6B746B'>the image of each angle<br>appears here</div>")
     return ("<div style='display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:1px solid #D9DED9;"
             "border-radius:10px;padding:10px;background:#FBFCFD'>"
-            f"<div style='flex:1 1 420px;min-width:320px'>{svg}</div>"
-            f"<div style='flex:0 0 240px'><div style='font-size:12px;color:#6B746B;margin-bottom:4px'>"
+            f"<div style='flex:1 1 380px;min-width:320px'>{svg}</div>"
+            f"<div style='flex:1 1 420px;max-width:560px'><div style='font-size:12px;color:#6B746B;margin-bottom:4px'>"
             f"the camera at θ = {theta:.0f}°</div>{img}</div></div>")
 
 
