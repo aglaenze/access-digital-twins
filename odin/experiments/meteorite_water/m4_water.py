@@ -167,18 +167,25 @@ q.choice("A colleague: \"Then let's image at **8 Å** only!\" What is the catch?
                         3: "Reflection only happens at grazing angles on very flat surfaces."},
          explanation="What counts is the contrast compared with the noise, and the noise falls as 1/√N: the best choice "
                      "balances both, as kV and flux with X-rays.", title="X1. The catch")
-q.choice("A laboratory micro-CT magnifies the sample by bringing it close to a small focal spot (a cone beam). Why does "
-         "ODIN keep the camera a few millimeters behind the sample instead, without magnification?",
-         ["The neutron source seen by the sample is the pinhole, 1 to 4 cm wide: a magnifying geometry would multiply its "
-          "blur. ODIN keeps the camera close and the beam almost parallel; the resolution is set by L/D and the detector.",
+q.choice("In a laboratory **X-ray micro-CT**, the X-rays leave from a tiny spot, a few µm wide. The sample sits close to "
+         "this spot and the detector far behind it: the rays spread out in a cone, so the shadow on the detector is "
+         "much larger than the sample, **magnified** (like your hand close to a lamp casts a large shadow on the wall). "
+         "ODIN does the opposite: its camera stays **a few millimeters** behind the sample, and the shadow keeps the size "
+         "of the sample. Why not magnify on ODIN too?",
+         ["On ODIN the neutrons do not leave from a tiny spot but through a pinhole 1 to 4 cm wide. Each point of the "
+          "sample then casts a blurred shadow, and the blur grows with the distance to the camera (blur = l · D / L): "
+          "far away, the shadow would be larger but much more blurred. Close, it stays sharp.",
           "Neutrons have no charge, so they cannot be magnified.",
           "There is no room behind the sample on ODIN.",
           "The camera pixels are small enough: magnification would not help."],
-         answer=0, why={1: "X-ray micro-CT does not use lenses either: its magnification is geometric (cone beam).",
+         answer=0, why={1: "X-ray micro-CT does not use lenses either: its magnification comes only from the cone of rays.",
                         2: "Room is not the reason: the blur is (blur = l · D / L).",
                         3: "With the camera 1 m away a 3 cm pinhole would blur by about 3 mm."},
-         explanation="Geometric blur = l · D / L. With a focal spot of a few µm, X-rays can afford a large l (and "
-                     "magnify); with a pinhole of centimeters at 10.5 m, every millimeter of l adds micrometers of blur: "
-                     "the camera stays close, and the parallel-beam reconstruction (180°) applies.",
+         explanation="Blur = l · D / L: the size of the source D, seen from the sample at L, projected over the distance l "
+                     "to the camera. A large lamp casts fuzzy shadows, a point-like one sharp shadows. The X-ray spot is a "
+                     "few µm, so the detector can be far (large l) and the shadow magnified while staying sharp. ODIN's "
+                     "pinhole is centimeters wide at L = 10.5 m: with D = 3 cm, every millimeter of l adds about 3 µm of "
+                     "blur, and 1 m would add 3 mm. So the camera stays close, the beam is almost parallel, and the "
+                     "resolution is set by L/D and by the camera.",
          title="X2. No magnification")
 """)
