@@ -179,3 +179,71 @@ body[data-voila] #main, body[data-voila] #jp-main-content-panel, body[data-voila
 .twin-coach-tabs .lm-TabBar-tabLabel, .twin-coach-tabs .p-TabBar-tabLabel {
   overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; }
 .twin-coach-tabs .lm-TabBar, .twin-coach-tabs .p-TabBar { min-height: 37px !important; }
+
+/* ---------------------------------------------------------------------------------------------- the dark view
+   (her request of 2026-12-11: the dark view of the app applied to the catalogue only). The app sets
+   <html data-theme="dark"> on every page (app/shell/app.js, applyTheme); the colors are those of the catalogue in its
+   dark view (app/shell/catalogue.css). Figures stay on their white paper; the boxes a page draws with a light
+   background of their own (So far, What you know, Maja...) keep dark ink: light cards on the dark page. */
+html[data-theme="dark"] { color-scheme: dark; }
+html[data-theme="dark"], html[data-theme="dark"] body {
+  --tw-text: #E3E8EF; --tw-muted: #97A2B3; --tw-line: #2A3442; --tw-line2: #3A4656; --tw-soft: #232C38;
+  --tw-teal: #FFC94A; --tw-teal-d: #FFE08A; --tw-teal-l: #2A2410; --tw-ink: #E3E8EF; --tw-ink2: #C3CBD6;
+  --tw-red: #FF8A80; --tw-red-bg: #2A1716; --tw-amber-bg: #2A2410; --tw-accent: #FFC94A; --tw-green: #4ADE80;
+  --tw-green-l: #1F2A22; --jp-content-font-color1: #E3E8EF; --jp-ui-font-color1: #E3E8EF; --jp-ui-font-color0: #FFFFFF;
+  --jp-widgets-color: #E3E8EF; --jp-widgets-label-color: #E3E8EF; --jp-widgets-readout-color: #E3E8EF;
+  --jp-widgets-input-color: #E3E8EF; --jp-widgets-input-background-color: #1A212B; --jp-widgets-input-border-color: #3A4656;
+  --jp-widgets-slider-handle-background-color: #E3E8EF; --jp-widgets-slider-active-handle-color: #FFC94A;
+  --jp-layout-color0: #11161D; --jp-layout-color1: #11161D; --jp-layout-color2: #1A212B; --jp-layout-color3: #232C38;
+  --jp-border-color1: #3A4656; --jp-border-color2: #2A3442;
+  --jp-brand-color1: #FFC94A; --jp-brand-color0: #FFE08A; --jp-brand-color2: #97A2B3; --jp-brand-color3: #232C38;
+  --jp-accept-color-normal: #FFC94A; --jp-rendermime-table-row-background: #1A212B;
+  --jp-rendermime-table-row-hover-background: #232C38;
+}
+html[data-theme="dark"] body, html[data-theme="dark"] body.jp-Notebook, html[data-theme="dark"] .jp-Notebook {
+  background: #11161D !important; color: var(--tw-text); }
+html[data-theme="dark"] .jp-RenderedHTMLCommon strong { color: #FFFFFF; }
+html[data-theme="dark"] .jp-RenderedHTMLCommon a { color: #4ADE80; }
+html[data-theme="dark"] .jp-RenderedHTMLCommon tr:nth-child(even) { background: #161C25; }
+html[data-theme="dark"] .jp-RenderedHTMLCommon blockquote { color: var(--tw-muted); border-color: var(--tw-line2); }
+html[data-theme="dark"] .jp-OutputArea-output pre { color: #C3CBD6; }
+html[data-theme="dark"] .jp-OutputArea-output img, html[data-theme="dark"] .jp-RenderedHTMLCommon img,
+html[data-theme="dark"] .widget-image { background: #FFFFFF; border-radius: 6px; }
+/* widgets */
+html[data-theme="dark"] .jupyter-button, html[data-theme="dark"] .jupyter-widgets.widget-button {
+  background: #1A212B; color: var(--tw-text); border-color: #3A4656; }
+html[data-theme="dark"] .jupyter-button:hover:enabled { background: #232C38; }
+html[data-theme="dark"] .jupyter-button.mod-primary, html[data-theme="dark"] .jupyter-button.mod-success,
+html[data-theme="dark"] .jupyter-button.mod-active, html[data-theme="dark"] .widget-toggle-button.mod-active {
+  background: #FFC94A !important; color: #11161D !important; border-color: #FFC94A !important; }
+html[data-theme="dark"] .jupyter-button.mod-info { background: #3A4656 !important; color: #E3E8EF !important; border-color: #3A4656 !important; }
+html[data-theme="dark"] .widget-dropdown select, html[data-theme="dark"] .widget-text input,
+html[data-theme="dark"] .widget-textarea textarea, html[data-theme="dark"] .widget-readout {
+  background: #1A212B; color: var(--tw-text); border-color: #3A4656; }
+html[data-theme="dark"] .widget-slider .noUi-target, html[data-theme="dark"] .widget-slider .ui-slider { background: #3A4656; }
+html[data-theme="dark"] .tw-controls, html[data-theme="dark"] body .twq,
+html[data-theme="dark"] .twin-collapsed .jupyter-widget-Collapse-open > .jupyter-widget-Collapse-contents,
+html[data-theme="dark"] .twin-collapsed .p-Collapse-open > .p-Collapse-contents,
+html[data-theme="dark"] .twin-collapsed .lm-Collapse-open > .lm-Collapse-contents { background: #1A212B; }
+html[data-theme="dark"] body .twq-q { color: #11161D; }
+html[data-theme="dark"] body .twq-ok { color: #BBF7D0; }
+html[data-theme="dark"] body .twq-no { color: #FFD3CE; }
+html[data-theme="dark"] .twin-coach-tabs .lm-TabBar-tab, html[data-theme="dark"] .twin-coach-tabs .p-TabBar-tab { color: #97A2B3 !important; }
+html[data-theme="dark"] .twin-coach-tabs .lm-TabBar-tab.lm-mod-current,
+html[data-theme="dark"] .twin-coach-tabs .p-TabBar-tab.p-mod-current { color: #E3E8EF !important; background: #1A212B; }
+html[data-theme="dark"] .lm-TabBar-tab, html[data-theme="dark"] .p-TabBar-tab { background: #161C25; color: #C3CBD6; border-color: #2A3442; }
+html[data-theme="dark"] .lm-TabBar-tab.lm-mod-current, html[data-theme="dark"] .p-TabBar-tab.p-mod-current { background: #1A212B; color: #E3E8EF; }
+html[data-theme="dark"] .jupyter-widget-tab-contents, html[data-theme="dark"] .p-TabPanel-stackedPanel,
+html[data-theme="dark"] .lm-TabPanel-stackedPanel { background: #11161D; border-color: #2A3442; }
+/* the boxes drawn with a light background of their own keep their dark ink (light cards on the dark page) */
+html[data-theme="dark"] :is([style*="background:#F"], [style*="background: #F"], [style*="background:#E"],
+  [style*="background: #E"], [style*="background:#D"], [style*="background: #D"], [style*="background:#C"],
+  [style*="background:#f"], [style*="background:#e"], [style*="background:white"], [style*="background:#fff"],
+  [style*="background: white"], [style*="background: #fff"]) { color: #1B1F24; }
+/* ...and the dark ink written on the page itself becomes the light ink of the dark view */
+html[data-theme="dark"] [style*="color:#1B1F24"]:not(:is([style*="background:#F"], [style*="background: #F"],
+  [style*="background:#E"], [style*="background: #E"], [style*="background:#D"], [style*="background: #D"],
+  [style*="background:#f"], [style*="background:#e"], [style*="background:white"], [style*="background:#fff"]) *),
+html[data-theme="dark"] [style*="color:#555"]:not(:is([style*="background:#F"], [style*="background:#E"]) *),
+html[data-theme="dark"] [style*="color:#566057"]:not(:is([style*="background:#F"], [style*="background:#E"]) *) {
+  color: var(--tw-text) !important; }

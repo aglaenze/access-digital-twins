@@ -358,7 +358,8 @@ function currentLevel() {
 const themeJs = () => `document.documentElement.dataset.theme = ${JSON.stringify(document.documentElement.dataset.theme || "light")}`;
 function applyTheme(th) {
   document.documentElement.dataset.theme = th === "dark" ? "dark" : "light";
-  for (const [k, t] of tabs) if (k.includes("/twin/builder") && t.view) t.view.executeJavaScript(themeJs()).catch(() => {});
+  // every tab follows: the builder, and the Voila pages since 2026-12-11 (twin.css: html[data-theme="dark"])
+  for (const [, t] of tabs) if (t.view) t.view.executeJavaScript(themeJs()).catch(() => {});
   if (T.titlebar && !$("#app").classList.contains("hidden")) T.titlebar(th === "dark" ? "night" : "dark");
 }
 function renderMenu() {
@@ -1131,7 +1132,7 @@ function openTab(url, kind, label, { clean = false } = {}) {
   pane.append(view, cover);
   // "Submit my work" (submit.py): its download link is clicked at once, so the window to save the file opens by itself
   view.addEventListener("dom-ready", () => {
-    if (url.includes("/twin/builder")) view.executeJavaScript(themeJs()).catch(() => {});
+    view.executeJavaScript(themeJs()).catch(() => {});         // the light or dark view of the app (twin.css)
     view.executeJavaScript(`(() => {
       if (window.__twinAutoDownload) return;
       window.__twinAutoDownload = true;
