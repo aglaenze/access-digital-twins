@@ -1,6 +1,8 @@
-"""Module 8 of the meteorite: the game (as the game of the iron exercise, odin/odin_games.py: a beamtime budget, a
-hidden answer, a score). The second piece of the stone: plan a tomography within 4 hours of beam, find the richest
-clast and send its position to the Mars team (kit.game)."""
+"""The game of the meteorite (redone on 2026-12-11, her request: "dans l'esprit de tout ce qu'on a fait pour les
+modules"): the second piece of the stone, one night of beam. The student plans the night on a planner that shows what
+each setting gives (kit.night_planner), runs it once, hunts in the slices with cards (kit.game_hunt: the explorer with
+cards of the game), then chooses the target on the drilling table: the cards on the face of the piece, the test of the
+five slices, the neighbors, the drill. Score: the clast hit and the beam left."""
 
 
 def make(P):
@@ -8,60 +10,137 @@ def make(P):
 ## A second piece, and one night of beam
 
 The Mars team is delighted, and in a hurry: their ion probe is booked for the day after tomorrow. They send **a
-second piece of the same stone**, of the same size, and ask where to drill it too. ODIN is shared: Maja can give you
-**4 hours of beam tonight**, not the hours of your tomography of module 3.
+second piece of the same stone**, of the same size, and ask where to drill it. ODIN is shared: Maja can give you
+**4 hours of beam tonight**, not the ten hours of your tomography of module 3.
 
-**Your mission.** Plan the measurement yourself, run it, then put the cross on the richest clast you can find and
-send its position. The answer is checked against the piece itself:
+**Your role.** You are the scientist on shift tonight. You plan the measurement, run it, hunt in the slices, and send
+one position to the Mars team in the morning.
 
-- **100 points** if the drill hits one of the three large H-rich clasts (those of 0.15 to 0.4 mm, the grains the ion
-  probe needs); **60 points** for a smaller H-rich clast; nothing if the drill hits dry rock;
-- with a hit, **1 point for every 2 minutes of beam you did not use**: beam time is precious.
+**The score**, checked on the piece itself:
 
-**What to weigh** (the camera lab and the tomography): the high-resolution setup sees small clasts but counts few neutrons per pixel;
-the standard setup counts many more but blurs 0.17 mm. The noise of the slices depends on the neutrons counted in all
-the projections together; fewer angles add streaks near the edges. And every image needs the dark and the open beam,
-which count in the budget too. Your tomography is taken once: think before you click.
+- **100 points** if the drill hits one of the three large H-rich clasts (the clasts of Naver *et al.*, 0.15 to 0.4 mm:
+  the grains the ion probe needs); **60 points** for a smaller H-rich clast; nothing if the drill hits dry rock;
+- with a hit, **1 point for every 2 minutes of beam you did not use**: a shorter night scores more, if it still finds
+  the clast.
 """)
-    P.code("M.kit.game(M)")
     P.md(r"""
-### While it runs
+### 1. Plan the night
 
-Three questions to choose where to put the cross.
+Everything you learned is in the planner: the blur of module 1, the noise that falls with the neutrons counted, the
+ratio of module 4 that tells hydrogen (3 and more), and its blur that makes small clasts look fainter. Change the
+settings and watch:
+
+- **A · the night**: the 4 hours, the dark, the open beam and your projections; what is left gives the bonus;
+- **B · the ruler of the night**: what *Measure Σ* will read on a water clast, on a dry clast, and the brightest
+  specks that only noise makes. You need the water clast above 3, and the noise well below it;
+- **C · the gauges**, each with its calculation;
+- **D · a slice sketched from these rules**, with a water clast and a dry one.
+
+The planner computes from rules (no image): the real slices come only when you run the night, **once**. Maja comments
+your plan; she does not choose for you.
+""")
+    P.code("M.kit.night_planner(M)")
+    P.code(r"""
+_a = M.kit.night_numbers(M, 512, 0.03, 20, 300)["s_vox"]
+_b = M.kit.night_numbers(M, 128, 0.03, 20, 300)["s_vox"]
+q.numbers("Set the **3 cm** pinhole and **20** angles of **5 min**, then compare the camera **512 px** with **128 px**. "
+          "Read the noise of one voxel σ on the gauge for each.",
+          [dict(label="σ with 512 px", value=float(f"{_a:.3g}"), tol=0.02 * _a, unit="cm⁻¹"),
+           dict(label="σ with 128 px", value=float(f"{_b:.3g}"), tol=0.02 * _b, unit="cm⁻¹"),
+           dict(label="how many times smaller with 128 px?", value=round(_a / _b, 1), tol=0.05 * _a / _b)],
+          hints=["Set the pinhole, the angles and the exposure; click 512 px, read σ; click 128 px, read σ again.",
+                 "Divide the first σ by the second."],
+          explanation=f"With 128 px each pixel is 4 × 4 = 16 times larger: its counting noise in the slice falls 16 "
+                      f"times (the gauge: ∝ (pixels)²). But the matrix is not uniform: its own texture, about "
+                      f"0.03 to 0.06 cm⁻¹, stays whatever the neutrons. So σ falls only {_a / _b:.1f} times here: "
+                      f"counting more no longer helps once the texture dominates.",
+          title="Q1. Pixels and noise")
 """)
     P.code(r"""
-q.choice("You found a bright spot. Its Σ is **1.8 times** that of the matrix around it. Do you send it?",
-         ["Not yet: 1.8 times the matrix is what magnetite or ilmenite give, without any hydrogen; an H-rich clast gives "
-          "3 to 4 times.",
+q.choice("With 128 px the noise is tiny. Why is it still a bad choice tonight?",
+         ["The blur of its voxels (and its thick scintillator) spreads an H-rich region of 0.08 mm over the matrix: "
+          "Measure Σ reads a ratio of about 1.2, as on a dry mineral. Hydrogen can no longer be told.",
+          "It is not: the lower the noise, the better.",
+          "128 px cannot see the piece whole.",
+          "128 px needs more angles than the night allows."],
+         answer=0, why={1: "Look at the ruler: the blue dot of the water clast falls next to the dry clast.",
+                        2: "The field of the camera is the same, 14 mm, whatever the pixels.",
+                        3: "Fewer pixels across the piece need fewer angles, not more."},
+         explanation="A grain smaller than the blur keeps only 1 − 2^−(d/b)² of its contrast (module 4). With 128 px "
+                     "the blur of a slice is about 0.24 mm, three times the H-rich region: its ratio falls from 4.8 to "
+                     "about 1.2, the ratio of a dry mineral. The test of module 4 needs 3.",
+         hints=["Click 128 px and look at the blue dot on the ruler B."], title="Q2. Why not 128 px?")
+q.choice("With 256 px, what happens on the ruler?",
+         ["The water clast reads about 2: between dry and wet. Noise is lower, but the test of module 4 is lost.",
+          "It is the best of both: low noise and a sharp clast.",
+          "Nothing changes from 512 px.",
+          "The dry clast reads above 3."],
+         answer=0, why={1: "Read the blue dot: it is below 3.",
+                        2: "The voxels are twice as large: the blur doubles, and the noise falls by 4.",
+                        3: "A dry clast stays near 1.2 to 1.3."},
+         explanation="With 55 µm voxels the blur of a slice is about 0.11 mm, larger than the 0.08 mm of the H-rich "
+                     "region: it keeps about 30 % of its contrast and reads about 2. Only 512 px keeps the clast above "
+                     "3; the game is then to count enough neutrons with it, in as little beam as possible.",
+         hints=["Click 256 px and look at the blue dot."], title="Q3. And 256 px?")
+""")
+    P.md(r"""
+Your plan is ready? **Run my night** (it is taken once: one night per student). The projections arrive one by one on
+the left; the twin computes them in a few minutes.
+
+### 2. Hunt in the slices
+
+When the night is done, your slices appear below. Hunt as in module 3: drag the cross, *Measure Σ*, and press
+**＋ Keep as a card** on every spot worth a look: bright ones, faint ones, even one you think is noise. Your cards go
+on the drilling table under the slices.
+""")
+    P.code("M.kit.game_hunt(M)")
+    P.md(r"""
+### 3. Choose the target
+
+On the **drilling table**, each card sits where you found it on the face of the piece. Choose a card, then:
+
+- read its ratio on the ruler of module 4;
+- **the five slices**: measure Σ in the two slices above and below. An H-rich region is still bright one slice up
+  and down; a speck of noise is not;
+- look for **bright neighbors within 1 mm** (the yellow circle): the H-rich clasts come in clusters.
+
+Then **send the target**. You may send again: the last target counts.
+""")
+    P.code(r"""
+q.choice("One of your cards reads a ratio of **1.3**. Do you send it?",
+         ["No: 1.3 is a clast without hydrogen (dry clasts read 1.2 to 1.3, iron oxides up to 1.8). Hydrogen gives 3 "
+          "and more.",
           "Yes: it is brighter than the matrix, so it holds water.",
-          "Yes: any spot brighter than the matrix is a clast.",
+          "Yes: any spot brighter than the matrix is a clast with water.",
           "No: water makes a spot darker."],
-         answer=0, why={1: "Iron oxides are brighter than the matrix too (the ruler of the suspects, module 4).",
-                        2: "Clasts without hydrogen are only 1.3 times the matrix; oxides 1.6 to 1.8 times.",
+         answer=0, why={1: "Dry minerals are brighter than the matrix too (the ruler of module 4).",
+                        2: "The clasts without hydrogen are 1.3 times the matrix.",
                         3: "Hydrogen removes neutrons: an H-rich region has a larger Σ, so it is brighter."},
-         explanation="The ratio to the matrix is the test of module 4: only hydrogen reaches 3 to 4 times. A bright grain "
-                     "of 1.8 is an iron oxide: drilling it would bring back a dry grain.",
-         hints=["Naver et al.: no mineral without hydrogen reaches twice the matrix."], title="Q1. Bright is not enough")
-q.choice("With fewer neutrons than in module 3, the slices are noisier. How do you avoid sending a spot of noise?",
-         ["Measure Σ in the ball around the cross (it averages about 40 voxels), and check the spot on the slices "
-          "above and below: a clast is there in several slices, a speck of noise in one.",
-          "Take the single brightest pixel of the slice.",
-          "Choose the spot in the middle of the piece: the clasts are always there.",
-          "Noise cannot look like a clast."],
-         answer=0, why={1: "The brightest single pixel of a noisy slice is very often noise.",
-                        2: "The clasts are drawn anywhere in the piece.",
-                        3: "A noise of 0.3 to 0.6 cm⁻¹ per voxel can make one voxel as bright as a clast."},
-         explanation="An average over N voxels lowers the noise by √N (about 6 for 40 voxels); a real clast of 0.15 mm "
-                     "or more spans several slices of 27.5 µm, noise does not.",
-         hints=["What does *Measure Σ* average over?"], title="Q2. A spot or noise?")
-q.choice("The three large clasts of a piece are close to each other (within about 1 mm). What does that tell you?",
-         ["They sit in one cluster: once you have found one bright H-rich spot, look around it for the larger ones.",
-          "Nothing: they are placed at random, each on its own.",
-          "That the piece was cut through a single clast.",
-          "That the hydrogen moved after the rock formed."],
-         answer=0, why={1: "Naver et al. found the H-rich clasts in clusters, and the twin places them so.",
+         explanation="The ratio to the matrix is the test of module 4: only hydrogen reaches 3 and more. A grain at "
+                     "1.3 is a clast without hydrogen: drilling it would bring back dry rock.",
+         hints=["The green zone of the ruler on the drilling table."], title="Q4. Bright is not enough")
+q.choice("A card reads **2.4**, but its five slices give **1.0, 1.1, 2.4, 1.0, 0.9**. What is it?",
+         ["A speck of noise: the noise of each slice is drawn anew, while an H-rich region (55 µm or more) spans "
+          "two slices of 27.5 µm or more.",
+          "A water clast exactly one slice thick: send it.",
+          "A dry clast seen at an angle.",
+          "An error of the five slices: trust the card."],
+         answer=0, why={1: "The H-rich regions are 55 to 245 µm: two slices or more.",
+                        2: "A dry clast reads about 1.3 in every slice where it is.",
+                        3: "The five slices measure Σ as Measure Σ does, at other heights."},
+         explanation="The noise of different slices is independent; a clast is not. A real H-rich region is still "
+                     "bright one slice up and one slice down; this one falls back to the matrix at once.",
+         hints=["What is above and below a clast? and a speck?"], title="Q5. A spot or noise?")
+q.choice("The three large clasts of a piece lie within about 1 mm of each other. How does that help you?",
+         ["They sit in one cluster: around a card at 3 or more, look for its bright neighbors; the large ones are "
+          "there.",
+          "It does not: they are placed at random, each on its own.",
+          "It means the piece was cut through a single clast.",
+          "It means the hydrogen moved after the rock formed."],
+         answer=0, why={1: "Naver et al. found the H-rich phases in localized clusters, and the twin places them so.",
                         2: "They are distinct clasts, of different sizes.",
                         3: "The water is bound in minerals: it does not wander through a rock."},
-         explanation="Naver et al. found the H-rich phases in localized clusters: one bright H-rich spot is the best clue to "
-                     "where the large ones are.", hints=["Module 3: Alone or not?"], title="Q3. Clusters")
+         explanation="Naver et al. found the H-rich phases in localized clusters: one bright H-rich spot is the best "
+                     "clue to where the large ones are. On the drilling table, the yellow circle of 1 mm shows them.",
+         hints=["The map of the drilling table: where do your blue dots sit?"], title="Q6. Clusters")
 """)

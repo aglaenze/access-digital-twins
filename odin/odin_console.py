@@ -192,6 +192,27 @@ if anywidget is not None:
         sd = traitlets.Float(0.0, allow_none=True).tag(sync=True)
         pts = traitlets.List().tag(sync=True)
 
+    class NightPlanner(anywidget.AnyWidget):
+        """The night of beam of the game (odin_night.js): settings, timeline, ruler, gauges, sketch of a slice."""
+        _esm = HERE / "odin_night.js"
+        _css = HERE / "odin_console.css"
+        ctx = traitlets.Dict().tag(sync=True)
+        plan = traitlets.Dict().tag(sync=True)
+        request = traitlets.Dict().tag(sync=True)
+        progress = traitlets.Dict().tag(sync=True)
+        status = traitlets.Unicode("").tag(sync=True)
+        locked = traitlets.Bool(False).tag(sync=True)
+
+    class DrillTable(anywidget.AnyWidget):
+        """The drilling table of the game (odin_drill.js): the cards on the face, the three slices, send."""
+        _esm = HERE / "odin_drill.js"
+        _css = HERE / "odin_console.css"
+        ctx = traitlets.Dict().tag(sync=True)
+        cards = traitlets.List().tag(sync=True)
+        sel = traitlets.Int(None, allow_none=True).tag(sync=True)
+        request = traitlets.Dict().tag(sync=True)
+        result = traitlets.Dict().tag(sync=True)
+
     class EdgeBench(anywidget.AnyWidget):
         """The blur of a tomography measured on an edge, and what it does to a grain (odin_edge.js)."""
         _esm = HERE / "odin_edge.js"

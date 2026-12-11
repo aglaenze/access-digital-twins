@@ -472,3 +472,51 @@
 .rb-out { margin-top: 8px; }
 @media (max-width: 1000px) { .rb-grid { grid-template-columns: 1fr; } }
 .rb-pts { margin-bottom: 10px; }
+/* the night of beam of the game (odin_night.js) */
+.nt-grid { display: grid; grid-template-columns: minmax(250px, .75fr) 1.9fr; gap: 10px; }
+.nt-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.nt-k { width: 84px; font-size: 12px; color: #AFC0CF; }
+.nt-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+.nt-b { background: #17222D; color: #DCE6EE; border: 1px solid #2E4052; border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer; min-width: 40px; }
+.nt-b:hover { border-color: #F2C230; }
+.nt-b.on { background: #F2C230; color: #0E1620; border-color: #F2C230; font-weight: 600; }
+.nt-b:disabled { cursor: default; opacity: .7; }
+.nt-maja { display: flex; gap: 8px; align-items: flex-start; background: #FFF6DB; color: #3A2E10; border-radius: 10px; padding: 8px; margin: 8px 0; font-size: 12.5px; line-height: 1.35; }
+.nt-face { flex: 0 0 30px; height: 30px; border-radius: 50%; background: #F2C230; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #5A4310; }
+.bp .nt-go, .nt-go { background: #2E8B57; color: #fff; border: 0; border-radius: 8px; padding: 7px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; margin-top: 6px; }
+.bp .nt-go:hover { background: #36A066; }
+.bp .nt-go.off, .bp .nt-go:disabled { background: #3A4A58; cursor: default; }
+.nt-h2 { margin-top: 10px; }
+.nt-tl { font: 600 10.5px system-ui, sans-serif; fill: #0E1620; }
+.nt-tt { font: 600 12.5px system-ui, sans-serif; fill: #DCE6EE; }
+.nt-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+.nt-c { background: #0E1620; border: 1px solid #2E4052; border-radius: 8px; padding: 5px 8px; }
+.nt-c .k { font-size: 10.5px; color: #8EA3B5; text-transform: uppercase; letter-spacing: .05em; }
+.nt-c .v { font: 600 17px system-ui, sans-serif; color: #F2C230; }
+.nt-c .r { font-size: 10.5px; color: #8EA3B5; font-family: Consolas, monospace; line-height: 1.3; }
+.nt-c.nt-ok { border-color: #3E8E5A; }
+.nt-c.nt-bad { border-color: #B5524A; }
+.nt-sk { position: relative; display: grid; grid-template-columns: 220px 1fr; gap: 10px; align-items: start; }
+.nt-sk canvas { width: 220px; height: 220px; border-radius: 6px; image-rendering: pixelated; box-shadow: 0 0 0 1px #2E4052; }
+.nt-sk-ov { position: absolute; left: 0; top: 0; width: 220px; height: 220px; pointer-events: none; }
+.nt-sb { font: 600 4.5px system-ui, sans-serif; fill: #fff; }
+.nt-shot { margin-top: 8px; }
+.nt-shot img { width: 100%; border-radius: 6px; image-rendering: pixelated; }
+.nt-run { color: #DCE6EE; }
+@media (max-width: 1000px) { .nt-grid { grid-template-columns: 1fr; } }
+/* the drilling table of the game (odin_drill.js) */
+.dt-grid { display: grid; grid-template-columns: minmax(220px, .7fr) 1.3fr; gap: 10px; }
+.dt-map { max-height: 460px; }
+.dt-dot { cursor: pointer; }
+.dt-n { font: 700 9px system-ui, sans-serif; fill: #0E1620; pointer-events: none; }
+.dt-head { display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: #DCE6EE; line-height: 1.5; }
+.dt-img { width: 120px; height: 120px; border-radius: 6px; image-rendering: pixelated; }
+.dt-three { margin-top: 8px; }
+.dt-s3 { max-width: 340px; }
+.dt-res { margin-top: 10px; }
+.dt-anim { animation: dt-down 1.1s ease-out; }
+@keyframes dt-down { from { transform: translateY(-80px); opacity: 0; } to { transform: none; opacity: 1; } }
+.dt-ring { animation: dt-pulse 1.4s ease-out 1.1s 2; transform-box: fill-box; transform-origin: center; }
+@keyframes dt-pulse { 50% { transform: scale(1.6); opacity: .4; } }
+@media (max-width: 900px) { .dt-grid { grid-template-columns: 1fr; } }
+.dt-rule { max-width: 560px; }

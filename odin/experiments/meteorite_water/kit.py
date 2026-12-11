@@ -749,7 +749,7 @@ def explorer(M, measure=True, start=None, rec=None, keep=True, extra=(), mark=No
     wd.observe(vslice, "z")
     wd.observe(measure_, "request")
 
-    key = "noise_cards" if cards == "noise" else "cards"
+    key = {"noise": "noise_cards", "game": "game_cards"}.get(cards, "cards")   # the game keeps its own cards
     stored = lambda: list(M._state().get(key) or [])
 
     def keep_noise(lst):
@@ -791,16 +791,16 @@ def explorer(M, measure=True, start=None, rec=None, keep=True, extra=(), mark=No
             Xc, Zc = np.meshgrid(mm[sel_x], mm[sel_z])
             crop = rec._bp([rec._row(last["y"])], Xc.ravel(), Zc.ravel()).reshape(len(sel_z), len(sel_x))
             png = base64.b64encode(_png(crop, "magma", 0, vmax)).decode()
-            cs = _cards(M) + [dict({k: round(float(v), 4) for k, v in last.items()}, png=png)]
-            M._save_state(cards=cs[-8:])
+            cs = stored() + [dict({k: round(float(v), 4) for k, v in last.items()}, png=png)]
+            M._save_state(**{key: cs[-(12 if cards == "game" else 8):]})
         elif a.get("kind") == "drop":
-            cs = _cards(M)
+            cs = stored()
             i = int(a.get("i", -1))
             if 0 <= i < len(cs):
                 cs.pop(i)
-            M._save_state(cards=cs)
+            M._save_state(**{key: cs})
         elif a.get("kind") == "clear":
-            M._save_state(cards=[])
+            M._save_state(**{key: []})
         else:
             return
         wd.cards = stored()
@@ -845,7 +845,6 @@ def explorer_when_ready(M, **kw):
 # --------------------------------------------------------------------------- the game (the last module)
 GAME_BUDGET_S = 4 * 3600            # the beam the Mars team could get for the second piece: one night shift of 4 hours
 GAME_OTHER = {"meteorite_nwa7034": "meteorite_nwa7034_b", "meteorite_nwa7034_b": "meteorite_nwa7034"}
-WALL_S = {128: 1.5, 512: 5.0}       # s to compute one image (measured 2026-12-03), for the estimate shown
 
 
 def game_piece(M):
@@ -889,141 +888,226 @@ GAME_VERDICT = {
 }
 
 
-def game(M):
-    """The game: plan a tomography of the second piece within the budget, run it, put the cross on the richest clast
-    you can find and send it to the Mars team. Score: 100 points on one of the three large H-rich regions, 60 on a
-    smaller one; with a hit, 1 point per 2 minutes of beam left. Recorded with the questions of the module."""
+# The game redone (her request of 2026-12-11: "dans l'esprit de tout ce qu'on a fait pour les modules"): the student
+# plans the night on a planner that shows what each setting gives (odin_night.js), runs it and watches the projections
+# come, hunts in the slices with cards of its own (explorer, cards="game"), then chooses the target on the drilling
+# table (odin_drill.js): the cards on the face of the piece, the five slices, the neighbors, the drill.
+GAME_T_OPEN = 1200.0                # s: the open beam of the night, fixed by Maja (in the budget)
+GAME_L_MM = 6.0                     # mm: rock to scintillator, fixed (the piece must turn: radius 4.1 mm + 1 mm)
+GAME_ANGLES = (10, 15, 20, 30, 45, 60, 90)
+GAME_EXPOSURES = (30, 60, 120, 180, 300, 450, 600, 900)
+WALL_S = {128: 1.5, 256: 2.5, 512: 5.0}       # s to compute one image (measured 2026-12-03), for the estimate shown
+GAME_FIELD_MM = 14.08
+# the noise of the slices, measured on the twin (2026-12-11, work/sttest/noise_run3.py: tomographies of piece B with
+# l = 6 mm and an open beam of 20 min; the scatter of the matrix, median absolute deviation, in three slices, and of
+# Measure Σ on 40 balls of plain matrix). For n·t s of projections and the 3 cm pinhole:
+#   one voxel:     σ² = (a·(px/128)²)² / (n·t) + s²     (a = 1.6, s: the texture of the matrix itself)
+#   Measure Σ:     σ_ball² = b² / (n·t) + f²            (b, f measured for each camera: neighbor voxels share the blur,
+#                                                        so the ball averages fewer than its voxels)
+# both with the noise part × √(flux of the 3 cm pinhole / flux of the pinhole). Checked: 128 px 30 × 60 s 0.051 (rule
+# 0.051), 30 × 300 s 0.038 (0.038); 256 px 30 × 120 s 0.119 (0.120), 30 × 400 s 0.081 (0.081); 512 px 30 × 300 s
+# 0.257 (0.272), 4 cm 20 × 300 s 0.286 (0.299)
+GAME_NOISE = {128: dict(s=0.034, b=0.89, f=0.020), 256: dict(s=0.058, b=4.9, f=0.030),
+              512: dict(s=0.060, b=7.3, f=0.030)}
+GAME_NOISE_A = 1.6
+# the ratio Measure Σ reads on the three large H-rich regions of piece B (same runs, best of 27 points around their
+# centers): 128 px 1.1-1.2, 256 px 2.1-2.6, 512 px 2.3-3.2. The planner takes an H-rich region of GAME_D_H across
+# (the model: 54 to 84 µm on their thin side) with the rule of module 4, keep = 1 - 2^-(d/b)²: 1.2, 2.0, 3.4
+GAME_D_H = 0.075         # mm: the thin side of an H-rich region (see above)
+GAME_D_DRY = 0.25        # mm: a clast without hydrogen (the H-Fe-ox clasts, 0.12 to 0.38 mm)
+GAME_K_GHOST = 3.5       # the brightest of the independent balls of a slice: about 3.5 σ above the matrix
+GAME_DY_MM = 0.03        # the five slices: Σ at the card and 1 and 2 steps of this (or of a voxel) above and below.
+# Checked on a night of 20 × 60 s (2026-12-11, work/sttest/three.py): the three large H-rich regions stay above
+# 1.4 one step up and down; a speck of noise (no mineral there) fell from 1.7 to 1.05 one step down
+_AFTER_NIGHT = []        # what shows itself once the night is run (the hunt, in the next cell)
+
+
+def night_ctx(M):
+    """What the planner needs (odin_night.js): the cameras, the pinholes and their flux, the noise rule, Σ of the
+    matrix, of an H-rich region and of a dry clast, the budget."""
+    t = M.truth
+    cams = {px: dict(pix=GAME_FIELD_MM / px, scint=CAMERAS[px][0], label=CAMERAS[px][1]) for px in (128, 256, 512)}
+    pins = [dict(D=d, flux=float(t["rate_pinhole_per_mw"][f"{d:.2f}"])) for d in PINHOLES]
+    return dict(budget=GAME_BUDGET_S, t_open=GAME_T_OPEN, l_mm=GAME_L_MM, L_mm=L_PINHOLE_MM, field_mm=GAME_FIELD_MM,
+                cams=cams, pinholes=pins, angles=list(GAME_ANGLES), exposures=list(GAME_EXPOSURES),
+                A=GAME_NOISE_A, noise={k: dict(v) for k, v in GAME_NOISE.items()},
+                flux_ref=float(t["rate_pinhole_per_mw"]["0.03"]),
+                sm=float(t["sigma_matrix"]), sh=float(t["sigma_h1"]), sdry=float(t["sigma_clast"]),
+                d_h=GAME_D_H, d_dry=GAME_D_DRY, r_ball=0.06, k_ghost=GAME_K_GHOST, width_mm=8.0,
+                wall={k: v for k, v in WALL_S.items()})
+
+
+def night_numbers(M, px, D, n, t):
+    """The numbers of a plan, as the planner shows them (the same rules as odin_night.js numbers())."""
+    c = night_ctx(M)
+    cam = c["cams"][px]
+    flux = {p["D"]: p["flux"] for p in c["pinholes"]}[D]
+    geo = c["l_mm"] * D * 1000 / c["L_mm"]
+    b = float(np.sqrt(geo ** 2 + cam["scint"] ** 2 + (2 * cam["pix"]) ** 2))
+    keep = lambda d: 1 - 2 ** (-(d / b) ** 2)
+    r_h = 1 + (c["sh"] / c["sm"] - 1) * keep(c["d_h"])
+    r_dry = 1 + (c["sdry"] / c["sm"] - 1) * keep(c["d_dry"])
+    g = c["noise"][px]
+    w = c["flux_ref"] / flux / (n * t)
+    s_vox = np.sqrt((c["A"] * (px / 128) ** 2) ** 2 * w + g["s"] ** 2)
+    s_meas = np.sqrt(g["b"] ** 2 * w + g["f"] ** 2)
+    beam = game_beam(n, t, c["t_open"])
+    return dict(blur=b, r_h=r_h, r_dry=r_dry, s_vox=float(s_vox), s_meas=float(s_meas),
+                r_ghost=1 + c["k_ghost"] * s_meas / c["sm"], beam=beam, left=c["budget"] - beam)
+
+
+def night_planner(M):
+    """Part 1 of the game: plan the night on the planner, run it once (one per student), watch the projections."""
     import threading
-    import ipywidgets as w
-    import odin_radiography as tomo
+    import odin_console
     from IPython.display import display
-    from page_output import into
     piece = game_piece(M)
     st = dict(M._state().get("game") or {})
-    setup = w.ToggleButtons(options=[("standard (128 px, 3 cm pinhole)", "standard"),
-                                     ("high resolution (512 px, 1 cm pinhole)", "high resolution")],
-                            value=st.get("setup", "high resolution"), description="Setup")
-    n = w.IntSlider(value=st.get("n", 30), min=10, max=90, step=5, description="Projections",
-                    layout=w.Layout(width="420px"))
-    t = w.SelectionSlider(options=[60, 120, 180, 300, 450, 600, 900, 1200], value=int(st.get("t", 300)),
-                          description="Each (s)", layout=w.Layout(width="420px"))
-    t_open = w.SelectionSlider(options=[300, 600, 1200, 1800, 3000], value=int(st.get("t_open", 1200)),
-                               description="Open beam (s)", layout=w.Layout(width="420px"))
-    plan = w.HTML()
-    go = w.Button(description="Run my tomography", icon="sync", button_style="primary", layout=w.Layout(width="auto"))
-    bar = w.IntProgress(value=0, min=0, max=1, layout=w.Layout(width="300px", display="none"))
-    msg = w.HTML()
-    out = w.Output()
-    controls = (setup, n, t, t_open)
+    plan = st.get("plan") or dict(px=512, D=0.03, n=30, t=600)
+    wd = odin_console.NightPlanner(ctx=night_ctx(M), plan=plan, locked=bool(st.get("files")))
+    if st.get("files"):
+        wd.status = (f"Your night is run ({_fmt_t(st['beam'])} of beam, one per student): hunt in the slices below.")
 
-    def show_plan(*_):
-        beam = game_beam(n.value, t.value, t_open.value)
-        px = SETUPS[setup.value][0]
-        left = GAME_BUDGET_S - beam
-        plan.value = (f"<div class='tw-note'>Your plan: a dark of {t.value} s, an open beam of {t_open.value} s, "
-                      f"{n.value} projections of {t.value} s (one every {180 / n.value:.3g}°): <b>{beam / 3600:.2f} h "
-                      f"of beam</b> of the {GAME_BUDGET_S / 3600:g} h. "
-                      + (f"<b style='color:#C0392B'>{-left / 60:.0f} min over the budget: the Mars team cannot get "
-                         f"that.</b>" if left < 0 else f"Left: {left / 60:.0f} min.")
-                      + f" The twin will compute it in about {2 + round((n.value + 2) * WALL_S[px] / 60)} min (the first "
-                      "image of a new piece takes about two)."
-                      "</div>")
-        go.disabled = left < 0
-
-    for c in controls:
-        c.observe(show_plan, "value")
-    show_plan()
-
-    def explore(files, O, D, beam):
-        rec = tomo.Reconstruction(files, O, D)
-        res = w.HTML()
-        send = w.Button(description="Send this target to the Mars team", icon="paper-plane", button_style="warning",
-                        layout=w.Layout(width="auto"))
-        with into(out):
-            xs, ys, zs, last = explorer(M, measure=True, start=dict(x=0.0, y=0.0, z=0.0), rec=rec, keep=False,
-                                        extra=[send, res])
-
-        def on_send(_):
-            send.disabled = True
-            res.value = "Checking your target on the piece..."
-            try:
-                hit = game_hit(piece, xs.value, ys.value, zs.value)
-                left = max(0.0, GAME_BUDGET_S - beam)
-                bonus = int(left // 120) if hit else 0
-                score = GAME_POINTS.get(hit, 0) + bonus
-                item = M.q._new("number", "The game: the target sent to the Mars team (score)")
-                M.q._record(item, f"x={xs.value:.2f} y={ys.value:.2f} z={zs.value:.2f}: {hit or 'miss'}, "
-                                  f"{score} points", bool(hit))
-                M._save_state(game=dict(M._state().get("game") or {}, target=[xs.value, ys.value, zs.value],
-                                        hit=hit, score=score))
-                res.value = (f"<div class='twq-fb {'twq-ok' if hit else 'twq-no'}'>At x = {xs.value:.2f}, y = "
-                             f"{ys.value:.2f}, z = {zs.value:.2f} mm, {GAME_VERDICT[hit]} <b>Score: {score} points</b>"
-                             + (f" ({GAME_POINTS[hit]} for the target, {bonus} for the {left / 60:.0f} min of beam "
-                                f"left)." if hit else ".")
-                             + " You may move the cross and send again: the last target counts.</div>")
-            except Exception as e:                   # noqa: BLE001
-                res.value = f"Not possible: {e}"
-            finally:
-                send.disabled = False
-
-        send.on_click(on_send)
+    def keep_plan(_=None):
+        if not wd.locked:
+            M._save_state(game=dict(M._state().get("game") or {}, plan=dict(wd.plan)))
 
     def run():
         from odin_virtual import VirtualOdin
+        p = dict(wd.plan)
+        px, D, nn, tt = int(p["px"]), float(p["D"]), int(p["n"]), float(p["t"])
+        beam = game_beam(nn, tt, GAME_T_OPEN)
         try:
-            px, d = SETUPS[setup.value]
-            nn, tt, to = n.value, float(t.value), float(t_open.value)
-            beam = game_beam(nn, tt, to)
             gf = game_folder(M)
             os.makedirs(gf, exist_ok=True)
             odin = VirtualOdin(session=os.environ.get("ODIN_SESSION", "student"))
             odin.use_folder(gf)
             odin.power_mw = M.instrument.power_mw
-            msg.value = "Mounting the second piece, then the dark and the open beam..."
-            odin.move(sample=piece, choppers=CHOPPERS, pinhole=d, diffuser="in", shutter="closed", stage_x=0.0,
-                      stage_rot=0.0)
-            D = odin.camera(tt, title="game dark", pixels=px)
+            wd.status = "Maja mounts the second piece; the dark, then the open beam..."
+            wd.progress = dict(k=0, n=nn)
+            odin.move(sample=piece, choppers=CHOPPERS, pinhole=D, diffuser="in", shutter="closed", stage_x=0.0,
+                      stage_rot=0.0, detector_distance=GAME_L_MM / 1000)
+            Dk = odin.camera(tt, title="game dark", pixels=px)
             odin.move(shutter="open", stage_x=0.5)
-            O = odin.camera(to, title="game open beam", pixels=px)
+            O = odin.camera(GAME_T_OPEN, title="game open beam", pixels=px)
             odin.move(stage_x=0.0)
-            bar.max, bar.value, bar.layout.display = nn, 0, ""
+            angles = [k * 180.0 / nn for k in range(nn)]
 
             def prog(k, nmax, f):
-                bar.value = k
-                msg.value = f"Image {k} of {nmax}. Meanwhile, answer the questions below."
+                img = odin.last_image.astype(float)
+                step = max(1, img.shape[0] // 128)
+                img = img[::step, ::step]
+                lo, hi = np.percentile(img, [1, 99])
+                wd.progress = dict(k=k, n=nmax, caption=f"Projection {k} of {nmax}, at {angles[k - 1]:.0f}°",
+                                   png=base64.b64encode(_png(img, "gray", lo, hi)).decode())
+                wd.status = f"Projection {k} of {nmax}. Meanwhile, answer the questions below."
 
-            files = odin.tomography([k * 180.0 / nn for k in range(nn)], tt, title="game tomography", pixels=px,
-                                    progress=prog)
+            files = odin.tomography(angles, tt, title="game tomography", pixels=px, progress=prog)
             odin.move(stage_rot=0.0)
-            M._save_state(game=dict(setup=setup.value, n=nn, t=tt, t_open=to, beam=beam,
+            M._save_state(game=dict(plan=dict(px=px, D=D, n=nn, t=tt), beam=beam,
                                     files=[os.path.basename(f) for f in files], open=os.path.basename(O),
-                                    dark=os.path.basename(D)))
-            msg.value = ("Done. Move the cross onto the brightest spot you can find, <i>Measure Σ</i>, and send it.")
-            explore(files, O, D, beam)
+                                    dark=os.path.basename(Dk)))
+            wd.status = "<b>Done.</b> Your slices are below: hunt for the target."
+            for f in list(_AFTER_NIGHT):
+                f()
         except Exception as e:                           # noqa: BLE001
-            msg.value = f"Not possible: {e}"
-            for c in controls:
-                c.disabled = False
-            go.disabled = False
-        finally:
-            bar.layout.display = "none"
+            wd.status = f"Not possible: {e}"
+            wd.locked = False
 
-    def on_go(_):
-        go.disabled = True
-        for c in controls:
-            c.disabled = True
-        threading.Thread(target=run, daemon=True).start()
+    def on_req(change):
+        if (change["new"] or {}).get("kind") == "run" and not wd.locked:
+            wd.locked = True
+            threading.Thread(target=run, daemon=True).start()
 
-    go.on_click(on_go)
-    display(w.VBox([setup, n, t, t_open, plan, w.HBox([go, bar]), msg, out]))
-    if st.get("files"):                                  # the tomography of the game already taken: one per student
-        gf = game_folder(M)
-        for c in controls:
-            c.disabled = True
-        go.disabled = True
-        msg.value = "Your tomography of the second piece is taken (one per student): find the target and send it."
-        explore([os.path.join(gf, f) for f in st["files"]], os.path.join(gf, st["open"]),
-                os.path.join(gf, st["dark"]), st["beam"])
+    wd.observe(keep_plan, "plan")
+    wd.observe(on_req, "request")
+    display(wd)
+
+
+def game_reconstruction(M):
+    """The reconstruction of the night (None before it is run)."""
+    import odin_radiography as tomo
+    st = M._state().get("game") or {}
+    if not st.get("files"):
+        return None
+    gf = game_folder(M)
+    return tomo.Reconstruction([os.path.join(gf, f) for f in st["files"]], os.path.join(gf, st["open"]),
+                               os.path.join(gf, st["dark"]))
+
+
+def game_score(M, x, y, z):
+    """What a target scores: (hit, score, bonus, left)."""
+    st = M._state().get("game") or {}
+    hit = game_hit(game_piece(M), x, y, z)
+    left = max(0.0, GAME_BUDGET_S - float(st.get("beam", GAME_BUDGET_S)))
+    bonus = int(left // 120) if hit else 0
+    return hit, GAME_POINTS.get(hit, 0) + bonus, bonus, left
+
+
+def game_hunt(M):
+    """Parts 2 and 3 of the game: the slices of the night with cards of the game, and the drilling table under them.
+    Before the night is run, a note; it shows itself when the night ends (_AFTER_NIGHT)."""
+    import ipywidgets as w
+    import odin_console
+    from IPython.display import display
+    from page_output import into
+    out = w.Output()
+    note = w.HTML("<div class='tw-note'>Your slices appear here once your night is run (part 1).</div>")
+    display(w.VBox([note, out]))
+
+    def show():
+        rec = game_reconstruction(M)
+        if rec is None:
+            return
+        note.value = ""
+        tb = odin_console.DrillTable(ctx=dict(w_mm=8.0, h_mm=12.0, dy_mm=GAME_DY_MM),
+                                     cards=list(M._state().get("game_cards") or []))
+        last = (M._state().get("game") or {}).get("result")
+        if last:
+            tb.result = dict(last, fresh=False)
+
+        def refresh():
+            tb.cards = list(M._state().get("game_cards") or [])
+            if tb.sel is not None and tb.sel >= len(tb.cards):
+                tb.sel = None
+
+        def on_req(change):
+            a = change["new"] or {}
+            cs = list(M._state().get("game_cards") or [])
+            i = int(a.get("i", -1))
+            if not 0 <= i < len(cs):
+                return
+            k = cs[i]
+            if a.get("kind") == "check":
+                dy = max(GAME_DY_MM, float(rec.pixel))
+                r0 = max(0.06, float(rec.pixel))
+                k["check"] = [round(float(rec.value(k["x"], k["y"] + j * dy, k["z"], r0)), 4) for j in (-2, -1, 0, 1, 2)]
+                cs[i] = k
+                M._save_state(game_cards=cs)
+                refresh()
+            elif a.get("kind") == "send":
+                hit, score, bonus, left = game_score(M, k["x"], k["y"], k["z"])
+                item = M.q._new("number", "The game: the target sent to the Mars team (score)")
+                M.q._record(item, f"x={k['x']:.2f} y={k['y']:.2f} z={k['z']:.2f}: {hit or 'miss'}, {score} points",
+                            bool(hit))
+                html = (f"<b>Card {i + 1}</b>, at x = {k['x']:.2f}, y = {k['y']:.2f}, z = {k['z']:.2f} mm: "
+                        f"{GAME_VERDICT[hit]} <b>Score: {score} points</b>"
+                        + (f" ({GAME_POINTS[hit]} for the target, {bonus} for the {left / 60:.0f} min of beam left)."
+                           if hit else ".")
+                        + " You may choose another card and send again: the last target counts.")
+                res = dict(x=k["x"], y=k["y"], z=k["z"], hit=hit, score=score, html=html)
+                M._save_state(game=dict(M._state().get("game") or {}, target=[k["x"], k["y"], k["z"]], hit=hit,
+                                        score=score, result=res))
+                tb.result = dict(res, fresh=True)
+
+        tb.observe(on_req, "request")
+        with into(out):
+            explorer(M, measure=True, start=dict(x=0.0, y=0.0, z=0.0), rec=rec, keep=False, cards="game",
+                     on_cards=refresh)
+            display(tb)
+
+    _AFTER_NIGHT[:] = [show]
+    show()
 
 
 # --------------------------------------------------------------------------- module 1: build your camera (2026-12-08)

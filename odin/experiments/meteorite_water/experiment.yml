@@ -291,18 +291,19 @@ modules:
   - id: m8_game
     title: "The game: a second piece, one night of beam"
     level: BSc
-    minutes: 30
+    minutes: 40
     generator: m8_game.py
     measures: true
     so_far: >-
       The tomography of the first piece showed clusters of small clasts whose Σ, 3 to 4 times that of the matrix, only
       hydrogen explains. The Mars team now sends a second piece of the same stone.
     goal: >-
-      Plan a tomography of the second piece within 4 hours of beam, find its richest clast and send its position:
+      Plan a tomography of the second piece within 4 hours of beam, hunt for its richest clast and send its position:
       the score counts the clast hit and the beam left.
     learn:
-      - how to spend a budget of beam time (setup, number of angles, exposures);
-      - how to tell an H-rich clast from an iron oxide or from noise in a slice.
-    questions: [bright is not enough, a spot or noise, clusters, the target]
+      - how to spend a budget of beam time (camera, pinhole, angles, exposures) and what each choice costs;
+      - how the blur and the noise of the slices decide whether hydrogen can still be told;
+      - how to tell an H-rich clast from a dry clast or from a speck of noise in the slices.
+    questions: [pixels and noise, why not 128 px, and 256 px, bright is not enough, a spot or noise, clusters]
     further: []
     needs: []
