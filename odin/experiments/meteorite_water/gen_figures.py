@@ -7,6 +7,8 @@ meteorite_question.png   The question of the Mars team (top of the page, her req
 meteorite_backproj.png   Back-projection (module 3 part 3, her remark of 2026-12-10: "Smear the shadows back" was not
                          understood): the shadow of the drawn slice at 1, 2, 3 and 30 angles, each sent back across the
                          slice along the beam and added: the bands cross at the grain.
+meteorite_colors.png     The color test (module 4): Σ(λ) of an H-rich grain and of a dry Fe-Ti oxide (NCrystal),
+                         scattering and absorption, and their ratio to the matrix: rising for hydrogen, flat for the oxide.
 meteorite_sinogram.png   How a sinogram is made (module 3, her request of 2026-12-10): one slice seen from above at 0°,
                          45° and 90°, the shadow of a grain on the camera at x' = x cos θ + z sin θ, and the profiles
                          stacked, one line per angle: the grain draws a sine curve. Computed (projections of a drawn
@@ -203,7 +205,65 @@ def filters():
     plt.close(fig)
 
 
+def colors():
+    """The color test explained (module 4, her request of 2026-12-11): Σ(λ) of an H-rich grain and of a dry Fe-Ti oxide
+    (NCrystal, the materials of the piece), split into scattering and absorption, and their ratio to the matrix, which
+    is what the test measures: rising for hydrogen, flat for the oxide."""
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+    import NCrystal as NC
+    import sample_library as sl
+    mats = sl.material_cfgs(sl.load("odin")["meteorite_nwa7034"])
+    lam = np.linspace(1.0, 8.0, 141)
+
+    def parts(name):
+        m = NC.load(mats[name])
+        n = m.info.getNumberDensity()
+        return (np.array([m.scatter.xsect(wl=float(L)) * n for L in lam]),
+                np.array([m.absorption.xsect(wl=float(L)) * n for L in lam]))
+
+    sm, am = parts("matrix")
+    sh, ah = parts("H-rich region 1")
+    so, ao = parts("Fe-Ti oxide")
+    H_, OX, MX = "#C2410C", "#3A3A3A", "#9C8F80"
+    fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.3))
+    for s_, a_, col, lab in ((sh, ah, H_, "grain with hydrogen"), (so, ao, OX, "dry Fe-Ti oxide")):
+        a.plot(lam, a_ + s_, color=col, lw=2.4, label=lab + ": total")
+        a.plot(lam, a_, color=col, lw=1.6, ls=":", label=lab + ": absorption only")
+    a.plot(lam, sm + am, color=MX, lw=1.6, ls="--", label="matrix: total")
+    a.text(4.7, 1.85, "the gap: scattering by hydrogen,\ngrowing with λ from 1 Å on", fontsize=9.5, color=H_,
+           ha="center", va="center")
+    a.annotate("absorption by iron:\ngrows slowly, ∝ λ", (7.0, float(np.interp(7.0, lam, ao))), (5.9, 2.2), fontsize=9.5,
+               color=OX, arrowprops=dict(arrowstyle="->", color=OX))
+    a.set(xlabel="wavelength λ (Å)", ylabel="Σ (cm⁻¹)", xlim=(1, 8), ylim=(0, 4.8))
+    a.set_title("(a) How strongly each stops the neutrons", fontsize=11.5, fontweight="bold", color=INK)
+    a.legend(frameon=False, fontsize=8.5, loc="upper left")
+    rh, ro = (sh + ah) / (sm + am), (so + ao) / (sm + am)
+    b.plot(lam, rh, color=H_, lw=2.4, label="grain with hydrogen")
+    b.plot(lam, ro, color=OX, lw=2.4, label="dry Fe-Ti oxide")
+    b.axhline(1, color=MX, lw=1, ls="--")
+    b.text(7.9, 1.05, "the matrix", ha="right", fontsize=9, color=MX)
+    for L in (1.0, 8.0):
+        k = int(np.argmin(abs(lam - L)))
+        b.text(L + (0.1 if L < 4 else -0.1), rh[k] - 0.45, f"{rh[k]:.1f}×", color=H_, fontsize=10,
+               ha="left" if L < 4 else "right")
+        b.text(L + (0.1 if L < 4 else -0.1), ro[k] + 0.25, f"{ro[k]:.1f}×", color=OX, fontsize=10,
+               ha="left" if L < 4 else "right")
+    b.set(xlabel="wavelength λ (Å)", ylabel="Σ of the grain / Σ of the matrix", xlim=(1, 8), ylim=(0, 5.6))
+    b.set_title("(b) Against the matrix: what the color test measures", fontsize=11.5, fontweight="bold", color=INK)
+    b.legend(frameon=False, fontsize=9, loc="center right")
+    for ax in (a, b):
+        ax.grid(alpha=0.3)
+        for s_ in ("top", "right"):
+            ax.spines[s_].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG, "meteorite_colors.png"), dpi=130)
+    plt.close(fig)
+    print(f"ratio H {rh[0]:.2f} -> {rh[-1]:.2f}, oxide {ro[0]:.2f} -> {ro[-1]:.2f}")
+
+
 if __name__ == "__main__":
+    colors()
     filters()
     backproj()
     question()

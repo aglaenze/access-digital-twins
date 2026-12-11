@@ -101,6 +101,18 @@ the other). ODIN can do what a reactor instrument like ICON does only by throwin
 selector): it knows the **wavelength** of every neutron, from its time of flight since the pulse of the source. Hydrogen scatters slow neutrons much more than fast ones, so a
 grain with hydrogen gets darker and darker toward long wavelengths, already from 1 Å on; a dry iron oxide changes
 little below 2.5 Å, then darkens slowly as its iron absorbs more of the slower neutrons.
+""")
+    P.figure("meteorite_colors.png", "The two suspects in the colors of the neutrons (NCrystal, the materials of the piece). "
+             "(a) Σ against the wavelength: total (solid) and absorption alone (dotted). (b) Their ratio to the matrix.")
+    P.md(r"""
+**Read the figure.** **(a)** For each material, the solid line is everything that removes neutrons from the beam, the
+dotted line the absorption alone; the gap between them is the scattering. For the grain with hydrogen the gap is
+large and grows with $\lambda$: hydrogen scatters slow neutrons more than fast ones. For the dry oxide the gap hardly
+changes; what grows is its absorption by iron, slowly, in proportion to $\lambda$ (slower neutrons spend more time near
+each nucleus). **(b)** What the test measures: the grain against the matrix around it. The matrix also absorbs more at
+long wavelengths, so the slow rise of the oxide cancels: it stays at **1.7 times** the matrix at every wavelength. The
+grain with hydrogen goes from **3.4 times at 1 Å to 5.4 times at 8 Å**. A ratio that rises with the wavelength is the
+mark of hydrogen.
 
 Take two wavelength-resolved images, the rock and the open beam (the Timepix3 camera in histogram mode: 128 pixels of
 110 µm; the rock at 0°, where your grain is at $x$ and $y$ of your measure). The page measures your grain against the
