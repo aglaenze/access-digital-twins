@@ -125,8 +125,20 @@ function render({ model, el: root }) {
   const wC = el("div", { class: "cr-img cr-color" }, a1), cvC = el("canvas", {}, wC), ovC = sv("svg", { class: "cr-ovs", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, wC);
   el("div", { class: "st-note", html: "Each color is one band of wavelength (blue: 1–2 Å … red: 6–8 Å), scaled to the rock. A grain that stops the slow neutrons more turns <b>blue</b>. <b style='color:#F2C230'>Yellow</b>: the pixels of your grain (the darkest ones inside the small white square). <b style='color:#4FD1C5'>Cyan band</b>: the rock around it, the reference the grain is compared with." }, a1);
   const a2 = el("div", { class: "bp-p" }, ana); el("div", { class: "bp-h", text: "B · Your grain, color by color" }, a2);
+  // her request of 2026-12-14 (the images per color were not clear: the grain covers 3 pixels, 1-3 % darker, and each
+  // pixel is noisy by 1-1.5 %): the images averaged over the size of the grain, as the measurement does, by default;
+  // the raw pixels one click away; and a cut through the grain, one curve per color
+  let avg = true, redrawStrip = () => {};
+  const mrow = el("div", { class: "cr-mrow" }, a2);
+  const mb = [["avg", "Averaged over 3 × 3 pixels, as the measurement"], ["raw", "Raw pixels"]].map(([k, t]) => {
+    const b = el("button", { class: "bp-seg", text: t }, mrow);
+    b.onclick = () => { avg = k === "avg"; mb.forEach(([kk, bb]) => bb.classList.toggle("on", kk === k)); redrawStrip(); };
+    return [k, b];
+  });
+  mb[0][1].classList.add("on");
   const strip = el("div", { class: "cr-strip" }, a2);
-  el("div", { class: "st-note", text: "Transmission around your grain in each band (the same gray scale). Under each: how much darker the grain is than the rock around it." }, a2);
+  const svP = sv("svg", { viewBox: "0 0 600 210", class: "cr-svg cr-prof" }, a2);
+  const noteB = el("div", { class: "st-note" }, a2);
   const a3 = el("div", { class: "bp-p cr-fitp" }, ana); el("div", { class: "bp-h", text: "C · The contrast against the wavelength, and the two suspects" }, a3);
   const svF = sv("svg", { viewBox: "0 0 1000 330", class: "cr-svg" }, a3);
   const curTxt = el("div", { class: "cr-cur" }, a3);
@@ -218,21 +230,59 @@ function render({ model, el: root }) {
                    fill: "rgba(79,209,197,.22)", stroke: "#4FD1C5", "stroke-width": 1.6, "vector-effect": "non-scaling-stroke" }, ovC);
       sv("rect", { x: X2, y: Y2, width: w2, height: w2, fill: "none", stroke: "#E6FFFB", "stroke-width": 0.8, "stroke-dasharray": "2 2", "vector-effect": "non-scaling-stroke" }, ovC);
     }
-    // B: the grain in each band, gray, the same scale
-    strip.innerHTML = "";
-    for (let b = 0; b < nb; b++) {
-      const cardb = el("div", { class: "cr-th" }, strip);
-      el("div", { class: "cr-thh", text: `${D.bands[b][0]}–${D.bands[b][1]} Å`, style: `color:rgb(${BAND_COL[b].join(",")})` }, cardb);
-      const cv = el("canvas", {}, cardb); cv.width = span; cv.height = span;
-      const gg = cv.getContext("2d"), ii = gg.createImageData(span, span);
-      for (let yy = 0; yy < span; yy++) for (let xx = 0; xx < span; xx++) {
-        const x = x0 + xx, y = D.iy + zr - yy, k = 4 * (yy * span + xx);
-        const v = x >= 0 && y >= 0 && x < n && y < n ? Math.max(0, Math.min(255, 128 + 2400 * (Tb[b][y * n + x] / ref[b] - 1))) : 0;
-        ii.data[k] = v; ii.data[k + 1] = v; ii.data[k + 2] = v; ii.data[k + 3] = 255;
+    // B: the grain in each band, gray, the same scale; averaged over 3 x 3 pixels (the measurement) or raw
+    const at = (b, x, y) => {
+      if (!avg) return Tb[b][y * n + x];
+      let s = 0, m = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx >= 0 && yy >= 0 && xx < n && yy < n) { s += Tb[b][yy * n + xx]; m++; }
       }
-      gg.putImageData(ii, 0, 0);
-      el("div", { class: "cr-thv", html: `<b>${D.c[b].toFixed(1)} %</b> ± ${D.err[b].toFixed(1)}` }, cardb);
-    }
+      return s / m;
+    };
+    redrawStrip = () => {
+      strip.innerHTML = "";
+      for (let b = 0; b < nb; b++) {
+        const cardb = el("div", { class: "cr-th" }, strip);
+        el("div", { class: "cr-thh", text: `${D.bands[b][0]}–${D.bands[b][1]} Å`, style: `color:rgb(${BAND_COL[b].join(",")})` }, cardb);
+        const cv = el("canvas", {}, cardb); cv.width = span; cv.height = span;
+        const gg = cv.getContext("2d"), ii = gg.createImageData(span, span);
+        for (let yy = 0; yy < span; yy++) for (let xx = 0; xx < span; xx++) {
+          const x = x0 + xx, y = D.iy + zr - yy, k = 4 * (yy * span + xx);
+          const v = x >= 0 && y >= 0 && x < n && y < n ? Math.max(0, Math.min(255, 140 + 3500 * (at(b, x, y) - 1))) : 0;
+          ii.data[k] = v; ii.data[k + 1] = v; ii.data[k + 2] = v; ii.data[k + 3] = 255;
+        }
+        gg.putImageData(ii, 0, 0);
+        el("div", { class: "cr-thv", html: `<b>${D.c[b].toFixed(1)} %</b> ± ${D.err[b].toFixed(1)}` }, cardb);
+      }
+      // the cut through the grain: the row of its center, left to right, one curve per color
+      svP.innerHTML = "";
+      const L = 62, R = 585, T = 14, B = 172, xs = [], ys = [];
+      for (let xx = 0; xx < span; xx++) xs.push((xx - zr) * D.px);
+      for (let b = 0; b < nb; b++) ys.push(xs.map((_, xx) => { const x = x0 + xx; return x >= 0 && x < n ? 100 * (at(b, x, D.iy) - 1) : NaN; }));
+      const all = ys.flat().filter((v) => isFinite(v));
+      const lo = Math.min(-4, Math.floor(Math.min(...all))), hi = Math.max(2, Math.ceil(Math.max(...all)));
+      const X = (v) => L + (R - L) * (v - xs[0]) / (xs[xs.length - 1] - xs[0]), Y = (v) => T + (B - T) * (hi - v) / (hi - lo);
+      const g0 = (D.hb + 0.5) * D.px;
+      sv("rect", { x: X(-g0), y: T, width: X(g0) - X(-g0), height: B - T, fill: "rgba(242,194,48,.10)" }, svP);
+      sv("text", { x: X(0), y: T + 12, "text-anchor": "middle", class: "bb-l", fill: "#F2C230", text: "your grain" }, svP);
+      for (let v = Math.ceil(lo); v <= hi; v++) {
+        sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: v === 0 ? "#6B7F92" : "#1F2E3C", "stroke-width": v === 0 ? 1.2 : 1 }, svP);
+        if (v % (hi - lo > 8 ? 2 : 1) === 0) sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: `${v > 0 ? "+" : ""}${v}` }, svP);
+      }
+      sv("text", { x: X(0.0) + 4, y: Y(0) - 4, class: "cr-tk", fill: "#8FA3B5", text: "the rock" }, svP);
+      for (const v of [-0.8, -0.4, 0, 0.4, 0.8]) if (v >= xs[0] && v <= xs[xs.length - 1]) sv("text", { x: X(v), y: B + 16, "text-anchor": "middle", class: "cr-tk", text: v.toFixed(1) }, svP);
+      sv("text", { x: (L + R) / 2, y: B + 33, "text-anchor": "middle", class: "cr-ax", text: "across your grain (mm)" }, svP);
+      sv("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 14 ${(T + B) / 2})`, text: "T / T of the rock − 1 (%)" }, svP);
+      for (let b = 0; b < nb; b++) {
+        const d = ys[b].map((v, i) => isFinite(v) ? `${i && isFinite(ys[b][i - 1]) ? "L" : "M"}${X(xs[i]).toFixed(1)},${Y(Math.max(lo, Math.min(hi, v))).toFixed(1)}` : "").join("");
+        sv("path", { d, fill: "none", stroke: `rgb(${BAND_COL[b].join(",")})`, "stroke-width": 2, "stroke-linejoin": "round" }, svP);
+      }
+      noteB.innerHTML = avg
+        ? "Each image is your grain and the rock around it in one band of wavelength (same gray scale for all), each pixel <b>averaged with its 8 neighbors</b>: a patch of the size of your grain, as the measurement does. Below, the row through the center of the grain, one curve per color: the dip is your grain. <b>Follow it from blue to red</b>: it deepens with the wavelength. Under each image: how much darker the grain is than the rock around it."
+        : "The <b>raw pixels</b>: each one counted alone, with its own noise (about ± 1 % here, more at long wavelengths, where the beam has fewer neutrons). The grain is barely darker than that noise: this is why the measurement never reads one pixel, but adds all the pixels of the grain.";
+    };
+    redrawStrip();
     // C: the fit
     for (const key of Object.keys(D.fits)) kk[key] = D.fits[key].k;
     fitCtl.innerHTML = "";

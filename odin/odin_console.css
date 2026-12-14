@@ -405,6 +405,8 @@
 .cr-color canvas { position: absolute; width: auto; height: auto; }
 .cr-ovs { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cr-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.cr-mrow { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 8px; }
+.cr-prof { width: 100%; margin-top: 8px; }
 .cr-th { text-align: center; }
 .cr-th canvas { width: 100%; aspect-ratio: 1; display: block; border-radius: 6px; image-rendering: pixelated; box-shadow: 0 0 0 1px #2E4052; }
 .cr-thh { font: 600 12px ui-monospace, Consolas, monospace; margin-bottom: 4px; }

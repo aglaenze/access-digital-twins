@@ -3198,6 +3198,10 @@ def color_lab(M):
     # the grain of Q2 of the tomography
     cards = _cards(M)
 
+    # by default the card of the largest ratio, the clearest grain (her decision of 2026-12-14)
+    if st.get("pick") is None and cards:
+        st["pick"] = int(np.argmax([c["sigma"] / c["matrix"] for c in cards]))
+
     def where():
         k = st.get("pick")
         if k is not None and 0 <= k < len(cards):
