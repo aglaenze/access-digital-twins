@@ -630,13 +630,14 @@ class Quiz:
             reveal.layout.display = "" if _can_reveal(item) or teacher_view() else "none"
 
         def show_answer():
+            su = f" {unit}" if unit else ""          # no space before the closing ** (else the bold is not rendered)
             if accept is not None:
-                fb.value = _box("ans", f"Answer: any value from **{_round(lo, sig)} to {_round(hi, sig)} {unit}** (true "
-                                       f"value {_round(value, sig)} {unit}). {E()}")
+                fb.value = _box("ans", f"Answer: any value from **{_round(lo, sig)} to {_round(hi, sig)}{su}** (true "
+                                       f"value {_round(value, sig)}{su}). {E()}")
                 reveal.layout.display = "none"
                 return
             try:
-                fb.value = _box("ans", f"Answer: **{_round(float(V()), sig)} {unit}**. {E()}")
+                fb.value = _box("ans", f"Answer: **{_round(float(V()), sig)}{su}**. {E()}")
             except Exception as e:                   # noqa: BLE001
                 fb.value = _box("no", str(e))
             reveal.layout.display = "none"
