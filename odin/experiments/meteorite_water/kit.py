@@ -273,7 +273,7 @@ def truth(M):
     from odin_virtual import VirtualOdin
     spec = M.spec
     mats = sl.material_cfgs(spec)
-    from odin_hybrid import DARK_PER_S_128
+    import odin_camera
     probe = VirtualOdin(session="spectrum")
     probe.move(choppers=CHOPPERS, pinhole=0.01, diffuser="in", shutter="open")
     spectrum = probe.camera_spectrum()
@@ -303,7 +303,7 @@ def truth(M):
         probe.move(pinhole=d, stage_x=0.5, sample=M.sample)
         probe.power_mw = 1.0
         probe.camera(100.0, write=False, pixels=128)
-        img = probe.last_image.astype(float) - DARK_PER_S_128 * 100.0          # minus the mean dark of the camera
+        img = probe.last_image.astype(float) - odin_camera.dark_mean(128, 100.0)   # minus the mean dark of the camera
         rate_pinhole[f"{d:.2f}"] = float(img[48:80, 48:80].mean() / 100.0)
     f_formula = (s_h1 - s_clast) / s_water
     return dict(
@@ -1205,11 +1205,11 @@ def plan(ctx, D, l_mm, px, t, t_open):
     blur = float(np.hypot(geo, scint))
     pix = FIELD_MM / px
     # the dark of the camera (taken with the same exposure, subtracted) adds its noise twice: in the image and in the
-    # dark subtracted (her choice of 2026-12-10: a realistic dark, odin_hybrid.DARK_PER_S_128)
-    from odin_hybrid import DARK_PER_S_128
-    dk = DARK_PER_S_128 * (128 / px) ** 2
+    # dark subtracted; its offset is not noise, only the read noise and the dark current (odin_camera, 2026-12-14)
+    import odin_camera
     nS, nO = rate * ctx["T"] * t, rate * t_open
-    noise_px = float(np.sqrt((nS + 2 * dk * t) / nS ** 2 + (nO + 2 * dk * t_open) / nO ** 2))
+    vS, vO = (2 * float(odin_camera.dark_variance(px, tt)) for tt in (t, t_open))
+    noise_px = float(np.sqrt((nS + vS) / nS ** 2 + (nO + vO) / nO ** 2))
     n_grain = max(1.0, np.pi / 4 * (GRAIN_MM / pix) ** 2)
     noise_grain = noise_px / np.sqrt(n_grain)
     ok = dict(blur=blur <= BLUR_MAX_MM + 1e-9, pixel=pix <= PIX_MAX_MM + 1e-9, noise=noise_grain <= NOISE_MAX,
@@ -1670,7 +1670,7 @@ def control_room(M, nicos=False, rotation=True):
     size = M.spec["scene"]["bodies"][0]["shape"]["size"]
     c = dict(rate={f"{d:.2f}": r for d, r in ctx["rate"].items()}, T=ctx["T"], radius_mm=ctx["radius"],
              rock_mm=[float(size[0]), float(size[2])], L_mm=L_PINHOLE_MM, field_mm=FIELD_MM,
-             scint={str(px): v[0] for px, v in CAMERAS.items()}, grain_mm=GRAIN_MM, dark128=__import__("odin_hybrid").DARK_PER_S_128, contrast=GRAIN_C, rose=ROSE,
+             scint={str(px): v[0] for px, v in CAMERAS.items()}, grain_mm=GRAIN_MM, dark=__import__("odin_camera").ctx(), contrast=GRAIN_C, rose=ROSE,
              limits=dict(blur_mm=BLUR_MAX_MM, pix_mm=PIX_MAX_MM, noise=NOISE_MAX),
              pinholes=list(PINHOLES), distances=list(DISTANCES_MM), exposures=list(EXPOSURES_S),
              rotation=rotation)
@@ -1889,11 +1889,14 @@ def image_calculator(M, result=None):
         kinds = {k: r["kind"] for k, r in rs.items()}
         fk = formula_kind(toks, kinds)
         same = len({(r["pinhole_m"], r.get("detector_distance_m"), r["pixels"]) for r in rs.values()}) == 1
+        # the dark is mostly an offset that does not grow with the exposure (odin_camera, 2026-12-14): one dark for
+        # images of another exposure does not cancel
+        same_t = len({round(float(r["t_s"]), 3) for r in rs.values()}) == 1
         # four decimals (her remark of 2026-12-09: "1 is close to 1" said nothing): the dark changes T by a few
         # ten-thousandths to thousandths
         num = lambda x: f"{x:.4f}" if 0.01 <= abs(x) < 100 else f"{x:.4g}"
         head = f"Beside the rock your result is <b>{num(out)}</b>; in the middle of the rock <b>{num(rock)}</b>. "
-        if fk == "T" and same:
+        if fk == "T" and same and same_t:
             S = next(r for r in rs.values() if r["kind"] == "sample")
             O = next(r for r in rs.values() if r["kind"] == "open beam")
             D = next(r for r in rs.values() if r["kind"] == "dark")
@@ -1911,7 +1914,12 @@ def image_calculator(M, result=None):
             return
         st["fails"] += 1
         have = {r["kind"] for r in st["letters"].values()}
-        if fk == "T":
+        if fk == "T" and same and not same_t:
+            msg = ("The right operations! But your images do not all have the same exposure. The dark of the camera "
+                   "is mostly an offset that its electronics add to every pixel, the same for 10 s or for 10 min: "
+                   "it does not grow with the exposure, so a dark of one exposure does not cancel in an image of "
+                   "another. Take the three images with the same exposure.")
+        elif fk == "T":
             msg = ("The right operations! But your images were not all taken with the same pinhole, distance and "
                    "camera: the beam is not the same in each, and beside the rock the result is not 1. Use images of "
                    "one setup.")
@@ -1990,7 +1998,7 @@ def module1_summary(M):
 
 
 def reduction_view(M, result=None, zoom=True):
-    """The transmission of the files the student found it with, from the reduction (dark scaled to the exposure,
+    """The transmission of the files the student found it with, from the reduction (dark subtracted,
     per proton charge, divided by the open beam), in the explorer of odin_console (her remark of 2026-12-09: the
     sliders of the probe did not work; drag the orange box itself): the whole image with the box to drag, its zoom,
     and a probe of one grain put on the zoom, giving T inside it and how much darker than around it.

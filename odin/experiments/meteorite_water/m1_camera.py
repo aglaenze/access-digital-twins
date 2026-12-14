@@ -162,8 +162,8 @@ Try as many things as you like; count more images if you need them.
     P.md(r"""
 ### The same, from the reduction
 
-At ESS you do not compute it by hand: the **reduction** does it for every image (each image per proton charge, the
-dark scaled to the exposure and subtracted, the radiograph divided by the open beam). Run it on the files you found
+At ESS you do not compute it by hand: the **reduction** does it for every image (the dark subtracted from the
+radiograph and from the open beam, each image per proton charge, the radiograph divided by the open beam). Run it on the files you found
 the transmission with: it gives the mean transmission at the center of the rock.
 """)
     P.code("M.kit.reduction_view(M, R1, zoom=False)")

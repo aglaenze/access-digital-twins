@@ -17,6 +17,8 @@ import sys
 import h5py
 import numpy as np
 
+import odin_camera
+
 PIXEL_MM = 14.1 / 128          # size of a pixel of the camera image in the sample plane [mm]
 
 def _slot(waiting):
@@ -50,12 +52,13 @@ def image(file):
 
 
 def beam_image(file, dark=None):
-    """The image of the beam alone: the dark (no beam: the camera's own signal) scaled to the exposure and subtracted,
+    """The image of the beam alone: the dark (no beam: the camera's own signal) subtracted (taken with another exposure:
+    its offset kept, only its dark current scaled, odin_camera.scaled_dark),
     then divided by the proton charge the measurement received (the neutrons made are proportional to it: images taken
     at different powers of the source, or during a drop of the beam, compare); per second for a file without charge."""
     m = image(file)
     d = image(dark) if dark else None
-    x = m["data"] - (d["data"] * m["t"] / d["t"] if d else 0.0)
+    x = m["data"] - (odin_camera.scaled_dark(np.asarray(d["data"], float), d["t"], m["t"]) if d else 0.0)
     q = m.get("charge")
     return x / (q if q and q > 0 else m["t"])
 
