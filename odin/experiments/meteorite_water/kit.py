@@ -2118,27 +2118,34 @@ def slab_lab(M):
     """The bench of the slabs (odin_console.SlabBench, her remark of 2026-12-09: as sophisticated as the control
     room): slabs of the same rock, of the thicknesses SLABS_MM; the student measures T of the ones he wants, as often
     as he wants (T = exp(−Σ L) with Σ of the matrix in ODIN's beam, plus the noise of the measurement, computed here:
-    Σ never reaches the page); the points go on a plot in T or ln T with a line through 0 he turns by hand."""
+    Σ never reaches the page); the points go on a plot in T or ln T with a line through 0 he turns by hand.
+    The slabs are stacked in the holder (her choice of 2026-12-14): T of the stack, up to 40 mm (ΣL up to 2: the curve
+    of the exponential shows; with one slab of 6 mm at most, ΣL ≤ 0.3 and the points lay 0.005 from a line)."""
     import odin_console
     from IPython.display import display
     st = M._state().get("slabs") or {}
     sig = M.truth["sigma_matrix"]
+    stack = st.get("stack")
+    if stack is None:                                   # a state of before 2026-12-14: one slab, "selected"
+        stack = [float(st.get("selected", 1.0))]
     w = odin_console.SlabBench(slabs=list(SLABS_MM), points=[list(p) for p in st.get("points", [])],
                                scale=st.get("scale", "lin"), slope=float(st.get("slope", 0.0)),
-                               selected=float(st.get("selected", 1.0)))
+                               stack=[float(x) for x in stack])
     rng = np.random.default_rng(len(w.points) + 7)
 
     def save(_=None):
-        M._save_state(slabs=dict(points=w.points, scale=w.scale, slope=w.slope, selected=w.selected))
+        M._save_state(slabs=dict(points=w.points, scale=w.scale, slope=w.slope, stack=list(w.stack)))
 
     def measure(_=None):
-        L = w.selected
+        L = round(float(sum(w.stack)), 2)
+        if L <= 0:
+            return
         t = float(np.exp(-sig * L / 10) + rng.normal(0, SLAB_NOISE))
         w.points = list(w.points) + [[L, round(t, 4)]]
         save()
 
     w.observe(measure, "request")
-    w.observe(save, ["scale", "slope", "selected", "points"])
+    w.observe(save, ["scale", "slope", "stack", "points"])
     display(w)
 
 

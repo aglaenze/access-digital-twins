@@ -196,6 +196,7 @@
 .sb-slab { cursor: pointer; } .sb-chip { fill: #1A2633; stroke: #3A4C5E; }
 .sb-slab.on .sb-chip { fill: #245778; stroke: #4E9CCB; }
 .sb-slab:hover .sb-chip { stroke: #F2C230; }
+.sb-in { cursor: pointer; } .sb-in:hover { stroke: #F2C230; stroke-width: 2; }
 .sb button { font-family: inherit; cursor: pointer; border-radius: 8px; border: 1px solid #2E4052; background: #1A2633;
   color: #DCE6EE; padding: 6px 10px; font-weight: 600; }
 .sb-go { width: 100%; margin: 8px 0 4px; padding: 10px !important; font-size: 15px; letter-spacing: .08em;

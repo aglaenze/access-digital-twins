@@ -259,7 +259,8 @@ if anywidget is not None:
         _esm = HERE / "odin_slabs.js"
         _css = HERE / "odin_console.css"
         slabs = traitlets.List().tag(sync=True)
-        selected = traitlets.Float(1.0).tag(sync=True)
+        selected = traitlets.Float(1.0).tag(sync=True)       # (before 2026-12-14: one slab at a time)
+        stack = traitlets.List().tag(sync=True)              # the slabs stacked in the holder (mm)
         points = traitlets.List().tag(sync=True)
         scale = traitlets.Unicode("lin").tag(sync=True)
         slope = traitlets.Float(0.0).tag(sync=True)

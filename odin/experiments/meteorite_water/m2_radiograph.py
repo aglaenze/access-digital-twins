@@ -13,9 +13,10 @@ M.kit.maja("You heard the Mars team: <i>is it the water, and how deep?</i> Befor
     P.md(r"""
 ## 1. What the rock is made of
 
-The Mars team sent offcuts of the same meteorite, sawn into slabs of different thickness. **Click a slab on the rack
-to put it in the beam, then MEASURE T**: as many slabs as you want, several times if you want. Your points go on the
-plot, in $T$ or in $\ln T$; in $\ln T$, drag the handle of the line to lay it on your points.
+The Mars team sent offcuts of the same meteorite, sawn into slabs of different thickness, several of each. **Click
+slabs on the rack to stack them in the holder, then MEASURE T** of the stack: one slab or many (up to 40 mm of rock),
+several times if you want. A click on a slab of the holder takes it out. Your points go on the plot, in $T$ or in
+$\ln T$; in $\ln T$, drag the handle of the line to lay it on your points.
 """)
     P.code("M.kit.slab_lab(M)")
     P.code(r"""
@@ -33,11 +34,13 @@ q.choice(f"**Two millimeters.** The 1 mm slab lets {t1:.3f} through. What does t
           f"1 − 2 × {1 - t1:.3f} = {1 - 2 * (1 - t1):.3f}: each millimeter stops the same number of neutrons.",
           f"{t1:.3f} / 2 = {t1 / 2:.3f}: twice as thick, half as many."],
          answer=0,
-         why={1: "Close for thin slabs, but try the 6 mm slab: 1 − 6 × the loss of one mm is below what you measure.",
+         why={1: f"Close for thin slabs, but try a stack of 20 mm: 1 − 20 × {1 - t1:.3f} = {1 - 20 * (1 - t1):.2f}, "
+                 "far below what you measure.",
               2: "Look at your measurement of the 2 mm slab: nowhere near half."},
          explanation="Each millimeter removes the same <b>fraction</b> of the neutrons that reach it: T(2 mm) = T(1 mm)², "
                      "T(L) = T(1 mm)^L. That is an exponential: T = e^(−Σ L).",
-         hints=["Measure the 2 mm slab and compare.", "Try the 6 mm slab too: which rule still holds?"],
+         hints=["Measure the 2 mm slab, or two 1 mm slabs stacked, and compare.",
+                "Stack slabs up to 20 or 40 mm and look at the shape of your points: which rule still holds?"],
          title="Q2. The rule of the slabs")
 q.number("**The slope.** Plot your points in ln T: they fall on a straight line through 0, ln T = −Σ L. Read its "
          "slope: Σ of the rock, in cm⁻¹ (L in cm: 1 mm = 0.1 cm).",
@@ -45,7 +48,7 @@ q.number("**The slope.** Plot your points in ln T: they fall on a straight line 
          mistakes=[(M.truth["sigma_matrix"] / 10, "that is per mm; Σ is given per cm (× 10)"),
                    (-M.truth["sigma_matrix"], "Σ is positive: ln T = −Σ L")],
          hints=["Switch the plot to ln T and drag the handle until the line lies on your points: the bench prints Σ.",
-                "Or take one slab: Σ = −ln T / L, with L in cm (6 mm = 0.6 cm)."],
+                "Or take one stack: Σ = −ln T / L, with L in cm (20 mm = 2 cm)."],
          explanation=f"Σ ≈ {M.truth['sigma_matrix']:.2f} cm⁻¹: the <b>attenuation coefficient</b> of the rock. It belongs "
                      "to the material (what each kind of atom removes, times how many atoms per cm³): measuring Σ "
                      "tells what a region is made of.", title="Q3. Σ of the rock")
