@@ -146,8 +146,8 @@ function render({ model, el: root }) {
 
   // ------------------------------------------------------------ the steps
   const TXT = [
-    `<b>Maja:</b> you have ${A} shadows of the piece, one every ${c.angles[1] - c.angles[0]}°. A dark spot in a shadow says only <i>"something along this line of the beam"</i>. So each shadow is sent back across the slice, along the path the neutrons took, and they are added: where the bands of all the angles cross, there is the grain. <b>Press ▶ and watch</b> the bands pile up one by one.`,
-    `<b>Maja:</b> the grains are there, but blurred in a glow: each point became a star. Each shadow can go through a <b>filter</b> before it is sent back (the drawing above: the ramp adds negative dips beside every edge). <b>Try the three filters</b>: watch the edges of the piece, Σ of the matrix, and the noise.`,
+    `<b>Maja:</b> you have ${A} shadows of the piece, one every ${c.angles[1] - c.angles[0]}°. A dark spot in a shadow says only <i>"something along this line of the beam"</i>. So each shadow is spread back across the slice, along the path the neutrons took, and they are added: where the bands of all the angles cross, there is the grain. <b>Press ▶ and watch</b> the bands pile up one by one.`,
+    `<b>Maja:</b> the grains are there, but blurred in a glow: each point became a star. Each shadow can go through a <b>filter</b> before it is spread back (the drawing above: the ramp adds negative dips beside every edge). <b>Try the three filters</b>: watch the edges of the piece, Σ of the matrix, and the noise.`,
     `<b>Maja:</b> each angle costs ${Math.round(c.t_image / 60)} minutes of beam. Could we take fewer? <b>Drop angles</b> and watch what appears in the slice.`,
     `<b>Maja:</b> your slice is at the height of the grain you followed in the sinogram. <b>Click on it</b> in the slice: where is it, and does it agree with what you found from its sine curve?`];
   ctl.innerHTML = "";
@@ -200,13 +200,13 @@ function render({ model, el: root }) {
     });
     const idx = step === 0 ? Array.from({ length: Math.max(1, k) }, (_, i) => i) : used();
     const ai = idx[idx.length - 1];
-    // left: in step 1 the shadow at θ and that shadow sent back; later the shadow and the sinogram
+    // left: in step 1 the shadow at θ and that shadow spread back; later the shadow and the sinogram
     p1.style.display = p2.style.display = step === 0 ? "" : "none";
     grid.classList.toggle("one", step !== 0);
     if (step === 0) {
       h1.textContent = `① The shadow at θ = ${c.angles[ai]}°`;
       shadowPlot(cv1, ai);
-      h2.textContent = `② This shadow, sent back along the beam`;
+      h2.textContent = `② This shadow, spread back along the beam`;
       const s1 = smear("none", ai);
       const [lo1, hi1] = range(s1);
       paint(cv2, s1, lo1, hi1);
@@ -217,7 +217,7 @@ function render({ model, el: root }) {
     const fixed = filter !== "none";
     const [lo, hi] = fixed ? [0, c.vmax] : range(sl);
     paint(cv3, sl, lo, hi);
-    h3.textContent = step === 0 ? `③ The sum: ${idx.length} of ${A} shadows sent back`
+    h3.textContent = step === 0 ? `③ The sum: ${idx.length} of ${A} shadows spread back`
                     : `Your slice at y = ${c.y.toFixed(2)} mm (seen from above): ${idx.length} angles, ${FNAME[filter]}`;
     bar.innerHTML = `<span>${fixed ? "0" : "low"}</span><div class="bp-grad"></div><span>${fixed ? c.vmax.toFixed(1) + " cm⁻¹" : "high"}</span>` +
       `<span class="bp-u">${fixed ? "Σ (cm⁻¹)" : "not yet Σ: a blurred sum"}</span>`;

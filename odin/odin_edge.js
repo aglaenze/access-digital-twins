@@ -76,7 +76,26 @@ function render({ model, el: root }) {
 
   // ---------------------------------------------------------------- 1. the face in the slice
   const p1 = el("div", { class: "bp-p" }, grid);
-  el("div", { class: "bp-h", text: "1 · The side face, in your slice" }, p1);
+  el("div", { class: "bp-h", text: "1 · The end of the piece, in your slice" }, p1);
+  // the whole slice, small, with the frame of the part shown below (her remark of 2026-12-14)
+  if (c.whole) {
+    const wh = c.whole, d = u8(wh.data);
+    const ww = el("div", { class: "bp-wrap eb-whole" }, p1);
+    const cw = el("canvas", { class: "bp-cv" }, ww);
+    cw.width = wh.nx; cw.height = wh.nz;
+    const g = cw.getContext("2d"), id = g.createImageData(wh.nx, wh.nz);
+    for (let j = 0; j < wh.nz; j++) for (let i = 0; i < wh.nx; i++) {
+      const [r, gg, b] = mag(d[j * wh.nx + i] / 255), q = 4 * ((wh.nz - 1 - j) * wh.nx + i);
+      id.data[q] = r; id.data[q + 1] = gg; id.data[q + 2] = b; id.data[q + 3] = 255;
+    }
+    g.putImageData(id, 0, 0);
+    ww.style.aspectRatio = String((wh.x1 - wh.x0) / (wh.z1 - wh.z0));
+    const ow = sv("svg", { class: "bp-ov", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, ww);
+    const im = c.img, X = (x) => 100 * (x - wh.x0) / (wh.x1 - wh.x0), Z = (z) => 100 * (1 - (z - wh.z0) / (wh.z1 - wh.z0));
+    sv("rect", { x: X(im.x0), width: X(im.x1) - X(im.x0), y: Z(im.z1), height: Z(im.z0) - Z(im.z1), fill: "none",
+                 stroke: "#F2C230", "stroke-width": 1.6, "vector-effect": "non-scaling-stroke" }, ow);
+    el("div", { class: "st-note", html: `Your whole slice, seen from above: the piece is ${(2 * (c.half_width || 4)).toFixed(0)} mm wide. The <span style='color:#F2C230'>yellow frame</span> is its <b>right end</b>, enlarged below: rock on the left, air on the right.` }, p1);
+  }
   const w1 = el("div", { class: "bp-wrap eb-im" }, p1);
   const cv1 = el("canvas", { class: "bp-cv" }, w1);
   const ov1 = sv("svg", { class: "bp-ov", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, w1);
@@ -100,7 +119,9 @@ function render({ model, el: root }) {
     el("span", { class: "eb-lab", text: "rock", style: `left:${fx((im.x0 + c.z0) / 2)}%` }, w1);
     el("span", { class: "eb-lab", text: "air", style: `left:${fx((c.z0 + im.x1) / 2)}%` }, w1);
   }
-  el("div", { class: "st-note", html: "Seen from above. In the <span style='color:#4FD1C5'>dashed frame</span> the page takes, at each x, the median of Σ over the depths: the points of panel 2." }, p1);
+  el("div", { class: "st-note", html: "The right end of the piece. In the <span style='color:#4FD1C5'>dashed frame</span> the page takes, at each x, the median of Σ over the depths: the points of panel 2. "
+    + `Why does the air (Σ = 0) show spots? A slice is never perfectly smooth: the filter of the reconstruction raises the noise (module 3), here ± ${(c.air_sd || 0).toFixed(2)} cm⁻¹ from pixel to pixel in the air, half above 0, half below. The colors are set for the rock, so the spots above 0 show as purple, a few as bright as a grain; those below 0 are black. The median over the depths (panel 2) removes most of it: in the air the points sit at 0. `
+    + "The two thin bright lines that run on into the air, along the front and back faces of the piece (see the small slice), are <b>streaks</b> of the reconstruction: at 90° one image looked along the whole length of these flat faces, a very sharp jump in its shadow, and the other angles are too few to cancel it there." }, p1);
 
   // ---------------------------------------------------------------- 2. fit the slope
   const p2 = el("div", { class: "bp-p" }, grid);
@@ -159,8 +180,18 @@ function render({ model, el: root }) {
   g2.addEventListener("pointerup", () => { if (drag) { drag = false; model.save_changes(); } });
 
   // ---------------------------------------------------------------- 3. what the blur does to a grain
-  const p3 = el("div", { class: "bp-p eb-p3" }, root);
-  el("div", { class: "bp-h", text: "3 · What your blur does to a grain: drag the edge of the grain to change its size d" }, p3);
+  // beside panels 1 and 2 (her remark of 2026-12-14: see at once what a change of the slope does to the grain)
+  const p3 = el("div", { class: "bp-p eb-p3" }, grid);
+  el("div", { class: "bp-h", text: "3 · What your blur does to a grain of size d" }, p3);
+  // the size d: a slider, and the yellow handle on the rim of the true grain (her remark of 2026-12-14: dragging the
+  // dashed edge alone was hard to see)
+  const dRow = el("div", { class: "eb-drow" }, p3);
+  el("span", { class: "eb-gt", text: "size of the grain d" }, dRow);
+  const dIn = el("input", { type: "range", min: "0.03", max: "1", step: "0.01", class: "eb-range" }, dRow);
+  const dOut = el("b", { class: "eb-dval" }, dRow);
+  dIn.value = String(model.get("d"));
+  dIn.addEventListener("input", () => { model.set("d", +dIn.value); drawGrain(); });
+  dIn.addEventListener("change", () => model.save_changes());
   const row = el("div", { class: "eb-row" }, p3);
   const N = 120, F = 1.2;                              // the grid of the grain: 120 px over 1.2 mm (10 µm)
   const mk = (t) => { const b = el("div", { class: "eb-gb" }, row); el("div", { class: "eb-gt", text: t }, b); const w = el("div", { class: "bp-wrap eb-sq" }, b); const cv = el("canvas", { class: "bp-cv", width: N, height: N }, w); return [cv, w]; };
@@ -168,6 +199,8 @@ function render({ model, el: root }) {
   const ovT = sv("svg", { class: "bp-ov", viewBox: "0 0 100 100" }, wT);
   const ring = sv("circle", { cx: 50, cy: 50, fill: "none", stroke: "#F2C230", "stroke-width": 1.4, "stroke-dasharray": "3 2", style: "cursor:ew-resize;pointer-events:stroke" }, ovT);
   const ringHit = sv("circle", { cx: 50, cy: 50, fill: "none", stroke: "transparent", "stroke-width": 10, style: "cursor:ew-resize;pointer-events:stroke" }, ovT);
+  const knob = sv("circle", { cy: 50, r: 5.5, class: "eb-h", style: "pointer-events:all" }, ovT);
+  const knobT = sv("text", { y: 50, "text-anchor": "middle", class: "eb-knob", text: "⇔" }, ovT);
   const pf = el("div", { class: "eb-gb eb-pf" }, row);
   el("div", { class: "eb-gt", text: "across its center" }, pf);
   const PW = 300, PH = 200, g3 = sv("svg", { viewBox: `0 0 ${PW} ${PH}`, class: "eb-plot" }, pf);
@@ -201,6 +234,8 @@ function render({ model, el: root }) {
     paint(cvT, a); paint(cvB, o);
     const rr = 100 * d / 2 / F;
     ring.setAttribute("r", rr); ringHit.setAttribute("r", rr);
+    const kx = Math.min(94, 50 + rr); knob.setAttribute("cx", kx); knobT.setAttribute("x", kx); knobT.setAttribute("y", 50 - 9);
+    dIn.value = String(d); dOut.textContent = `${d.toFixed(2)} mm`;
     g3.innerHTML = "";
     const X = (i) => 30 + (PW - 40) * i / (N - 1), Y = (v) => 14 + (PH - 44) * (1 - v);
     sv("line", { x1: 30, x2: PW - 10, y1: Y(0), y2: Y(0), stroke: "#4E6378" }, g3);
@@ -224,7 +259,7 @@ function render({ model, el: root }) {
       <div class="eb-gd">d = <b>${d.toFixed(2)} mm</b><br>b = <b>${model.get("b").toFixed(0)} µm</b></div>`;
   }
   let dragD = false;
-  ringHit.addEventListener("pointerdown", (ev) => { dragD = true; ovT.setPointerCapture(ev.pointerId); ev.preventDefault(); });
+  [ringHit, knob].forEach((h) => h.addEventListener("pointerdown", (ev) => { dragD = true; ovT.setPointerCapture(ev.pointerId); ev.preventDefault(); }));
   ovT.addEventListener("pointermove", (ev) => {
     if (!dragD) return;
     const r = ovT.getBoundingClientRect(), dx = (ev.clientX - r.left) / r.width - 0.5, dy = (ev.clientY - r.top) / r.height - 0.5;
@@ -232,7 +267,7 @@ function render({ model, el: root }) {
     drawGrain();
   });
   ovT.addEventListener("pointerup", () => { if (dragD) { dragD = false; model.save_changes(); } });
-  el("div", { class: "st-note", html: "Same colors on both: the matrix is dark, a grain pure bright. The <span style='color:#F2C230'>yellow bar</span> is what the center of the blurred grain still shows." }, p3);
+  el("div", { class: "st-note", html: "Change d with the slider or the <span style='color:#F2C230'>yellow handle</span> on the true grain. Same colors on both pictures: the matrix is dark, a grain pure bright. The <span style='color:#F2C230'>yellow bar</span> is what the center of the blurred grain still shows. Change b in panel 2: the blurred grain follows." }, p3);
 
   drawFit(); drawGrain();
 }

@@ -69,25 +69,26 @@ q.numbers(f"**Your grain.** At the height **y = {t['y1']:.2f} mm** (the dashed l
 The Mars team wants a **map** of the slice, Σ at every point, not shadows. Turning the shadows into a map is the
 **reconstruction**: here you do it for every point at once, as tomography software does.
 
-**The idea.** A bump in a shadow says only "something along this line of the beam", not how deep. So each shadow
-is **sent back** across the slice along the path of the neutrons, and the shadows are added: they cross where the
-grain is. Sent back as they are, they leave a blur around every point; a **filter** applied to each shadow first
-removes it. The four tabs, in order:
+**The idea.** A bump in a shadow says only "something stops neutrons along this line of the beam", not how deep. So
+the value of the shadow is copied along the whole line the neutrons followed, across the slice: one shadow becomes a
+**band** across the slice. This is **spreading the shadow back**, or **back-projection**. Do it for the shadows of
+every angle and add the bands: they cross where the grain is. Spread back as they are, they leave a glow, a **halo**,
+around every point; a **filter** applied to each shadow before it is spread back removes it. The three tabs, in
+order:
 
-1. **One point**: send back the shadows of a single point, one by one, without and with the filter;
-2. **Why a halo**: drag a probe around a point and count the bands that cross it: why the plain sum leaves a halo,
-   and how the filter removes it;
-3. **The filters, on a slice**: a test slice rebuilt with each filter, its grain and the noise of its rock measured;
-   and what an open beam with one bad pixel does to the slice;
-4. **Your slice**: rebuild the slice of your own tomography (fewer angles, filters, click on your grain).
+1. **From shadows to a slice**: one small grain; spread its shadows back one by one, find where the bands cross, and
+   measure the halo around it with a probe; then do it again with the filter, and watch the halo go;
+2. **The filters, on a slice**: a test slice rebuilt with each filter, its grain and the noise of its rock measured
+   (what the ramp and the window do); and what an open beam with one bad pixel does to the slice;
+3. **Your slice**: rebuild the slice of your own tomography (fewer angles, filters, click on your grain).
 """)
-    P.code("M.kit.maja(\"This is the step the software usually hides. Go through the tabs in order: the first three show why the shadows must be filtered, the last one is your own slice. Questions Q3 to Q6 follow the tabs.\")")
+    P.code("M.kit.maja(\"This is the step the software usually hides. Go through the tabs in order: the first two show why the shadows must be filtered, the last one is your own slice. Questions Q3 to Q6 follow the tabs.\")")
     P.code("M.kit.reconstruction_tabs(M)")
     P.code(r"""
-q.choice("**Without a filter**, with all the shadows sent back: what does the slice look like?",
+q.choice("**Without a filter**, with all the shadows spread back: what does the slice look like?",
          ["A blurred glow: each point spreads into a star, and the values are not Σ.",
           "Sharp, with Σ in cm⁻¹: each shadow goes back exactly where it came from.",
-          "Empty: the shadows sent back from opposite sides cancel each other."],
+          "Empty: the shadows spread back from opposite sides cancel each other."],
          answer=0, why={1: "Choose *none* and compare with *ramp*: edges and values.",
                         2: "The piece is there, but blurred."},
          explanation="Each point becomes a star fading away from it. Back-projection puts each value along a whole line: a point gets the right sum, but so do its "
@@ -109,7 +110,7 @@ q.choice("With **1 in 4** (about 8 angles over 180°), what happens?",
          explanation="Each projection leaves a line across the slice; with few angles, the lines show, and the small "
                      "grains drown in them. Fewer angles "
                      "save beam time but add artifacts.", title="Q5. Too few angles")
-q.choice("Arcs of circles centered on the rotation axis appear in your slices. Where do they come from? (Tab 3, *Open "
+q.choice("Arcs of circles centered on the rotation axis appear in your slices. Where do they come from? (Tab 2, *Open "
          "beam*.)",
          ["From the open beam: a pixel a little off, in every image.",
           "From the grains: they are round, and leave round marks around them.",
@@ -117,10 +118,10 @@ q.choice("Arcs of circles centered on the rotation axis appear in your slices. W
           "From the counting noise of each image."],
          answer=0, why={1: "The arcs are centered on the rotation axis, wherever the grains are.",
                         2: "A wobble would blur the slice, not draw arcs.",
-                        3: "The counting noise is new in every image: it averages out and speckles the slice (tab 3, "
+                        3: "The counting noise is new in every image: it averages out and speckles the slice (tab 2, "
                            "*Counting noise*), it draws no arc."},
          explanation="Every image of the tomography is divided by the same open beam. A pixel of the open beam a little "
-                     "off makes one column of the camera a little off at every angle; sent back from all the angles, "
+                     "off makes one column of the camera a little off at every angle; spread back from all the angles, "
                      "that column draws an arc around the axis. An error that is the same in every image does not "
                      "average out: hence a long open beam, so that its own noise is small (Maja counts it at least as "
                      "long as one image of the tomography).",

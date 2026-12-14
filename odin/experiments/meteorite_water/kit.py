@@ -1244,6 +1244,46 @@ LAB_CSS = """<style>
 </style>"""
 
 
+_HOVER_CSS = """<style>
+.tw-hvp {position: relative}
+.tw-hv {border-bottom: 2px dotted #2E7BC4; color: #1B5E9A; cursor: help; font-weight: 600; outline: none}
+.tw-hv .tw-hvb {display: none; position: absolute; z-index: 1000; left: 0; top: calc(100% + 4px); width: min(720px, 96%);
+  background: #fff; color: #1B1F24; font-weight: 400; border: 1px solid #C9D3DD; border-radius: 12px; padding: 12px 14px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.25); line-height: 1.5; font-size: 13.5px; cursor: default}
+.tw-hv .tw-hvb img {width: 100%; margin-top: 8px; border-radius: 6px}
+.tw-hv:hover .tw-hvb, .tw-hv:focus .tw-hvb {display: block}
+</style>"""
+
+
+def hover(term, text, figure=None):
+    """A term with an info bubble that opens on hover, with a figure of twin/figures (her request of 2026-12-14: the
+    "velocity selector" explained and shown when the pointer rests on it). Returns HTML; put it in an element of class
+    tw-hvp, under which the bubble opens."""
+    img = ""
+    if figure:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "figures", figure)
+        with open(path, "rb") as f:
+            img = "<img src='data:image/png;base64," + base64.b64encode(f.read()).decode() + "'>"
+    return f"<span class='tw-hv' tabindex='0'>{term}<span class='tw-hvb'>{text}{img}</span></span>"
+
+
+def color_intro(M=None):
+    """Module 4, part 3: how ODIN knows the color of a neutron, with the bubble on the velocity selector."""
+    from IPython.display import HTML, display
+    sel = hover("velocity selector",
+                "<b>A velocity selector</b> is a drum of tilted blades, coated with a neutron absorber, turning fast in "
+                "the beam (thousands of turns per minute). While the drum turns, only the neutrons of <b>one speed</b>, "
+                "so of one wavelength, run along the channels between the blades and come out; slower or faster ones "
+                "hit a blade and are absorbed (left, the drum opened flat). Changing its speed of rotation changes the "
+                "wavelength kept. At ICON it lets through a band about 15 % wide around the wavelength chosen: at "
+                "4 Å, about <b>5 % of the cold neutrons</b> (right). ODIN keeps them all and sorts them afterwards by "
+                "their time of flight.", "meteorite_selector.png")
+    display(HTML(_HOVER_CSS + "<div class='tw-hvp' style='line-height:1.6;font-size:15px'>ODIN can tell them apart: it knows the "
+                 "<b>wavelength</b> of every neutron (its \"color\"), from its time of flight since the pulse of the "
+                 f"source; a reactor instrument like ICON can only do it by throwing most of its neutrons away (with a "
+                 f"{sel}). <b>How does the color unmask the salt?</b> Find out in three steps, one after the other.</div>"))
+
+
 def tip(text):
     """An info bubble: the text shows when the pointer rests on the ⓘ."""
     import html as _h
@@ -2414,8 +2454,10 @@ def reconstruction_tabs(M):
     lab = w.Output()
     with into(lab):
         backprojection_lab(M)
-    tabs = w.Tab(children=[odin_console.FbpExplain(ctx=dict(mode=m)) for m in ("point", "halo", "filters")] + [lab])
-    for k, t in enumerate(("1 · One point", "2 · Why a halo", "3 · The filters, on a slice", "4 · Your slice")):
+    # her remarks of 2026-12-14: tabs 1 (one point) and 2 (why a halo) merged, in her order: the halo first, then the
+    # filter that removes it
+    tabs = w.Tab(children=[odin_console.FbpExplain(ctx=dict(mode=m)) for m in ("point", "filters")] + [lab])
+    for k, t in enumerate(("1 · From shadows to a slice", "2 · The filters, on a slice", "3 · Your slice")):
         tabs.set_title(k, t)
     display(tabs.add_class("twin-coach-tabs"))
 
@@ -2849,18 +2891,27 @@ def size_compare(M):
         r0 = max(0.06, rec.pixel)
         s_spot = rec.value(x, y, z, r0)
         ang = np.linspace(0, 2 * np.pi, 12, endpoint=False)
-        mat = float(np.median([rec.value(x + e * np.cos(a), y, float(np.clip(z + e * np.sin(a), -0.85, 0.85)),
-                                         max(0.04, rec.pixel)) for e in (0.4, 0.6) for a in ang]))
+        r1 = max(0.04, rec.pixel)
+        around = [(x + e * np.cos(a), float(np.clip(z + e * np.sin(a), -0.85, 0.85))) for e in (0.4, 0.6) for a in ang]
+        mat = float(np.median([rec.value(xa, y, za, r1) for xa, za in around]))
         ratio = s_spot / mat
         h = rec.horizontal(y)
         nz, nx = h.shape
         xc = np.linspace(ext[0], ext[1], nx)
         zc = np.linspace(ext[2], ext[3], nz)
-        cx, cz = np.abs(xc - x) <= 0.5, np.abs(zc - z) <= 0.5
-        fig, ax = plt.subplots(figsize=(2.2, 2.2))
+        # her remarks of 2026-12-14: the dashed circle was hard to see, and the figure did not show what the ratio
+        # counts: the ball of the grain (cyan) and the small balls of the matrix around it (orange), drawn as measured
+        cx, cz = np.abs(xc - x) <= 0.72, np.abs(zc - z) <= 0.72
+        fig, ax = plt.subplots(figsize=(2.6, 2.6))
         ax.imshow(h[np.ix_(cz, cx)], origin="lower", cmap="gray", vmin=0, vmax=1.8 * mat,
                   extent=(xc[cx][0], xc[cx][-1], zc[cz][0], zc[cz][-1]), interpolation="nearest")
-        ax.add_patch(plt.Circle((x, z), d / 2, fill=False, ec="#F2C230", lw=1.2, ls="--"))
+        import matplotlib.patheffects as pe
+        halo = [pe.withStroke(linewidth=3.6, foreground="#0E1620")]
+        ax.add_patch(plt.Circle((x, z), d / 2, fill=False, ec="#FFD60A", lw=1.8, ls=(0, (3, 2)), path_effects=halo))
+        ax.add_patch(plt.Circle((x, z), r0, fill=False, ec="#22D3EE", lw=2.2, path_effects=halo))
+        for xa, za in around:
+            ax.add_patch(plt.Circle((xa, za), r1, fill=False, ec="#FB923C", lw=1.6, path_effects=halo))
+        ax.set_xlim(x - 0.72, x + 0.72); ax.set_ylim(z - 0.72, z + 0.72)
         ax.axis("off")
         buf = io.BytesIO()
         fig.savefig(buf, format="png", dpi=110, bbox_inches="tight", pad_inches=0)
@@ -2874,7 +2925,7 @@ def size_compare(M):
         f"<div style='flex:1 1 240px;background:#121C26;border:1px solid #2E4052;border-radius:12px;padding:10px 12px'>"
         f"<div style='color:#7FA3C0;font-size:11px;letter-spacing:.08em;text-transform:uppercase'>{H.escape(label)} · "
         f"{1000 * d:.0f} µm across</div><div style='display:flex;gap:12px;align-items:center;margin-top:6px'>"
-        f"<img src='data:image/png;base64,{png}' style='width:120px;border-radius:6px;image-rendering:pixelated'>"
+        f"<img src='data:image/png;base64,{png}' style='width:170px;border-radius:6px;image-rendering:pixelated'>"
         f"<div style='flex:1;color:#DCE6EE;font-size:13px'>true ratio <b style='color:#AFC0CF'>{true:.1f}</b>{bar(true, '#5C7A99')}"
         f"measured <b style='color:#F2C230;font-size:16px'>{ratio:.1f}</b>{bar(ratio, '#F2C230')}"
         f"<span style='color:#8EA3B5'>contrast kept: <b style='color:#4FD1C5'>{100 * kept:.0f} %</b></span></div></div></div>"
@@ -2883,8 +2934,12 @@ def size_compare(M):
                  "<div style='color:#8EA3B5;font-size:11px;letter-spacing:.08em;margin-bottom:8px'>TWO GRAINS OF THE SAME "
                  "HYDROGEN-RICH MATERIAL, MEASURED IN YOUR TOMOGRAPHY AS A CARD IS</div>"
                  f"<div style='display:flex;gap:10px;flex-wrap:wrap'>{cells}</div>"
-                 "<div style='color:#8EA3B5;font-size:12px;margin-top:8px'>Dashed: the size of the grain in the model. "
-                 "Contrast kept = (measured − 1) / (true − 1): the excess over the matrix that survives the blur.</div>"
+                 "<div style='color:#AFC0CF;font-size:12.5px;margin-top:8px;line-height:1.5'>What the ratio counts, as "
+                 "on a card: <b style='color:#22D3EE'>Σ of the grain</b>, the mean in the cyan ball (0.06 mm around its "
+                 "center), divided by <b style='color:#FB923C'>Σ of the matrix</b>, the median of the 24 small orange "
+                 "balls around it (0.4 and 0.6 mm away). <b style='color:#FFD60A'>Dashed yellow</b>: the true size of "
+                 "the grain. Contrast kept = (measured − 1) / (true − 1): the excess over the matrix that survives the "
+                 "blur.</div>"
                  "</div>"))
     return cards
 
@@ -2957,8 +3012,17 @@ def edge_lab(M):
     img = dict(nx=int(cx.sum()), nz=int(cz.sum()), x0=float(xc[cx][0]), x1=float(xc[cx][-1]), z0=float(zc[cz][0]),
                z1=float(zc[cz][-1]),
                data=base64.b64encode((np.clip(crop / vmax, 0, 1) * 255).astype(np.uint8).tobytes()).decode())
+    # the whole slice, small, with the frame of the crop (her remark of 2026-12-14: say that panel 1 is the END of the
+    # piece); and the noise of the air right of the face (Σ = 0 there: what shows is the noise of the reconstruction)
+    k = max(1, nx // 160)
+    hs = h[:nz // k * k, :nx // k * k].reshape(nz // k, k, nx // k, k).mean(axis=(1, 3))
+    whole = dict(nx=int(hs.shape[1]), nz=int(hs.shape[0]), x0=float(ext[0]), x1=float(ext[1]), z0=float(ext[2]),
+                 z1=float(ext[3]),
+                 data=base64.b64encode((np.clip(hs / vmax, 0, 1) * 255).astype(np.uint8).tobytes()).decode())
+    air = h[np.ix_(np.abs(zc) < 0.9, (xc > z0 + 0.25) & (xc < 4.85))]
     wd = EdgeBench(ctx=dict(z=[float(v) for v in z], p=[float(v) for v in p], a=float(a), c=float(c0), z0=float(z0), img=img,
-                            band=[3.3, 4.7, -0.7, 0.7]),
+                            band=[3.3, 4.7, -0.7, 0.7], whole=whole, air_sd=float(np.std(air)),
+                            half_width=float(M.spec["scene"]["bodies"][0]["shape"]["size"][0]) / 2),
                    b=float(st.get("b", 200.0)), d=float(st.get("d", 0.3)))
 
     def keep(_=None):

@@ -314,7 +314,12 @@
   font: 700 12px/20px system-ui; text-align: center; }
 .eb-t { font-size: 12.5px; color: #C9D6E2; line-height: 1.35; } .eb-t b { color: #F2C230; font-weight: 600; }
 .eb-arrow { align-self: center; color: #4E6378; font-size: 18px; }
-.eb-grid { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 12px; align-items: start; }
+.eb-grid { display: grid; grid-template-columns: 0.75fr 1.15fr 1.1fr; gap: 12px; align-items: stretch; }
+.eb-whole { margin-bottom: 4px; border-radius: 6px; overflow: hidden; }
+.eb-drow { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .eb-drow .eb-gt { margin: 0; }
+.eb-range { flex: 1; accent-color: #F2C230; } .eb-dval { color: #F2C230; font: 700 13px ui-monospace, Consolas, monospace; min-width: 64px; }
+.eb-knob { fill: #F2C230; font-size: 9px; font-weight: 700; pointer-events: none; }
+.eb-p3 .eb-row { gap: 8px; } .eb-p3 .eb-gb { width: calc(50% - 4px); } .eb-p3 .eb-pf { width: 58%; } .eb-p3 .eb-gauge { width: calc(42% - 8px); }
 .eb-lab { position: absolute; top: 6px; transform: translateX(-50%); pointer-events: none; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #fff; background: rgba(14, 22, 32, .65);
   padding: 1px 8px; border-radius: 8px; }
 .eb-plot { width: 100%; display: block; touch-action: none; }
@@ -325,7 +330,7 @@
 .eb-leg i { display: inline-block; width: 14px; height: 8px; margin-right: 5px; vertical-align: middle; }
 .eb-big { margin-top: 6px; font-size: 14px; color: #DCE6EE; } .eb-big b { color: #F2C230; font-family: ui-monospace, Consolas, monospace; }
 .eb-big span { color: #8EA3B5; font-size: 12px; }
-.eb-p3 { margin-top: 12px; }
+.eb-p3 { margin-top: 0; }
 .eb-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .eb-gb { width: 170px; } .eb-pf { width: 300px; }
 .eb-gt { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8EA3B5; margin-bottom: 4px; }
@@ -335,6 +340,7 @@
 .eb-ring > div { width: 84px; height: 84px; border-radius: 50%; background: #0E1620; display: grid; place-items: center; color: #DCE6EE; font-size: 13px; }
 .eb-ring b { font: 700 28px ui-monospace, Consolas, monospace; color: #fff; }
 .eb-gs { font-size: 11.5px; color: #8EA3B5; } .eb-gd { margin-top: 8px; font-size: 12.5px; color: #AFC0CF; } .eb-gd b { color: #F2C230; }
+@media (max-width: 1100px) { .eb-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 900px) { .eb-grid { grid-template-columns: 1fr; } .eb-strip { flex-wrap: wrap; } .eb-arrow { display: none; } }
 
 /* how a slice is rebuilt (odin_fbp_explain.js): one point, the frequencies, the filters */

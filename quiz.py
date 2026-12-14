@@ -687,7 +687,10 @@ class Quiz:
             p["sig"] = p["sig"] or _sig_figures(p["value"], p["tol"])
         rule = ('<div class="twq-fmt">' + "; ".join(
             f"{html.escape(p['label'])}: <b>{p['sig']} significant figure{'s' if p['sig'] > 1 else ''}</b> (accepted "
-            f"within ±{_tol(p['tol'])}{' ' + p['unit'] if p['unit'] else ''})" for p in P) + ".</div>")
+            f"within ±{_tol(p['tol'])}{' percentage points' if p['unit'] == '%' else (' ' + p['unit'] if p['unit'] else '')}"
+            # a part computed from the other boxes (her remark of 2026-12-14: "kept" was checked against the value of
+            # her own b, which the rule did not say)
+            f"{' of the value your other answers give' if p.get('f') else ''})" for p in P) + ".</div>")
         head = w.HTMLMath(f'<div class="twq-q">{html.escape(title or item["id"])}</div>{_md(text)}{rule}')
         boxes = [w.Text(placeholder="your value", layout=w.Layout(width="120px")) for _ in P]
         row = w.HBox([w.HBox([w.Label(p["label"]), b_, w.Label(p["unit"])], layout=w.Layout(margin="0 18px 0 0"))
@@ -722,7 +725,19 @@ class Quiz:
             reveal.layout.display = "" if _can_reveal(item) or teacher_view() else "none"
 
         def show_answer():
-            fb.value = _box("ans", f"Answer: {ans()}. {explanation}")
+            mine = ""
+            try:                     # a part computed from the other boxes: its value for what the student typed
+                xs = [float(b_.value.strip().replace(",", ".").replace(" ", "").replace("−", "-")) for b_ in boxes]
+                own = [(p, p["f"](xs)) for p in P if p.get("f")]
+                if own:
+                    given = ", ".join(f"{q['label']} = {x:g}{' ' + q['unit'] if q['unit'] else ''}"
+                                      for q, x in zip(P, xs) if not q.get("f"))
+                    mine = (" With the values you typed (" + given + "), the expected value is " + ", ".join(
+                        f"{p['label']} = **{_round(v, p['sig'])}{' ' + p['unit'] if p['unit'] else ''}**" for p, v in own)
+                        + ": that is what your answer is checked against.")
+            except (ValueError, TypeError, ZeroDivisionError):
+                pass
+            fb.value = _box("ans", f"Answer: {ans()}.{mine} {explanation}")
             reveal.layout.display = "none"
 
         def on_reveal(_):

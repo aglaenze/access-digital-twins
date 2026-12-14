@@ -105,11 +105,8 @@ A ratio of 3 to 4 says *hydrogen*, but a referee could still say: *a dry grain t
 for instance* (the tomography has already ruled out two grains one behind the other). The objection is serious: salt
 (halite, NaCl) has been found inside Martian meteorites, and its chlorine absorbs neutrons so strongly that, in the
 beam of your camera, a grain of salt is **3.4 times** as dark as the matrix, without a single atom of hydrogen.
-
-ODIN can tell them apart: it knows the **wavelength** of every neutron (its "color"), from its time of flight since
-the pulse of the source; a reactor instrument like ICON can only do it by throwing most of its neutrons away (with a
-velocity selector). **How does the color unmask the salt?** Find out in three steps, one after the other.
 """)
+    P.code("M.kit.color_intro(M)")
     P.code("M.kit.maja(\"Salt could fake hydrogen. Go through the three steps in order: in the second one, you will see "
            "why a single image can be fooled.\")")
     P.code("M.kit.suspects_explain(M)")

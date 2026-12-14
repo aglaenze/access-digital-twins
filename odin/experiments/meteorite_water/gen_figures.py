@@ -14,6 +14,10 @@ meteorite_sinogram.png   How a sinogram is made (module 3, her request of 2026-1
                          45° and 90°, the shadow of a grain on the camera at x' = x cos θ + z sin θ, and the profiles
                          stacked, one line per angle: the grain draws a sine curve. Computed (projections of a drawn
                          slice), not data.
+meteorite_selector.png   A velocity selector (module 4, part 3, the bubble on "velocity selector", her request of
+                         2026-12-14): the drum unrolled, seen from the turning blades (only one speed runs along the
+                         channels), and the cold spectrum of ICON (Giller et al. 2008, as kit.icon_spectrum) with the band a
+                         selector of Δλ/λ = 15 % passes at 4 Å: about 5 % of the neutrons.
 """
 import os
 
@@ -320,6 +324,57 @@ def magnification():
     fig.savefig(os.path.join(FIG, "meteorite_magnification.png"), dpi=130)
     plt.close(fig)
 
+def selector():
+    """A velocity selector: the unrolled drum in the frame of the blades, and the band it keeps from ICON's spectrum."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(9.6, 3.5), gridspec_kw=dict(width_ratios=[1.05, 1]))
+    # (a) the drum unrolled: x along the beam, y around the drum; in the frame of the turning blades a neutron of
+    # speed v moves on a straight line of slope u/v (u: the speed of the blades); the blades are tilted for one speed
+    L, Hh, slope, gap = 4.0, 3.0, 0.45, 0.6
+    box = plt.Rectangle((0, 0), L, Hh, fc="#F4F1EC", ec=INK, lw=1.2)
+    a.add_patch(box)
+    for y0 in np.arange(-2.4, 3.01, gap):                       # the blades, clipped to the drum
+        ln, = a.plot([0, L], [y0, y0 + slope * L], color="#6B7280", lw=3, solid_capstyle="butt")
+        ln.set_clip_path(box)
+    a.set_xlim(-1.4, L + 1.5); a.set_ylim(-0.4, Hh + 0.5)
+    # one neutron per channel, each entering at the middle of its channel (channel centers: blades + gap / 2)
+    for v, col, yc in ((slope, "#16A34A", 0.3), (0.25, "#2563EB", 0.9), (0.95, "#DC2626", 1.5)):
+        xe = L if v == slope else min(L, (gap / 2) / abs(v - slope))
+        a.annotate("", xy=(xe, yc + v * xe), xytext=(-1.1, yc - v * 1.1), arrowprops=dict(arrowstyle="-|>", color=col, lw=2.4))
+        if v == slope:
+            a.annotate("", xy=(L + 1.2, yc + v * (L + 1.2)), xytext=(L, yc + v * L),
+                       arrowprops=dict(arrowstyle="-|>", color=col, lw=2.4))
+        else:
+            a.plot(xe, yc + v * xe, "x", color=col, ms=12, mew=3, zorder=5)
+    a.text(-1.25, Hh + 0.35, "Inside the selector, opened flat: neutrons go left to right", fontsize=9.5, color=INK, weight="bold")
+    from matplotlib.lines import Line2D
+    a.legend(handles=[Line2D([], [], color=c, lw=2.2, label=t) for c, t in (("#16A34A", "right speed: through"),
+             ("#DC2626", "too slow: absorbed"), ("#2563EB", "too fast: absorbed"))], loc="upper center",
+             bbox_to_anchor=(0.5, 0.0), ncol=3, fontsize=8, frameon=False, handlelength=1.4, columnspacing=1.0)
+    a.axis("off")
+    # (b) the spectrum of ICON and the band kept
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("k", os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit.py"))
+    k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
+    lam = np.linspace(0.5, 12, 1200)
+    f = k.icon_spectrum(lam)
+    l0 = 4.0
+    tri = np.clip(1 - np.abs(lam - l0) / (0.15 * l0), 0, None)
+    lam2 = np.linspace(0.3, 30, 30000)
+    f2 = k.icon_spectrum(lam2)
+    kept = np.trapezoid(f2 * np.clip(1 - np.abs(lam2 - l0) / (0.15 * l0), 0, None), lam2) / np.trapezoid(f2, lam2)
+    b.fill_between(lam, f / f.max(), color="#CBD5E1", label="what the cold source gives")
+    b.fill_between(lam, f * tri / f.max(), color="#16A34A", label=f"what a selector at {l0:g} Å lets through")
+    b.set(xlabel="wavelength λ (Å)", ylabel="neutrons (relative)", xlim=(0.5, 12), ylim=(0, 1.08))
+    b.set_title(f"ICON: one color at a time, about {100 * kept:.0f} % of the neutrons", fontsize=10)
+    b.legend(frameon=False, fontsize=8.5)
+    for sp in ("top", "right"):
+        b.spines[sp].set_visible(False)
+    plt.tight_layout()
+    fig.savefig(os.path.join(FIG, "meteorite_selector.png"), dpi=120)
+    plt.close(fig)
+    return kept
+
+
 if __name__ == "__main__":
     magnification()
     colors()
@@ -327,4 +382,5 @@ if __name__ == "__main__":
     backproj()
     question()
     sinogram()
+    selector()
     print("figures/meteorite_question.png, figures/meteorite_sinogram.png")
