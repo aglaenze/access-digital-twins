@@ -584,3 +584,21 @@
 .bb-steps div { position: relative; padding-left: 26px; line-height: 1.45; }
 .bb-steps i { position: absolute; left: 0; top: 1px; font-style: normal; width: 18px; height: 18px; border-radius: 50%; background: #F2C230; color: #111; font: 700 11px system-ui; display: inline-flex; align-items: center; justify-content: center; }
 .bb-steps b { color: #F2C230; }
+/* Objection 1 in steps (odin_blur.js, her remark of 2026-12-14) */
+.bs-step { border: 1px solid #22384B; border-radius: 10px; padding: 8px 10px; margin-top: 8px; background: rgba(255,255,255,.015); transition: opacity .2s; }
+.bs-step.lock { opacity: .38; pointer-events: none; filter: grayscale(.6); }
+.bs-step.done { border-color: #2C6E68; }
+.bs-h { display: flex; align-items: center; gap: 8px; font: 600 13.5px system-ui, sans-serif; color: #E6EDF3; }
+.bs-h i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: #F2C230; color: #111; font: 700 11.5px system-ui; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.bs-step.done .bs-h i { background: #4FD1C5; }
+.bs-tick { margin-left: auto; color: #4FD1C5; }
+.bs-b { margin-top: 6px; }
+.bs-t { font-size: 13px; line-height: 1.5; color: #C5D2DE; margin-bottom: 6px; }
+.bs-ask { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #E6EDF3; }
+.bs-in { width: 90px; background: #0B141D; color: #F2C230; border: 1px solid #35506A; border-radius: 6px; padding: 4px 8px; font: 600 13.5px ui-monospace, Consolas, monospace; }
+.bs-fb { font-size: 12.5px; margin-top: 4px; line-height: 1.45; }
+.bs-hint { color: #AFC0CF; }
+.bs-ok { font-size: 12.5px; margin-top: 4px; }
+.bs-chain { margin: 6px 0; padding: 6px 10px; border-left: 3px solid #4FD1C5; background: rgba(79,209,197,.06); }
+.bs-chain div { position: relative; padding-left: 22px; margin: 3px 0; }
+.bs-chain i { position: absolute; left: 0; font-style: normal; font-weight: 700; color: #4FD1C5; }

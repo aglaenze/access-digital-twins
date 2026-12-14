@@ -59,9 +59,10 @@ Your card was measured in a blurred tomography. In a grain barely larger than th
 excess over the matrix to its surroundings, so $\Sigma$ on the card is **too low**. You measured the blur yourself, on the
 sharp face of the piece: it tells how much the center of the grain keeps, and so how much to lift it.
 
-**Your mission**: on panel **A** of the bench below, lift the true grain until, once blurred, its center falls on your
-card. Panel **B** then sets your numbers beside those of Naver *et al.*, measured at ICON without blur: which of them
-can be compared?
+**Your mission**: on panel **A** of the bench below, four steps, one after the other: your blur, what the center of
+your grain keeps, the true grain lifted until, once blurred, it falls on your card, and its water (Q2). On panel **B**,
+three steps set your numbers beside those of Naver *et al.*, measured at ICON without blur: which of them can be
+compared (Q3)?
 """)
     P.code("M.kit.blur_bench(M)")
     P.code(r"""
@@ -69,18 +70,25 @@ t = M.truth
 s_corr = M.kit.corrected_sigma(M)
 w_corr = M.kit.water_pct(M, s_corr)
 k_b = M.kit.blur_k(M)[0]
-q.number("**Corrected for the blur.** With the true Σ of your grain found on panel A, what is its water by mass "
-         "(%, one decimal)?",
-         value=w_corr, tol=0.06, rel=True, unit="%",
-         mistakes=[(3 * w_corr, "that is f, the fraction of the volume; by mass divide by 3"),
-                   (M.kit.water_pct(M, (M.kit.best_card(M) or {"sigma": s_corr})["sigma"]),
-                    "that is your card as measured: the blur is not corrected yet")],
-         hints=["Panel A gives the true Σ of the grain; then the mixer of part 1: f = (Σ − Σ_clast) / Σ_water, and by "
-                "mass f / 3."],
-         explanation=f"The center keeps k = {k_b:.2f} of the excess, so Σ = matrix + excess / k ≈ {s_corr:.2f} cm⁻¹, "
-                     f"and water ≈ {w_corr:.1f} % by mass. This is still a little low if the grain is thinner than "
-                     "0.12 mm in the direction you measured, and the correction assumes a round grain.",
-         title="Q2. Corrected for the blur")
+sc, sw = t["sigma_clast"], t["sigma_water"]
+f_corr = (s_corr - sc) / sw
+# three boxes, each checked with the values typed before it (her remark of 2026-12-14: Q2 was hard to answer, guide a
+# little more): the true Σ of panel A, then the mixer, then the mass
+q.numbers("**Corrected for the blur.** Follow step 4 of panel A: the true Σ of your grain, the fraction f of its "
+          "volume filled with water, and its water by mass.",
+          [dict(label="Σ true", value=s_corr, tol=0.03, unit="cm⁻¹", sig=3,
+                hint="Panel A, step 3: the height of the true grain when the blurred center sits on your card."),
+           dict(label="f", value=f_corr, f=lambda xs: (xs[0] - sc) / sw, tol=0.01, sig=2,
+                hint=f"f = (Σ true − {sc:.2f}) / {sw:.2f}: the excess of your grain over a dry clast, divided by "
+                     "what pure water would add."),
+           dict(label="water by mass", value=100 * f_corr / 3, f=lambda xs: 100 * xs[1] / 3, tol=0.3, unit="%",
+                sig=2, hint="In 1 cm³ of grain, f cm³ of water weigh f g, the whole about 3.0 g: f / 3, in %.")],
+          hints=["Each box is checked with the numbers you typed before it: a mistake in Σ does not count twice."],
+          explanation=f"The center keeps k = {k_b:.2f} of the excess, so Σ true = matrix + (card − matrix) / k ≈ "
+                      f"{s_corr:.2f} cm⁻¹; f = ({s_corr:.2f} − {sc:.2f}) / {sw:.2f} = {f_corr:.3f}; by mass "
+                      f"{f_corr:.3f} / 3 = **{100 * f_corr / 3:.1f} %**. This is still a little low if the grain is "
+                      "thinner than 0.12 mm in the direction you measured, and the correction assumes a round grain.",
+          title="Q2. Corrected for the blur")
 q.choice("**Like with like.** Naver *et al.* measured this grain without blur at ICON: 1.9 against 0.45 cm⁻¹ for the "
          "matrix, at 1.8 Å. Why not simply multiply that ratio by Σ of the matrix in ODIN's beam to correct your grain?",
          ["Because the ratio depends on the wavelength: their 1.8 Å is not ODIN's mixture of wavelengths.",

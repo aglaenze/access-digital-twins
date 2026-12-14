@@ -3610,6 +3610,9 @@ def blur_bench(M):
                             sigma_matrix=float(t["sigma_matrix"]), lam_mean=float(t["lam_mean"]),
                             lam=[float(v) for v in lf], sig_matrix=[float(v) for v in sm],
                             ratio_18=sh18 / sm18, ratio_odin=float(t["ratio_true"]),
+                            ratio=[float(a / b_) for a, b_ in zip(sh, sm)],
+                            sigma_clast=float(t["sigma_clast"]), sigma_water=float(t["sigma_water"]),
+                            module_edge=M.renumber("module 4"),
                             measured=meas, module_color=M.renumber("module 4")),
                    state=dict(M._state().get("blur") or {}))
     wd.observe(lambda ch: M._save_state(blur=dict(ch["new"])), "state")
