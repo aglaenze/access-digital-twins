@@ -3345,8 +3345,39 @@ def water_lab(M):
                              maja_cards=theirs, sigma_clast=float(t["sigma_clast"]), sigma_water=float(t["sigma_water"]),
                              sigma_matrix=float(t["sigma_matrix"])),
                     state=dict(M._state().get("water") or {}))
-    wd.observe(lambda ch: M._save_state(water=dict(ch["new"])), "state")
+    def saved(ch):
+        old = (ch["old"] or {}).get("pick")
+        M._save_state(water=dict(ch["new"]))
+        if (ch["new"] or {}).get("pick") != old:
+            for fn in list(_ON_PICK.values()):
+                fn()
+    wd.observe(saved, "state")
     display(wd)
+
+
+# What waits for the card of the mixer (her remark of 2026-12-14: Q1 of module 5 "disappeared": its cell ran before a
+# card was picked, said "pick one above first", and never came back when one was). Keyed by the cell.
+_ON_PICK = {}
+
+
+def after_pick(M, key, fn, text):
+    """Show text until a card is picked in the mixer, then fn(card) in its place; again when the card changes."""
+    import ipywidgets as w
+    from IPython.display import display
+    from page_output import into
+    out = w.Output()
+    display(out)
+
+    def show():
+        c = water_pick(M)
+        out.clear_output()
+        with into(out):
+            if c is None:
+                display(w.HTML(f"<div class='tw-note'><i>{text}</i></div>"))
+            else:
+                fn(c)
+    _ON_PICK[key] = show
+    show()
 
 
 def water_pick(M):

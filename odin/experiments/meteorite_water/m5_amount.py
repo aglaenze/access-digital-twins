@@ -32,10 +32,7 @@ water until its $\Sigma$ meets yours. The mass is up to you.
     P.code("M.kit.water_lab(M)")
     P.code(r"""
 t = M.truth
-c = M.kit.water_pick(M)
-if c is None:
-    M.md("*Q1 reads the card you chose in the mixer: pick one above first.*")
-else:
+def q1(c):
     w = M.kit.water_pct(M, c["sigma"])
     q.number(f"**How much water?** The water by **mass** in the grain of your card (Σ = {c['sigma']:.2f} cm⁻¹), in %:",
              value=w, tol=max(0.15, 0.05 * abs(w)), unit="%",
@@ -49,6 +46,7 @@ else:
                          f"The largest H-rich region of the model holds {100 * t['water_mass_formula']:.1f} %: yours is "
                          "lower, because the blur of the tomography lowers the Σ of a small grain (part 2 corrects it).",
              title="Q1. How much water?")
+M.kit.after_pick(M, "q1", q1, "Q1 reads the card you chose in the mixer: pick one above, and it appears here.")
 """)
     P.code(r"""
 M.kit.maja("Objection 1. <i>Your grain is small and your tomography blurred. Isn't your number too low?</i>",
