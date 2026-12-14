@@ -3534,8 +3534,9 @@ def open_box(M):
     import ipywidgets as w
     from IPython.display import display
     t = M.truth
-    btn = w.Button(description="Open the box", icon="unlock", button_style="warning", layout=w.Layout(width="auto"))
-    out = w.HTML()
+    btn = w.Button(description="Open the box", icon="unlock", button_style="warning",
+                    layout=w.Layout(width="auto", align_self="flex-start"))
+    out = w.HTML(layout=w.Layout(width="100%"))     # the whole width (her remark of 2026-12-14)
 
     def show(_=None):
         c = best_card(M)
@@ -3554,7 +3555,7 @@ def open_box(M):
         vals = [v for _, v, _, _, _ in pts if v is not None]
         hi = max(vals) * 1.15 + 0.5
         X = lambda v: 40 + 800 * v / hi
-        svg = ["<svg viewBox='0 0 880 250' style='width:100%;max-width:880px;background:#0E1620;border-radius:12px;"
+        svg = ["<svg viewBox='0 0 880 250' style='width:100%;display:block;background:#0E1620;border-radius:12px;"
                "font-family:system-ui'>"]
         for k in range(0, int(hi) + 1, max(1, int(hi // 8) or 1)):
             svg.append(f"<line x1='{X(k)}' x2='{X(k)}' y1='20' y2='205' stroke='#1F2D3B'/>"
@@ -3569,10 +3570,13 @@ def open_box(M):
             if e:
                 svg.append(f"<rect x='{X(v - e)}' y='{y - 7}' width='{max(2, X(v + e) - X(v - e))}' height='14' "
                            f"fill='{col}' opacity='.3' rx='3'/>")
+            # the labels on the side with room, so that none is cut at the right edge
+            right = X(v) < 480
+            tx, anc = (X(v) + 14, "start") if right else (X(v) - 14, "end")
             svg.append(f"<circle cx='{X(v)}' cy='{y}' r='8' fill='{col}' stroke='#0E1620' stroke-width='2'/>"
-                       f"<text x='{X(v) + 14}' y='{y - 2}' fill='{col}' font-size='13' font-weight='600'>{lab}: "
-                       f"{v:.1f} %" + (f" ± {e:.1f}" if e else "") + f"</text><text x='{X(v) + 14}' y='{y + 13}' "
-                       f"fill='#8EA3B5' font-size='11'>{note}</text>")
+                       f"<text x='{tx}' y='{y - 2}' text-anchor='{anc}' fill='{col}' font-size='13' font-weight='600'>"
+                       f"{lab}: {v:.1f} %" + (f" ± {e:.1f}" if e else "") + f"</text><text x='{tx}' y='{y + 13}' "
+                       f"text-anchor='{anc}' fill='#8EA3B5' font-size='11'>{note}</text>")
         svg.append("</svg>")
         gap = (f"The blur moved your value by <b>{corr - raw:+.1f}</b> points; the noise, ± {err:.1f}. "
                if raw is not None and err else "")
@@ -3582,7 +3586,7 @@ def open_box(M):
         M._save_state(box_opened=True)
 
     btn.on_click(show)
-    display(w.VBox([btn, out]))
+    display(w.VBox([btn, out], layout=w.Layout(width="100%", align_items="stretch")))
     if M._state().get("box_opened"):
         show()
 
