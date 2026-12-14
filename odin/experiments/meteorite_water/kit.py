@@ -2135,6 +2135,9 @@ CHAR_CSS = """<style>
 .ch-b:before {content:""; position:absolute; left:-8px; top:18px; width:14px; height:14px; background:#fff;
   border-left:1px solid #D5D9D1; border-bottom:1px solid #D5D9D1; transform:rotate(45deg)}
 .ch-n {font-weight:700; font-size:13px} .ch-n span {font-weight:400; color:#6C7A86; margin-left:6px; font-size:12px}
+/* the dark view (twin.css): the bubble stays a light card, so it keeps its dark ink (the light ink of the page made
+   its text vanish on the white bubble, 2026-12-14) */
+html[data-theme="dark"] .ch-b, html[data-theme="dark"] .ch-b b, html[data-theme="dark"] .ch-b strong {color:#1B1F24}
 </style>"""
 
 
