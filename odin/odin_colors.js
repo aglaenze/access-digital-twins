@@ -123,7 +123,7 @@ function render({ model, el: root }) {
   const ana = el("div", { class: "cr-ana" }, root);
   const a1 = el("div", { class: "bp-p" }, ana); el("div", { class: "bp-h", text: "A · Your rock in colors" }, a1);
   const wC = el("div", { class: "cr-img cr-color" }, a1), cvC = el("canvas", {}, wC), ovC = sv("svg", { class: "cr-ovs", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, wC);
-  el("div", { class: "st-note", html: "Each color is one band of wavelength (blue: 1–2 Å … red: 6–8 Å), scaled to the rock. A grain that stops the slow neutrons more turns <b>blue</b>. Yellow: the pixels of your grain; dashed: the rock around it." }, a1);
+  el("div", { class: "st-note", html: "Each color is one band of wavelength (blue: 1–2 Å … red: 6–8 Å), scaled to the rock. A grain that stops the slow neutrons more turns <b>blue</b>. <b style='color:#F2C230'>Yellow</b>: the pixels of your grain (the darkest ones inside the small white square). <b style='color:#4FD1C5'>Cyan band</b>: the rock around it, the reference the grain is compared with." }, a1);
   const a2 = el("div", { class: "bp-p" }, ana); el("div", { class: "bp-h", text: "B · Your grain, color by color" }, a2);
   const strip = el("div", { class: "cr-strip" }, a2);
   el("div", { class: "st-note", text: "Transmission around your grain in each band (the same gray scale). Under each: how much darker the grain is than the rock around it." }, a2);
@@ -208,8 +208,16 @@ function render({ model, el: root }) {
     ovC.innerHTML = "";
     const P = (x, y) => [100 * (x - x0) / span, 100 * (1 - (y - y0 + 1) / span)];
     for (const i of D.mask) { const [X, Y] = P(i % n, Math.floor(i / n)); sv("rect", { x: X, y: Y, width: 100 / span, height: 100 / span, fill: "none", stroke: "#F2C230", "stroke-width": 0.6, "vector-effect": "non-scaling-stroke" }, ovC); }
-    { const [X1, Y1] = P(D.ix - D.hr, D.iy + D.hr); sv("rect", { x: X1, y: Y1, width: 100 * (2 * D.hr + 1) / span, height: 100 * (2 * D.hr + 1) / span, fill: "none", stroke: "#E6FFFB", "stroke-dasharray": "3 2", "vector-effect": "non-scaling-stroke" }, ovC); }
-    { const [X1, Y1] = P(D.ix - D.hb, D.iy + D.hb); sv("rect", { x: X1, y: Y1, width: 100 * (2 * D.hb + 1) / span, height: 100 * (2 * D.hb + 1) / span, fill: "rgba(0,0,0,.25)", stroke: "#E6FFFB", "stroke-dasharray": "3 2", "vector-effect": "non-scaling-stroke" }, ovC); }
+    // her question of 2026-12-14 ("why two dashed frames?"): the two squares do not mean the same thing. The ring
+    // between them is the rock taken as reference (a cyan band); the small square only bounds where the darkest
+    // pixels of the grain are looked for (thin white line)
+    {
+      const [X1, Y1] = P(D.ix - D.hr, D.iy + D.hr), w1 = 100 * (2 * D.hr + 1) / span;
+      const [X2, Y2] = P(D.ix - D.hb, D.iy + D.hb), w2 = 100 * (2 * D.hb + 1) / span;
+      sv("path", { d: `M${X1},${Y1}h${w1}v${w1}h${-w1}Z M${X2},${Y2}v${w2}h${w2}v${-w2}Z`, "fill-rule": "evenodd",
+                   fill: "rgba(79,209,197,.22)", stroke: "#4FD1C5", "stroke-width": 1.6, "vector-effect": "non-scaling-stroke" }, ovC);
+      sv("rect", { x: X2, y: Y2, width: w2, height: w2, fill: "none", stroke: "#E6FFFB", "stroke-width": 0.8, "stroke-dasharray": "2 2", "vector-effect": "non-scaling-stroke" }, ovC);
+    }
     // B: the grain in each band, gray, the same scale
     strip.innerHTML = "";
     for (let b = 0; b < nb; b++) {
@@ -285,7 +293,7 @@ function render({ model, el: root }) {
     say(both ? "Both curves pass through your points, each with its own scale: these colors alone do not tell the two suspects apart." :
       none ? "Neither curve passes through your points. Look at panel A: are the yellow pixels on your grain?" :
       `Only one curve passes through your points: <b>${D.fits[Object.keys(D.fits).find((k) => D.fits[k].chi === Math.min(...best))].label}</b>.`);
-    fitTxt.innerHTML = `<b>How the page reads your images.</b> In each band of wavelength it adds the neutrons of the pixels of your grain (yellow, panel A) and of the rock around it (dashed ring), divides by the open beam, and compares the two: the <b>contrast</b> of the grain (panel B, then the points of panel C, with the error of the counting). Beside them, what each suspect would give: its Σ minus that of the matrix, computed by NCrystal for its composition, and multiplied by one <b>scale</b> (the thickness of the grain, unknown) chosen to pass as close as possible to your points. The <b>misfit</b> says how close: near 1, the curve passes through your points within their error bars; much larger, it cannot, whatever the scale. Here: ${h[0]} ${h[1].toFixed(1)}, ${o[0]} ${o[1].toFixed(1)}. Move a scale to see that no other value does better.`;
+    fitTxt.innerHTML = `<b>How the page reads your images.</b> In each band of wavelength it adds the neutrons of the pixels of your grain (yellow, panel A) and of the rock around it (the cyan band), divides by the open beam, and compares the two: the <b>contrast</b> of the grain (panel B, then the points of panel C, with the error of the counting). Beside them, what each suspect would give: its Σ minus that of the matrix, computed by NCrystal for its composition, and multiplied by one <b>scale</b> (the thickness of the grain, unknown) chosen to pass as close as possible to your points. The <b>misfit</b> says how close: near 1, the curve passes through your points within their error bars; much larger, it cannot, whatever the scale. Here: ${h[0]} ${h[1].toFixed(1)}, ${o[0]} ${o[1].toFixed(1)}. Move a scale to see that no other value does better.`;
   }
 
   function fromData() {
