@@ -45,7 +45,7 @@ function render({ model, el: root }) {
   const out = el("div", { class: "ph-out" }, root);
   let iS = 0;
 
-  const L = 54, R = 545, T = 14, B = 250, lo = c.bins[0], hi = c.bins[c.bins.length - 1];
+  const L = 74, R = 545, T = 14, B = 250, lo = c.bins[0], hi = c.bins[c.bins.length - 1];
   const X = (v) => L + (R - L) * (v - lo) / (hi - lo), Xi = (px) => lo + (hi - lo) * (px - L) / (R - L);
   const centers = c.bins.slice(0, -1).map((b, i) => (b + c.bins[i + 1]) / 2), dB = c.bins[1] - c.bins[0];
   function stats(k, thr) {
@@ -62,7 +62,8 @@ function render({ model, el: root }) {
     svH.innerHTML = "";
     const k = model.get("smooth"), thr = model.get("thr"), s = stats(k, thr);
     const top_ = Math.log10(Math.max(...s.h) * 2), Y = (n) => n > 0 ? B - (B - T) * Math.log10(n) / top_ : B;
-    for (let e = 0; e <= top_; e++) { sv("line", { x1: L, x2: R, y1: Y(10 ** e), y2: Y(10 ** e), stroke: "#1F2D3B" }, svH); sv("text", { x: L - 6, y: Y(10 ** e) + 4, "text-anchor": "end", class: "cr-tk cr-sm", text: e === 0 ? "1" : `10${"⁰¹²³⁴⁵⁶⁷"[e]}` }, svH); }
+    for (let e = 0; e <= top_; e++) { sv("line", { x1: L, x2: R, y1: Y(10 ** e), y2: Y(10 ** e), stroke: "#1F2D3B" }, svH); sv("text", { x: L - 6, y: Y(10 ** e) + 4, "text-anchor": "end", class: "cr-tk", text: e === 0 ? "1" : `10${"⁰¹²³⁴⁵⁶⁷"[e]}` }, svH); }
+    sv("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 14 ${(T + B) / 2})`, text: "number of voxels (log)" }, svH);
     centers.forEach((v, i) => {
       const x0 = X(v - dB / 2), w = Math.max(1, X(v + dB / 2) - x0 - 0.5);
       sv("rect", { x: x0, y: Y(s.h[i]), width: w, height: B - Y(s.h[i]), fill: v > thr ? "#4FA3E0" : "#55677A" }, svH);
@@ -80,12 +81,12 @@ function render({ model, el: root }) {
   function drawC() {
     svC.innerHTML = "";
     const k = model.get("smooth"), thr = model.get("thr");
-    const L2 = 50, R2 = 445, T2 = 14, B2 = 250, t0 = 1.2, t1 = 4;
+    const L2 = 66, R2 = 445, T2 = 14, B2 = 250, t0 = 1.2, t1 = 4;
     const ts = []; for (let t = t0; t <= t1 + 1e-9; t += 0.05) ts.push(t);
     const ex = ts.map((t) => stats(k, t).excess);
     const ymax = Math.max(1, Math.ceil(Math.max(...ex.map(Math.abs)) * 1.2 * 2) / 2);
     const Xc = (t) => L2 + (R2 - L2) * (t - t0) / (t1 - t0), Yc = (v) => B2 - (B2 - T2) * (v + ymax * 0.1) / (ymax * 1.1);
-    for (let v = 0; v <= ymax; v += ymax > 2 ? 1 : 0.25) { sv("line", { x1: L2, x2: R2, y1: Yc(v), y2: Yc(v), stroke: "#1F2D3B" }, svC); sv("text", { x: L2 - 6, y: Yc(v) + 4, "text-anchor": "end", class: "cr-tk cr-sm", text: v.toFixed(v < 1 && ymax <= 2 ? 2 : 0) }, svC); }
+    for (let v = 0; v <= ymax; v += ymax > 2 ? 1 : 0.25) { sv("line", { x1: L2, x2: R2, y1: Yc(v), y2: Yc(v), stroke: "#1F2D3B" }, svC); sv("text", { x: L2 - 6, y: Yc(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(v < 1 && ymax <= 2 ? 2 : 0) }, svC); }
     for (let t = 2; t <= 4; t++) sv("text", { x: Xc(t), y: B2 + 16, "text-anchor": "middle", class: "cr-tk", text: t }, svC);
     sv("text", { x: (L2 + R2) / 2, y: 292, "text-anchor": "middle", class: "cr-ax", text: "threshold" }, svC);
     sv("text", { x: 12, y: (T2 + B2) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 12 ${(T2 + B2) / 2})`, text: "excess (% of the voxels)" }, svC);

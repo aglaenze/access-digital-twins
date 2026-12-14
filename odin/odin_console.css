@@ -418,7 +418,7 @@
 .cr-kv { color: #AFC0CF; font-size: 12.5px; }
 .cr-kv b { color: #F2C230; }
 @media (max-width: 1000px) { .cr-cnt, .cr-ana { grid-template-columns: 1fr; } .cr-row { grid-template-columns: 1fr; } .cr-krow { grid-template-columns: 1fr; } }
-.cr-tk.cr-sm { font-size: 9.5px; }
+.cr-tk.cr-sm { font-size: 11.5px; }   /* 9.5 px was unreadable (her remark of 2026-12-14) */
 .cr-svg { touch-action: none; }
 .cr-cur { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin-top: 8px; padding: 7px 12px; border-radius: 8px; background: rgba(242, 194, 48, .08); border: 1px solid rgba(242, 194, 48, .35); font-size: 13px; color: #DCE6EE; }
 .cr-cur b { color: #F2C230; font-family: ui-monospace, Consolas, monospace; }
