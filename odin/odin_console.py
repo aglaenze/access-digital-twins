@@ -265,6 +265,23 @@ if anywidget is not None:
         slope = traitlets.Float(0.0).tag(sync=True)
         request = traitlets.Int(0).tag(sync=True)
 
+    class ExprLine(anywidget.AnyWidget):
+        """The expression line of the image calculator (odin_expr.js): the keys and the cursor, placed by a click."""
+        _esm = HERE / "odin_expr.js"
+        _css = """
+.ex-line {font: 600 22px/1.4 monospace; background: #14202B; color: #7FE0A3; border-radius: 8px; padding: 10px 14px;
+          min-height: 34px; cursor: text; outline: none; user-select: none}
+.ex-line:focus {box-shadow: 0 0 0 2px #F2C230}
+.ex-tok {padding: 0 4px}
+.ex-caret {display: inline-block; width: 3px; height: 1.1em; background: #F2C230; vertical-align: -3px;
+           animation: exblink 1s steps(1) infinite}
+.ex-empty {color: #8A97A3; font-weight: 400; padding-left: 6px}
+.ex-help {color: #566057}
+@keyframes exblink {50% {opacity: 0}}
+"""
+        tokens = traitlets.List().tag(sync=True)
+        pos = traitlets.Int(0).tag(sync=True)
+
 
 def t_explorer(T, half_mm, grain_mm=0.15, smooth_mm=0.035, probe=None, save=None):
     """The explorer of a transmission image T (rows y from the bottom), of half-width half_mm; save(probe) keeps the

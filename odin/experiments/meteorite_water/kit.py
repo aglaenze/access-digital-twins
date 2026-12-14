@@ -1753,10 +1753,11 @@ def image_calculator(M, result=None):
     from IPython.display import display
     st = {"tokens": list((M._state().get("calc") or {}).get("tokens") or []), "letters": {}, "fails": 0}
     st["pos"] = len(st["tokens"])          # the cursor: where the next key goes (her request of 2026-12-10: edit the
-                                           # expression without clearing it all)
+                                           # expression without clearing it all; 2026-12-14: placed by a click too)
+    import odin_console
     shelf = live_view.FigureImage()
     shelf_txt = w.HTML()
-    expr = w.HTML()
+    expr = odin_console.ExprLine(tokens=list(st["tokens"]), pos=st["pos"])
     keys = w.HBox(layout=w.Layout(flex_flow="row wrap"))
     ops = [w.Button(description=o, layout=w.Layout(width="48px")) for o in ("+", "−", "×", "÷", "(", ")")]
     back = w.Button(description="⌫", tooltip="remove the key before the cursor", layout=w.Layout(width="48px"))
@@ -1773,16 +1774,22 @@ def image_calculator(M, result=None):
 
     def show_expr():
         st["pos"] = max(0, min(st["pos"], len(st["tokens"])))
-        caret = ("<span style='display:inline-block;width:3px;height:1.1em;background:#F2C230;vertical-align:-3px;"
-                 "margin:0 3px;animation:clb 1s steps(1) infinite'></span>")
-        toks = list(st["tokens"])
-        txt = (" ".join(toks[:st["pos"]]) + caret + " ".join(toks[st["pos"]:])) if toks else (
-            caret + "<span style='color:#8A97A3'>(press the keys of your images and signs)</span>")
-        expr.value = ("<style>@keyframes clb {50% {opacity:0}}</style>"
-                      "<div style='font:600 22px/1.4 monospace;background:#14202B;color:#7FE0A3;border-radius:8px;"
-                      f"padding:10px 14px;min-height:34px'>{txt}</div>"
-                      "<small style='color:#566057'>◀ ▶ move the cursor (yellow): a key goes in there, ⌫ removes the "
-                      "key before it.</small>")
+        toks, pos = list(st["tokens"]), st["pos"]
+        st["sync"] = True
+        try:
+            with expr.hold_sync():
+                expr.tokens, expr.pos = toks, pos
+        finally:
+            st["sync"] = False
+
+    def from_line(_=None):
+        # a click, an arrow key or Backspace in the expression line itself
+        if st.get("sync"):
+            return
+        st["tokens"] = list(expr.tokens)
+        st["pos"] = max(0, min(expr.pos, len(st["tokens"])))
+
+    expr.observe(from_line, ["tokens", "pos"])
 
     def press(k):
         st["tokens"].insert(st["pos"], k)
