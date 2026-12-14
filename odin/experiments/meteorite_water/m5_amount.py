@@ -155,14 +155,18 @@ q.number(f"**The noise.** On the bench above, put the ball at **0.06 mm** (about
                               "about ±30 %). Neighboring voxels are not independent (the filter and the blur correlate "
                               "them): the true uncertainty is about twice larger."),
          title="Q4. The noise")
-q.choice("**What limits you?** Compare the noise with the correction of the blur.",
-         ["The blur: it moves the value by several points of water, the noise by a fraction of a point.",
+M.kit.limits_compare(M)
+q.choice("**What limits you?** Press *Compare* above: your two numbers, in points of water. Which one limits your "
+         "result?",
+         ["The blur: it moves the value more than the noise scatters it, and always downward; counting longer would "
+          "not change it.",
           "The noise: it scatters every voxel, and a longer count would fix everything.",
           "Neither: both are far below one point of water, so the number can be taken as exact."],
-         answer=0, why={1: "A longer count lowers the noise, not the blur.",
-                        2: "Both are there; one is much larger."},
-         explanation="The blur dominates and always lowers the value: smaller pixels, a smaller pinhole or a shorter "
-                     "distance would help more than longer counts. That is what the referee wanted to read.",
+         answer=0, why={1: "A longer count lowers the noise, not the blur. Compare the two bars above.",
+                        2: "Both are there, and they matter for a number of a few % of water: compare their bars."},
+         explanation="The blur dominates and always lowers the value, while the noise moves it up or down: smaller "
+                     "pixels, a smaller pinhole or a shorter distance would help more than longer counts. That is what "
+                     "the referee wanted to read.",
          title="Q5. What limits you?")
 """)
     P.code(r"""
