@@ -3053,7 +3053,11 @@ def hardening_data(M):
     b.set(xlabel="wavelength λ (Å)", ylabel="Σ (cm⁻¹)", title="How much the rock removes, at each wavelength", ylim=(0, None))
     b.legend(frameon=False)
     plt.tight_layout()
-    plt.show()
+    # shown now, not at the end of the cell (her remark of 2026-12-14: with plt.show() the inline backend put the
+    # figure after X3, at the very end of module 3)
+    from IPython.display import display
+    display(fig)
+    plt.close(fig)
 
 
 # the dry suspect of the color test (her decision of 2026-12-11): a grain of salt, halite. Salt has been found inside
