@@ -148,7 +148,7 @@ function render({ model, el: root }) {
     const p = model.get("plan");
     gauge("Blur of a slice", `${Math.round(N.b * 1000)} µm`, `√((l·D/L)² + scint² + (2·voxel)²) = √(${Math.round(N.geo * 1000)}² + ${Math.round(N.cam.scint * 1000)}² + ${Math.round(2 * N.cam.pix * 1000)}²) µm`, N.rH >= 3);
     gauge("Voxel", `${Math.round(N.cam.pix * 1000 * 10) / 10} µm`, `field ${c.field_mm} mm ÷ ${p.px} px`, null);
-    gauge("Noise of one voxel σ", `${N.sVox.toPrecision(3)} cm⁻¹`, `counting noise ∝ (pixels)² / √(flux · n·t), n·t = ${fmtT(p.n * p.t)}; plus ${g0(p)} cm⁻¹ of texture of the matrix`, null);
+    gauge("Noise of one voxel σ", `${N.sVox.toPrecision(3)} cm⁻¹`, `√(counting² + texture²): counting noise ∝ (pixels across the camera)² / √(flux · n·t), n·t = ${fmtT(p.n * p.t)}; texture of the matrix (Σ really changes from voxel to voxel) ${g0(p)} cm⁻¹`, null);
     gauge("Noise of Measure Σ", `${N.sMeas.toPrecision(3)} cm⁻¹`, `a ball of ${Math.round(N.rBall * 1000)} µm holds ${N.nBall.toFixed(0)} voxels, but neighbors share the blur: it averages like ${Math.max(1, (N.sVox / N.sMeas) ** 2).toFixed(0)} independent ones, σ/√${Math.max(1, (N.sVox / N.sMeas) ** 2).toFixed(0)}`, N.rGhost < N.rH - 0.5);
     gauge("Streaks near the edges", p.n >= N.nRule / 16 ? "few" : p.n >= N.nRule / 32 ? "some" : "many", `(π/2)·(voxels across the piece) = ${N.nRule} angles would have none; module 3 took 30 with 512 px`, p.n >= N.nRule / 32);
     gauge("Twin's computing time", `≈ ${N.wall} min`, `${p.n + 2} images of ${p.px} px`, null);

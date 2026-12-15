@@ -44,17 +44,26 @@ your plan; she does not choose for you.
     P.code(r"""
 _a = M.kit.night_numbers(M, 512, 0.03, 20, 300)["s_vox"]
 _b = M.kit.night_numbers(M, 128, 0.03, 20, 300)["s_vox"]
+_tex = {px: M.kit.night_ctx(M)["noise"][px]["s"] for px in (512, 128)}       # the texture of the matrix, cm⁻¹
+_cnt = {px: float(np.sqrt(max(v ** 2 - _tex[px] ** 2, 0))) for px, v in ((512, _a), (128, _b))}
 q.numbers("Set the **30 mm** pinhole and **20** angles of **5 min**, then compare the camera **512 px** with **128 px**. "
           "Read the noise of one voxel σ on the gauge for each.",
           [dict(label="σ with 512 px", value=float(f"{_a:.3g}"), tol=0.02 * _a, unit="cm⁻¹"),
            dict(label="σ with 128 px", value=float(f"{_b:.3g}"), tol=0.02 * _b, unit="cm⁻¹"),
            dict(label="how many times smaller with 128 px?", value=round(_a / _b, 1), tol=0.05 * _a / _b)],
-          hints=["Set the pinhole, the angles and the exposure; click 512 px, read σ; click 128 px, read σ again.",
+          hints=["Set the pinhole, the angles and the exposure; click 512 px, read σ on the gauge *Noise of one voxel σ* "
+                 "(panel C); click 128 px, read σ again.",
                  "Divide the first σ by the second."],
-          explanation=f"With 128 px each pixel is 4 × 4 = 16 times larger: its counting noise in the slice falls 16 "
-                      f"times (the gauge: ∝ (pixels)²). But the matrix is not uniform: its own texture, about "
-                      f"0.03 to 0.06 cm⁻¹, stays whatever the neutrons. So σ falls only {_a / _b:.1f} times here: "
-                      f"counting more no longer helps once the texture dominates.",
+          explanation=f"The noise of one voxel has two parts that add in quadrature: σ = √(σ_count² + σ_texture²). "
+                      f"**σ_count**, the noise of counting neutrons, goes as 1 / w² for a voxel of width w (the gauge "
+                      f"*Noise of one voxel σ* writes it ∝ (pixels across the camera)²): 128 px instead of 512 makes each "
+                      f"voxel 4 times wider, so σ_count falls 4² = 16 times, from {_cnt[512]:.3f} to {_cnt[128]:.4f} "
+                      f"cm⁻¹. **σ_texture** is not noise at all: the matrix is a mixture of minerals, so Σ really "
+                      f"changes from one voxel to the next ({_tex[128]:.3f} cm⁻¹ with 128 px), and no neutron removes "
+                      f"that. With 512 px: σ = √({_cnt[512]:.3f}² + {_tex[512]:.3f}²) = {_a:.3f} cm⁻¹, counting "
+                      f"dominates. With 128 px: σ = √({_cnt[128]:.4f}² + {_tex[128]:.3f}²) = {_b:.4f} cm⁻¹, the "
+                      f"texture dominates. Ratio {_a:.3f} / {_b:.4f} = {_a / _b:.1f}, not 16: once the texture "
+                      f"dominates, counting more no longer lowers σ.",
           title="Q1. Pixels and noise")
 """)
     P.code(r"""
