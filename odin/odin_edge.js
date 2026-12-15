@@ -42,7 +42,11 @@ function render({ model, el: root }) {
   el("div", { class: "bp-h", text: "The blur of your tomography · measured on an edge" }, root);
 
   // ---------------------------------------------------------------- the strip: the idea in four pictures
+  // not numbered: the numbers are those of the three panels below, where the student acts; each picture names the
+  // panel where it is seen (her remark of 2026-12-15: four numbered steps over three numbered panels did not match)
+  el("div", { class: "eb-sh", text: "The idea" }, root);
   const strip = el("div", { class: "eb-strip" }, root);
+  const SEEN = ["", "seen in panel 1", "you fit it in panel 2", "you try it in panel 3"];
   const steps = [
     ["A face of the piece is a <b>sharp step</b>: rock, then air.", "M6 10 H26 V34 H46"],
     ["Your tomography shows it as a <b>slope</b>: every image is blurred.", "M6 10 C24 10 26 34 46 34"],
@@ -67,8 +71,8 @@ function render({ model, el: root }) {
       sv("rect", { x: 2, y: 4, width: 48, height: 36, rx: 6, fill: "#1C1040" }, g);
       sv("circle", { cx: 26, cy: 22, r: 14, fill: `url(#ebg${k})` }, g);
     }
-    el("div", { class: "eb-n", text: String(k + 1) }, s);
-    el("div", { class: "eb-t", html: t }, s);
+    const tx = el("div", { class: "eb-t", html: t }, s);
+    if (SEEN[k]) el("div", { class: "eb-seen", text: "→ " + SEEN[k] }, tx);
     if (k < 3) el("div", { class: "eb-arrow", text: "→" }, strip);
   });
 

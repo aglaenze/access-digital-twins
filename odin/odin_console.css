@@ -359,6 +359,8 @@ html[data-theme="dark"] {
 .eb-n { position: absolute; top: -8px; left: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--w-cyan); color: var(--w-on-acc);
   font: 700 12px/20px var(--w-font); text-align: center; }
 .eb-t { font-size: 12.5px; color: var(--w-text); line-height: 1.35; } .eb-t b { color: var(--w-hl); font-weight: 600; }
+.eb-sh { font-family: var(--w-mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--w-muted); margin: 6px 0 0; }
+.eb-seen { margin-top: 4px; font-family: var(--w-mono); font-size: 11.5px; color: var(--w-cyan); }
 .eb-arrow { align-self: center; color: var(--w-faint); font-size: 18px; }
 .eb-grid { display: grid; grid-template-columns: 0.75fr 1.15fr 1.1fr; gap: 12px; align-items: stretch; }
 .eb-whole { margin-bottom: 4px; border-radius: 6px; overflow: hidden; }
