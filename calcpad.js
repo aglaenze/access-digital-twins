@@ -1,4 +1,5 @@
-// The drawer of the page (quiz.CalcPad), on its right edge, with two tabs (her request of 2026-12-15):
+// The drawer of the page (quiz.CalcPad), on its right edge, opened by two separate tabs on the edge of the page,
+// "logbook" and "calculator" (her requests of 2026-12-15; a single tab with both inside was not what she asked):
 //  * Logbook: the student's scientific notebook. It writes itself as the student works (each measurement of the
 //    proposal, each result found, with its method) and the student adds lines (logbook.py builds the entries);
 //  * Calculator: the calculator of 2026-12-11 (the small button beside an answer opens it): squared paper, the lines
@@ -24,12 +25,14 @@ function render({ model, el: root }) {
   if (live && live.isConnected) return;               // the drawer is already on the page
   // on the body: a fixed drawer must not sit inside an output that clips or transforms it
   const drawer = el("div", { class: "cp-drawer" }, document.body);
-  const side = el("button", { class: "cp-tab", title: "Your logbook and your calculator" }, document.body);
-  el("span", { text: "logbook" }, side);
+  // the two tabs on the edge of the page; with the drawer open they stand on its edge, the open one marked
+  const sides = el("div", { class: "cp-sides" }, document.body);
+  const sLog = el("button", { class: "cp-tab", title: "Your logbook: what you measured, found and noted" }, sides);
+  el("span", { text: "logbook" }, sLog);
+  const sCalc = el("button", { class: "cp-tab", title: "Your calculator" }, sides);
+  el("span", { text: "calculator" }, sCalc);
   const head = el("div", { class: "cp-head" }, drawer);
-  const tabs = el("div", { class: "cp-tabs", role: "tablist" }, head);
-  const tLog = el("button", { class: "cp-t", role: "tab", text: "Logbook" }, tabs);
-  const tCalc = el("button", { class: "cp-t", role: "tab", text: "Calculator" }, tabs);
+  const name = el("div", { class: "cp-name" }, head);
   const close = el("button", { class: "cp-x", text: "×", title: "Close" }, head);
   // the two tabs in one place: the drawer has one height, so changing tab never moves anything
   const log = el("div", { class: "cp-log" }, drawer);
@@ -52,7 +55,8 @@ function render({ model, el: root }) {
   function drawLog() {
     const E = model.get("entries") || [];
     const h = model.get("head");
-    logHead.innerHTML = `<b>Logbook</b>${h ? " · " + h : ""}`;
+    logHead.textContent = h || "";                       // (the name of the page is in the head of the drawer)
+    logHead.style.display = h ? "" : "none";
     const atEnd = logPage.scrollHeight - logPage.scrollTop - logPage.clientHeight < 40;
     logPage.innerHTML = "";
     if (!E.length) {
@@ -94,7 +98,8 @@ function render({ model, el: root }) {
   // ---------------------------------------------------------------- the calculator
   let inp;
   function drawCalc() {
-    title.innerHTML = `<b>Calculator</b>${model.get("title") ? " · " + model.get("title") : ""}`;
+    title.innerHTML = model.get("title") ? `For <b>${model.get("title")}</b>` : "";
+    title.style.display = model.get("title") ? "" : "none";
     page.innerHTML = "";
     const L = model.get("lines") || [];
     L.forEach((l, i) => {
@@ -125,9 +130,10 @@ function render({ model, el: root }) {
   function frame() {
     const open = !!model.get("shown"), onLog = model.get("tab") !== "calc";
     drawer.classList.toggle("open", open);
-    side.style.display = open || !model.get("used") ? "none" : "";
-    tLog.classList.toggle("on", onLog); tCalc.classList.toggle("on", !onLog);
-    tLog.setAttribute("aria-selected", onLog); tCalc.setAttribute("aria-selected", !onLog);
+    sides.style.display = model.get("used") ? "" : "none";
+    sides.classList.toggle("open", open);
+    sLog.classList.toggle("on", open && onLog); sCalc.classList.toggle("on", open && !onLog);
+    name.textContent = onLog ? "Logbook" : "Calculator";
     log.classList.toggle("off", !onLog); calc.classList.toggle("off", onLog);
     if (open && !onLog) setTimeout(() => inp && inp.focus(), 50);      // (the calculator: ready to type)
   }
@@ -136,10 +142,15 @@ function render({ model, el: root }) {
     if (tab === "log") ask({ kind: "refresh" });            // (a measurement taken since: it is read again)
     else model.save_changes();
   };
-  tLog.onclick = () => show("log");
-  tCalc.onclick = () => show("calc");
   close.onclick = () => { model.set("shown", false); model.save_changes(); };
-  side.onclick = () => { model.set("shown", true); show(model.get("tab") || "log"); };
+  // a tab opens its page; the tab of the page already open closes the drawer
+  const side = (tab) => () => {
+    const here = model.get("shown") && (model.get("tab") === "calc") === (tab === "calc");
+    if (here) { model.set("shown", false); model.save_changes(); return; }
+    model.set("shown", true); show(tab);
+  };
+  sLog.onclick = side("log");
+  sCalc.onclick = side("calc");
   clear.onclick = () => ask({ kind: "clear" });
   for (const k of ["shown", "used", "tab"]) model.on("change:" + k, frame);
   for (const k of ["lines", "labels", "title"]) model.on("change:" + k, drawCalc);

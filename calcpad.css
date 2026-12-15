@@ -7,15 +7,11 @@
 .cp-drawer.open { transform: none; }
 .cp-drawer button { font-family: inherit; }
 
-/* the tabs: those of the app (mono, small capitals), one height for both pages */
-.cp-head { display: flex; align-items: flex-end; justify-content: space-between; padding: 8px 8px 0 14px;
+/* the head of the drawer: the name of the page open (Logbook or Calculator) and the close button */
+.cp-name { font: 600 12px "IBM Plex Mono", Consolas, monospace; letter-spacing: .1em; text-transform: uppercase;
+  color: #1B1F24; padding: 10px 0 9px; }
+.cp-head { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 14px;
   border-bottom: 1px solid #D5D9D1; background: #F4F5F1; border-radius: 12px 0 0 0; flex: 0 0 auto; }
-.cp-tabs { display: flex; gap: 2px; }
-.cp-t { border: 1px solid transparent; border-bottom: 0; background: none; padding: 7px 14px 8px; margin-bottom: -1px;
-  font: 600 11.5px "IBM Plex Mono", Consolas, monospace !important; letter-spacing: .08em; text-transform: uppercase;
-  color: #566057; cursor: pointer; border-radius: 6px 6px 0 0; }
-.cp-t:hover { color: #1B1F24; }
-.cp-t.on { background: #FFFDF4; border-color: #D5D9D1; color: #1B1F24; box-shadow: inset 0 2px 0 #F2C230; }
 .cp-x { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: #6B746B; padding: 4px 6px 8px; }
 .cp-log, .cp-calc { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .cp-log.off, .cp-calc.off { display: none; }
@@ -86,8 +82,12 @@
 .cp-clear { border: 1px solid #C9CFC6; background: #fff; color: #6B746B; border-radius: 6px; font-size: 11px;
   padding: 3px 6px; cursor: pointer; white-space: nowrap; }
 
-/* the tab on the edge of the page, that opens the drawer */
-.cp-tab { position: fixed; right: 0; top: 40%; z-index: 999; writing-mode: vertical-rl; border: 1px solid #C9CFC6;
+/* the two tabs on the edge of the page, one under the other; on the edge of the drawer when it is open */
+.cp-sides { position: fixed; right: 0; top: 34%; z-index: 1001; display: flex; flex-direction: column; gap: 6px;
+  transition: right .25s ease; }
+.cp-sides.open { right: min(400px, 92vw); }
+.cp-tab.on { background: #FFF4D6; box-shadow: inset 3px 0 0 #F2C230, -3px 0 8px rgba(0, 0, 0, .12); }
+.cp-tab { writing-mode: vertical-rl; border: 1px solid #C9CFC6;
   border-right: 0; border-radius: 8px 0 0 8px; background: #FFFDF4; color: #1F3A8A; padding: 12px 6px; cursor: pointer;
   font: 15px "Segoe Print", "Comic Sans MS", cursive; box-shadow: -3px 0 8px rgba(0, 0, 0, .12); }
 .cp-tab:hover { background: #FFF4D6; }
