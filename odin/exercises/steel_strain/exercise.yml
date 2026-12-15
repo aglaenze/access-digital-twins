@@ -19,6 +19,11 @@ mission: >-
 status: ready
 samples:
   steel_tensile: {}
+# Since 2026-12-15 this request is given in modules (odin/experiments/steel_strain, built with the method of the
+# meteorite: the load, the edge, the resolution, the measurement, the map and the game): the catalogue and the class
+# wizard offer the modules (modules_only). The former pages below stay in the folder, no longer offered.
+modules_only: true
+proposal_sheet: odin/exercises/steel_strain/beamtime.md   # the proposal of the beamtime grade
 modes:
   bsc:
     label: Guided web page

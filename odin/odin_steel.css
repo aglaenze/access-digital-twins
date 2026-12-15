@@ -1,0 +1,53 @@
+/* The benches of the steel modules (odin_steel_*.js, experiments/steel_strain): the colors are the variables of
+   odin_console.css (loaded with it, kit.py), light by default and dark under html[data-theme="dark"]. */
+.stl { background: var(--w-bg); color: var(--w-text); border: 1px solid var(--w-line); border-radius: 12px; padding: 12px 14px;
+  font-family: var(--w-font); font-size: 13.5px; line-height: 1.5; max-width: 1080px; box-sizing: border-box; }
+.stl * { box-sizing: border-box; }
+.stl-k { font-family: var(--w-head); font-weight: 700; font-size: 15px; margin: 0 0 10px; color: var(--w-text); }
+.stl-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.stl-wideleft { grid-template-columns: 1.7fr 1fr; }
+.stl-three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; align-items: start; }
+@media (max-width: 860px) { .stl-two, .stl-wideleft, .stl-three { grid-template-columns: 1fr; } }
+.stl-p { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.stl-h { font-weight: 700; font-size: 13px; color: var(--w-text2); margin-bottom: 6px; text-transform: none; }
+.stl-svg { width: 100%; height: auto; display: block; margin: 4px auto; }
+.stl-svg text { font-family: var(--w-font); }
+.stl-t { font-size: 12px; fill: var(--w-text2); }
+.stl-tk { font-size: 11px; fill: var(--w-muted); }
+.stl-ax { font-size: 12px; fill: var(--w-text2); }
+.stl-big { font-size: 15px; font-weight: 700; fill: var(--w-text); }
+.stl-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.stl-l { color: var(--w-muted); font-size: 12.5px; min-width: 92px; }
+.stl-v { font-family: var(--w-mono); color: var(--w-hl); min-width: 72px; }
+.stl-range { flex: 1 1 160px; accent-color: var(--w-acc); min-width: 120px; }
+.stl-seg { background: var(--w-btn); color: var(--w-text2); border: 1px solid var(--w-line2); border-radius: 8px; padding: 4px 10px;
+  font: inherit; font-size: 12.5px; cursor: pointer; }
+.stl-seg.on { background: var(--w-sel); color: var(--w-on-sel); border-color: var(--w-sel); }
+.stl-seg:disabled { opacity: .45; cursor: default; }
+.stl-go { background: var(--w-go); color: var(--w-on-go); border: 0; border-radius: 8px; padding: 6px 14px; font: inherit;
+  font-weight: 700; cursor: pointer; }
+.stl-go:disabled { opacity: .45; cursor: default; }
+.stl-todo { background: var(--w-acc-bg); color: var(--w-acc-ink); border-left: 4px solid var(--w-acc); border-radius: 6px;
+  padding: 6px 10px; margin: 2px 0 6px; font-size: 13px; }
+.stl-todo b { color: inherit; }
+.stl-fb { font-size: 13px; padding: 4px 0; min-height: 1.4em; color: var(--w-text2); }
+.stl-fb.ok { color: var(--w-green); }
+.stl-fb.no { color: var(--w-red); }
+.stl-read { font-size: 13px; background: var(--w-field); border: 1px solid var(--w-line); border-radius: 8px; padding: 5px 9px; margin: 4px 0; }
+.stl-cap { font-size: 12px; color: var(--w-muted); margin-top: 4px; }
+.stl-gauge { background: var(--w-field); border: 1px solid var(--w-line); border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
+.stl-gauge .n { font-family: var(--w-mono); font-size: 18px; font-weight: 700; color: var(--w-text); }
+.stl-gauge .u { color: var(--w-muted); font-size: 12px; }
+.stl-gauge .c { color: var(--w-muted); font-size: 12px; }
+.stl-gauge.ok { border-color: var(--w-green); }
+.stl-gauge.no { border-color: var(--w-red); }
+.stl-tab { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
+.stl-tbl { border-collapse: collapse; font-size: 12.5px; width: 100%; }
+.stl-tbl td, .stl-tbl th { padding: 3px 6px; border-bottom: 1px solid var(--w-line); text-align: left; }
+.stl-tbl th { color: var(--w-muted); font-weight: 600; }
+.stl-tbl td.n { font-family: var(--w-mono); text-align: right; }
+.stl-tbl th.n { text-align: right; }
+.stl-ok { color: var(--w-green); font-weight: 700; }
+.stl-no { color: var(--w-red); font-weight: 700; }
+.stl-num { font-family: var(--w-mono); width: 80px; background: var(--w-field); color: var(--w-text); border: 1px solid var(--w-line2);
+  border-radius: 6px; padding: 3px 6px; font-size: 13px; }

@@ -1,0 +1,373 @@
+# An experiment of the modular format (experiments/README.md): "Where is a loaded steel part strained?" cut into
+# modules, built with the method of experiments/meteorite_water (2026-12-15). From the exercise odin/exercises/
+# steel_strain: its BSc page (gen_page.py), its MSc and beamtime notebooks, the same specimen (the V20 tensile specimen
+# of austenitic stainless steel, odin/samples/steel_tensile.yml), the same client (Fyr · Structures, twin/STORY.md).
+# Every number of the pages comes from the twin: its counts (calib.json, gen_calib.py) or the student's own files.
+id: steel_strain
+instrument: odin
+instrument_title: ODIN
+exercise: odin/exercises/steel_strain
+title: Where is a loaded steel part strained?
+short: Steel under load
+story: {thread: energy, client: "Fyr · Structures"}
+role: >-
+  You are a trainee in the Neutron Solutions Team of ESS, at the ODIN imaging instrument; Maja Holm, the instrument
+  scientist, is your mentor. Fyr Structures, the steel engineers of the Fyr Energy Island, design the stainless steel
+  parts that hold its turbines. A strain gauge only sees the surface of a part: they want to know how hard the steel is
+  pulled inside it, and whether it behaves as they designed it.
+mission: >-
+  Measure the strain of the atoms inside a steel specimen pulled by a load frame, in its middle and at its ends, and
+  tell Fyr whether the steel behaves as designed. Then find the force that a rig puts on a part, from the neutrons alone.
+proposal: {id: "1240", title: "Lattice strain of a steel specimen under load by Bragg-edge imaging", sheet: odin/exercises/steel_strain/beamtime.md, sample: steel_tensile}
+summary: >-
+  The turbines of the Fyr Energy Island stand on stainless steel parts that carry tens of tonnes. Engineers compute
+  how hard each part is pulled, and test their numbers with strain gauges glued on the surface. But a part can be
+  strained differently inside: near a weld, a hole, a change of section. Neutrons cross centimeters of steel; the
+  spacing of its atoms, read from a Bragg edge, is a ruler inside the metal.
+context: >-
+  **Why the inside matters.** A steel part fails where it is pulled hardest. Engineers compute it from the shape of the
+  part and the forces on it, and check it with **strain gauges**: thin foils glued on the surface, whose resistance
+  changes when they stretch. A gauge sees only the surface it is glued on. Inside the part, welding, heat treatment
+  and machining leave stresses of their own, and a narrow section concentrates the force: what matters is often where
+  no gauge can go.
+
+
+  **A ruler made of atoms.** In a metal the atoms sit on a regular lattice, a few ångströms apart (1 Å = 10⁻¹⁰ m).
+  Pull the metal and the lattice stretches with it: the spacing d of its planes changes by the same fraction as the
+  part, the **strain** ε = Δd / d. Neutrons of wavelength λ are reflected by planes of spacing d when λ = 2 d sin θ
+  (Bragg's law); above λ = 2d no grain can reflect them any more, and the transmission jumps up: a **Bragg edge**. Its
+  position is 2d: measuring where the edge sits measures d, inside the whole thickness crossed by the beam.
+
+
+  **Why ODIN.** The strains of a steel part are a few 10⁻⁴: the edge moves by a few thousandths of an ångström. ODIN
+  measures the wavelength of every neutron from its time of flight, and its choppers can cut the long pulse of ESS
+  into short ones (wavelength frame multiplication, WFM) so that this time fixes λ to a fraction of a percent. Every
+  pixel of the image has its own spectrum: a map of the strain.
+
+
+  *What is real and what is a story.* The specimen, its steel, its load and the method are real: the specimen was
+  measured in 2018 at V20, the test beamline of ESS at HZB Berlin (P. Kadletz), and its data are public [1, 2]. Fyr,
+  its rig and Maja are invented for this exercise. The twin keeps the steel elastic (Hooke's law) and its stress
+  uniform in each slice of the specimen.
+references:
+  - "R. Woracek *et al.*, *The test beamline of the European Spallation Source - Instrumentation development and
+    wavelength frame multiplication*, Nucl. Instrum. Methods A 839, 102-116 (2016)."
+  - "Bragg-edge imaging data of a tensile specimen at V20 (P. Kadletz, 2018), scipp/ess-notebooks-data
+    (imaging/bragg-edge-imaging-2D)."
+  - "A. S. Tremsin *et al.*, *High-resolution strain mapping through time-of-flight neutron transmission diffraction
+    with a microchannel plate neutron counting detector*, Strain 48, 296-305 (2012)."
+samples:
+  default: steel_tensile
+  library:
+    steel_tensile:
+      label: "The tensile specimen of austenitic stainless steel measured at V20 (2018)"
+      story: >-
+        Fyr's test specimen: a flat bar of austenitic stainless steel (type 304), 2.8 mm thick, 9.8 mm wide, narrowed
+        to 6.4 mm in its middle. Its ends are clamped in the grips of a load frame that pulls it along x; the beam
+        crosses its 2.8 mm thickness.
+      presentation: >-
+        <b>This specimen is real.</b> It was measured at V20, the test beamline of ESS at HZB (Berlin), in 2018, without
+        load and pulled to 600 MPa, by Bragg-edge imaging with wavelength frame multiplication: the measurement that
+        prepared ODIN. Each of its two counts took a day of beam (25 and 48 hours). The twin uses its shape, its steel
+        (a = 3.606 Å, measured on these data) and its load; E = 195 GPa and ν = 0.29 are handbook values for this
+        steel.
+      references:
+        - "R. Woracek <i>et al.</i>, Nucl. Instrum. Methods A 839, 102 (2016)"
+        - "data: scipp/ess-notebooks-data, imaging/bragg-edge-imaging-2D"
+  hidden: {}
+mounting:
+  fixed: >-
+    Fyr has sent its test specimen, already clamped in the grips of a load frame. The frame stands on the sample stage
+    of ODIN; the beam crosses the 2.8 mm thickness of the specimen.
+  choice: >-
+    <b>Choose the specimen</b> you will measure: all your measurements will be of it.
+  who: Maja
+  guide: >-
+    The load frame goes on the sample stage of <b>position 1</b>, 60.5 m from the source, the specimen upright in front
+    of the detector. We mount it <b>without beam</b>: ODIN's shutter is closed, nobody may be in the cave while the
+    neutrons come in. I bolt the frame on the stage, check that the grips hold the specimen straight and that the frame
+    reads 0 kN. Then we leave, the cave is checked and locked, and the shutter can open. Press <b>Mount this sample</b>
+    and I do it.
+catch_up:
+  who: Maja
+presets:
+  full: {label: "Everything", modules: [m1_load, m2_edge, m3_resolution, m4_measure, m5_map, m6_game]}
+  bsc: {label: "Bachelor (the load, the edge, the resolution, the measurement, and the game)", modules: [m1_load, m2_edge, m3_resolution, m4_measure, m6_game]}
+  msc: {label: "Master (with the map and Poisson's ratio)", modules: [m1_load, m2_edge, m3_resolution, m4_measure, m5_map, m6_game]}
+  hs: {label: "High school (the load, the edge, and the game)", modules: [m1_load, m2_edge, m6_game]}
+grades:
+  bsc: {preset: bsc}
+  msc: {preset: msc, further: true}
+  beamtime: {preset: full, further: true, measure: nicos}
+modules:
+  - id: m1_load
+    title: Pull the steel
+    level: HS
+    minutes: 30
+    generator: m1_load.py
+    measures: false
+    goal: >-
+      Pull Fyr's specimen in the load frame, find where it is pulled hardest and why, and compute how much its atoms
+      move apart along the force, and across it, along the beam.
+    learn:
+      - "what stress is, and where a bar of changing width is pulled hardest;"
+      - "Hooke's law: how a metal stretches under stress;"
+      - "Poisson's effect: what a pulled bar does across the force;"
+      - "what a strain gauge sees, and what it cannot see."
+    questions: [why the middle, the stress, the strain along the force, the strain along the beam, a gauge or neutrons]
+    further: []
+    needs: []
+    notebook:
+      - title: Where is the steel pulled hardest?
+        questions: [Q1, Q2]
+        method: Pulled the specimen in the load bench, found where the stress is largest, and computed it.
+        know:
+          - "The stress is the force per unit of cross-section: $\\sigma = F / A$, in MPa = N/mm²."
+          - "The same force crosses every section of a bar: the narrowest section carries the largest stress."
+      - title: What the atoms do
+        questions: [Q3, Q4]
+        method: Computed the strain along the force (Hooke) and across it, along the beam (Poisson).
+        know:
+          - "Hooke's law: $\\varepsilon = \\sigma / E$ along the force ($E$: Young's modulus, 195 GPa for this steel)."
+          - "Poisson's effect: across the force the bar gets thinner, $\\varepsilon_\\perp = -\\nu\\,\\sigma / E$ ($\\nu$: Poisson's ratio)."
+      - title: Surface or inside
+        questions: [Q5]
+        method: Compared what a strain gauge and a neutron beam measure.
+        know:
+          - "A strain gauge sees the surface where it is glued; neutrons see the lattice through the whole thickness crossed."
+    conclusion:
+      known:
+        - 'the stress of a section: $\sigma = F / A$; the narrow middle of the specimen carries the most;'
+        - 'Hooke''s law along the force: $\varepsilon = \sigma / E$;'
+        - 'Poisson''s effect across it, along the beam: $\varepsilon_\perp = -\nu\,\sigma / E$, a few 10⁻⁴.'
+      open:
+        - how a neutron beam can see a change of a few 10⁻⁴ in the spacing of atoms.
+      next:
+        who: Fyr
+        text: >-
+          Your numbers are the ones of our design. But that is what the steel <i>should</i> do: can you show us what
+          its atoms really do, inside?
+  - id: m2_edge
+    title: A ruler made of atoms
+    level: BSc
+    minutes: 35
+    generator: m2_edge.py
+    measures: false
+    so_far: >-
+      Module 1 pulled Fyr's specimen with {F:.2f} kN: {sigma_narrow:.0f} MPa in its narrow middle. Hooke and Poisson
+      predict a strain of about {ebeam_middle_e4:.1f} × 10⁻⁴ along the beam, across its 2.8 mm thickness.
+    goal: >-
+      Find, with Bragg's law, why a beam of neutrons crossing steel shows sudden jumps in its transmission, where the
+      last one sits, and by how much it should move under the load of module 1.
+    learn:
+      - "Bragg's law on one grain, and the Bragg edges of many grains;"
+      - "where the last edge sits, and which planes it measures;"
+      - "how a strain moves an edge."
+    questions: [the spacing of the planes, the last edge, which planes, the shift, why the last edge]
+    further: []
+    needs: []
+    notebook:
+      - title: One grain, then many
+        questions: [Q1, Q2]
+        method: Turned a grain in the Bragg bench, then swept the wavelength through 2.8 mm of the steel.
+        know:
+          - "Bragg's law: $\\lambda = 2 d \\sin\\theta$."
+          - "In an fcc metal of lattice parameter $a$: $d_{111} = a / \\sqrt{3}$, $d_{200} = a / 2$."
+          - "Above $\\lambda = 2d$ no grain reflects these planes: the transmission jumps up, a Bragg edge."
+      - title: What the edge measures
+        questions: [Q3, Q4, Q5]
+        method: Found which planes make the edge and computed how far it moves under load.
+        know:
+          - "The edge at $2d$ comes from the planes facing the beam ($\\theta = 90°$): it measures $d$ along the beam."
+          - "A strain moves the edge by $\\Delta\\lambda = \\varepsilon\\,\\lambda_0$."
+    conclusion:
+      known:
+        - 'Bragg''s law $\lambda = 2 d \sin\theta$; the last edge of a family of planes at $\lambda = 2d$;'
+        - 'the (111) edge of this steel at $2 a / \sqrt{3}$;'
+        - 'a strain $\varepsilon$ along the beam moves it by $\Delta\lambda = \varepsilon\,\lambda_0$: a few thousandths of an ångström.'
+      open:
+        - whether ODIN can see the edge move by so little.
+      next:
+        who: Maja
+        text: >-
+          A few thousandths of an ångström. Our wavelengths come from times of flight, and the pulse of ESS lasts
+          almost three milliseconds. Before we spend beam on it: can we even see that?
+  - id: m3_resolution
+    title: Sharp enough to see it move?
+    level: BSc
+    minutes: 35
+    generator: m3_resolution.py
+    measures: false
+    so_far: >-
+      The (111) edge of the steel sits at λ0 = 2 d111 = {edge111:.3f} Å. Under the load of module 1 it should move by
+      about {shift_abs:.4f} Å, toward shorter wavelengths.
+    goal: >-
+      Find how ODIN knows the wavelength of a neutron, why the long pulse of ESS blurs the edge, choose between the
+      natural pulse and WFM, and find how long to count to see the edge move.
+    learn:
+      - "how the time of flight gives the wavelength, and what the length of the pulse does to it;"
+      - "what decides how well the position of an edge is known;"
+      - "how the error of a measurement falls with the counting time."
+    questions: [the width of the pulse, why WFM, how long to count, four times the beam]
+    further: []
+    needs: []
+    notebook:
+      - title: The wavelength from the time of flight
+        questions: [Q1]
+        method: Computed the spread of wavelength that the length of the pulse of ESS gives.
+        know:
+          - "$\\lambda = h\\,t / (m\\,L)$: $\\lambda$ [Å] $= 3956\\; t$ [s] $/ L$ [m]; a pulse of length $\\Delta t$ blurs it by $\\Delta\\lambda = 3956\\,\\Delta t / L$."
+      - title: Natural pulse or WFM
+        questions: [Q2, Q3, Q4]
+        method: Counted the edge without and with load in both chopper modes, for several times, in the resolution bench.
+        know:
+          - "WFM cuts the pulse into short ones: fewer neutrons, but an edge far sharper; the position of a sharp edge is better known."
+          - "The error of a counted quantity falls as $1/\\sqrt{t}$: half the error costs four times the beam."
+          - "The error of a strain from two edges: $\\sigma_\\varepsilon = \\sqrt{\\sigma_\\lambda^2 + \\sigma_{\\lambda_0}^2} / \\lambda_0$."
+    conclusion:
+      known:
+        - 'the time of flight gives $\lambda = 3956\,t / L$; the pulse of ESS alone blurs it by $3956\,\Delta t / L$;'
+        - 'WFM: fewer neutrons, a sharp edge, a better position;'
+        - 'the error falls as $1/\sqrt{t}$, and $\sigma_\varepsilon = \sqrt{\sigma_\lambda^2 + \sigma_{\lambda_0}^2} / \lambda_0$.'
+      open:
+        - what the real specimen gives, measured on ODIN.
+      next:
+        who: Maja
+        text: >-
+          WFM it is. The beam is yours: the specimen without load, then pulled, and everything a transmission needs.
+  - id: m4_measure
+    title: Measure under load
+    level: BSc
+    minutes: 50
+    generator: m4_measure.py
+    measures: true
+    so_far: >-
+      With WFM the (111) edge is sharp enough: the shift of about {shift_abs:.4f} Å expected in the middle needs a
+      few minutes of beam per measurement to stand out of the noise.
+    goal: >-
+      Measure the specimen without load and pulled, with everything a transmission needs, find each edge by eye and
+      then by a fit, and compute the strain of the middle with its error.
+    learn:
+      - "what a strain measurement needs: dark, open beam, reference without load, loaded;"
+      - "how a fit finds the position of an edge, and its error;"
+      - "the strain and its error from two edges."
+    questions: [why a reference, the strain, its error, why negative]
+    further: []
+    needs: []
+    notebook:
+      - title: The series
+        questions: [Q1]
+        method: Counted a dark, the open beam, the specimen without load and pulled with 10.75 kN, in WFM.
+        know:
+          - "$T = (S - D) / (O - D)$ at every wavelength."
+          - "The strain is measured against the same specimen without load: $\\lambda_0$ is measured, not computed."
+      - title: The edges, by eye and fitted
+        questions: [Q2, Q3, Q4]
+        method: Placed each edge by eye, then fitted a smoothed step on each, and computed the strain of the middle.
+        know:
+          - "$\\varepsilon = (\\lambda - \\lambda_0) / \\lambda_0$, $\\sigma_\\varepsilon = \\sqrt{\\sigma_\\lambda^2 + \\sigma_{\\lambda_0}^2} / \\lambda_0$."
+          - "A pulled bar gets thinner along the beam: the edge moves to a shorter wavelength."
+    conclusion:
+      known:
+        - 'a strain measurement: dark, open beam, reference without load, loaded; $T = (S - D) / (O - D)$;'
+        - 'the edge found by a fit, with its error; $\varepsilon = (\lambda - \lambda_0) / \lambda_0$ and
+          $\sigma_\varepsilon = \sqrt{\sigma_\lambda^2 + \sigma_{\lambda_0}^2} / \lambda_0$;'
+        - 'along the beam the strain is negative, $-\nu\,\sigma / E$: the bar gets thinner.'
+      open:
+        - whether the ends, less pulled, are strained less, as the design says;
+        - Poisson's ratio of this steel, from the measurement itself.
+      next:
+        who: Fyr
+        text: >-
+          So the middle behaves as we computed. Our design also says the ends carry a third less. Is the steel
+          consistent everywhere, and can you give us its Poisson's ratio from your own data?
+  - id: m5_map
+    title: Where is it strained?
+    level: MSc
+    minutes: 40
+    generator: m5_map.py
+    measures: false
+    so_far: >-
+      Module 4 measured the specimen without load and pulled with {F:.2f} kN, and found the strain of the middle along
+      the beam from the shift of its (111) edge.
+    goal: >-
+      Map the strain in the middle and at the ends, predict the ends before opening them, and find Poisson's ratio of
+      the steel from the line of strain against stress.
+    learn:
+      - "how one measurement gives a map: every region its own spectrum;"
+      - "how to test a law with several points: a line through zero;"
+      - "a material constant from a slope, and its error."
+    questions: [the stress of the ends, the ends predicted, Poisson's ratio, a better ratio, through zero]
+    further: []
+    needs: [series]
+    notebook:
+      - title: The map
+        questions: [Q1, Q2]
+        method: Opened the strain of the three regions of the specimen, after predicting the ends.
+        know:
+          - "Each region of the image has its own spectrum, so its own edge and strain."
+          - "Same force, wider section: less stress, $\\sigma = F / A$, and less strain."
+      - title: Poisson's ratio
+        questions: [Q3, Q4, Q5]
+        method: Turned a line through zero through the strain against the stress, then fitted it, weighted by the errors.
+        know:
+          - "$\\varepsilon_\\perp = -(\\nu / E)\\,\\sigma$: a line through zero of slope $-\\nu / E$, so $\\nu = -E \\times$ slope."
+          - "Weighted fit of a line through zero: slope $a = \\sum w\\,x\\,y / \\sum w\\,x^2$, $\\sigma_a = 1 / \\sqrt{\\sum w\\,x^2}$, $w = 1/\\sigma_y^2$."
+    conclusion:
+      known:
+        - 'one measurement, many regions: a map of the strain;'
+        - 'strain along the beam proportional to stress, $\varepsilon_\perp = -(\nu / E)\,\sigma$: the steel elastic, as designed;'
+        - 'Poisson''s ratio from the slope: $\nu = -E \times a$, its error $E\,\sigma_a$.'
+      open:
+        - a force that nobody knows, read from the strain alone.
+      next:
+        who: Fyr
+        text: >-
+          Now a real problem: the load cell of one of our test rigs has drifted. Can you tell us the force on the part,
+          with the neutrons alone?
+  - id: m6_game
+    title: "The game: the force in Fyr's rig"
+    level: BSc
+    minutes: 35
+    generator: m6_game.py
+    measures: false
+    so_far: >-
+      Pulled with {F:.2f} kN, the middle of the specimen gets thinner along the beam by about {ebeam_abs_e4:.1f} × 10⁻⁴: the
+      (111) edge moves by {shift_abs:.4f} Å, and WFM sees it with a few minutes of beam.
+    goal: >-
+      Share 3 hours of beam between the open beam, a spare specimen without load and the specimen in Fyr's rig, measure
+      the strain, and send Fyr the force of the rig: the score counts how close it is, and the beam left.
+    learn:
+      - how to spend a budget of beam where it lowers the error most;
+      - how a force is read from a strain, and how regions combine;
+      - what the error bar does not include.
+    questions: [the open beam, the ends too, another steel]
+    further: []
+    needs: []
+    notebook:
+      - title: Plan the beam
+        questions: [Q1, Q2]
+        method: Shared the beam between the open beam, the reference and the loaded specimen, and chose the regions.
+        know:
+          - "The noise of the open beam divides both edges alike: it mostly cancels in the shift."
+          - "Independent regions combine: $1/\\sigma^2 = \\sum 1/\\sigma_i^2$."
+      - title: The force
+        questions: [Q3]
+        method: Measured, computed the force of each region and sent the combined force to Fyr.
+        know:
+          - "$F = -\\varepsilon\\,E\\,A / \\nu$ for each region."
+          - "A reference of another steel shifts every strain: an error the error bar does not show."
+    conclusion:
+      show: M.kit.game_epilogue(M)
+      known:
+        - 'a force from a strain: $F = -\varepsilon\,E\,A / \nu$;'
+        - 'regions combined: $1/\sigma_F^2 = \sum 1/\sigma_{F,i}^2$; beam spent where the error falls most;'
+        - 'the error of a shift: $\sigma_{\Delta\lambda}^2 = k_S\,(1/t_\text{ref} + 1/t_\text{load}) + k_O / t_\text{ob}$, the
+          open beam mostly cancelling.'
+      open:
+        - "a real part: welds, holes and texture, where the stress is not uniform; that is where Bragg-edge imaging
+          sees what no gauge can."
+      next:
+        who: Maja
+        text: >-
+          You are ready for a beam time of your own: Fyr has welded parts waiting.

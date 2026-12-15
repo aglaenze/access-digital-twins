@@ -1,0 +1,22 @@
+{
+ "experiment": "odin/experiments/steel_strain",
+ "modules": [
+  "m1_load",
+  "m2_edge",
+  "m3_resolution",
+  "m4_measure",
+  "m5_map",
+  "m6_game"
+ ],
+ "options": {
+  "measure": "panel",
+  "further": false,
+  "code": 1,
+  "samples": null,
+  "audience": "bsc"
+ },
+ "pages": [
+  "odin/experiments/steel_strain/pages/default/experiment.ipynb"
+ ],
+ "minutes": 225
+}
