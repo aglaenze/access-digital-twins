@@ -1007,7 +1007,7 @@ def night_planner(M):
     plan = st.get("plan") or dict(px=512, D=0.03, n=30, t=600)
     wd = odin_console.NightPlanner(ctx=night_ctx(M), plan=plan, locked=bool(st.get("files")))
     if st.get("files"):
-        wd.status = (f"Your night is run ({_fmt_t(st['beam'])} of beam, one per student): hunt in the slices below.")
+        wd.status = (f"Your night is run ({_fmt_t(st['beam'])} of beam, one per student): search the slices below for bright spots.")
 
     def keep_plan(_=None):
         if not wd.locked:
@@ -1048,7 +1048,7 @@ def night_planner(M):
             M._save_state(game=dict(plan=dict(px=px, D=D, n=nn, t=tt), beam=beam,
                                     files=[os.path.basename(f) for f in files], open=os.path.basename(O),
                                     dark=os.path.basename(Dk)))
-            wd.status = "<b>Done.</b> Your slices are below: hunt for the target."
+            wd.status = "<b>Done.</b> Your slices are below: search them for bright spots."
             for f in list(_AFTER_NIGHT):
                 f()
         except Exception as e:                           # noqa: BLE001

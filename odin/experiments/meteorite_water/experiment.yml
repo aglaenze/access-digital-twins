@@ -433,7 +433,7 @@ modules:
       The tomography of the first piece showed clusters of small clasts whose Σ, 3 to 4 times that of the matrix, only
       hydrogen explains. The Mars team now sends a second piece of the same stone.
     goal: >-
-      Plan a tomography of the second piece within 4 hours of beam, hunt for its richest clast and send its position:
+      Plan a tomography of the second piece within 4 hours of beam, search its slices for the richest clast and send its position:
       the score counts the clast hit and the beam left.
     learn:
       - how to spend a budget of beam time (camera, pinhole, angles, exposures) and what each choice costs;
@@ -449,9 +449,9 @@ modules:
         know:
           - "Larger pixels lower the counting noise, until the texture of the matrix dominates."
           - "A blur larger than the grain hides the hydrogen: its ratio falls below 3."
-      - title: Hunt in the slices
+      - title: Search the slices for bright spots
         questions: []
-        method: Searched the slices for bright spots.
+        method: Searched the slices of the second piece for bright spots, and kept each one as a card.
         know: []
       - title: Choose the target
         questions: [Q4, Q5, Q6]

@@ -14,7 +14,7 @@ The Mars team is delighted, and in a hurry: they have booked a day on an **ion p
 same stone**, of the same size, and ask where to drill it. ODIN is shared: Maja can give you
 **4 hours of beam tonight**, not the ten hours of your tomography of module 3.
 
-**Your role.** You are the scientist on shift tonight. You plan the measurement, run it, hunt in the slices, and send
+**Your role.** You are the scientist on shift tonight. You plan the measurement, run it, search its slices for the H-rich clasts, and send
 one position to the Mars team in the morning.
 
 **The score**, checked on the piece itself:
@@ -90,10 +90,12 @@ q.choice("With 256 px, what happens on the ruler?",
 Your plan is ready? **Run my night** (it is taken once: one night per student). The projections arrive one by one on
 the left; the twin computes them in a few minutes.
 
-### 2. Hunt in the slices
+### 2. Search the slices for bright spots
 
-When the night is done, your slices appear below. Hunt as in module 3: drag the cross, *Measure Σ*, and press
-**＋ Keep as a card** on every spot worth a look: bright ones, faint ones, even one you think is noise. Your cards go
+When the night is done, the tomography is reconstructed and its **slices** appear below: horizontal cuts through the
+second piece, one above the other, each a map of Σ (module 3). An H-rich clast is a bright spot in them. Look for the
+spots as in module 3: drag the cross onto a spot, *Measure Σ*, and press **＋ Keep as a card** on every spot worth a
+look: bright ones, faint ones, even one you think is noise. Your cards go
 on the drilling table under the slices.
 """)
     P.code("M.kit.game_hunt(M)")
