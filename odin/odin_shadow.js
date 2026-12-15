@@ -15,7 +15,7 @@ function sv(tag, attrs = {}, parent = null) {
   if (parent) parent.appendChild(e);
   return e;
 }
-const COL = { H: "#1BA6B8", dry: "#E07A1F" };
+const COL = { H: "var(--w-cyan2)", dry: "var(--w-orange)" };
 
 function render({ model, el: root }) {
   const c = model.get("ctx");
@@ -81,14 +81,14 @@ function render({ model, el: root }) {
   // the stage (mm × 10 in the drawing: the rock is 8 × 2 mm)
   const defs = sv("defs", {}, S);
   const mk = sv("marker", { id: "sgar", viewBox: "0 0 10 10", refX: 5, refY: 5, markerWidth: 4, markerHeight: 4, orient: "auto" }, defs);
-  sv("path", { d: "M0,0 L10,5 L0,10 z", fill: "#F2C230" }, mk);
-  sv("rect", { x: -56, y: -60, width: 112, height: 120, fill: "#0F1822" }, S);
+  sv("path", { d: "M0,0 L10,5 L0,10 z", fill: "var(--w-hl)" }, mk);
+  sv("rect", { x: -56, y: -60, width: 112, height: 120, fill: "var(--w-field)" }, S);
   const beam = sv("g", {}, S);
-  for (let i = -5; i <= 5; i++) sv("line", { x1: i * 9.5, y1: 58, x2: i * 9.5, y2: 47, stroke: "#F2C230", "stroke-width": 0.6,
+  for (let i = -5; i <= 5; i++) sv("line", { x1: i * 9.5, y1: 58, x2: i * 9.5, y2: 47, stroke: "var(--w-hl)", "stroke-width": 0.6,
                                              "marker-end": "url(#sgar)", class: "sg-flow" }, beam);
-  sv("text", { x: -54, y: 57, fill: "#F2C230", "font-size": 3.4 }, S).textContent = "neutrons";
-  sv("rect", { x: -52, y: -57, width: 104, height: 5, rx: 1, fill: "#2B3A47", stroke: "#8A97A3", "stroke-width": 0.4 }, S);
-  sv("text", { x: 0, y: -50, fill: "#AFC0CF", "font-size": 3.4, "text-anchor": "middle" }, S).textContent = "camera";
+  sv("text", { x: -54, y: 57, fill: "var(--w-hl)", "font-size": 3.4 }, S).textContent = "neutrons";
+  sv("rect", { x: -52, y: -57, width: 104, height: 5, rx: 1, fill: "var(--w-line2)", stroke: "var(--w-muted)", "stroke-width": 0.4 }, S);
+  sv("text", { x: 0, y: -50, fill: "var(--w-text2)", "font-size": 3.4, "text-anchor": "middle" }, S).textContent = "camera";
   const shadows = sv("g", {}, S);
   const rockG = sv("g", { class: "sg-tr" }, S);
   const rock = sv("rect", { x: -c.W * 5, y: -c.T * 5, width: c.W * 10, height: c.T * 10, rx: 0.6, fill: "#C79A6E",
@@ -105,25 +105,25 @@ function render({ model, el: root }) {
   for (const k in c.measured) for (const v of c.measured[k]) ymax = Math.max(ymax, v);
   ymax *= 1.15;
   const ys = y => Y0 - y / ymax * (Y0 - Y1);
-  sv("rect", { x: X0, y: Y1, width: X1 - X0, height: Y0 - Y1, fill: "#fff", stroke: "#D5D9D1" }, P);
+  sv("rect", { x: X0, y: Y1, width: X1 - X0, height: Y0 - Y1, fill: "var(--w-plot)", stroke: "var(--w-line)" }, P);
   for (let x = -4; x <= 4; x += 2) {
-    sv("line", { x1: xs(x), x2: xs(x), y1: Y0, y2: Y1, stroke: "#EEF0EC" }, P);
-    const t = sv("text", { x: xs(x), y: Y0 + 14, "font-size": 11, "text-anchor": "middle", fill: "#AFC0CF" }, P); t.textContent = x;
+    sv("line", { x1: xs(x), x2: xs(x), y1: Y0, y2: Y1, stroke: "var(--w-grid)" }, P);
+    const t = sv("text", { x: xs(x), y: Y0 + 14, "font-size": 11, "text-anchor": "middle", fill: "var(--w-text2)" }, P); t.textContent = x;
   }
   for (let k = 0; k <= 4; k++) {
-    const v = ymax * k / 4.6, t = sv("text", { x: X0 - 6, y: ys(v) + 4, "font-size": 11, "text-anchor": "end", fill: "#AFC0CF" }, P);
+    const v = ymax * k / 4.6, t = sv("text", { x: X0 - 6, y: ys(v) + 4, "font-size": 11, "text-anchor": "end", fill: "var(--w-text2)" }, P);
     t.textContent = v.toFixed(2);
   }
-  sv("text", { x: (X0 + X1) / 2, y: Y0 + 30, "font-size": 12, "text-anchor": "middle", fill: "#DCE6EE" }, P).textContent = "x′ on the camera (mm)";
-  const yl = sv("text", { x: 14, y: (Y0 + Y1) / 2, "font-size": 12, "text-anchor": "middle", fill: "#DCE6EE",
+  sv("text", { x: (X0 + X1) / 2, y: Y0 + 30, "font-size": 12, "text-anchor": "middle", fill: "var(--w-text)" }, P).textContent = "x′ on the camera (mm)";
+  const yl = sv("text", { x: 14, y: (Y0 + Y1) / 2, "font-size": 12, "text-anchor": "middle", fill: "var(--w-text)",
                           transform: `rotate(-90 14 ${(Y0 + Y1) / 2})` }, P);
   yl.textContent = "−ln T (Σ × length crossed)";
   const meas = sv("g", {}, P);
-  const modl = sv("polyline", { fill: "none", stroke: "#1BA6B8", "stroke-width": 2.2 }, P);
+  const modl = sv("polyline", { fill: "none", stroke: "var(--w-cyan2)", "stroke-width": 2.2 }, P);
   const leg = sv("g", {}, P);
   sv("circle", { cx: 360, cy: 32, r: 2.5, fill: "#555" }, leg);
   sv("text", { x: 368, y: 36, "font-size": 11.5 }, leg).textContent = "measured by the camera";
-  sv("line", { x1: 352, x2: 368, y1: 50, y2: 50, stroke: "#1BA6B8", "stroke-width": 2.2 }, leg);
+  sv("line", { x1: 352, x2: 368, y1: 50, y2: 50, stroke: "var(--w-cyan2)", "stroke-width": 2.2 }, leg);
   const legM = sv("text", { x: 372, y: 54, "font-size": 11.5 }, leg);
 
   // ------------------------------------------------------------ drawing
@@ -139,7 +139,7 @@ function render({ model, el: root }) {
     grains.forEach(([k, x, z, r], i) => {
       // in the drawing, z goes up (toward the camera) at θ = 0: drawn at y = −10 z
       const cpt = sv("circle", { cx: 10 * x, cy: -10 * z, r: 10 * r, fill: COL[k], "fill-opacity": 0.92,
-                                 stroke: i === sel ? "#fff" : "#0F1822", "stroke-width": i === sel ? 0.8 : 0.3,
+                                 stroke: i === sel ? "#fff" : "var(--w-line2)", "stroke-width": i === sel ? 0.8 : 0.3,
                                  class: "sg-grain", "data-i": i }, gG);
       void cpt;
       const [xp, zp] = rot(x, z);
@@ -164,7 +164,7 @@ function render({ model, el: root }) {
     const here = misfit(grains, [theta]), all = misfit(grains, c.angles);
     const pct = v => Math.max(0, Math.min(100, Math.round(100 / Math.max(v, 1))));
     meters.innerHTML = [["Match at θ = " + theta + "°", here], ["Match at every angle", all]].map(([l, v]) =>
-      `<div class="sg-m"><span>${l}</span><div class="sg-mb"><div style="width:${pct(v)}%;background:${v < 1.3 ? "#2FB862" : v < 2.5 ? "#F2C230" : "#C0392B"}"></div></div><b>${pct(v)} %</b></div>`).join("") +
+      `<div class="sg-m"><span>${l}</span><div class="sg-mb"><div style="width:${pct(v)}%;background:${v < 1.3 ? "var(--w-green)" : v < 2.5 ? "var(--w-hl)" : "var(--w-red)"}"></div></div><b>${pct(v)} %</b></div>`).join("") +
       `<div class="sg-note">100 %: your model explains everything the camera sees (up to its noise).</div>`;
     // tools
     kH.classList.toggle("on", kind === "H"); kD.classList.toggle("on", kind === "dry");

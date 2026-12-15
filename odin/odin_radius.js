@@ -31,19 +31,19 @@ function render({ model, el: root }) {
     const P = model.get("pts") || [], L = 60, R = 985, T = 14, B = 140;
     const lo = Math.min(0, ...P), hi = Math.max(1.2, ...P) * 1.1;
     const X = (i) => L + (R - L) * (i + 0.5) / Math.max(10, P.length), Y = (v) => B - (B - T) * (v - lo) / (hi - lo);
-    for (let v = 0; v <= hi; v += 0.5) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "#1F2D3B" }, svN); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svN); }
+    for (let v = 0; v <= hi; v += 0.5) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "var(--w-grid)" }, svN); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svN); }
     sv("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 14 ${(T + B) / 2})`, text: "Σ (cm⁻¹)" }, svN);
     sv("text", { x: (L + R) / 2, y: 164, "text-anchor": "middle", class: "cr-ax", text: "point" }, svN);
-    if (!P.length) { sv("text", { x: (L + R) / 2, y: (T + B) / 2, "text-anchor": "middle", class: "bb-l", fill: "#7F93A5", text: "Add points of matrix with the cross above: each one appears here." }, svN); return; }
+    if (!P.length) { sv("text", { x: (L + R) / 2, y: (T + B) / 2, "text-anchor": "middle", class: "bb-l", fill: "var(--w-muted)", text: "Add points of matrix with the cross above: each one appears here." }, svN); return; }
     const m = P.reduce((a, v) => a + v, 0) / P.length;
     const sd = P.length > 1 ? Math.sqrt(P.reduce((a, v) => a + (v - m) ** 2, 0) / (P.length - 1)) : null;
     if (sd != null) {
       sv("rect", { x: L, width: R - L, y: Y(m + sd), height: Y(m - sd) - Y(m + sd), fill: "rgba(242,194,48,.12)" }, svN);
-      sv("text", { x: R - 6, y: Y(m + sd) - 4, "text-anchor": "end", class: "bb-l", fill: "#F2C230", text: `± σ = ${sd.toFixed(2)} cm⁻¹` }, svN);
+      sv("text", { x: R - 6, y: Y(m + sd) - 4, "text-anchor": "end", class: "bb-l", fill: "var(--w-hl)", text: `± σ = ${sd.toFixed(2)} cm⁻¹` }, svN);
     }
-    sv("line", { x1: L, x2: R, y1: Y(m), y2: Y(m), stroke: "#F2C230", "stroke-dasharray": "5 3" }, svN);
-    sv("text", { x: R - 6, y: Y(m) + 14, "text-anchor": "end", class: "bb-l", fill: "#F2C230", text: `mean ${m.toFixed(2)}` }, svN);
-    P.forEach((v, i) => { sv("circle", { cx: X(i), cy: Y(v), r: 6, fill: "#9C8F80", stroke: "#0E1620", "stroke-width": 1.5 }, svN); sv("text", { x: X(i), y: B + 14, "text-anchor": "middle", class: "cr-tk cr-sm", text: i + 1 }, svN); });
+    sv("line", { x1: L, x2: R, y1: Y(m), y2: Y(m), stroke: "var(--w-hl)", "stroke-dasharray": "5 3" }, svN);
+    sv("text", { x: R - 6, y: Y(m) + 14, "text-anchor": "end", class: "bb-l", fill: "var(--w-hl)", text: `mean ${m.toFixed(2)}` }, svN);
+    P.forEach((v, i) => { sv("circle", { cx: X(i), cy: Y(v), r: 6, fill: "var(--w-matrix-l)", stroke: "var(--w-on-acc)", "stroke-width": 1.5 }, svN); sv("text", { x: X(i), y: B + 14, "text-anchor": "middle", class: "cr-tk cr-sm", text: i + 1 }, svN); });
   }
   model.on("change:pts", drawPts);
   drawPts();
@@ -68,8 +68,8 @@ function render({ model, el: root }) {
 
   function draw() {
     ov.innerHTML = "";
-    sv("circle", { cx: 50, cy: 50, r: 50 * r / half, fill: "rgba(242,194,48,.12)", stroke: "#F2C230", "stroke-width": 1.1 }, ov);
-    sv("circle", { cx: 50 + 50 * r / half, cy: 50, r: 1.8, fill: "#F2C230" }, ov);
+    sv("circle", { cx: 50, cy: 50, r: 50 * r / half, fill: "rgba(242,194,48,.12)", stroke: "var(--w-hl)", "stroke-width": 1.1 }, ov);
+    sv("circle", { cx: 50 + 50 * r / half, cy: 50, r: 1.8, fill: "var(--w-hl)" }, ov);
     // the voxels, to see how many fall in the ball
     const px = 50 * c.pixel / half;
     if (px > 1.2) for (let i = -Math.ceil(r / c.pixel); i <= Math.ceil(r / c.pixel); i++) for (let j = -Math.ceil(r / c.pixel); j <= Math.ceil(r / c.pixel); j++) if ((i * c.pixel) ** 2 + (j * c.pixel) ** 2 <= r * r) sv("rect", { x: 50 + i * px - px / 2, y: 50 + j * px - px / 2, width: px, height: px, fill: "none", stroke: "rgba(242,194,48,.35)", "stroke-width": 0.15 }, ov);
@@ -81,12 +81,12 @@ function render({ model, el: root }) {
     const lo = Math.min(c.matrix, ...c.vals.map((v, i) => v - (errs[i] || 0))) * 0.9, hi = Math.max(...c.vals.map((v, i) => v + (errs[i] || 0))) * 1.08;
     const X = (v) => L + (R - L) * (v - r0) / (r1 - r0), Y = (v) => B - (B - T) * (v - lo) / (hi - lo);
     const step = (hi - lo) > 1.5 ? 0.5 : 0.2;
-    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "#1F2D3B" }, svB); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svB); }
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "var(--w-grid)" }, svB); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svB); }
     for (const v of c.radii) sv("text", { x: X(v), y: B + 16, "text-anchor": "middle", class: "cr-tk cr-sm", text: v.toFixed(2) }, svB);
     sv("text", { x: (L + R) / 2, y: 290, "text-anchor": "middle", class: "cr-ax", text: "radius of the ball (mm)" }, svB);
     sv("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 14 ${(T + B) / 2})`, text: "Σ in the ball (cm⁻¹)" }, svB);
-    sv("line", { x1: L, x2: R, y1: Y(c.matrix), y2: Y(c.matrix), stroke: "#9C8F80", "stroke-dasharray": "4 3" }, svB);
-    sv("text", { x: R - 4, y: Y(c.matrix) - 6, "text-anchor": "end", class: "bb-l", fill: "#C9BBA8", text: "the matrix around" }, svB);
+    sv("line", { x1: L, x2: R, y1: Y(c.matrix), y2: Y(c.matrix), stroke: "var(--w-matrix-l)", "stroke-dasharray": "4 3" }, svB);
+    sv("text", { x: R - 4, y: Y(c.matrix) - 6, "text-anchor": "end", class: "bb-l", fill: "var(--w-matrix)", text: "the matrix around" }, svB);
     if (errs[0] != null) {
       let up = "", dn = "";
       c.radii.forEach((v, i) => { up += (i ? "L" : "M") + X(v) + " " + Y(c.vals[i] + errs[i]); });
@@ -94,14 +94,14 @@ function render({ model, el: root }) {
       sv("path", { d: up + dn + "Z", fill: "rgba(42,159,214,.22)" }, svB);
     }
     let d = ""; c.radii.forEach((v, i) => { d += (i ? "L" : "M") + X(v) + " " + Y(c.vals[i]); });
-    sv("path", { d, fill: "none", stroke: "#2A9FD6", "stroke-width": 2.4 }, svB);
-    c.radii.forEach((v, i) => sv("circle", { cx: X(v), cy: Y(c.vals[i]), r: 3.5, fill: "#2A9FD6" }, svB));
+    sv("path", { d, fill: "none", stroke: "var(--w-blue)", "stroke-width": 2.4 }, svB);
+    c.radii.forEach((v, i) => sv("circle", { cx: X(v), cy: Y(c.vals[i]), r: 3.5, fill: "var(--w-blue)" }, svB));
     const v = valOf(r), e = errOf(r);
-    sv("line", { x1: X(r), x2: X(r), y1: T, y2: B, stroke: "#F2C230", "stroke-width": 2 }, svB);
-    sv("circle", { cx: X(r), cy: Y(v), r: 6, fill: "#F2C230", stroke: "#0E1620", "stroke-width": 1.5 }, svB);
-    if (e != null) sv("line", { x1: X(r), x2: X(r), y1: Y(v - e), y2: Y(v + e), stroke: "#F2C230", "stroke-width": 5, opacity: 0.6 }, svB);
-    sv("text", { x: L + 8, y: T + 14, class: "bb-l", fill: "#7FD0F5", text: "small ball: noisy" }, svB);
-    sv("text", { x: R - 8, y: T + 14, "text-anchor": "end", class: "bb-l", fill: "#C9BBA8", text: "large ball: diluted by the matrix" }, svB);
+    sv("line", { x1: X(r), x2: X(r), y1: T, y2: B, stroke: "var(--w-hl)", "stroke-width": 2 }, svB);
+    sv("circle", { cx: X(r), cy: Y(v), r: 6, fill: "var(--w-hl)", stroke: "var(--w-on-acc)", "stroke-width": 1.5 }, svB);
+    if (e != null) sv("line", { x1: X(r), x2: X(r), y1: Y(v - e), y2: Y(v + e), stroke: "var(--w-hl)", "stroke-width": 5, opacity: 0.6 }, svB);
+    sv("text", { x: L + 8, y: T + 14, class: "bb-l", fill: "var(--w-blue2)", text: "small ball: noisy" }, svB);
+    sv("text", { x: R - 8, y: T + 14, "text-anchor": "end", class: "bb-l", fill: "var(--w-matrix)", text: "large ball: diluted by the matrix" }, svB);
     svB._X = { L, R, r0, r1 };
     const n = 4 / 3 * Math.PI * (r / c.pixel) ** 3;
     out.innerHTML = `radius <b>${r.toFixed(3)} mm</b> · about <b>${n.toFixed(0)}</b> voxels · Σ = <b>${v.toFixed(2)}</b>` +

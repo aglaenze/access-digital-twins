@@ -29,23 +29,23 @@ function render({ model, el: root }) {
   const S = sv("svg", { viewBox: "0 0 1000 266", class: "sb-svg" }, top);
   const defs = sv("defs", {}, S);
   const g1 = sv("radialGradient", { id: "sbsrc" }, defs);
-  sv("stop", { offset: "0", "stop-color": "#FFF3B0" }, g1); sv("stop", { offset: "1", "stop-color": "#F2C230", "stop-opacity": "0" }, g1);
+  sv("stop", { offset: "0", "stop-color": "var(--w-acc-ink)" }, g1); sv("stop", { offset: "1", "stop-color": "var(--w-hl)", "stop-opacity": "0" }, g1);
   const g2 = sv("linearGradient", { id: "sbbeam", x1: 0, x2: 1 }, defs);
-  sv("stop", { offset: "0", "stop-color": "#F2C230", "stop-opacity": ".55" }, g2); sv("stop", { offset: "1", "stop-color": "#F2C230", "stop-opacity": ".25" }, g2);
+  sv("stop", { offset: "0", "stop-color": "var(--w-hl)", "stop-opacity": ".55" }, g2); sv("stop", { offset: "1", "stop-color": "var(--w-hl)", "stop-opacity": ".25" }, g2);
   sv("circle", { cx: 55, cy: 110, r: 42, fill: "url(#sbsrc)", class: "sb-pulse" }, S);
-  sv("circle", { cx: 55, cy: 110, r: 9, fill: "#FFE58A" }, S);
+  sv("circle", { cx: 55, cy: 110, r: 9, fill: "var(--w-beam)" }, S);
   sv("text", { x: 55, y: 175, class: "sb-lab", "text-anchor": "middle" }, S).textContent = "neutrons";
   const HX0 = 420, HX1 = HX0 + STACK_MAX * PX_MM + 24;       // the holder, long enough for STACK_MAX mm
   sv("rect", { x: 70, y: 82, width: HX0 - 68, height: 56, fill: "url(#sbbeam)" }, S);
   for (let i = 0; i < 8; i++) sv("line", { x1: 90 + 40 * i, y1: 92 + (i % 3) * 18, x2: 110 + 40 * i, y2: 92 + (i % 3) * 18, class: "sb-flow" }, S);
   // the holder and the stack of slabs in the beam
-  sv("rect", { x: HX0, y: 60, width: HX1 - HX0, height: 100, rx: 6, fill: "#1A2633", stroke: "#3A4C5E" }, S);
+  sv("rect", { x: HX0, y: 60, width: HX1 - HX0, height: 100, rx: 6, fill: "var(--w-btn)", stroke: "var(--w-line2)" }, S);
   const inBeam = sv("g", {}, S);
   const holdLab = sv("text", { x: (HX0 + HX1) / 2, y: 52, class: "sb-lab", "text-anchor": "middle" }, S);
   // after the stack: the beam dimmed by T
-  const after = sv("rect", { x: HX1, y: 82, width: 852 - HX1, height: 56, fill: "#F2C230", opacity: .3, class: "sb-tr" }, S);
+  const after = sv("rect", { x: HX1, y: 82, width: 852 - HX1, height: 56, fill: "var(--w-hl)", opacity: .3, class: "sb-tr" }, S);
   for (let i = 0; i < 3; i++) sv("line", { x1: HX1 + 18 + 46 * i, y1: 92 + (i % 3) * 18, x2: HX1 + 40 + 46 * i, y2: 92 + (i % 3) * 18, class: "sb-flow" }, S);
-  sv("rect", { x: 852, y: 56, width: 16, height: 108, fill: "#2FB862", opacity: .85 }, S);
+  sv("rect", { x: 852, y: 56, width: 16, height: 108, fill: "var(--w-green)", opacity: .85 }, S);
   sv("text", { x: 860, y: 182, class: "sb-lab", "text-anchor": "middle" }, S).textContent = "camera";
   const tBig = sv("text", { x: 760, y: 214, class: "sb-big", "text-anchor": "middle" }, S);
   // the rack: the slabs to choose
@@ -90,15 +90,15 @@ function render({ model, el: root }) {
   empty.onclick = () => setStack([]);
   function axes(lo, hi, lab, top) {               // ticks: lo to top (1 or 0) in 4 round steps; hi a little above
     const ys = v => Y0 - (v - lo) / (hi - lo) * (Y0 - Y1);
-    sv("rect", { x: X0, y: Y1, width: X1 - X0, height: Y0 - Y1, fill: "#0B1118", stroke: "#2E4052" }, P);
+    sv("rect", { x: X0, y: Y1, width: X1 - X0, height: Y0 - Y1, fill: "var(--w-field)", stroke: "var(--w-line2)" }, P);
     const step = LMAX <= 8 ? 1 : LMAX <= 22 ? 2 : 5;
     for (let L = 0; L <= LMAX; L += step) {
-      sv("line", { x1: xs(L), x2: xs(L), y1: Y1, y2: Y0, stroke: "#1A2633" }, P);
+      sv("line", { x1: xs(L), x2: xs(L), y1: Y1, y2: Y0, stroke: "var(--w-line)" }, P);
       sv("text", { x: xs(L), y: Y0 + 16, class: "sb-tick", "text-anchor": "middle" }, P).textContent = L;
     }
     for (let k = 0; k <= 4; k++) {
       const v = lo + (top - lo) * k / 4;
-      sv("line", { x1: X0, x2: X1, y1: ys(v), y2: ys(v), stroke: "#1A2633" }, P);
+      sv("line", { x1: X0, x2: X1, y1: ys(v), y2: ys(v), stroke: "var(--w-line)" }, P);
       sv("text", { x: X0 - 6, y: ys(v) + 4, class: "sb-tick", "text-anchor": "end" }, P).textContent = (+v.toFixed(3)).toString();
     }
     sv("text", { x: (X0 + X1) / 2, y: Y0 + 34, class: "sb-axl", "text-anchor": "middle" }, P).textContent = "thickness of rock in the beam L (mm)";
@@ -140,13 +140,13 @@ function render({ model, el: root }) {
     if (log) { LO = -Math.max(0.4, Math.ceil((0.05 - Math.log(Math.max(tmin, 1e-3))) / 0.4) * 0.4); HI = -LO * 0.04; }
     const lo = Math.max(0, Math.min(0.8, Math.floor((tmin - 0.03) / 0.2) * 0.2));
     const ys = log ? axes(LO, HI, "ln T", 0) : axes(lo, 1 + (1 - lo) * 0.04, "transmission T", 1);
-    sv("line", { x1: X0, x2: X1, y1: ys(log ? 0 : 1), y2: ys(log ? 0 : 1), stroke: "#4E6378", "stroke-dasharray": "4 3" }, P);
+    sv("line", { x1: X0, x2: X1, y1: ys(log ? 0 : 1), y2: ys(log ? 0 : 1), stroke: "var(--w-faint)", "stroke-dasharray": "4 3" }, P);
     if (log) {                                                    // the line through 0, turned by hand
       const yEnd = ys(-slope * LMAX / 10);
       sv("line", { x1: xs(0), y1: ys(0), x2: X1, y2: Math.min(Y0 + 30, yEnd), class: "sb-fit" }, P);
       const h = sv("circle", { cx: X1 - 6, cy: Math.min(Y0, yEnd), r: 8, class: "sb-handle" }, P);
       h.addEventListener("pointerdown", e => { e.preventDefault(); dragging = true; P.setPointerCapture(e.pointerId); });
-      note.innerHTML = `Drag the <b style="color:#5FE0F0">handle</b> to lay the line on your points. Your line: ln T = −Σ L with <b>Σ = ${slope.toFixed(2)} cm⁻¹</b> (L in cm).`;
+      note.innerHTML = `Drag the <b style="color:var(--w-cyan2)">handle</b> to lay the line on your points. Your line: ln T = −Σ L with <b>Σ = ${slope.toFixed(2)} cm⁻¹</b> (L in cm).`;
     } else note.innerHTML = "Switch to <b>ln T</b> to see whether your points lie on a straight line.";
     for (const [L, T] of pts) {
       const v = log ? Math.log(T) : T;

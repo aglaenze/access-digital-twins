@@ -57,52 +57,52 @@ function render({ model, el: root }) {
   const S = svg("svg", { viewBox: "0 0 1000 250", class: "oc-svg" }, top);
   const defs = svg("defs", {}, S);
   const g1 = svg("radialGradient", { id: "ocglow" }, defs);
-  svg("stop", { offset: "0%", "stop-color": "#FFE89A" }, g1);
-  svg("stop", { offset: "100%", "stop-color": "#F2C230", "stop-opacity": "0" }, g1);
+  svg("stop", { offset: "0%", "stop-color": "var(--w-beam)" }, g1);
+  svg("stop", { offset: "100%", "stop-color": "var(--w-hl)", "stop-opacity": "0" }, g1);
   const g2 = svg("linearGradient", { id: "ocbeam", x1: "0", x2: "1" }, defs);
-  svg("stop", { offset: "0%", "stop-color": "#F2C230", "stop-opacity": "0.55" }, g2);
-  svg("stop", { offset: "100%", "stop-color": "#F2C230", "stop-opacity": "0.18" }, g2);
+  svg("stop", { offset: "0%", "stop-color": "var(--w-hl)", "stop-opacity": "0.55" }, g2);
+  svg("stop", { offset: "100%", "stop-color": "var(--w-hl)", "stop-opacity": "0.18" }, g2);
   const Y = 120;
   // source and guide
   svg("circle", { cx: 38, cy: Y, r: 34, fill: "url(#ocglow)", class: "oc-pulse" }, S);
-  svg("circle", { cx: 38, cy: Y, r: 9, fill: "#FFE89A" }, S);
+  svg("circle", { cx: 38, cy: Y, r: 9, fill: "var(--w-beam)" }, S);
   svg("text", { x: 38, y: Y + 52, class: "oc-lab", "text-anchor": "middle" }, S).textContent = "source";
-  svg("rect", { x: 60, y: Y - 9, width: 120, height: 18, rx: 3, fill: "#1E2C3A", stroke: "#3A4E62" }, S);
+  svg("rect", { x: 60, y: Y - 9, width: 120, height: 18, rx: 3, fill: "var(--w-field)", stroke: "var(--w-faint)" }, S);
   svg("text", { x: 120, y: Y + 34, class: "oc-lab", "text-anchor": "middle" }, S).textContent = "guide + choppers";
   for (const x of [100, 150]) {                 // spinning choppers
     const ch = svg("g", { class: "oc-spin", style: `transform-origin:${x}px ${Y}px` }, S);
-    svg("circle", { cx: x, cy: Y, r: 15, fill: "#2B3A47", stroke: "#8A97A3", "stroke-width": 1.2 }, ch);
-    svg("path", { d: `M${x} ${Y} L${x + 15} ${Y - 4} A15 15 0 0 1 ${x + 15} ${Y + 4} Z`, fill: "#14202B" }, ch);
+    svg("circle", { cx: x, cy: Y, r: 15, fill: "var(--w-line2)", stroke: "var(--w-muted)", "stroke-width": 1.2 }, ch);
+    svg("path", { d: `M${x} ${Y} L${x + 15} ${Y - 4} A15 15 0 0 1 ${x + 15} ${Y + 4} Z`, fill: "var(--w-field)" }, ch);
   }
   // pinhole wheel: four holes, the chosen one turned into the beam
   const PX = 215;
   svg("text", { x: PX, y: Y + 66, class: "oc-lab", "text-anchor": "middle" }, S).textContent = "pinhole wheel";
   const wheel = svg("g", { class: "oc-tr", style: `transform-origin:${PX}px ${Y}px` }, S);
-  svg("circle", { cx: PX, cy: Y, r: 46, fill: "#3B4A58", stroke: "#8A97A3", "stroke-width": 1.5 }, wheel);
+  svg("circle", { cx: PX, cy: Y, r: 46, fill: "var(--w-line2)", stroke: "var(--w-muted)", "stroke-width": 1.5 }, wheel);
   c.pinholes.forEach((d, i) => {
     const a = -i * 90 * Math.PI / 180, x = PX + 30 * Math.cos(a) * 0 - 30 * Math.sin(a) * 0;
     const g = svg("g", { transform: `rotate(${i * 90} ${PX} ${Y})` }, wheel);
-    svg("circle", { cx: PX - 30, cy: Y, r: 2 + 2.2 * d * 100, fill: "#0B1118", stroke: "#F2C230", "stroke-width": 0.8 }, g);
+    svg("circle", { cx: PX - 30, cy: Y, r: 2 + 2.2 * d * 100, fill: "var(--w-field)", stroke: "var(--w-hl)", "stroke-width": 0.8 }, g);
     void x; void a;
   });
-  svg("circle", { cx: PX, cy: Y, r: 5, fill: "#8A97A3" }, wheel);
+  svg("circle", { cx: PX, cy: Y, r: 5, fill: "var(--w-muted)" }, wheel);
   const pinLab = svg("text", { x: PX, y: Y - 58, class: "oc-val", "text-anchor": "middle" }, S);
   // shutter
   const SX = 300;
-  svg("rect", { x: SX - 16, y: Y - 70, width: 32, height: 26, rx: 3, fill: "#1E2C3A", stroke: "#3A4E62" }, S);
+  svg("rect", { x: SX - 16, y: Y - 70, width: 32, height: 26, rx: 3, fill: "var(--w-field)", stroke: "var(--w-faint)" }, S);
   const shut = svg("rect", { x: SX - 11, y: Y - 64, width: 22, height: 56, rx: 2, class: "oc-tr oc-shut" }, S);
   const shutLab = svg("text", { x: SX, y: Y + 66, class: "oc-lab", "text-anchor": "middle" }, S);
   // the beam: from the pinhole to the scintillator (cut at the shutter when it is closed)
   const beam = svg("polygon", { fill: "url(#ocbeam)", class: "oc-beam" }, S);
   const flow = svg("g", {}, S);
   const flows = [-1, -0.5, 0, 0.5, 1].map(k => svg("line", { class: "oc-flow", "data-k": k }, flow));
-  svg("line", { x1: 380, y1: Y, x2: 560, y2: Y, stroke: "#6C7A86", "stroke-dasharray": "2 5" }, S);
+  svg("line", { x1: 380, y1: Y, x2: 560, y2: Y, stroke: "var(--w-muted)", "stroke-dasharray": "2 5" }, S);
   svg("text", { x: 470, y: Y - 8, class: "oc-lab", "text-anchor": "middle" }, S).textContent = "L = 10.5 m (not to scale)";
-  for (const x of [372, 568]) svg("path", { d: `M${x - 5} ${Y + 8} l6 -16 M${x + 1} ${Y + 8} l6 -16`, stroke: "#6C7A86" }, S);
+  for (const x of [372, 568]) svg("path", { d: `M${x - 5} ${Y + 8} l6 -16 M${x + 1} ${Y + 8} l6 -16`, stroke: "var(--w-muted)" }, S);
   // the sample stage, the rock, its circle of rotation; the scintillator, mirror and camera
   const RX = 680, k = 7.2;                         // rotation axis; drawing units per mm around the rock
   const stage = svg("g", { class: "oc-tr" }, S);
-  svg("circle", { cx: RX, cy: Y, r: c.radius_mm * k + 6, fill: "#1A2633", stroke: "#3A4E62" }, stage);
+  svg("circle", { cx: RX, cy: Y, r: c.radius_mm * k + 6, fill: "var(--w-btn)", stroke: "var(--w-faint)" }, stage);
   const sweep = svg("circle", { cx: RX, cy: Y, r: c.radius_mm * k, fill: "none", "stroke-dasharray": "4 4",
                                 "stroke-width": 1.2 }, stage);
   const rock = svg("rect", { x: RX - c.rock_mm[1] * k / 2, y: Y - c.rock_mm[0] * k / 2, width: c.rock_mm[1] * k,
@@ -110,18 +110,18 @@ function render({ model, el: root }) {
                              style: `transform-origin:${RX}px ${Y}px` }, stage);
   const rockLab = svg("text", { x: RX, y: Y + c.radius_mm * k + 26, class: "oc-lab", "text-anchor": "middle" }, stage);
   const det = svg("g", { class: "oc-tr" }, S);
-  svg("rect", { x: -4, y: Y - 62, width: 8, height: 124, rx: 2, fill: "#2FB862", class: "oc-scint" }, det);
+  svg("rect", { x: -4, y: Y - 62, width: 8, height: 124, rx: 2, fill: "var(--w-green)", class: "oc-scint" }, det);
   svg("text", { x: 8, y: Y + 72, class: "oc-lab oc-green", "text-anchor": "start" }, det).textContent = "scintillator";
   // the mirror at 45° (her remark of 2026-12-10): the light of the scintillator, horizontal, turns up to the camera
-  svg("path", { d: `M4 ${Y} L61 ${Y}`, stroke: "#8FD9FF", "stroke-dasharray": "3 3", class: "oc-light" }, det);
-  svg("line", { x1: 61 - 24, y1: Y + 24, x2: 61 + 24, y2: Y - 24, stroke: "#C9D6E2", "stroke-width": 3,
+  svg("path", { d: `M4 ${Y} L61 ${Y}`, stroke: "var(--w-blue2)", "stroke-dasharray": "3 3", class: "oc-light" }, det);
+  svg("line", { x1: 61 - 24, y1: Y + 24, x2: 61 + 24, y2: Y - 24, stroke: "var(--w-text)", "stroke-width": 3,
                 "stroke-linecap": "round" }, det);
   svg("text", { x: 64, y: Y + 50, class: "oc-lab", "text-anchor": "middle" }, det).textContent = "mirror";
-  svg("path", { d: `M61 ${Y} L61 ${Y - 78}`, stroke: "#8FD9FF", "stroke-dasharray": "3 3", class: "oc-light" }, det);
-  svg("rect", { x: 38, y: Y - 120, width: 46, height: 42, rx: 5, fill: "#2B3A47", stroke: "#8A97A3" }, det);
-  svg("circle", { cx: 61, cy: Y - 78, r: 7, fill: "#0B1118", stroke: "#8A97A3" }, det);
+  svg("path", { d: `M61 ${Y} L61 ${Y - 78}`, stroke: "var(--w-blue2)", "stroke-dasharray": "3 3", class: "oc-light" }, det);
+  svg("rect", { x: 38, y: Y - 120, width: 46, height: 42, rx: 5, fill: "var(--w-line2)", stroke: "var(--w-muted)" }, det);
+  svg("circle", { cx: 61, cy: Y - 78, r: 7, fill: "var(--w-field)", stroke: "var(--w-muted)" }, det);
   const camLab = svg("text", { x: 61, y: Y - 95, class: "oc-lab", "text-anchor": "middle" }, det);
-  const dimL = svg("line", { y1: Y + 78, y2: Y + 78, stroke: "#DCE6EE", "marker-start": "", "stroke-width": 1 }, S);
+  const dimL = svg("line", { y1: Y + 78, y2: Y + 78, stroke: "var(--w-text)", "marker-start": "", "stroke-width": 1 }, S);
   const dimLab = svg("text", { y: Y + 96, class: "oc-val", "text-anchor": "middle" }, S);
   const hitLab = svg("text", { x: 820, y: 22, class: "oc-warn", "text-anchor": "middle" }, S);
 
@@ -165,7 +165,7 @@ function render({ model, el: root }) {
   const rotV = ctlRow("Rotation", "The angle of the rotation stage.");
   const rb1 = el("button", { class: "oc-sb oc-small", text: "− 15°" }, rotV);
   const dial = svg("svg", { viewBox: "0 0 60 60", class: "oc-dial" }, rotV);
-  svg("circle", { cx: 30, cy: 30, r: 26, fill: "#0B1118", stroke: "#3A4E62", "stroke-width": 2 }, dial);
+  svg("circle", { cx: 30, cy: 30, r: 26, fill: "var(--w-field)", stroke: "var(--w-faint)", "stroke-width": 2 }, dial);
   const dialRock = svg("rect", { x: 26, y: 12, width: 8, height: 36, rx: 1.5, fill: "#B07A4A", class: "oc-tr",
                                  style: "transform-origin:30px 30px" }, dial);
   const rb2 = el("button", { class: "oc-sb oc-small", text: "+ 15°" }, rotV);
@@ -220,15 +220,15 @@ function render({ model, el: root }) {
       svg("path", { d: `M${x0} ${y0} A48 48 0 0 1 ${x1} ${y1}`, stroke: col, "stroke-width": w, fill: "none" }, v);
     };
     const f = Math.min(1, limit / max);
-    arc(0, f, "#2FB862", 8); arc(f, 1, "#C0392B", 8);
+    arc(0, f, "var(--w-green)", 8); arc(f, 1, "var(--w-red)", 8);
     for (let i = 0; i <= 4; i++) {
       const a = Math.PI * (1 - i / 4);
       svg("line", { x1: 60 + 38 * Math.cos(a), y1: 64 - 38 * Math.sin(a), x2: 60 + 33 * Math.cos(a),
-                    y2: 64 - 33 * Math.sin(a), stroke: "#6C7A86" }, v);
+                    y2: 64 - 33 * Math.sin(a), stroke: "var(--w-muted)" }, v);
     }
-    const needle = svg("line", { x1: 60, y1: 64, x2: 60, y2: 20, stroke: "#F4F7FA", "stroke-width": 2.5,
+    const needle = svg("line", { x1: 60, y1: 64, x2: 60, y2: 20, stroke: "var(--w-text)", "stroke-width": 2.5,
                                  "stroke-linecap": "round", class: "oc-tr", style: "transform-origin:60px 64px" }, v);
-    svg("circle", { cx: 60, cy: 64, r: 4, fill: "#F4F7FA" }, v);
+    svg("circle", { cx: 60, cy: 64, r: 4, fill: "var(--w-text)" }, v);
     el("div", { class: "oc-gl", text: label }, b);
     const val = el("div", { class: "oc-gv" }, b);
     el("div", { class: "oc-gr", text: `Maja: at most ${limit < 1 ? (100 * limit).toFixed(1) : limit} ${unit}` }, b);
@@ -281,7 +281,7 @@ function render({ model, el: root }) {
     wheel.style.transform = `rotate(${-90 * c.pinholes.indexOf(s.D)}deg)`;
     pinLab.textContent = `D = ${Math.round(1000 * s.D)} mm`;
     shut.style.transform = open ? "translateY(0px)" : "translateY(58px)";
-    shut.setAttribute("fill", open ? "#566573" : "#C0392B");
+    shut.setAttribute("fill", open ? "var(--w-muted)" : "var(--w-red)");
     shutLab.textContent = `shutter ${s.shutter}`;
     shutLab.setAttribute("class", open ? "oc-lab" : "oc-lab oc-red");
     const xd = scintX(s.l_mm), hp = 2 + 2.2 * s.D * 100, end = open ? xd : SX - 12;
@@ -300,7 +300,7 @@ function render({ model, el: root }) {
     dimL.setAttribute("x1", RX); dimL.setAttribute("x2", xd);
     dimLab.setAttribute("x", (RX + xd) / 2);
     dimLab.textContent = `l = ${s.l_mm} mm` + (s.l_mm > 20 ? " (drawn shorter)" : "");
-    sweep.setAttribute("stroke", p.ok.room ? "#6C7A86" : "#FF5A4A");
+    sweep.setAttribute("stroke", p.ok.room ? "var(--w-muted)" : "var(--w-red)");
     hitLab.textContent = p.ok.room ? "" : "⚠ the rock would hit the scintillator when it turns";
     // controls
     sw.classList.toggle("on", open);

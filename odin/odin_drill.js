@@ -17,7 +17,7 @@ function sv(tag, attrs, parent) {
   if (parent) parent.appendChild(e);
   return e;
 }
-const colOf = (r) => r >= 3 ? "#4FA3E0" : r >= 2 ? "#E8A33D" : "#9C8F80";
+const colOf = (r) => r >= 3 ? "var(--w-blue)" : r >= 2 ? "var(--w-orange)" : "var(--w-matrix-l)";
 
 function render({ model, el: root }) {
   const c = model.get("ctx");
@@ -28,7 +28,7 @@ function render({ model, el: root }) {
   const pM = el("div", { class: "bp-p" }, grid);
   el("div", { class: "bp-h", text: "A · Your cards on the face of the piece" }, pM);
   const svM = sv("svg", { viewBox: "0 0 300 400", class: "cr-svg dt-map" }, pM);
-  el("div", { class: "st-note", html: "The piece seen from the beam (x across, y up; depth z not shown). Each dot is one of your cards, colored by its ratio: <b style='color:#4FA3E0'>3 and more</b>, <b style='color:#E8A33D'>2 to 3</b>, <b style='color:#9C8F80'>below 2</b>. Click a dot to choose it." }, pM);
+  el("div", { class: "st-note", html: "The piece seen from the beam (x across, y up; depth z not shown). Each dot is one of your cards, colored by its ratio: <b style='color:var(--w-blue)'>3 and more</b>, <b style='color:var(--w-orange)'>2 to 3</b>, <b style='color:var(--w-matrix-l)'>below 2</b>. Click a dot to choose it." }, pM);
   const pC = el("div", { class: "bp-p" }, grid);
   el("div", { class: "bp-h", text: "B · The card chosen" }, pC);
   const det = el("div", { class: "dt-det" }, pC);
@@ -42,20 +42,20 @@ function render({ model, el: root }) {
     for (let v = -6; v <= 6; v += 2) sv("text", { x: 12, y: Y(v) + 3, "text-anchor": "end", class: "cr-tk cr-sm", text: v }, svM);
     for (let v = -4; v <= 4; v += 2) sv("text", { x: X(v), y: 395, "text-anchor": "middle", class: "cr-tk cr-sm", text: v }, svM);
     // 1 mm circles around the selected card: the size of a cluster
-    if (s != null && cs[s]) sv("circle", { cx: X(cs[s].x), cy: Y(cs[s].y), r: 260 / W, fill: "none", stroke: "#F2C230", "stroke-dasharray": "4 3", opacity: 0.8 }, svM);
+    if (s != null && cs[s]) sv("circle", { cx: X(cs[s].x), cy: Y(cs[s].y), r: 260 / W, fill: "none", stroke: "var(--w-hl)", "stroke-dasharray": "4 3", opacity: 0.8 }, svM);
     cs.forEach((k, i) => {
       const rr = k.sigma / k.matrix;
       const g = sv("g", { class: "dt-dot" }, svM);
-      sv("circle", { cx: X(k.x), cy: Y(k.y), r: i === s ? 9 : 7, fill: colOf(rr), stroke: i === s ? "#F2C230" : "#0E1620", "stroke-width": i === s ? 3 : 1.5 }, g);
+      sv("circle", { cx: X(k.x), cy: Y(k.y), r: i === s ? 9 : 7, fill: colOf(rr), stroke: i === s ? "var(--w-hl)" : "var(--w-on-acc)", "stroke-width": i === s ? 3 : 1.5 }, g);
       sv("text", { x: X(k.x), y: Y(k.y) + 3.5, "text-anchor": "middle", class: "dt-n", text: i + 1 }, g);
       g.onclick = () => { model.set("sel", i); model.save_changes(); };
     });
-    if (!cs.length) sv("text", { x: 150, y: 200, "text-anchor": "middle", class: "bb-l", fill: "#B9C7D3", text: "Keep cards in the slices above" }, svM);
+    if (!cs.length) sv("text", { x: 150, y: 200, "text-anchor": "middle", class: "bb-l", fill: "var(--w-text)", text: "Keep cards in the slices above" }, svM);
     if (r.x != null) {                            // the drill, come down on the target sent
       const g = sv("g", { class: "dt-drill" + (r.fresh ? " dt-anim" : "") }, svM);
-      sv("rect", { x: X(r.x) - 4, y: Y(r.y) - 60, width: 8, height: 50, fill: "#B9C7D3", rx: 2 }, g);
-      sv("path", { d: `M ${X(r.x) - 4} ${Y(r.y) - 10} L ${X(r.x)} ${Y(r.y)} L ${X(r.x) + 4} ${Y(r.y) - 10} Z`, fill: "#E6EEF4" }, g);
-      sv("circle", { cx: X(r.x), cy: Y(r.y), r: 12, fill: "none", stroke: r.hit ? "#7BD88F" : "#E0736A", "stroke-width": 3, class: "dt-ring" }, svM);
+      sv("rect", { x: X(r.x) - 4, y: Y(r.y) - 60, width: 8, height: 50, fill: "var(--w-text)", rx: 2 }, g);
+      sv("path", { d: `M ${X(r.x) - 4} ${Y(r.y) - 10} L ${X(r.x)} ${Y(r.y)} L ${X(r.x) + 4} ${Y(r.y) - 10} Z`, fill: "var(--w-text)" }, g);
+      sv("circle", { cx: X(r.x), cy: Y(r.y), r: 12, fill: "none", stroke: r.hit ? "var(--w-green)" : "var(--w-red)", "stroke-width": 3, class: "dt-ring" }, svM);
     }
   }
 
@@ -93,8 +93,8 @@ function render({ model, el: root }) {
     } else {
       const s3 = sv("svg", { viewBox: "0 0 400 140", class: "cr-svg dt-s3" }, t3);
       const vmax = Math.max(6, ...chk.map((v) => v / k.matrix)) * 1.05;
-      sv("line", { x1: 20, x2: 390, y1: 120 - 106 * 3 / vmax, y2: 120 - 106 * 3 / vmax, stroke: "#4FA3E0", "stroke-dasharray": "4 3" }, s3);
-      sv("text", { x: 392, y: 116 - 106 * 3 / vmax, "text-anchor": "end", class: "cr-tk cr-sm", fill: "#4FA3E0", text: "3" }, s3);
+      sv("line", { x1: 20, x2: 390, y1: 120 - 106 * 3 / vmax, y2: 120 - 106 * 3 / vmax, stroke: "var(--w-blue)", "stroke-dasharray": "4 3" }, s3);
+      sv("text", { x: 392, y: 116 - 106 * 3 / vmax, "text-anchor": "end", class: "cr-tk cr-sm", fill: "var(--w-blue)", text: "3" }, s3);
       const labs = chk.length === 5 ? ["−2", "−1", "card", "+1", "+2"] : ["below", "card", "above"];
       chk.forEach((v, j) => bar(s3, 50 + 75 * j, v / k.matrix, vmax, colOf(v / k.matrix), labs[j]));
       el("div", { class: "st-note", text: "Slices below (−) and above (+) the card, ratio to its matrix." }, t3);

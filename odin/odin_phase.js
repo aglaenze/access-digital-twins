@@ -31,7 +31,7 @@ function render({ model, el: root }) {
   const pH = el("div", { class: "bp-p" }, grid);
   el("div", { class: "bp-h", text: "A · The voxels of 24 slices: Σ / Σ of the matrix" }, pH);
   const svH = sv("svg", { viewBox: "0 0 560 300", class: "cr-svg ph-drag" }, pH);
-  el("div", { class: "st-note", html: "Gray: how many voxels read each ratio (log scale). <b style='color:#E0736A'>Dashed red</b>: the left side of the peak folded to the right, what the noise alone gives. Drag the <b style='color:#F2C230'>threshold</b>: above it, the red part is noise, the <b style='color:#4FA3E0'>blue</b> part is the excess the H-rich regions make." }, pH);
+  el("div", { class: "st-note", html: "Gray: how many voxels read each ratio (log scale). <b style='color:var(--w-red)'>Dashed red</b>: the left side of the peak folded to the right, what the noise alone gives. Drag the <b style='color:var(--w-hl)'>threshold</b>: above it, the red part is noise, the <b style='color:var(--w-blue)'>blue</b> part is the excess the H-rich regions make." }, pH);
   const pC = el("div", { class: "bp-p" }, grid);
   el("div", { class: "bp-h", text: "B · The excess against the threshold" }, pC);
   const svC = sv("svg", { viewBox: "0 0 460 300", class: "cr-svg ph-drag" }, pC);
@@ -62,19 +62,19 @@ function render({ model, el: root }) {
     svH.innerHTML = "";
     const k = model.get("smooth"), thr = model.get("thr"), s = stats(k, thr);
     const top_ = Math.log10(Math.max(...s.h) * 2), Y = (n) => n > 0 ? B - (B - T) * Math.log10(n) / top_ : B;
-    for (let e = 0; e <= top_; e++) { sv("line", { x1: L, x2: R, y1: Y(10 ** e), y2: Y(10 ** e), stroke: "#1F2D3B" }, svH); sv("text", { x: L - 6, y: Y(10 ** e) + 4, "text-anchor": "end", class: "cr-tk", text: e === 0 ? "1" : `10${"⁰¹²³⁴⁵⁶⁷"[e]}` }, svH); }
+    for (let e = 0; e <= top_; e++) { sv("line", { x1: L, x2: R, y1: Y(10 ** e), y2: Y(10 ** e), stroke: "var(--w-grid)" }, svH); sv("text", { x: L - 6, y: Y(10 ** e) + 4, "text-anchor": "end", class: "cr-tk", text: e === 0 ? "1" : `10${"⁰¹²³⁴⁵⁶⁷"[e]}` }, svH); }
     sv("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 14 ${(T + B) / 2})`, text: "number of voxels (log)" }, svH);
     centers.forEach((v, i) => {
       const x0 = X(v - dB / 2), w = Math.max(1, X(v + dB / 2) - x0 - 0.5);
-      sv("rect", { x: x0, y: Y(s.h[i]), width: w, height: B - Y(s.h[i]), fill: v > thr ? "#4FA3E0" : "#55677A" }, svH);
-      if (v > thr && s.mirror[i] > 0) sv("rect", { x: x0, y: Y(Math.min(s.mirror[i], s.h[i])), width: w, height: B - Y(Math.min(s.mirror[i], s.h[i])), fill: "#E0736A", opacity: 0.85 }, svH);
+      sv("rect", { x: x0, y: Y(s.h[i]), width: w, height: B - Y(s.h[i]), fill: v > thr ? "var(--w-blue)" : "var(--w-muted)" }, svH);
+      if (v > thr && s.mirror[i] > 0) sv("rect", { x: x0, y: Y(Math.min(s.mirror[i], s.h[i])), width: w, height: B - Y(Math.min(s.mirror[i], s.h[i])), fill: "var(--w-red)", opacity: 0.85 }, svH);
     });
     let d = ""; centers.forEach((v, i) => { if (v >= s.mode && s.mirror[i] > 0) d += (d ? " L " : "M ") + `${X(v)} ${Y(s.mirror[i])}`; });
-    sv("path", { d, fill: "none", stroke: "#E0736A", "stroke-width": 2, "stroke-dasharray": "5 3" }, svH);
+    sv("path", { d, fill: "none", stroke: "var(--w-red)", "stroke-width": 2, "stroke-dasharray": "5 3" }, svH);
     for (let v = Math.ceil(lo); v <= hi; v++) sv("text", { x: X(v), y: B + 16, "text-anchor": "middle", class: "cr-tk", text: v }, svH);
     sv("text", { x: (L + R) / 2, y: 292, "text-anchor": "middle", class: "cr-ax", text: "ratio Σ / Σ(matrix) of a voxel" }, svH);
-    sv("line", { x1: X(thr), x2: X(thr), y1: T, y2: B, stroke: "#F2C230", "stroke-width": 3 }, svH);
-    sv("text", { x: X(thr) + 6, y: T + 12, class: "bb-l", fill: "#F2C230", text: `threshold ${thr.toFixed(2)}` }, svH);
+    sv("line", { x1: X(thr), x2: X(thr), y1: T, y2: B, stroke: "var(--w-hl)", "stroke-width": 3 }, svH);
+    sv("text", { x: X(thr) + 6, y: T + 12, class: "bb-l", fill: "var(--w-hl)", text: `threshold ${thr.toFixed(2)}` }, svH);
     sv("rect", { x: L, y: T, width: R - L, height: B - T, fill: "transparent" }, svH);
     return s;
   }
@@ -86,13 +86,13 @@ function render({ model, el: root }) {
     const ex = ts.map((t) => stats(k, t).excess);
     const ymax = Math.max(1, Math.ceil(Math.max(...ex.map(Math.abs)) * 1.2 * 2) / 2);
     const Xc = (t) => L2 + (R2 - L2) * (t - t0) / (t1 - t0), Yc = (v) => B2 - (B2 - T2) * (v + ymax * 0.1) / (ymax * 1.1);
-    for (let v = 0; v <= ymax; v += ymax > 2 ? 1 : 0.25) { sv("line", { x1: L2, x2: R2, y1: Yc(v), y2: Yc(v), stroke: "#1F2D3B" }, svC); sv("text", { x: L2 - 6, y: Yc(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(v < 1 && ymax <= 2 ? 2 : 0) }, svC); }
+    for (let v = 0; v <= ymax; v += ymax > 2 ? 1 : 0.25) { sv("line", { x1: L2, x2: R2, y1: Yc(v), y2: Yc(v), stroke: "var(--w-grid)" }, svC); sv("text", { x: L2 - 6, y: Yc(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(v < 1 && ymax <= 2 ? 2 : 0) }, svC); }
     for (let t = 2; t <= 4; t++) sv("text", { x: Xc(t), y: B2 + 16, "text-anchor": "middle", class: "cr-tk", text: t }, svC);
     sv("text", { x: (L2 + R2) / 2, y: 292, "text-anchor": "middle", class: "cr-ax", text: "threshold" }, svC);
     sv("text", { x: 12, y: (T2 + B2) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 12 ${(T2 + B2) / 2})`, text: "excess (% of the voxels)" }, svC);
-    sv("path", { d: ts.map((t, i) => `${i ? "L" : "M"} ${Xc(t)} ${Yc(ex[i])}`).join(" "), fill: "none", stroke: "#4FA3E0", "stroke-width": 2.5 }, svC);
+    sv("path", { d: ts.map((t, i) => `${i ? "L" : "M"} ${Xc(t)} ${Yc(ex[i])}`).join(" "), fill: "none", stroke: "var(--w-blue)", "stroke-width": 2.5 }, svC);
     const s = stats(k, thr);
-    if (thr >= t0 && thr <= t1) sv("circle", { cx: Xc(thr), cy: Yc(s.excess), r: 7, fill: "#F2C230", stroke: "#0E1620", "stroke-width": 2 }, svC);
+    if (thr >= t0 && thr <= t1) sv("circle", { cx: Xc(thr), cy: Yc(s.excess), r: 7, fill: "var(--w-hl)", stroke: "var(--w-on-acc)", "stroke-width": 2 }, svC);
     sv("rect", { x: L2, y: T2, width: R2 - L2, height: B2 - T2, fill: "transparent" }, svC);
     svC._map = (px) => t0 + (t1 - t0) * (px - L2) / (R2 - L2);
   }
@@ -117,7 +117,7 @@ function render({ model, el: root }) {
     const k = model.get("smooth");
     smB.forEach(([kk, b]) => b.classList.toggle("on", kk === k));
     const s = drawH(); drawC(); drawS();
-    out.innerHTML = `<div class="ph-read"><span>above the threshold <b>${s.above.toFixed(2)} %</b></span><span>− noise alone <b style="color:#E0736A">${s.noise.toFixed(2)} %</b></span><span>= excess <b style="color:#4FA3E0;font-size:17px">${s.excess.toFixed(2)} %</b> of the volume</span></div>`;
+    out.innerHTML = `<div class="ph-read"><span>above the threshold <b>${s.above.toFixed(2)} %</b></span><span>− noise alone <b style="color:var(--w-red)">${s.noise.toFixed(2)} %</b></span><span>= excess <b style="color:var(--w-blue);font-size:17px">${s.excess.toFixed(2)} %</b> of the volume</span></div>`;
   }
   function drag(svg, map) {
     let on = false;

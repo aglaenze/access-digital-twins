@@ -123,7 +123,7 @@ function render({ model, el: root }) {
   const ana = el("div", { class: "cr-ana" }, root);
   const a1 = el("div", { class: "bp-p" }, ana); el("div", { class: "bp-h", text: "A · Your rock in colors" }, a1);
   const wC = el("div", { class: "cr-img cr-color" }, a1), cvC = el("canvas", {}, wC), ovC = sv("svg", { class: "cr-ovs", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, wC);
-  el("div", { class: "st-note", html: "Each color is one band of wavelength (blue: 1–2 Å … red: 6–8 Å), scaled to the rock. A grain that stops the slow neutrons more turns <b>blue</b>. <b style='color:#F2C230'>Yellow</b>: the pixels of your grain (the darkest ones inside the small white square). <b style='color:#4FD1C5'>Cyan band</b>: the rock around it, the reference the grain is compared with." }, a1);
+  el("div", { class: "st-note", html: "Each color is one band of wavelength (blue: 1–2 Å … red: 6–8 Å), scaled to the rock. A grain that stops the slow neutrons more turns <b>blue</b>. <b style='color:var(--w-hl)'>Yellow</b>: the pixels of your grain (the darkest ones inside the small white square). <b style='color:var(--w-cyan)'>Cyan band</b>: the rock around it, the reference the grain is compared with." }, a1);
   const a2 = el("div", { class: "bp-p" }, ana); el("div", { class: "bp-h", text: "B · Your grain, color by color" }, a2);
   // her request of 2026-12-14 (the images per color were not clear: the grain covers 3 pixels, 1-3 % darker, and each
   // pixel is noisy by 1-1.5 %): the images averaged over the size of the grain, as the measurement does, by default;
@@ -219,7 +219,7 @@ function render({ model, el: root }) {
     cvC.style.left = `${-100 * x0 / span}%`; cvC.style.top = `${-100 * (n - 1 - (D.iy + zr)) / span}%`;
     ovC.innerHTML = "";
     const P = (x, y) => [100 * (x - x0) / span, 100 * (1 - (y - y0 + 1) / span)];
-    for (const i of D.mask) { const [X, Y] = P(i % n, Math.floor(i / n)); sv("rect", { x: X, y: Y, width: 100 / span, height: 100 / span, fill: "none", stroke: "#F2C230", "stroke-width": 0.6, "vector-effect": "non-scaling-stroke" }, ovC); }
+    for (const i of D.mask) { const [X, Y] = P(i % n, Math.floor(i / n)); sv("rect", { x: X, y: Y, width: 100 / span, height: 100 / span, fill: "none", stroke: "var(--w-hl)", "stroke-width": 0.6, "vector-effect": "non-scaling-stroke" }, ovC); }
     // her question of 2026-12-14 ("why two dashed frames?"): the two squares do not mean the same thing. The ring
     // between them is the rock taken as reference (a cyan band); the small square only bounds where the darkest
     // pixels of the grain are looked for (thin white line)
@@ -227,8 +227,8 @@ function render({ model, el: root }) {
       const [X1, Y1] = P(D.ix - D.hr, D.iy + D.hr), w1 = 100 * (2 * D.hr + 1) / span;
       const [X2, Y2] = P(D.ix - D.hb, D.iy + D.hb), w2 = 100 * (2 * D.hb + 1) / span;
       sv("path", { d: `M${X1},${Y1}h${w1}v${w1}h${-w1}Z M${X2},${Y2}v${w2}h${w2}v${-w2}Z`, "fill-rule": "evenodd",
-                   fill: "rgba(79,209,197,.22)", stroke: "#4FD1C5", "stroke-width": 1.6, "vector-effect": "non-scaling-stroke" }, ovC);
-      sv("rect", { x: X2, y: Y2, width: w2, height: w2, fill: "none", stroke: "#E6FFFB", "stroke-width": 0.8, "stroke-dasharray": "2 2", "vector-effect": "non-scaling-stroke" }, ovC);
+                   fill: "rgba(79,209,197,.22)", stroke: "var(--w-cyan)", "stroke-width": 1.6, "vector-effect": "non-scaling-stroke" }, ovC);
+      sv("rect", { x: X2, y: Y2, width: w2, height: w2, fill: "none", stroke: "var(--w-card)", "stroke-width": 0.8, "stroke-dasharray": "2 2", "vector-effect": "non-scaling-stroke" }, ovC);
     }
     // B: the grain in each band, gray, the same scale; averaged over 3 x 3 pixels (the measurement) or raw
     const at = (b, x, y) => {
@@ -265,12 +265,12 @@ function render({ model, el: root }) {
       const X = (v) => L + (R - L) * (v - xs[0]) / (xs[xs.length - 1] - xs[0]), Y = (v) => T + (B - T) * (hi - v) / (hi - lo);
       const g0 = (D.hb + 0.5) * D.px;
       sv("rect", { x: X(-g0), y: T, width: X(g0) - X(-g0), height: B - T, fill: "rgba(242,194,48,.10)" }, svP);
-      sv("text", { x: X(0), y: T + 12, "text-anchor": "middle", class: "bb-l", fill: "#F2C230", text: "your grain" }, svP);
+      sv("text", { x: X(0), y: T + 12, "text-anchor": "middle", class: "bb-l", fill: "var(--w-hl)", text: "your grain" }, svP);
       for (let v = Math.ceil(lo); v <= hi; v++) {
-        sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: v === 0 ? "#6B7F92" : "#1F2E3C", "stroke-width": v === 0 ? 1.2 : 1 }, svP);
+        sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--w-muted)" : "var(--w-line2)", "stroke-width": v === 0 ? 1.2 : 1 }, svP);
         if (v % (hi - lo > 8 ? 2 : 1) === 0) sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: `${v > 0 ? "+" : ""}${v}` }, svP);
       }
-      sv("text", { x: X(0.0) + 4, y: Y(0) - 4, class: "cr-tk", fill: "#8FA3B5", text: "the rock" }, svP);
+      sv("text", { x: X(0.0) + 4, y: Y(0) - 4, class: "cr-tk", fill: "var(--w-muted)", text: "the rock" }, svP);
       for (const v of [-0.8, -0.4, 0, 0.4, 0.8]) if (v >= xs[0] && v <= xs[xs.length - 1]) sv("text", { x: X(v), y: B + 16, "text-anchor": "middle", class: "cr-tk", text: v.toFixed(1) }, svP);
       sv("text", { x: (L + R) / 2, y: B + 33, "text-anchor": "middle", class: "cr-ax", text: "across your grain (mm)" }, svP);
       sv("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 14 ${(T + B) / 2})`, text: "T / T of the rock − 1 (%)" }, svP);
@@ -304,7 +304,7 @@ function render({ model, el: root }) {
     const all = D.c.map((v, i) => v + D.err[i]).concat(...Object.values(D.fits).map((f) => f.d_f.map((d) => d * kk[Object.keys(D.fits).find((k) => D.fits[k] === f)])));
     const ymax = Math.max(1, ...all) * 1.15, ymin = Math.min(0, ...D.c.map((v, i) => v - D.err[i])) * 1.1;
     const X = (l) => L + (R - L) * (l - lo) / (hi - lo), Y = (v) => B - (B - T) * (v - ymin) / (ymax - ymin);
-    for (let k = 0; k <= 4; k++) { const v = ymin + (ymax - ymin) * k / 4; sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "#243344" }, svF); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svF); }
+    for (let k = 0; k <= 4; k++) { const v = ymin + (ymax - ymin) * k / 4; sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "var(--w-line)" }, svF); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svF); }
     for (let l = 1; l <= 8; l++) sv("text", { x: X(l), y: B + 16, "text-anchor": "middle", class: "cr-tk", text: l }, svF);
     sv("text", { x: (L + R) / 2, y: 322, "text-anchor": "middle", class: "cr-ax", text: "wavelength λ (Å)" }, svF);
     sv("text", { x: 16, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 16 ${(T + B) / 2})`, text: "contrast of the grain (%)" }, svF);
@@ -321,22 +321,22 @@ function render({ model, el: root }) {
       txt.push([f.label, chi]);
     }
     D.lb.forEach((l, i) => {
-      sv("line", { x1: X(l), x2: X(l), y1: Y(D.c[i] - D.err[i]), y2: Y(D.c[i] + D.err[i]), stroke: "#E5795F", "stroke-width": 2 }, svF);
-      sv("circle", { cx: X(l), cy: Y(D.c[i]), r: 5.5, fill: "#E5795F", stroke: "#0E1620", "stroke-width": 1.2 }, svF);
+      sv("line", { x1: X(l), x2: X(l), y1: Y(D.c[i] - D.err[i]), y2: Y(D.c[i] + D.err[i]), stroke: "var(--w-red)", "stroke-width": 2 }, svF);
+      sv("circle", { cx: X(l), cy: Y(D.c[i]), r: 5.5, fill: "var(--w-red)", stroke: "var(--w-on-acc)", "stroke-width": 1.2 }, svF);
     });
-    sv("line", { x1: L, x2: R, y1: Y(0), y2: Y(0), stroke: "#5A6B7C" }, svF);
+    sv("line", { x1: L, x2: R, y1: Y(0), y2: Y(0), stroke: "var(--w-muted)" }, svF);
     // the cursor
     const at = (f, k) => { const i = Math.min(D.lf.length - 2, Math.max(0, Math.floor((curL - D.lf[0]) / (D.lf[1] - D.lf[0])))), u = (curL - D.lf[i]) / (D.lf[1] - D.lf[0]); return k * (f.d_f[i] + u * (f.d_f[i + 1] - f.d_f[i])); };
-    sv("line", { x1: X(curL), x2: X(curL), y1: T, y2: B, stroke: "#F2C230", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svF);
-    sv("rect", { x: X(curL) - 7, y: T - 2, width: 14, height: 10, rx: 3, fill: "#F2C230" }, svF);
+    sv("line", { x1: X(curL), x2: X(curL), y1: T, y2: B, stroke: "var(--w-hl)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svF);
+    sv("rect", { x: X(curL) - 7, y: T - 2, width: 14, height: 10, rx: 3, fill: "var(--w-hl)" }, svF);
     const parts = [];
     for (const [key, f] of Object.entries(D.fits)) {
       const v = at(f, kk[key]);
-      sv("circle", { cx: X(curL), cy: Y(v), r: 5, fill: f.color, stroke: "#0E1620", "stroke-width": 1.5 }, svF);
+      sv("circle", { cx: X(curL), cy: Y(v), r: 5, fill: f.color, stroke: "var(--w-on-acc)", "stroke-width": 1.5 }, svF);
       parts.push(`<span><i style="background:${f.color}"></i>${f.label}: <b>${v.toFixed(2)} %</b></span>`);
     }
     const bi = D.bands.findIndex(([a, b]) => curL >= a && curL <= b);
-    if (bi >= 0) parts.push(`<span><i style="background:#E5795F;border-radius:50%"></i>your point (${D.bands[bi][0]}–${D.bands[bi][1]} Å): <b>${D.c[bi].toFixed(1)} %</b> ± ${D.err[bi].toFixed(1)}</span>`);
+    if (bi >= 0) parts.push(`<span><i style="background:var(--w-red);border-radius:50%"></i>your point (${D.bands[bi][0]}–${D.bands[bi][1]} Å): <b>${D.c[bi].toFixed(1)} %</b> ± ${D.err[bi].toFixed(1)}</span>`);
     curTxt.innerHTML = `<span class="cr-curl">cursor λ = <b>${curL.toFixed(2)} Å</b></span>` + parts.join("") + `<span class="cr-hint">drag on the plot to move it</span>`;
     const [h, o] = txt;
     const best = Object.values(D.fits).map((f) => f.chi), both = Math.max(...best) < 2, none = Math.min(...best) > 2;

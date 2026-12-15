@@ -79,7 +79,7 @@ function render({ model, el: root }) {
   const svT = sv("svg", { viewBox: "0 0 760 92", class: "cr-svg" }, pR);
   el("div", { class: "bp-h nt-h2", text: "B · The ruler of the night: what Measure Σ will read" }, pR);
   const svR = sv("svg", { viewBox: "0 0 760 150", class: "cr-svg" }, pR);
-  const ruleNote = el("div", { class: "st-note" , html: "The ratio Σ / Σ of the matrix, as <i>Measure Σ</i> will read it in your slices. <b style='color:#4FA3E0'>Water clast</b>: an H-rich region of about 0.08 mm across, its contrast cut by the blur of your slices (module 4). <b style='color:#C9C9C9'>Dry clast</b>: a clast of 0.25 mm without hydrogen. <b style='color:#E0736A'>Noise specks</b>: the brightest spots that only noise makes, somewhere in a slice. Hydrogen is told by a ratio of 3 or more (module 4): the water clast must stand there, and the noise below it."}, pR);
+  const ruleNote = el("div", { class: "st-note" , html: "The ratio Σ / Σ of the matrix, as <i>Measure Σ</i> will read it in your slices. <b style='color:var(--w-blue)'>Water clast</b>: an H-rich region of about 0.08 mm across, its contrast cut by the blur of your slices (module 4). <b style='color:var(--w-salt)'>Dry clast</b>: a clast of 0.25 mm without hydrogen. <b style='color:var(--w-red)'>Noise specks</b>: the brightest spots that only noise makes, somewhere in a slice. Hydrogen is told by a ratio of 3 or more (module 4): the water clast must stand there, and the noise below it."}, pR);
   el("div", { class: "bp-h nt-h2", text: "C · The gauges, and their calculation" }, pR);
   const gauges = el("div", { class: "nt-g" }, pR);
   el("div", { class: "bp-h nt-h2", text: "D · A slice sketched from these rules (not a measurement)" }, pR);
@@ -93,27 +93,27 @@ function render({ model, el: root }) {
     svT.innerHTML = "";
     const L = 10, R = 750, Y = 30, H = 26, sc = (R - L) / c.budget;
     const prog = model.get("progress") || {};
-    sv("rect", { x: L, y: Y, width: R - L, height: H, fill: "#0B1219", stroke: "#2E4052", rx: 4 }, svT);
+    sv("rect", { x: L, y: Y, width: R - L, height: H, fill: "var(--w-field)", stroke: "var(--w-line2)", rx: 4 }, svT);
     const p = model.get("plan");
     let x = L;
     const blk = (w, fill, label, done) => {
       const ww = Math.min(w * sc, R - x);
-      if (ww > 0) { sv("rect", { x, y: Y, width: ww, height: H, fill, opacity: done ? 1 : 0.45, stroke: "#0E1620", "stroke-width": 0.5 }, svT);
+      if (ww > 0) { sv("rect", { x, y: Y, width: ww, height: H, fill, opacity: done ? 1 : 0.45, stroke: "var(--w-on-acc)", "stroke-width": 0.5 }, svT);
         if (label && ww > 34) sv("text", { x: x + ww / 2, y: Y + 17, "text-anchor": "middle", class: "nt-tl", text: label }, svT); }
       x += w * sc;
     };
     const k = prog.k || 0, started = prog.k != null;
-    blk(p.t, "#5D6D7E", "dark", started);
-    blk(c.t_open, "#F2C230", "open", started);
-    for (let i = 0; i < p.n; i++) blk(p.t, i % 2 ? "#3B7DB8" : "#4FA3E0", "", i < k);
-    if (!N.fits) sv("rect", { x: R - 4, y: Y - 6, width: 8, height: H + 12, fill: "#E0736A" }, svT);
+    blk(p.t, "var(--w-muted)", "dark", started);
+    blk(c.t_open, "var(--w-hl)", "open", started);
+    for (let i = 0; i < p.n; i++) blk(p.t, i % 2 ? "var(--w-blue)" : "var(--w-blue)", "", i < k);
+    if (!N.fits) sv("rect", { x: R - 4, y: Y - 6, width: 8, height: H + 12, fill: "var(--w-red)" }, svT);
     for (let h = 0; h <= c.budget / 3600; h++) {
       const xx = L + h * 3600 * sc;
-      sv("line", { x1: xx, x2: xx, y1: Y + H, y2: Y + H + 5, stroke: "#7F93A5" }, svT);
+      sv("line", { x1: xx, x2: xx, y1: Y + H, y2: Y + H + 5, stroke: "var(--w-muted)" }, svT);
       sv("text", { x: xx, y: Y + H + 17, "text-anchor": "middle", class: "cr-tk", text: `${h} h` }, svT);
     }
     sv("text", { x: L, y: 18, class: "nt-tt", text: `Beam: ${fmtT(N.beam)} of ${fmtT(c.budget)} · ${p.n} projections, one every ${(180 / p.n).toFixed(1)}°` }, svT);
-    sv("text", { x: R, y: 18, "text-anchor": "end", class: "nt-tt", fill: N.fits ? "#7BD88F" : "#E0736A",
+    sv("text", { x: R, y: 18, "text-anchor": "end", class: "nt-tt", fill: N.fits ? "var(--w-green)" : "var(--w-red)",
                  text: N.fits ? `left: ${fmtT(N.left)} → +${N.bonus} points if you hit` : `${fmtT(-N.left)} over the night` }, svT);
   }
 
@@ -121,21 +121,21 @@ function render({ model, el: root }) {
     svR.innerHTML = "";
     const L = 40, R = 740, lo = 0.5, hi = 5.5, X = (v) => L + (R - L) * (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo);
     sv("rect", { x: X(3), y: 22, width: X(hi) - X(3), height: 76, fill: "rgba(79,163,224,.10)" }, svR);
-    sv("text", { x: X(3) + 6, y: 34, class: "bb-l", fill: "#4FA3E0", text: "hydrogen: 3 and more (module 4)" }, svR);
-    sv("line", { x1: L, x2: R, y1: 98, y2: 98, stroke: "#7F93A5" }, svR);
-    for (let v = 1; v <= 5; v++) { sv("line", { x1: X(v), x2: X(v), y1: 98, y2: 103, stroke: "#7F93A5" }, svR); sv("text", { x: X(v), y: 117, "text-anchor": "middle", class: "cr-tk", text: v }, svR); }
+    sv("text", { x: X(3) + 6, y: 34, class: "bb-l", fill: "var(--w-blue)", text: "hydrogen: 3 and more (module 4)" }, svR);
+    sv("line", { x1: L, x2: R, y1: 98, y2: 98, stroke: "var(--w-muted)" }, svR);
+    for (let v = 1; v <= 5; v++) { sv("line", { x1: X(v), x2: X(v), y1: 98, y2: 103, stroke: "var(--w-muted)" }, svR); sv("text", { x: X(v), y: 117, "text-anchor": "middle", class: "cr-tk", text: v }, svR); }
     sv("text", { x: (L + R) / 2, y: 140, "text-anchor": "middle", class: "cr-ax", text: "ratio Σ / Σ(matrix) read by Measure Σ" }, svR);
     const mark = (v, y, col, label, unc) => {
       if (unc) sv("rect", { x: X(v - unc), y: y - 7, width: Math.max(2, X(v + unc) - X(v - unc)), height: 14, fill: col, opacity: 0.22, rx: 3 }, svR);
       sv("line", { x1: X(v), x2: X(v), y1: y - 10, y2: 98, stroke: col, "stroke-dasharray": "3 3", opacity: 0.6 }, svR);
-      sv("circle", { cx: X(v), cy: y, r: 7, fill: col, stroke: "#0E1620", "stroke-width": 2 }, svR);
+      sv("circle", { cx: X(v), cy: y, r: 7, fill: col, stroke: "var(--w-on-acc)", "stroke-width": 2 }, svR);
       const right = X(v) < R - 190;
       sv("text", { x: X(v) + (right ? 12 : -12), y: y + 4, "text-anchor": right ? "start" : "end", class: "bb-l", fill: col, text: `${label} ${v > hi ? "> " + hi : v.toFixed(1)}` }, svR);
     };
     const u = N.sMeas / c.sm;
-    mark(N.rH, 50, "#4FA3E0", "water clast", u);
-    mark(N.rDry, 68, "#C9C9C9", "dry clast", u);
-    mark(N.rGhost, 86, "#E0736A", "noise specks up to", 0);
+    mark(N.rH, 50, "var(--w-blue)", "water clast", u);
+    mark(N.rDry, 68, "var(--w-salt)", "dry clast", u);
+    mark(N.rGhost, 86, "var(--w-red)", "noise specks up to", 0);
   }
 
   function gauge(k, v, calc, ok) {
@@ -191,9 +191,9 @@ function render({ model, el: root }) {
     ctx.putImageData(img, 0, 0);
     svSk.innerHTML = "";
     const P = (v) => 100 * v / W;
-    sv("path", { d: `M ${P(0.45) + 14} ${P(0.40) - 14} l -10 10`, stroke: "#4FA3E0", "stroke-width": 1.6, "marker-end": "" }, svSk);
-    sv("circle", { cx: P(0.45), cy: P(0.40), r: 1.2, fill: "#4FA3E0" }, svSk);
-    sv("path", { d: `M ${P(0.86) - 16} ${P(0.80) + 14} l 10 -10`, stroke: "#C9C9C9", "stroke-width": 1.6 }, svSk);
+    sv("path", { d: `M ${P(0.45) + 14} ${P(0.40) - 14} l -10 10`, stroke: "var(--w-blue)", "stroke-width": 1.6, "marker-end": "" }, svSk);
+    sv("circle", { cx: P(0.45), cy: P(0.40), r: 1.2, fill: "var(--w-blue)" }, svSk);
+    sv("path", { d: `M ${P(0.86) - 16} ${P(0.80) + 14} l 10 -10`, stroke: "var(--w-salt)", "stroke-width": 1.6 }, svSk);
     sv("line", { x1: 6, x2: 6 + P(0.2), y1: 94, y2: 94, stroke: "#fff", "stroke-width": 1.2 }, svSk);
     sv("text", { x: 6, y: 91, class: "nt-sb", text: "0.2 mm" }, svSk);
   }

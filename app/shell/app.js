@@ -72,6 +72,20 @@ document.querySelectorAll('.field input[type="password"]').forEach((inp) => {
 });
 $("#tab-in").onclick = () => setMode(false);
 $("#tab-new").onclick = () => setMode(true);
+// the card keeps the height of its taller tab, Create an account (her remark of 2026-12-15: a frame whose tabs change
+// height jumps at each change of tab); measured in the same frame, before anything is painted
+function steadyAuth() {
+  const f = $("#auth");
+  if (!f.offsetWidth) return;
+  const was = f.className;
+  f.style.minHeight = "";
+  let h = 0;
+  for (const c of [false, true]) { f.classList.toggle("new", c); f.classList.remove("reset"); h = Math.max(h, f.offsetHeight); }
+  f.className = was;
+  f.style.minHeight = `${h}px`;
+}
+steadyAuth();
+window.addEventListener("resize", steadyAuth);
 $("#forgot").onclick = (e) => { e.preventDefault(); setMode(false, true); };
 $("#back-in").onclick = (e) => { e.preventDefault(); setMode(false); };
 
@@ -294,6 +308,7 @@ $("#signout").onclick = async () => {
   if (T.titlebar) T.titlebar("light");
   $("#auth").reset();
   $("#auth").classList.remove("hidden");
+  steadyAuth();
   setMode(false);
 };
 $("#handin").onclick = async () => {

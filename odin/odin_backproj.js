@@ -2,6 +2,18 @@
 // map of Σ in a slice, in guided steps (her decision of 2026-12-09): 1. send the shadows back one by one, 2. sharpen
 // with the filter, 3. fewer angles, 4. find your grain. The back-projection is done here, on the projections already
 // filtered by Python (odin_radiography.fbp, the same geometry: a point (x, z) is seen at x' = x cos θ + z sin θ).
+// the colors of the theme (odin_console.css, --w-*): a canvas does not read CSS, so it asks for them when it draws
+const TV = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function TC(v, alpha) {                     // a color for a canvas: var(--w-x) resolved, with an opacity if asked
+  let s = typeof v === "string" && v.startsWith("var(") ? TV(v.slice(4, -1)) : v;
+  if (alpha != null && /^#[0-9a-f]{6}$/i.test(s)) s = `rgba(${parseInt(s.slice(1, 3), 16)}, ${parseInt(s.slice(3, 5), 16)}, ${parseInt(s.slice(5, 7), 16)}, ${alpha})`;
+  return s;
+}
+const INK = (a) => `rgba(${TV("--w-ink-rgb")}, ${a})`;      // the ink of the theme in transparency
+// drawn again when the app changes its theme (app.js sets <html data-theme>)
+const ON_THEME = new Set();
+new MutationObserver(() => ON_THEME.forEach((f) => f())).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
 function el(tag, attrs = {}, parent = null) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) { if (k === "text") e.textContent = v; else if (k === "html") e.innerHTML = v; else e.setAttribute(k, v); }
@@ -22,6 +34,27 @@ function mag(t) {
   return [a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1]), a[2] + f * (b[2] - a[2])];
 }
 const FNAME = { none: "no filter", ramp: "ramp", "ramp + Hamming window": "ramp + window" };
+
+// every tab as tall as the tallest (her remark of 2026-12-15: a frame whose tabs change height jumps at each change of
+// tab). Each tab is drawn once in turn and measured, all in the same frame (before the browser paints: nothing shows),
+// then the tab in view comes back; again when the width changes (the text wraps differently).
+function steadyTabs(root, n, show, keep) {
+  let w0 = 0;
+  const fit = () => {
+    const w = root.clientWidth;
+    if (!w || Math.abs(w - w0) < 4) return;
+    w0 = w;
+    const back = keep();
+    root.style.boxSizing = "border-box"; root.style.minHeight = "";
+    let h = 0;
+    for (let i = 0; i < n; i++) { show(i); h = Math.max(h, root.offsetHeight); }
+    back();
+    root.style.minHeight = `${h}px`;
+  };
+  const ro = new ResizeObserver(fit);
+  ro.observe(root);
+  return () => ro.disconnect();
+}
 
 function render({ model, el: root }) {
   const c = model.get("ctx");
@@ -110,15 +143,15 @@ function render({ model, el: root }) {
   function shadowPlot(cv, ai) {                              // the shadow −ln T at the angle ai, and its beam
     const W = 460, H = 150, g = cv.getContext("2d");
     cv.width = W; cv.height = H;
-    g.fillStyle = "#0F1822"; g.fillRect(0, 0, W, H);
+    g.fillStyle = TC("var(--w-plot)"); g.fillRect(0, 0, W, H);
     const p = P.none, off = ai * n;
     let hi = 0;
     for (let q = 0; q < A * n; q++) hi = Math.max(hi, p[q]);
-    g.strokeStyle = "#2B3A47"; g.lineWidth = 1;
+    g.strokeStyle = TC("var(--w-grid)"); g.lineWidth = 1;
     for (let x = -4; x <= 4; x += 2) { const u = W / 2 + x / 5 * (W / 2 - 10); g.beginPath(); g.moveTo(u, 8); g.lineTo(u, H - 18); g.stroke(); }
-    g.fillStyle = "#AFC0CF"; g.font = "11px system-ui";
+    g.fillStyle = TC("var(--w-muted)"); g.font = "11px 'IBM Plex Mono', Consolas, monospace";
     for (let x = -4; x <= 4; x += 2) g.fillText(String(x), W / 2 + x / 5 * (W / 2 - 10) - 4, H - 4);
-    g.strokeStyle = "#F2C230"; g.lineWidth = 1.6; g.beginPath();
+    g.strokeStyle = TC("var(--w-hl)"); g.lineWidth = 1.6; g.beginPath();
     for (let i = 0; i < n; i++) {
       const xm = (i - (n - 1) / 2) * px;
       if (Math.abs(xm) > 5) continue;
@@ -163,13 +196,16 @@ function render({ model, el: root }) {
   el("span", { class: "bp-l", text: "Angles:" }, c3);
   const eBtns = [1, 2, 4].map(e => { const b = el("button", { class: "bp-seg" }, c3); b.onclick = () => { every = e; draw(); }; return [e, b]; });
 
-  function go(i) {
+  function preset(i) {                                       // what a step starts from
     step = i;
-    if (playing) { clearInterval(playing); playing = null; }
     if (i === 0) { filter = "none"; every = 1; }
     if (i === 1) { k = A; every = 1; if (filter === "none") filter = "none"; }
     if (i === 2) { k = A; filter = "ramp + Hamming window"; }
     if (i === 3) { k = A; every = 1; filter = "ramp + Hamming window"; }
+  }
+  function go(i) {
+    if (playing) { clearInterval(playing); playing = null; }
+    preset(i);
     model.set("step", i); model.save_changes();
     draw();
   }
@@ -210,7 +246,7 @@ function render({ model, el: root }) {
       const s1 = smear("none", ai);
       const [lo1, hi1] = range(s1);
       paint(cv2, s1, lo1, hi1);
-      beamArrow(cv2, ai, "#F2C230");
+      beamArrow(cv2, ai, "#F2C230");          // (on the image: the yellow of the screens)
     }
     const sl = slice(filter, idx);
     last = sl;
@@ -274,6 +310,10 @@ function render({ model, el: root }) {
     draw();
   });
   go(model.get("step") || 0);
+  ON_THEME.add(draw);
+  const off = steadyTabs(root, TXT.length, (i) => { preset(i); draw(); },
+    () => { const s = [step, k, every, filter]; return () => { [step, k, every, filter] = s; draw(); }; });
+  return () => { ON_THEME.delete(draw); off(); };
 }
 
 export default { render };

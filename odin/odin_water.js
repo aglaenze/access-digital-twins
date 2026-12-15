@@ -89,7 +89,7 @@ function render({ model, el: root }) {
     svB.innerHTML = "";
     const x0 = 50, y0 = 70, w = 170, h = 190, dx = 60, dy = -45;
     const lvl = y0 + h - st.f * h;
-    const face = (pts, fill, op = 1) => sv("polygon", { points: pts.map((p) => p.join(",")).join(" "), fill, opacity: op, stroke: "#0E1620", "stroke-width": 1 }, svB);
+    const face = (pts, fill, op = 1) => sv("polygon", { points: pts.map((p) => p.join(",")).join(" "), fill, opacity: op, stroke: "var(--w-on-acc)", "stroke-width": 1 }, svB);
     // rock: front, side, top
     face([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]], "#8C6A4C");
     face([[x0 + w, y0], [x0 + w + dx, y0 + dy], [x0 + w + dx, y0 + h + dy], [x0 + w, y0 + h]], "#6E523A");
@@ -98,13 +98,13 @@ function render({ model, el: root }) {
     for (let k = 0; k < 40; k++) { const u = (k * 37 % 97) / 97, v = (k * 61 % 89) / 89; sv("circle", { cx: x0 + 8 + u * (w - 16), cy: y0 + 8 + v * (h - 16), r: 3 + (k % 4), fill: "#7A5B40", opacity: 0.6 }, svB); }
     // the water, as the share f of the volume (drawn as a level for the eye: in the grain it fills the pores)
     if (st.f > 0) {
-      face([[x0, lvl], [x0 + w, lvl], [x0 + w, y0 + h], [x0, y0 + h]], "#2A9FD6", 0.78);
-      face([[x0 + w, lvl], [x0 + w + dx, lvl + dy], [x0 + w + dx, y0 + h + dy], [x0 + w, y0 + h]], "#1F7FB0", 0.78);
-      face([[x0, lvl], [x0 + dx, lvl + dy], [x0 + w + dx, lvl + dy], [x0 + w, lvl]], "#7FD0F5", 0.85);
+      face([[x0, lvl], [x0 + w, lvl], [x0 + w, y0 + h], [x0, y0 + h]], "var(--w-blue)", 0.78);
+      face([[x0 + w, lvl], [x0 + w + dx, lvl + dy], [x0 + w + dx, y0 + h + dy], [x0 + w, y0 + h]], "var(--w-blue)", 0.78);
+      face([[x0, lvl], [x0 + dx, lvl + dy], [x0 + w + dx, lvl + dy], [x0 + w, lvl]], "var(--w-blue2)", 0.85);
     }
     // the handle
-    sv("line", { x1: x0 - 14, x2: x0 + w, y1: lvl, y2: lvl, stroke: "#F2C230", "stroke-width": 2, "stroke-dasharray": "5 3" }, svB);
-    sv("polygon", { points: `${x0 - 22},${lvl - 8} ${x0 - 8},${lvl} ${x0 - 22},${lvl + 8}`, fill: "#F2C230" }, svB);
+    sv("line", { x1: x0 - 14, x2: x0 + w, y1: lvl, y2: lvl, stroke: "var(--w-hl)", "stroke-width": 2, "stroke-dasharray": "5 3" }, svB);
+    sv("polygon", { points: `${x0 - 22},${lvl - 8} ${x0 - 8},${lvl} ${x0 - 22},${lvl + 8}`, fill: "var(--w-hl)" }, svB);
     sv("text", { x: x0 + w / 2, y: Math.min(y0 + h - 8, lvl + 20), "text-anchor": "middle", class: "wm-bt", text: st.f > 0.04 ? `water: f = ${(100 * st.f).toFixed(1)} % of the volume` : "" }, svB);
     sv("text", { x: x0 + w / 2, y: y0 + 22, "text-anchor": "middle", class: "wm-bt", text: "dry clast" }, svB);
     sv("text", { x: 150, y: 292, "text-anchor": "middle", class: "cr-tk", text: "rock 3.0 g/cm³ · water 1.0 g/cm³" }, svB);
@@ -116,19 +116,19 @@ function render({ model, el: root }) {
     const L = 30, R = 600, vmax = Math.max(3.0, (st.sigma || 0) * 1.15, c.sigma_clast + 0.6 * c.sigma_water);
     const X = (v) => L + (R - L) * v / vmax;
     for (let v = 0; v <= vmax + 1e-6; v += 0.5) {
-      sv("line", { x1: X(v), x2: X(v), y1: 64, y2: 110, stroke: "#1F2D3B" }, svG);
+      sv("line", { x1: X(v), x2: X(v), y1: 64, y2: 110, stroke: "var(--w-grid)" }, svG);
       sv("text", { x: X(v), y: 138, "text-anchor": "middle", class: "cr-tk", text: v.toFixed(1) }, svG);
     }
     const s = c.sigma_clast + st.f * c.sigma_water;
     sv("rect", { x: X(0), y: 66, width: X(c.sigma_clast) - X(0), height: 40, fill: "#8C6A4C", rx: 3 }, svG);
-    sv("rect", { x: X(c.sigma_clast), y: 66, width: X(s) - X(c.sigma_clast), height: 40, fill: "#2A9FD6", rx: 3 }, svG);
+    sv("rect", { x: X(c.sigma_clast), y: 66, width: X(s) - X(c.sigma_clast), height: 40, fill: "var(--w-blue)", rx: 3 }, svG);
     sv("text", { x: X(0), y: 58, class: "wm-gl", fill: "#E2B988", text: `dry clast ${c.sigma_clast.toFixed(2)}` }, svG);
-    if (st.f > 0.005) sv("text", { x: X(c.sigma_clast), y: 120, class: "wm-gl", fill: "#7FD0F5", text: `+ water: ${st.f.toFixed(3)} × ${c.sigma_water.toFixed(2)} = ${(st.f * c.sigma_water).toFixed(2)}` }, svG);
+    if (st.f > 0.005) sv("text", { x: X(c.sigma_clast), y: 120, class: "wm-gl", fill: "var(--w-blue2)", text: `+ water: ${st.f.toFixed(3)} × ${c.sigma_water.toFixed(2)} = ${(st.f * c.sigma_water).toFixed(2)}` }, svG);
     // the matrix, for scale
-    sv("polygon", { points: `${X(c.sigma_matrix) - 5},${150} ${X(c.sigma_matrix) + 5},${150} ${X(c.sigma_matrix)},${142}`, fill: "#AFC0CF" }, svG);
+    sv("polygon", { points: `${X(c.sigma_matrix) - 5},${150} ${X(c.sigma_matrix) + 5},${150} ${X(c.sigma_matrix)},${142}`, fill: "var(--w-text2)" }, svG);
     sv("text", { x: X(c.sigma_matrix), y: 163, "text-anchor": "middle", class: "cr-tk", text: "matrix" }, svG);
     if (typedOk()) {
-      sv("line", { x1: X(st.sigma), x2: X(st.sigma), y1: 30, y2: 124, stroke: "#F2C230", "stroke-width": 3 }, svG);
+      sv("line", { x1: X(st.sigma), x2: X(st.sigma), y1: 30, y2: 124, stroke: "var(--w-hl)", "stroke-width": 3 }, svG);
       sv("text", { x: X(st.sigma), y: 22, "text-anchor": "middle", class: "wm-yt", text: `your grain ${st.sigma.toFixed(2)}` }, svG);
     }
     sv("text", { x: (L + R) / 2, y: 182, "text-anchor": "middle", class: "cr-ax", text: `Σ (cm⁻¹) · the mixture: ${s.toFixed(2)}` }, svG);

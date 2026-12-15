@@ -12,6 +12,9 @@ dialog.nc-wizard { max-width: 1080px; width: 94vw; }
 .nc-steps button.on { border-color: var(--teal); color: var(--text); box-shadow: 0 0 0 1px var(--teal) inset; }
 .nc-steps button.on b, .nc-steps button.done b { background: var(--teal); color: #fff; }
 .nc-help { color: var(--muted); font-size: 13.5px; margin: 0 0 10px; }
+/* every step as tall as the others (her remark of 2026-12-15: a frame whose tabs change height jumps at each change of
+   tab): the body of the guide has one height, and a long step scrolls inside it */
+dialog.nc-wizard .sheet-body { height: 70vh; }
 .nc-step { min-height: 280px; }
 .prop-acts .nc-gap { flex: 1; }
 .nc-soon { opacity: .55; }

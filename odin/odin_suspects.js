@@ -16,7 +16,7 @@ function el(tag, attrs = {}, parent = null) {
 }
 const NS = "http://www.w3.org/2000/svg";
 function sv(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (parent) parent.appendChild(e); return e; }
-const COL = { matrix: "#9C8468", hydrogen: "#F2C230", salt: "#7FD3E8" };
+const COL = { matrix: "#9C8468", hydrogen: "var(--w-hl)", salt: "var(--w-cyan2)" };
 const NAME = { matrix: "the matrix", hydrogen: "a grain with hydrogen", salt: "a grain of salt" };
 // the color of a neutron of wavelength λ (a convention of this page: fast = violet, slow = red, as light)
 function hue(l) { const t = Math.max(0, Math.min(1, (l - 1) / 7)); return `hsl(${270 - 270 * t}, 75%, 62%)`; }
@@ -26,8 +26,8 @@ function chart(parent, o) {
   const W = 520, H = o.h || 230, L = 52, R = 14, T = 12, B = 38;
   const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "su-chart" }, parent);
   const X = (x) => L + (W - L - R) * (x - o.x0) / (o.x1 - o.x0), Y = (y) => H - B - (H - B - T) * (y - o.y0) / (o.y1 - o.y0);
-  for (const t of o.xt) { sv("line", { x1: X(t), x2: X(t), y1: T, y2: H - B, stroke: "rgba(255,255,255,.07)" }, svg); const e = sv("text", { x: X(t), y: H - B + 16, "text-anchor": "middle", class: "su-tick" }, svg); e.textContent = t; }
-  for (const t of o.yt) { sv("line", { x1: L, x2: W - R, y1: Y(t), y2: Y(t), stroke: "rgba(255,255,255,.07)" }, svg); const e = sv("text", { x: L - 6, y: Y(t) + 4, "text-anchor": "end", class: "su-tick" }, svg); e.textContent = t; }
+  for (const t of o.xt) { sv("line", { x1: X(t), x2: X(t), y1: T, y2: H - B, stroke: "rgba(var(--w-ink-rgb), .07)" }, svg); const e = sv("text", { x: X(t), y: H - B + 16, "text-anchor": "middle", class: "su-tick" }, svg); e.textContent = t; }
+  for (const t of o.yt) { sv("line", { x1: L, x2: W - R, y1: Y(t), y2: Y(t), stroke: "rgba(var(--w-ink-rgb), .07)" }, svg); const e = sv("text", { x: L - 6, y: Y(t) + 4, "text-anchor": "end", class: "su-tick" }, svg); e.textContent = t; }
   const xl = sv("text", { x: (L + W - R) / 2, y: H - 4, "text-anchor": "middle", class: "su-lab" }, svg); xl.textContent = o.xl;
   const yl = sv("text", { x: 12, y: (T + H - B) / 2, "text-anchor": "middle", class: "su-lab", transform: `rotate(-90 12 ${(T + H - B) / 2})` }, svg); yl.textContent = o.yl;
   for (const s of o.series) {
@@ -36,6 +36,27 @@ function chart(parent, o) {
   }
   (o.legend || []).forEach(([t, col], k) => { sv("line", { x1: L + 10, x2: L + 30, y1: T + 12 + 17 * k, y2: T + 12 + 17 * k, stroke: col, "stroke-width": 3 }, svg); const e = sv("text", { x: L + 36, y: T + 16 + 17 * k, class: "su-lab" }, svg); e.textContent = t; });
   return { svg, X, Y, T, B, H };
+}
+
+// every tab as tall as the tallest (her remark of 2026-12-15: a frame whose tabs change height jumps at each change of
+// tab). Each tab is drawn once in turn and measured, all in the same frame (before the browser paints: nothing shows),
+// then the tab in view comes back; again when the width changes (the text wraps differently).
+function steadyTabs(root, n, show, keep) {
+  let w0 = 0;
+  const fit = () => {
+    const w = root.clientWidth;
+    if (!w || Math.abs(w - w0) < 4) return;
+    w0 = w;
+    const back = keep();
+    root.style.boxSizing = "border-box"; root.style.minHeight = "";
+    let h = 0;
+    for (let i = 0; i < n; i++) { show(i); h = Math.max(h, root.offsetHeight); }
+    back();
+    root.style.minHeight = `${h}px`;
+  };
+  const ro = new ResizeObserver(fit);
+  ro.observe(root);
+  return () => ro.disconnect();
 }
 
 function render({ model, el: root }) {
@@ -95,13 +116,13 @@ function render({ model, el: root }) {
       const top = 4.2, Yb = (v) => 190 - 170 * v / top;
       ["matrix", "hydrogen", "salt"].forEach((m, k) => {
         const x = 40 + k * 110, a = at(c[m].a, L), s = at(c[m].s, L);
-        sv("rect", { x, y: Yb(a), width: 70, height: 190 - Yb(a), fill: "#C0392B" }, svg);
-        sv("rect", { x, y: Yb(a + s), width: 70, height: Yb(a) - Yb(a + s), fill: "#3B82C4" }, svg);
+        sv("rect", { x, y: Yb(a), width: 70, height: 190 - Yb(a), fill: "var(--w-red)" }, svg);
+        sv("rect", { x, y: Yb(a + s), width: 70, height: Yb(a) - Yb(a + s), fill: "var(--w-blue)" }, svg);
         const t = sv("text", { x: x + 35, y: Yb(a + s) - 6, "text-anchor": "middle", class: "su-gv" }, svg); t.textContent = (a + s).toFixed(2);
         const u = sv("text", { x: x + 35, y: 208, "text-anchor": "middle", class: "su-gl", fill: COL[m] }, svg); u.textContent = m === "hydrogen" ? "hydrogen grain" : m === "salt" ? "salt grain" : "matrix";
         const pc = sv("text", { x: x + 35, y: 224, "text-anchor": "middle", class: "su-tick" }, svg); pc.textContent = `${Math.round(100 * a / (a + s))} % absorbed`;
       });
-      el("div", { class: "st-note", html: "<b style='color:#E06A5E'>Red</b>: absorbed (the neutron is gone). <b style='color:#6FA8DC'>Blue</b>: scattered (sent off to the side, it misses the camera). Both darken the image." }, p1);
+      el("div", { class: "st-note", html: "<b style='color:var(--w-red)'>Red</b>: absorbed (the neutron is gone). <b style='color:var(--w-blue)'>Blue</b>: scattered (sent off to the side, it misses the camera). Both darken the image." }, p1);
       const p2 = el("div", { class: "bp-p" }, g); el("div", { class: "bp-h", text: "The same, at every wavelength" }, p2);
       const ch = chart(p2, { x0: 1, x1: 8, y0: 0, y1: 4.2, xt: [1, 2, 3, 4, 5, 6, 7, 8], yt: [0, 1, 2, 3, 4], xl: "wavelength λ (Å)", yl: "Σ (cm⁻¹)",
         legend: [["hydrogen grain", COL.hydrogen], ["salt grain", COL.salt], ["matrix", COL.matrix]],
@@ -122,7 +143,7 @@ function render({ model, el: root }) {
       r.oninput = () => { dSalt = +r.value; if (Math.abs(dark("salt", 7, dSalt) - dark("hydrogen", 7, c.dH)) < 0.04 * dark("hydrogen", 7, c.dH)) matched = true; draw(); };
       el("div", { class: "st-note", html: "Drag: a thicker grain stops more neutrons, so it is darker. The grain of hydrogen keeps its 0.12 mm." }, p2);
       const gap = pB - pA;
-      el("div", { class: "su-meter", html: `Salt − hydrogen: <b style="color:${Math.abs(gap) < 0.04 * pA ? "#4ADE80" : "#F2C230"}">${gap >= 0 ? "+" : ""}${gap.toFixed(2)} %</b>` }, p2);
+      el("div", { class: "su-meter", html: `Salt − hydrogen: <b style="color:${Math.abs(gap) < 0.04 * pA ? "var(--w-green)" : "var(--w-hl)"}">${gap >= 0 ? "+" : ""}${gap.toFixed(2)} %</b>` }, p2);
       const ok = Math.abs(gap) < 0.04 * pA;
       el("div", { class: "fx-txt", html: ok ?
         `<b>Same darkness.</b> A salt grain of ${dSalt.toFixed(3)} mm is as dark as a hydrogen grain of ${c.dH.toFixed(2)} mm. From one image at one wavelength nobody can tell them apart: the darkness mixes <i>what</i> the grain is made of with <i>how thick</i> it is, and a radiograph never gives the thickness of a grain. <b>That is why the curves are scaled</b> in the next step and in the room below: to compare only <i>how the darkness changes with the wavelength</i>, which does not depend on the thickness.` :
@@ -155,5 +176,7 @@ function render({ model, el: root }) {
     }
   }
   draw();
+  return steadyTabs(root, titles.length, (i) => { step = i + 1; draw(); },
+    () => { const s = step; return () => { step = s; draw(); }; });
 }
 export default { render };

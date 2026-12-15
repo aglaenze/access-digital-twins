@@ -91,20 +91,20 @@ function render({ model, el: root }) {
     svK.innerHTML = "";
     const L = 56, R = 505, T = 12, B = 175, x1 = 0.4;
     const X = (x) => L + (R - L) * x / x1, Y = (v) => B - (B - T) * v;
-    for (let v = 0; v <= 1.0001; v += 0.25) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "#1F2D3B" }, svK); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: `${Math.round(100 * v)} %` }, svK); }
+    for (let v = 0; v <= 1.0001; v += 0.25) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "var(--w-grid)" }, svK); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: `${Math.round(100 * v)} %` }, svK); }
     for (let x = 0; x <= x1 + 1e-6; x += 0.1) sv("text", { x: X(x), y: B + 16, "text-anchor": "middle", class: "cr-tk", text: x.toFixed(1) }, svK);
     sv("text", { x: (L + R) / 2, y: 214, "text-anchor": "middle", class: "cr-ax", text: "size of the grain d (mm)" }, svK);
     sv("text", { x: 12, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 12 ${(T + B) / 2})`, text: "kept, k" }, svK);
     let d = ""; for (let i = 0; i <= 200; i++) { const x = x1 * i / 200; d += (i ? "L" : "M") + X(x).toFixed(1) + " " + Y(keep(x, c.b)).toFixed(1); }
-    sv("path", { d, fill: "none", stroke: "#4FD1C5", "stroke-width": 2.5 }, svK);
-    sv("line", { x1: X(c.b / 1000), x2: X(c.b / 1000), y1: T, y2: B, stroke: "#6B7F92", "stroke-dasharray": "3 3" }, svK);
-    sv("text", { x: X(c.b / 1000) + 4, y: B - 6, class: "cr-tk", fill: "#8FA3B5", text: `d = b` }, svK);
+    sv("path", { d, fill: "none", stroke: "var(--w-cyan)", "stroke-width": 2.5 }, svK);
+    sv("line", { x1: X(c.b / 1000), x2: X(c.b / 1000), y1: T, y2: B, stroke: "var(--w-muted)", "stroke-dasharray": "3 3" }, svK);
+    sv("text", { x: X(c.b / 1000) + 4, y: B - 6, class: "cr-tk", fill: "var(--w-muted)", text: `d = b` }, svK);
     const k = keep(dK, c.b);
-    sv("line", { x1: X(dK), x2: X(dK), y1: T, y2: B, stroke: "#F2C230", "stroke-width": 2 }, svK);
-    sv("line", { x1: L, x2: X(dK), y1: Y(k), y2: Y(k), stroke: "#F2C230", "stroke-dasharray": "4 3" }, svK);
-    sv("circle", { cx: X(dK), cy: Y(k), r: 6, fill: "#F2C230", stroke: "#0E1620", "stroke-width": 1.5 }, svK);
-    sv("rect", { x: X(dK) - 9, y: T, width: 18, height: 14, rx: 4, fill: "#F2C230" }, svK);
-    sv("text", { x: X(dK), y: T + 11, "text-anchor": "middle", class: "cr-tk", fill: "#0E1620", text: "⇔" }, svK);
+    sv("line", { x1: X(dK), x2: X(dK), y1: T, y2: B, stroke: "var(--w-hl)", "stroke-width": 2 }, svK);
+    sv("line", { x1: L, x2: X(dK), y1: Y(k), y2: Y(k), stroke: "var(--w-hl)", "stroke-dasharray": "4 3" }, svK);
+    sv("circle", { cx: X(dK), cy: Y(k), r: 6, fill: "var(--w-hl)", stroke: "var(--w-on-acc)", "stroke-width": 1.5 }, svK);
+    sv("rect", { x: X(dK) - 9, y: T, width: 18, height: 14, rx: 4, fill: "var(--w-hl)" }, svK);
+    sv("text", { x: X(dK), y: T + 11, "text-anchor": "middle", class: "cr-tk", fill: "var(--w-on-acc)", text: "⇔" }, svK);
     svK._g = { L, R, x1 };
     const on = Math.abs(dK - D_GRAIN) < 0.004;
     a2v.innerHTML = `d = <b>${dK.toFixed(3)} mm</b>: the center keeps k = <b>${k.toFixed(2)}</b> of its excess ` +
@@ -132,22 +132,22 @@ function render({ model, el: root }) {
     const yMax = Math.max(c.sigma + 1.6 * (c.sigma - mA) / k, 2.5);
     const L = 56, R = 505, T = 18, B = 245, xr = 0.3;
     const X = (x) => L + (R - L) * (x + xr) / (2 * xr), Y = (v) => B - (B - T) * v / yMax;
-    for (let v = 0; v <= yMax + 1e-6; v += 0.5) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "#1F2D3B" }, svA); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svA); }
+    for (let v = 0; v <= yMax + 1e-6; v += 0.5) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "var(--w-grid)" }, svA); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svA); }
     for (const x of [-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3]) sv("text", { x: X(x), y: B + 16, "text-anchor": "middle", class: "cr-tk", text: x.toFixed(1) }, svA);
     sv("text", { x: (L + R) / 2, y: 284, "text-anchor": "middle", class: "cr-ax", text: "across the grain (mm)" }, svA);
     sv("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 14 ${(T + B) / 2})`, text: "Σ (cm⁻¹)" }, svA);
-    sv("line", { x1: L, x2: R, y1: Y(mA), y2: Y(mA), stroke: "#9C8F80", "stroke-dasharray": "4 3" }, svA);
-    sv("text", { x: R - 4, y: Y(mA) + 14, "text-anchor": "end", class: "bb-l", fill: "#C9BBA8", text: `matrix ${mA.toFixed(2)}` }, svA);
-    sv("path", { d: `M${L} ${Y(mA)} L${X(-D_GRAIN / 2)} ${Y(mA)} L${X(-D_GRAIN / 2)} ${Y(tA)} L${X(D_GRAIN / 2)} ${Y(tA)} L${X(D_GRAIN / 2)} ${Y(mA)} L${R} ${Y(mA)}`, fill: "rgba(127,208,245,.12)", stroke: "#7FD0F5", "stroke-width": 2, "stroke-dasharray": "6 4" }, svA);
+    sv("line", { x1: L, x2: R, y1: Y(mA), y2: Y(mA), stroke: "var(--w-matrix-l)", "stroke-dasharray": "4 3" }, svA);
+    sv("text", { x: R - 4, y: Y(mA) + 14, "text-anchor": "end", class: "bb-l", fill: "var(--w-matrix)", text: `matrix ${mA.toFixed(2)}` }, svA);
+    sv("path", { d: `M${L} ${Y(mA)} L${X(-D_GRAIN / 2)} ${Y(mA)} L${X(-D_GRAIN / 2)} ${Y(tA)} L${X(D_GRAIN / 2)} ${Y(tA)} L${X(D_GRAIN / 2)} ${Y(mA)} L${R} ${Y(mA)}`, fill: "rgba(127,208,245,.12)", stroke: "var(--w-blue2)", "stroke-width": 2, "stroke-dasharray": "6 4" }, svA);
     let d = ""; for (let i = 0; i <= 200; i++) { const x = -xr + 2 * xr * i / 200; d += (i ? "L" : "M") + X(x).toFixed(1) + " " + Y(mA + (tA - mA) * prof(x)).toFixed(1); }
-    sv("path", { d, fill: "none", stroke: "#2A9FD6", "stroke-width": 2.6 }, svA);
-    sv("line", { x1: X(-0.17), x2: X(0.17), y1: Y(c.sigma), y2: Y(c.sigma), stroke: "#F2C230", "stroke-width": 2.5 }, svA);
-    sv("text", { x: X(0.18), y: Y(c.sigma) + 4, class: "bb-l", fill: "#F2C230", text: `your card ${c.sigma.toFixed(2)}` }, svA);
+    sv("path", { d, fill: "none", stroke: "var(--w-blue)", "stroke-width": 2.6 }, svA);
+    sv("line", { x1: X(-0.17), x2: X(0.17), y1: Y(c.sigma), y2: Y(c.sigma), stroke: "var(--w-hl)", "stroke-width": 2.5 }, svA);
+    sv("text", { x: X(0.18), y: Y(c.sigma) + 4, class: "bb-l", fill: "var(--w-hl)", text: `your card ${c.sigma.toFixed(2)}` }, svA);
     const cen = mA + (tA - mA) * prof(0);
-    sv("circle", { cx: X(0), cy: Y(cen), r: 5, fill: "#2A9FD6", stroke: "#0E1620", "stroke-width": 1.5 }, svA);
-    sv("rect", { x: X(-D_GRAIN / 2) - 4, y: Y(tA) - 7, width: X(D_GRAIN / 2) - X(-D_GRAIN / 2) + 8, height: 14, rx: 4, fill: "#F2C230", opacity: 0.95 }, svA);
-    sv("text", { x: X(0), y: Y(tA) + 4, "text-anchor": "middle", class: "cr-tk", fill: "#0E1620", text: "⇕" }, svA);
-    sv("text", { x: X(0), y: Y(tA) - 12, "text-anchor": "middle", class: "bb-l", fill: "#7FD0F5", text: `true grain ${tA.toFixed(2)}` }, svA);
+    sv("circle", { cx: X(0), cy: Y(cen), r: 5, fill: "var(--w-blue)", stroke: "var(--w-on-acc)", "stroke-width": 1.5 }, svA);
+    sv("rect", { x: X(-D_GRAIN / 2) - 4, y: Y(tA) - 7, width: X(D_GRAIN / 2) - X(-D_GRAIN / 2) + 8, height: 14, rx: 4, fill: "var(--w-hl)", opacity: 0.95 }, svA);
+    sv("text", { x: X(0), y: Y(tA) + 4, "text-anchor": "middle", class: "cr-tk", fill: "var(--w-on-acc)", text: "⇕" }, svA);
+    sv("text", { x: X(0), y: Y(tA) - 12, "text-anchor": "middle", class: "bb-l", fill: "var(--w-blue2)", text: `true grain ${tA.toFixed(2)}` }, svA);
     svA._g = { Y, T, B, yMax };
     const hit = Math.abs(cen - c.sigma) < 0.012;
     rA.innerHTML = `blurred center = matrix + k × (true − matrix) = ${mA.toFixed(2)} + <b>${k.toFixed(2)}</b> × (${tA.toFixed(2)} − ${mA.toFixed(2)}) = <b>${cen.toFixed(2)}</b> cm⁻¹ ` +
@@ -184,26 +184,26 @@ function render({ model, el: root }) {
     svB.innerHTML = "";
     const L = 56, R = 505, T = 14, B = 225, x0 = 1, x1 = 8, y0 = 0.3, y1 = 0.8;
     const X = (x) => L + (R - L) * (x - x0) / (x1 - x0), Y = (v) => B - (B - T) * (v - y0) / (y1 - y0);
-    for (let v = 0.3; v <= 0.8 + 1e-6; v += 0.1) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "#1F2D3B" }, svB); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svB); }
+    for (let v = 0.3; v <= 0.8 + 1e-6; v += 0.1) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "var(--w-grid)" }, svB); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svB); }
     for (let x = 1; x <= 8; x++) sv("text", { x: X(x), y: B + 16, "text-anchor": "middle", class: "cr-tk", text: x }, svB);
     sv("text", { x: (L + R) / 2, y: 264, "text-anchor": "middle", class: "cr-ax", text: "wavelength λ (Å)" }, svB);
     sv("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 14 ${(T + B) / 2})`, text: "Σ of the matrix (cm⁻¹)" }, svB);
-    sv("path", { d: c.lam.map((l, i) => `${i ? "L" : "M"}${X(l).toFixed(1)},${Y(c.sig_matrix[i]).toFixed(1)}`).join(""), fill: "none", stroke: "#9C8F80", "stroke-width": 2 }, svB);
-    sv("text", { x: X(7.9), y: Y(c.sig_matrix[c.sig_matrix.length - 1]) - 8, "text-anchor": "end", class: "bb-l", fill: "#C9BBA8", text: "the matrix (NCrystal)" }, svB);
+    sv("path", { d: c.lam.map((l, i) => `${i ? "L" : "M"}${X(l).toFixed(1)},${Y(c.sig_matrix[i]).toFixed(1)}`).join(""), fill: "none", stroke: "var(--w-matrix-l)", "stroke-width": 2 }, svB);
+    sv("text", { x: X(7.9), y: Y(c.sig_matrix[c.sig_matrix.length - 1]) - 8, "text-anchor": "end", class: "bb-l", fill: "var(--w-matrix)", text: "the matrix (NCrystal)" }, svB);
     if (st.lam != null) {
       const xn = X(1.8), yn = Y(c.icon_matrix);
-      sv("line", { x1: xn, x2: xn, y1: T, y2: B, stroke: "#E8590C", "stroke-dasharray": "3 3", opacity: 0.6 }, svB);
-      sv("polygon", { points: `${xn},${yn - 9} ${xn + 9},${yn} ${xn},${yn + 9} ${xn - 9},${yn}`, fill: "none", stroke: "#E8590C", "stroke-width": 2.5 }, svB);
-      sv("text", { x: xn + 12, y: yn + 20, class: "bb-l", fill: "#F08C5A", text: `Naver et al.: ${c.icon_matrix.toFixed(2)} at 1.8 Å` }, svB);
+      sv("line", { x1: xn, x2: xn, y1: T, y2: B, stroke: "var(--w-orange)", "stroke-dasharray": "3 3", opacity: 0.6 }, svB);
+      sv("polygon", { points: `${xn},${yn - 9} ${xn + 9},${yn} ${xn},${yn + 9} ${xn - 9},${yn}`, fill: "none", stroke: "var(--w-orange)", "stroke-width": 2.5 }, svB);
+      sv("text", { x: xn + 12, y: yn + 20, class: "bb-l", fill: "var(--w-orange)", text: `Naver et al.: ${c.icon_matrix.toFixed(2)} at 1.8 Å` }, svB);
     }
     if (c.measured) c.measured.forEach(([l, v], i) => {
       const on = st.pt === i;
-      const p = sv("circle", { cx: X(l), cy: Y(v), r: on ? 8 : 6, fill: "#F2C230", stroke: on ? "#FFFFFF" : "#0E1620", "stroke-width": on ? 2.5 : 1.5, style: "cursor:pointer" }, svB);
+      const p = sv("circle", { cx: X(l), cy: Y(v), r: on ? 8 : 6, fill: "var(--w-hl)", stroke: on ? "var(--w-text)" : "var(--w-on-acc)", "stroke-width": on ? 2.5 : 1.5, style: "cursor:pointer" }, svB);
       p.addEventListener("click", () => { if (b2.s.classList.contains("lock")) return; pick(i); });
     });
     if (st.pt != null) {
-      sv("line", { x1: X(1), x2: X(8), y1: Y(c.sigma_matrix), y2: Y(c.sigma_matrix), stroke: "#2A9FD6", "stroke-dasharray": "6 4" }, svB);
-      sv("text", { x: X(7.9), y: Y(c.sigma_matrix) + 16, "text-anchor": "end", class: "bb-l", fill: "#7FD0F5", text: `ODIN's whole beam at once: ${c.sigma_matrix.toFixed(2)} (your slabs)` }, svB);
+      sv("line", { x1: X(1), x2: X(8), y1: Y(c.sigma_matrix), y2: Y(c.sigma_matrix), stroke: "var(--w-blue)", "stroke-dasharray": "6 4" }, svB);
+      sv("text", { x: X(7.9), y: Y(c.sigma_matrix) + 16, "text-anchor": "end", class: "bb-l", fill: "var(--w-blue2)", text: `ODIN's whole beam at once: ${c.sigma_matrix.toFixed(2)} (your slabs)` }, svB);
     }
   }
   const i18 = c.measured ? c.measured.reduce((bi, p, i) => (Math.abs(p[0] - 1.8) < Math.abs(c.measured[bi][0] - 1.8) ? i : bi), 0) : null;
@@ -229,21 +229,21 @@ function render({ model, el: root }) {
     svR.innerHTML = "";
     const L = 56, R = 505, T = 12, B = 185, x0 = 1, x1 = 8;
     const X = (x) => L + (R - L) * (x - x0) / (x1 - x0), Y = (v) => B - (B - T) * (v - rLo) / (rHi - rLo);
-    for (let v = Math.ceil(rLo * 2) / 2; v <= rHi + 1e-6; v += 0.5) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "#1F2D3B" }, svR); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svR); }
+    for (let v = Math.ceil(rLo * 2) / 2; v <= rHi + 1e-6; v += 0.5) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "var(--w-grid)" }, svR); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svR); }
     for (let x = 1; x <= 8; x++) sv("text", { x: X(x), y: B + 16, "text-anchor": "middle", class: "cr-tk", text: x }, svR);
     sv("text", { x: (L + R) / 2, y: 224, "text-anchor": "middle", class: "cr-ax", text: "wavelength λ (Å)" }, svR);
     sv("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 14 ${(T + B) / 2})`, text: "Σ grain / Σ matrix" }, svR);
-    sv("path", { d: c.lam.map((l, i) => `${i ? "L" : "M"}${X(l).toFixed(1)},${Y(c.ratio[i]).toFixed(1)}`).join(""), fill: "none", stroke: "#C2410C", "stroke-width": 2.5 }, svR);
-    sv("line", { x1: L, x2: R, y1: Y(c.ratio_odin), y2: Y(c.ratio_odin), stroke: "#2A9FD6", "stroke-dasharray": "6 4" }, svR);
-    sv("text", { x: R - 4, y: Y(c.ratio_odin) - 6, "text-anchor": "end", class: "bb-l", fill: "#7FD0F5", text: `ODIN's whole beam: ${c.ratio_odin.toFixed(2)}` }, svR);
+    sv("path", { d: c.lam.map((l, i) => `${i ? "L" : "M"}${X(l).toFixed(1)},${Y(c.ratio[i]).toFixed(1)}`).join(""), fill: "none", stroke: "var(--w-orange)", "stroke-width": 2.5 }, svR);
+    sv("line", { x1: L, x2: R, y1: Y(c.ratio_odin), y2: Y(c.ratio_odin), stroke: "var(--w-blue)", "stroke-dasharray": "6 4" }, svR);
+    sv("text", { x: R - 4, y: Y(c.ratio_odin) - 6, "text-anchor": "end", class: "bb-l", fill: "var(--w-blue2)", text: `ODIN's whole beam: ${c.ratio_odin.toFixed(2)}` }, svR);
     const xn = X(1.8), yn = Y(c.ratio_18);
-    sv("polygon", { points: `${xn},${yn - 8} ${xn + 8},${yn} ${xn},${yn + 8} ${xn - 8},${yn}`, fill: "none", stroke: "#E8590C", "stroke-width": 2.5 }, svR);
-    sv("text", { x: xn + 10, y: yn + 18, class: "bb-l", fill: "#F08C5A", text: `Naver et al. ${c.ratio_18.toFixed(2)}` }, svR);
+    sv("polygon", { points: `${xn},${yn - 8} ${xn + 8},${yn} ${xn},${yn + 8} ${xn - 8},${yn}`, fill: "none", stroke: "var(--w-orange)", "stroke-width": 2.5 }, svR);
+    sv("text", { x: xn + 10, y: yn + 18, class: "bb-l", fill: "var(--w-orange)", text: `Naver et al. ${c.ratio_18.toFixed(2)}` }, svR);
     const rv = rAt(lR);
-    sv("line", { x1: X(lR), x2: X(lR), y1: T, y2: B, stroke: "#F2C230", "stroke-width": 2 }, svR);
-    sv("circle", { cx: X(lR), cy: Y(rv), r: 6, fill: "#F2C230", stroke: "#0E1620", "stroke-width": 1.5 }, svR);
-    sv("rect", { x: X(lR) - 9, y: T, width: 18, height: 14, rx: 4, fill: "#F2C230" }, svR);
-    sv("text", { x: X(lR), y: T + 11, "text-anchor": "middle", class: "cr-tk", fill: "#0E1620", text: "⇔" }, svR);
+    sv("line", { x1: X(lR), x2: X(lR), y1: T, y2: B, stroke: "var(--w-hl)", "stroke-width": 2 }, svR);
+    sv("circle", { cx: X(lR), cy: Y(rv), r: 6, fill: "var(--w-hl)", stroke: "var(--w-on-acc)", "stroke-width": 1.5 }, svR);
+    sv("rect", { x: X(lR) - 9, y: T, width: 18, height: 14, rx: 4, fill: "var(--w-hl)" }, svR);
+    sv("text", { x: X(lR), y: T + 11, "text-anchor": "middle", class: "cr-tk", fill: "var(--w-on-acc)", text: "⇔" }, svR);
     svR._g = { L, R };
     const on = Math.abs(rv - c.ratio_odin) < 0.03;
     rR.innerHTML = `at λ = <b>${lR.toFixed(2)} Å</b> the ratio is <b>${rv.toFixed(2)}</b> ` + (on

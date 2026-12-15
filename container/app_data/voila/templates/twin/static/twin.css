@@ -180,6 +180,14 @@ body[data-voila] #main, body[data-voila] #jp-main-content-panel, body[data-voila
   overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; }
 .twin-coach-tabs .lm-TabBar, .twin-coach-tabs .p-TabBar { min-height: 37px !important; }
 
+/* every frame of tabs (ipywidgets Tab) as tall as its tallest tab (her remark of 2026-12-15: a change of tab must not
+   make the page jump). The tabs lie on top of one another in one cell of a grid; the hidden ones keep their place,
+   invisible, instead of leaving it (Lumino hides them with display: none). */
+.jupyter-widget-tab > .widget-tab-contents { display: grid !important; grid-template: minmax(0, auto) / minmax(0, 1fr); }
+.jupyter-widget-tab > .widget-tab-contents > * { grid-area: 1 / 1; }
+.jupyter-widget-tab > .widget-tab-contents > .lm-mod-hidden { display: block !important; visibility: hidden !important; }
+.jupyter-widget-tab > .widget-tab-contents > .lm-mod-hidden.widget-box { display: flex !important; }
+
 /* ---------------------------------------------------------------------------------------------- the dark view
    (her request of 2026-12-11: the dark view of the app applied to the catalogue only). The app sets
    <html data-theme="dark"> on every page (app/shell/app.js, applyTheme); the colors are those of the catalogue in its

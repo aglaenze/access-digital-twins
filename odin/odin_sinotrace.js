@@ -46,11 +46,11 @@ function render({ model, el: root }) {
   const wR = el("div", { class: "bp-wrap st-sq" }, pR);
   const cvR = el("canvas", { class: "bp-cv" }, wR);
   const ovR = sv("svg", { class: "bp-ov st-drag-y", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, wR);
-  const yLine = sv("line", { x1: 0, x2: 100, stroke: "#F2C230", "stroke-width": 0.8, "vector-effect": "non-scaling-stroke" }, ovR);
+  const yLine = sv("line", { x1: 0, x2: 100, stroke: "var(--w-hl)", "stroke-width": 0.8, "vector-effect": "non-scaling-stroke" }, ovR);
   const yBand = sv("rect", { x: 0, width: 100, height: 3, fill: "rgba(242,194,48,.18)" }, ovR);
   const yTask = c.y_task, fTask = 100 * (H - yTask) / (2 * H);
   if (yTask != null) {          // the height of the question "Your grain" (Q2)
-    sv("line", { x1: 0, x2: 100, y1: fTask, y2: fTask, stroke: "#4FD1C5", "stroke-width": 1, "stroke-dasharray": "4 3", "vector-effect": "non-scaling-stroke" }, ovR);
+    sv("line", { x1: 0, x2: 100, y1: fTask, y2: fTask, stroke: "var(--w-cyan)", "stroke-width": 1, "stroke-dasharray": "4 3", "vector-effect": "non-scaling-stroke" }, ovR);
     const tag = el("div", { class: "st-qtag", text: "Q2" }, wR);
     tag.style.top = `${fTask}%`;
   }
@@ -75,8 +75,8 @@ function render({ model, el: root }) {
   const wS = el("div", { class: "bp-wrap st-sino" }, pS);
   const cvS = el("canvas", { class: "bp-cv st-cvs" }, wS);
   const ovS = sv("svg", { class: "bp-ov", viewBox: "0 0 100 100", preserveAspectRatio: "none", style: "pointer-events:none" }, wS);
-  const curve = sv("polyline", { fill: "none", stroke: "#4FD1C5", "stroke-width": 2, "stroke-dasharray": "6 4", "vector-effect": "non-scaling-stroke" }, ovS);
-  const dots = [0, 90].map(() => sv("circle", { r: 1.3, fill: "#4FD1C5", stroke: "#0E1620", "stroke-width": 0.4 }, ovS));
+  const curve = sv("polyline", { fill: "none", stroke: "var(--w-cyan)", "stroke-width": 2, "stroke-dasharray": "6 4", "vector-effect": "non-scaling-stroke" }, ovS);
+  const dots = [0, 90].map(() => sv("circle", { r: 1.3, fill: "var(--w-cyan)", stroke: "var(--w-on-acc)", "stroke-width": 0.4 }, ovS));
   const axX = el("div", { class: "st-axx" }, pS);
   for (const t of [-4, -2, 0, 2, 4]) if (Math.abs(t) <= H) el("span", { text: `${t}`, style: `left:${50 + 50 * t / H}%` }, axX);
   el("div", { class: "st-axl", text: "x′ on the camera (mm)" }, pS);
@@ -96,21 +96,21 @@ function render({ model, el: root }) {
   const W = 300, Hh = 270, X0 = c.piece_hw + 1.3, Z0 = c.piece_hd + 1.6;
   const sx = (x) => W / 2 + x * (W - 30) / (2 * X0), sz = (z) => Hh / 2 - z * (Hh - 20) / (2 * Z0);
   const pad = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, class: "st-pad" }, pP);
-  sv("rect", { x: sx(-X0), y: sz(Z0 - 0.15), width: sx(X0) - sx(-X0), height: 7, fill: "#2FB862", rx: 3 }, pad);
-  sv("text", { x: sx(X0) - 4, y: sz(Z0 - 0.15) + 20, "text-anchor": "end", class: "st-svt", fill: "#5FD08A", text: "camera" }, pad);
+  sv("rect", { x: sx(-X0), y: sz(Z0 - 0.15), width: sx(X0) - sx(-X0), height: 7, fill: "var(--w-green)", rx: 3 }, pad);
+  sv("text", { x: sx(X0) - 4, y: sz(Z0 - 0.15) + 20, "text-anchor": "end", class: "st-svt", fill: "var(--w-green)", text: "camera" }, pad);
   for (let k = -3; k <= 3; k++) {
     const x = sx(k * X0 / 3.6);
-    sv("path", { d: `M${x} ${Hh - 6} L${x} ${Hh - 26} M${x - 4} ${Hh - 20} L${x} ${Hh - 27} L${x + 4} ${Hh - 20}`, stroke: "#E0A020", "stroke-width": 1.6, fill: "none" }, pad);
+    sv("path", { d: `M${x} ${Hh - 6} L${x} ${Hh - 26} M${x - 4} ${Hh - 20} L${x} ${Hh - 27} L${x + 4} ${Hh - 20}`, stroke: "var(--w-orange)", "stroke-width": 1.6, fill: "none" }, pad);
   }
-  sv("text", { x: sx(-X0) + 2, y: Hh - 30, class: "st-svt", fill: "#E0A020", text: "neutrons at 0°" }, pad);
+  sv("text", { x: sx(-X0) + 2, y: Hh - 30, class: "st-svt", fill: "var(--w-orange)", text: "neutrons at 0°" }, pad);
   sv("rect", { x: sx(-c.piece_hw), y: sz(c.piece_hd), width: sx(c.piece_hw) - sx(-c.piece_hw), height: sz(-c.piece_hd) - sz(c.piece_hd), fill: "#6B5A48", stroke: "#B08A62", "stroke-width": 1.5, rx: 2 }, pad);
-  sv("line", { x1: sx(-X0), x2: sx(X0), y1: sz(0), y2: sz(0), stroke: "rgba(255,255,255,.18)", "stroke-dasharray": "3 3" }, pad);
-  sv("line", { x1: sx(0), x2: sx(0), y1: sz(c.piece_hd + 0.4), y2: sz(-c.piece_hd - 0.4), stroke: "rgba(255,255,255,.18)", "stroke-dasharray": "3 3" }, pad);
-  sv("text", { x: sx(c.piece_hw) + 3, y: sz(c.piece_hd) + 10, class: "st-svt", fill: "#AFC0CF", text: "back +" }, pad);
-  sv("text", { x: sx(c.piece_hw) + 3, y: sz(-c.piece_hd), class: "st-svt", fill: "#AFC0CF", text: "front −" }, pad);
-  const shadow = sv("line", { stroke: "#4FD1C5", "stroke-width": 1, "stroke-dasharray": "2 3" }, pad);
+  sv("line", { x1: sx(-X0), x2: sx(X0), y1: sz(0), y2: sz(0), stroke: "rgba(var(--w-ink-rgb), .18)", "stroke-dasharray": "3 3" }, pad);
+  sv("line", { x1: sx(0), x2: sx(0), y1: sz(c.piece_hd + 0.4), y2: sz(-c.piece_hd - 0.4), stroke: "rgba(var(--w-ink-rgb), .18)", "stroke-dasharray": "3 3" }, pad);
+  sv("text", { x: sx(c.piece_hw) + 3, y: sz(c.piece_hd) + 10, class: "st-svt", fill: "var(--w-text2)", text: "back +" }, pad);
+  sv("text", { x: sx(c.piece_hw) + 3, y: sz(-c.piece_hd), class: "st-svt", fill: "var(--w-text2)", text: "front −" }, pad);
+  const shadow = sv("line", { stroke: "var(--w-cyan)", "stroke-width": 1, "stroke-dasharray": "2 3" }, pad);
   const halo = sv("circle", { r: 15, fill: "rgba(79,209,197,.18)" }, pad);
-  const dot = sv("circle", { r: 8, fill: "#4FD1C5", stroke: "#E6FFFB", "stroke-width": 2, style: "cursor:grab" }, pad);
+  const dot = sv("circle", { r: 8, fill: "var(--w-cyan)", stroke: "var(--w-card)", "stroke-width": 2, style: "cursor:grab" }, pad);
   const pRead = el("div", { class: "st-read" }, pP);
   el("div", { class: "st-note", text: "Drag the point anywhere in the piece: its sine curve follows on the sinogram. When the curve lies on a bright trace, the point is a grain." }, pP);
 
