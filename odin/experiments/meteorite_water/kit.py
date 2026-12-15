@@ -2761,15 +2761,15 @@ def maja_cards(M, blur_mm=0.15):
         c, r = b.shape.bounding_sphere()
         n = getattr(b, "material", None)
         if n not in bodies or r > bodies[n][1]:
-            bodies[n] = ([float(x) for x in c], float(r))
+            bodies[n] = ([float(x) for x in c], float(r), b.shape)
     rng = np.random.default_rng(20261210)
     out = []
     for name, label in MAJA_SPOTS:
         if name == "matrix":
             pos, s = [2.0, -2.0, -0.3], s_m
         elif name in bodies and name in mats:
-            (pos, r) = bodies[name]
-            keep = 1 - 2 ** (-(2 * r / blur_mm) ** 2)
+            (pos, r, shape) = bodies[name]
+            keep = 1 - 2 ** (-(_grain_size(shape) / blur_mm) ** 2)
             s = s_m + (tomo.effective_sigma(mats[name], spectrum) - s_m) * keep
         else:
             continue
@@ -2864,6 +2864,18 @@ def suspects_ruler(M):
     draw()
 
 
+def _grain_size(shape, n=20000):
+    """The diameter of the ball of the same volume as a grain (mm): its volume if the shape knows it, else counted
+    with random points in its box. (Until 2026-12-15 the pages used twice the radius of its bounding sphere, the half
+    diagonal of its box: about 1.7 times too large, so a grain of 0.07 mm was called 0.12 mm, her question.)"""
+    v = shape.volume() if hasattr(shape, "volume") else None
+    if not v:
+        lo, hi = (np.asarray(x, float) for x in shape.bounds())
+        p = np.random.default_rng(0).uniform(lo, hi, (n, 3))
+        v = float(np.prod(hi - lo)) * float(np.mean(shape.inside(p)))
+    return float((6 * v / np.pi) ** (1 / 3))
+
+
 def _two_grains(M):
     """Two regions of the same hydrogen-rich material ("H-rich region" of the model), a small one (about 0.12 mm) and
     a large one (the largest), inside the field and away from the faces: [(label, diameter mm, (x, y, z))]."""
@@ -2875,7 +2887,7 @@ def _two_grains(M):
         c, r = body.shape.bounding_sphere()
         c = [float(v) for v in c]
         if abs(c[0]) < 3.5 and abs(c[1]) < 5.5 and abs(c[2]) < 0.6:
-            found.append((2 * float(r), c))
+            found.append((_grain_size(body.shape), c))
     big = max(found)
     small = min(found, key=lambda f: abs(f[0] - 0.12))
     return [("a small grain", small[0], small[1]), ("a large grain", big[0], big[1])]
@@ -2926,10 +2938,14 @@ def size_compare(M):
                   extent=(xc[cx][0], xc[cx][-1], zc[cz][0], zc[cz][-1]), interpolation="nearest")
         import matplotlib.patheffects as pe
         halo = [pe.withStroke(linewidth=3.6, foreground="#0E1620")]
-        ax.add_patch(plt.Circle((x, z), d / 2, fill=False, ec="#FFD60A", lw=1.8, ls=(0, (3, 2)), path_effects=halo))
-        ax.add_patch(plt.Circle((x, z), r0, fill=False, ec="#22D3EE", lw=2.2, path_effects=halo))
-        for xa, za in around:
-            ax.add_patch(plt.Circle((xa, za), r1, fill=False, ec="#FB923C", lw=1.6, path_effects=halo))
+        # her remarks of 2026-12-15: the 24 small balls of the matrix hid the image, and the true size of the small
+        # grain (as large as the ball) was hidden under it. The matrix: its two rings, where its 24 points lie; the ball
+        # of the grain filled, translucent; the true size dashed on top of everything, always visible.
+        for e in (0.4, 0.6):
+            ax.add_patch(plt.Circle((x, z), e, fill=False, ec="#FB923C", lw=1.8, ls=(0, (1, 1.6)), path_effects=halo))
+        ax.add_patch(plt.Circle((x, z), r0, fill=True, fc=(0.13, 0.83, 0.93, 0.45), ec="#22D3EE", lw=1.6))
+        ax.add_patch(plt.Circle((x, z), d / 2, fill=False, ec="#FFD60A", lw=2.0, ls=(0, (2.5, 1.8)), path_effects=halo,
+                                zorder=5))
         ax.set_xlim(x - 0.72, x + 0.72); ax.set_ylim(z - 0.72, z + 0.72)
         ax.axis("off")
         buf = io.BytesIO()
@@ -2942,23 +2958,26 @@ def size_compare(M):
                         "</div></div>")
     cells = "".join(
         f"<div style='flex:1 1 240px;background:var(--w-card);border:1px solid var(--w-line);border-radius:12px;padding:10px 12px'>"
-        f"<div style='color:var(--w-muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase'>{H.escape(label)} · "
-        f"{1000 * d:.0f} µm across</div><div style='display:flex;gap:12px;align-items:center;margin-top:6px'>"
+        f"<div style='color:var(--w-text);font-size:14px;font-weight:600'>{H.escape(label[0].upper() + label[1:])}, "
+        f"{d:.2f} mm across</div><div style='display:flex;gap:12px;align-items:center;margin-top:6px'>"
         f"<img src='data:image/png;base64,{png}' style='width:170px;border-radius:6px;image-rendering:pixelated'>"
         f"<div style='flex:1;color:var(--w-text);font-size:13px'>true ratio <b style='color:var(--w-text2)'>{true:.1f}</b>{bar(true, 'var(--w-muted)')}"
         f"measured <b style='color:var(--w-hl);font-size:16px'>{ratio:.1f}</b>{bar(ratio, 'var(--w-hl)')}"
         f"<span style='color:var(--w-muted)'>contrast kept: <b style='color:var(--w-cyan)'>{100 * kept:.0f} %</b></span></div></div></div>"
         for label, d, ratio, kept, png in cards)
     display(HTML("<div style='background:var(--w-bg);border:1px solid var(--w-line);border-radius:14px;padding:12px;color:var(--w-text)'>"
-                 "<div style='color:var(--w-muted);font-size:11px;letter-spacing:.08em;margin-bottom:8px'>TWO GRAINS OF THE SAME "
-                 "HYDROGEN-RICH MATERIAL, MEASURED IN YOUR TOMOGRAPHY AS A CARD IS</div>"
+                 "<div style='color:var(--w-muted);font-size:12px;letter-spacing:.08em;margin-bottom:4px'>ONE MATERIAL, TWO SIZES</div>"
+                 f"<div style='font-size:14px;line-height:1.5;margin-bottom:10px'>Two grains of the same hydrogen-rich "
+                 f"material: on the real piece, both are <b>{true:.1f} times</b> the matrix. Measured as a card is, in your "
+                 "tomography, they get very different ratios.</div>"
                  f"<div style='display:flex;gap:10px;flex-wrap:wrap'>{cells}</div>"
-                 "<div style='color:var(--w-text2);font-size:12.5px;margin-top:8px;line-height:1.5'>What the ratio counts, as "
-                 "on a card: <b style='color:var(--w-cyan2)'>Σ of the grain</b>, the mean in the cyan ball (0.06 mm around its "
-                 "center), divided by <b style='color:var(--w-orange)'>Σ of the matrix</b>, the median of the 24 small orange "
-                 "balls around it (0.4 and 0.6 mm away). <b style='color:var(--w-hl)'>Dashed yellow</b>: the true size of "
-                 "the grain. Contrast kept = (measured − 1) / (true − 1): the excess over the matrix that survives the "
-                 "blur.</div>"
+                 "<div style='color:var(--w-text2);font-size:13.5px;margin-top:8px;line-height:1.55'>On each picture: "
+                 "<b style='color:var(--w-hl)'>dashed yellow</b>, the true size of the grain; <b style='color:var(--w-cyan2)'>"
+                 "cyan</b>, the ball where a card reads Σ of the grain (0.06 mm around the cross: for the small grain, the "
+                 "whole grain); <b style='color:var(--w-orange)'>dotted orange</b>, the two rings where it reads the matrix "
+                 "(0.4 and 0.6 mm away; the median of 24 points on them, so that a neighboring grain does not count). "
+                 "The ratio of a card does not know the size of the grain: in a small one, the blur mixes the matrix in. "
+                 "Contrast kept = (measured − 1) / (true − 1). Module 5 corrects your grain with your blur and its size.</div>"
                  "</div>"))
     return cards
 
