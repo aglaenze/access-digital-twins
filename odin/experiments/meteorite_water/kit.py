@@ -3419,7 +3419,8 @@ def after_pick(M, key, fn, text):
 
     def show():
         c = water_pick(M)
-        out.clear_output()
+        # no out.clear_output(): into() replaces the outputs, and clear_output fails while the cell itself is
+        # captured (the first run, in the cell: "no attribute 'set_parent'", her page of 2026-12-15)
         with into(out):
             if c is None:
                 display(w.HTML(f"<div class='tw-note'><i>{text}</i></div>"))

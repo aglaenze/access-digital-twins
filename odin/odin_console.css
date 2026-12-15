@@ -515,7 +515,9 @@ html[data-theme="dark"] {
 /* from Σ to water (odin_water.js) */
 .wm .cr-row.wm-sig { margin-bottom: 10px; grid-template-columns: 180px auto 1fr; }
 .wm-in { display: flex; align-items: center; gap: 8px; }
-.wm-in input { width: 110px; background: var(--w-field); color: var(--w-hl); border: 1px solid var(--w-line2); border-radius: 8px; padding: 6px 10px; font: 600 16px var(--w-mono); }
+.wm-in input { width: 100px; box-sizing: border-box; height: 30px; background: var(--w-field); color: var(--w-hl); border: 1px solid var(--w-line2); border-radius: 6px; padding: 0 10px; font: 600 14px var(--w-mono); }
+/* the example in the empty field: the size and weight of the text around it (her remark of 2026-12-15: too big) */
+.wm-in input::placeholder { font: 400 13px var(--w-font); color: var(--w-muted); opacity: 1; }
 .wm-u { color: var(--w-text2); font-size: 13px; }
 .wm-mix { display: grid; grid-template-columns: minmax(240px, .75fr) 1.6fr; gap: 10px; transition: opacity .3s; }
 .wm-block { cursor: ns-resize; touch-action: none; }
