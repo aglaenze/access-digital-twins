@@ -1230,8 +1230,8 @@ def _fmt_t(s):
 LAB_CSS = """<style>
 .cl-g {display:flex; flex-wrap:wrap; gap:8px; margin:6px 0}
 .cl-c {border:1px solid #D5D9D1; border-radius:10px; padding:6px 10px; min-width:150px; background:#fff}
-.cl-c .k {font-size:12px; color:#566057} .cl-c .v {font-size:17px; font-weight:700}
-.cl-c .r {font-size:11.5px; color:#566057}
+.cl-c .k {font-size:13.5px; color:#566057} .cl-c .v {font-size:19px; font-weight:700}
+.cl-c .r {font-size:13px; color:#566057}
 .cl-ok {border-left:5px solid #2FB862} .cl-no {border-left:5px solid #C0392B} .cl-na {border-left:5px solid #BFC5BC}
 .cl-blink {animation: clb 1s ease-in-out 3}
 @keyframes clb {50% {background:#FDE2DE}}
@@ -2733,6 +2733,9 @@ def _cards(M):
 MAJA_SPOTS = [("H-rich region 1", "a large bright grain"), ("H-rich region 2", "a bright grain"),
               ("H-rich region 3", "a small bright grain"), ("Fe-Ti oxide", "a faintly bright grain"),
               ("apatite", "a speck"), ("matrix", "plain matrix")]
+# the last three are for comparison, as module 3 asks the student (a faintly bright one, a dark one): their ratio near
+# 1 is expected, and the cards say so (her question of 2026-12-15: why three cards near 1?)
+MAJA_COMPARE = ("a faintly bright grain", "a speck", "plain matrix")
 
 
 def maja_cards(M, blur_mm=0.15):
@@ -2784,28 +2787,33 @@ def grain_cards(M):
         M._save_state(cards=cs)
     if cs and all(c.get("who") == "Maja" for c in cs):
         maja(M.renumber("You have not collected cards in module 3: here are mine, from my tomography of this piece. "
-                        "A ball of 0.06 mm radius on each spot, the matrix 0.4 to 0.6 mm around it."))
+                        "Three bright spots, and three for comparison: a faintly bright grain, a speck and plain matrix "
+                        "(a ratio near 1 is what the matrix itself gives). A ball of 0.06 mm "
+                        "radius on each spot, the matrix 0.4 to 0.6 mm around it."))
     if not cs:
         display(HTML(M.renumber("<div style='padding:10px 14px;border-radius:10px;background:#FFF6DB;border:1px solid #E8C766'>"
                      "<b>No card yet.</b> Collect them in module 3, part 4 (<i>＋ Keep as a card</i> under the slices), "
                      "then come back.</div>")))
         return
     def card(k, c):
+        ref = c.get("who") == "Maja" and c.get("label") in MAJA_COMPARE   # Maja's cards for comparison, said on them
         top = (f"<img src='data:image/png;base64,{H.escape(c['png'])}' style='width:100%;border-radius:6px;"
                "image-rendering:pixelated;margin:4px 0'>" if c.get("png") else
-               f"<div style='color:var(--w-muted);margin:3px 0'>{H.escape(c.get('label', ''))}</div>")
-        return ("<div style='width:140px;background:var(--w-bg);border:1px solid var(--w-line);border:1px solid var(--w-line);border-radius:10px;"
-                f"padding:6px 8px;color:var(--w-text);font-size:12px'><b>Card {k + 1}</b>{top}"
-                f"<div style='color:var(--w-text2)'>ratio <b style='color:var(--w-hl);font-size:14px'>"
-                f"{c['sigma'] / c['matrix']:.2f}</b></div><div style='color:var(--w-muted);font-size:10.5px;"
+               f"<div style='color:var(--w-muted);margin:3px 0'>{H.escape(c.get('label', ''))}"
+               + ("<br><span style='font-size:11.5px;letter-spacing:.06em;color:var(--w-text2)'>FOR COMPARISON</span>"
+                  if ref else "") + "</div>")
+        return ("<div style='width:200px;background:var(--w-bg);border:1px solid var(--w-line);border-radius:10px;"
+                f"padding:6px 8px;color:var(--w-text);font-size:14px'><b>Card {k + 1}</b>{top}"
+                f"<div style='color:var(--w-text2)'>ratio <b style='color:var(--w-hl);font-size:16px'>"
+                f"{c['sigma'] / c['matrix']:.2f}</b></div><div style='color:var(--w-muted);font-size:12px;line-height:1.45;"
                 f"font-family:Consolas,monospace'>Σ {c['sigma']:.2f} · matrix {c['matrix']:.2f} cm⁻¹<br>"
                 f"x {c['x']:.2f} · y {c['y']:.2f} · z {c['z']:.2f} mm</div></div>")
     theirs = cs[0].get("who") != "Maja"
     cards = "".join(card(k, c) for k, c in enumerate(cs))
     display(HTML(M.renumber("<div style='background:var(--w-card);border-radius:12px;padding:10px'><div style='color:var(--w-muted);"
-                 f"font-size:11px;letter-spacing:.08em;margin-bottom:6px'>{M.renumber('your cards from module 3').upper() if theirs else 'MAJA' + chr(39) + 'S CARDS'} · {len(cs)}</div>"
+                 f"font-size:12.5px;letter-spacing:.08em;margin-bottom:6px'>{M.renumber('your cards from module 3').upper() if theirs else 'MAJA' + chr(39) + 'S CARDS'} · {len(cs)}</div>"
                  f"<div style='display:flex;gap:10px;flex-wrap:wrap'>{cards}</div></div>"
-                 + ("<div style='color:var(--w-muted);font-size:12.5px;margin-top:4px'>To add or remove cards, go back to "
+                 + ("<div style='color:var(--w-muted);font-size:14px;margin-top:4px'>To add or remove cards, go back to "
                     "module 3, part 4.</div>" if theirs else ""))))
 
 
