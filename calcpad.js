@@ -39,7 +39,7 @@ function render({ model, el: root }) {
   const logHead = el("div", { class: "lb-head" }, log);
   const logPage = el("div", { class: "lb-page" }, log);
   const logFoot = el("div", { class: "lb-foot" }, log);
-  const noteIn = el("textarea", { class: "lb-in", rows: "2", placeholder: "Write a line in your logbook: what you did, what you saw, what you think…", spellcheck: "true" }, logFoot);
+  const noteIn = el("textarea", { class: "lb-in", rows: "2", placeholder: "Write a line in your logbook (it goes into the step you are on): what you saw, what you think…", spellcheck: "true" }, logFoot);
   const noteGo = el("button", { class: "lb-add", text: "Add" }, logFoot);
   const calc = el("div", { class: "cp-calc" }, drawer);
   const title = el("div", { class: "cp-title" }, calc);
@@ -51,8 +51,87 @@ function render({ model, el: root }) {
   const ask = (r) => { model.set("request", Object.assign({ n: Date.now() }, r)); model.save_changes(); };
 
   // ---------------------------------------------------------------- the logbook
-  let seen = -1;
+  let seen = -1, placed = false;
+  const open = new Set();                  // the modules and the data the student unfolded (kept across redraws)
+  // the logbook step by step (logbook.book, her design of 2026-12-15): one sheet per step, filled when it is done
+  function drawBook(B) {
+    const h = model.get("head");
+    logHead.textContent = h || "";
+    logHead.style.display = h ? "" : "none";
+    const top = logPage.scrollTop;
+    logPage.innerHTML = "";
+    let hereEl = null;
+    for (const m of B.modules) {
+      const show = m.begun || open.has(m.id) || m.steps.some((x) => x.here);
+      const mod = el("section", { class: "lb-mod" + (m.begun || show ? "" : " lb-later") }, logPage);
+      const mh = el("button", { class: "lb-mh" }, mod);
+      el("span", { class: "lb-mk", text: `Module ${m.k}` }, mh);
+      el("span", { class: "lb-mt", text: m.title }, mh);
+      el("span", { class: "lb-ms", text: m.done ? "✓ done" : (m.begun ? "in progress" : (show ? "next" : "▸")) }, mh);
+      if (!m.begun && !m.steps.some((x) => x.here)) mh.onclick = () => { open.has(m.id) ? open.delete(m.id) : open.add(m.id); drawBook(B); };
+      if (!show) continue;
+      for (const st of m.steps) {
+        const sh = el("div", { class: `lb-step lb-${st.state}` + (st.here ? " lb-here" : "") }, mod);
+        const t = el("div", { class: "lb-st" }, sh);
+        el("span", { class: "lb-sn", text: st.state === "done" ? "✓" : String(st.n) }, t);
+        el("span", { text: st.title }, t);
+        if (st.here) { el("span", { class: "lb-you", text: "you are here" }, t); hereEl = sh; }
+        if (st.state === "todo" && !st.notes.length) continue;
+        if (st.method) { const d = el("div", { class: "lb-sec" }, sh); el("b", { text: "Method. " }, d); el("span", { html: st.method.replace(/^<p>|<\/p>\s*$/g, "") }, d); }
+        if (st.results.length) {
+          const d = el("div", { class: "lb-sec" }, sh);
+          el("div", { class: "lb-lab", text: "My results" }, d);
+          for (const r of st.results) {
+            const row = el("div", { class: "lb-res" + (r.revealed ? " lb-shown" : "") }, d);
+            el("span", { class: "lb-rq", text: r.title }, row);
+            el("span", { class: "lb-rv", html: (r.value || "").replace(/^<p>|<\/p>\s*$/g, "") + (r.revealed ? " <i>(answer shown)</i>" : "") }, row);
+          }
+        }
+        if (st.know.length) {
+          const d = el("div", { class: "lb-sec lb-know" }, sh);
+          el("div", { class: "lb-lab", text: "What I learned" }, d);
+          const ul = el("ul", {}, d);
+          for (const k of st.know) el("li", { html: k.replace(/^<p>|<\/p>\s*$/g, "") }, ul);
+        }
+        if (st.state === "part") el("div", { class: "lb-wait", text: "The method and what this step teaches are written here when you finish it." }, sh);
+        for (const n of st.notes) {
+          const row = el("div", { class: "lb-note" }, sh);
+          el("div", { class: "lb-ink", text: n.text }, row);
+          const x = el("button", { class: "lb-del", text: "×", title: "Cross out this line" }, row);
+          x.onclick = () => ask({ kind: "unnote", id: n.id });
+        }
+      }
+    }
+    if (B.loose && B.loose.length) {
+      const mod = el("section", { class: "lb-mod" }, logPage);
+      el("div", { class: "lb-mh lb-static", html: "<span class='lb-mt'>Other notes</span>" }, mod);
+      for (const n of B.loose) {
+        const row = el("div", { class: "lb-note" }, mod);
+        el("div", { class: "lb-ink", text: n.text }, row);
+        const x = el("button", { class: "lb-del", text: "×", title: "Cross out this line" }, row);
+        x.onclick = () => ask({ kind: "unnote", id: n.id });
+      }
+    }
+    if (B.data && B.data.length) {
+      const det = el("details", { class: "lb-data" }, logPage);
+      if (open.has("data")) det.open = true;
+      det.ontoggle = () => { det.open ? open.add("data") : open.delete("data"); };
+      el("summary", { text: `Data taken (${B.data.length})` }, det);
+      for (const e of B.data) {
+        const row = el("div", { class: "lb-dat" }, det);
+        el("span", { class: "lb-time", text: e.time ? e.time.slice(5, 16).replace("-", "/") : "" }, row);
+        const b = el("div", {}, row);
+        el("div", { class: "lb-title", text: e.title || "" }, b);
+        el("div", { class: "lb-body", text: e.body || "" }, b);
+      }
+    }
+    if (window.MathJax && window.MathJax.typesetPromise) window.MathJax.typesetPromise([logPage]).catch(() => {});
+    if (!placed && hereEl) { logPage.scrollTop = Math.max(0, hereEl.offsetTop - logPage.offsetTop - 60); placed = true; }
+    else logPage.scrollTop = top;
+  }
   function drawLog() {
+    const B = model.get("book");
+    if (B && B.modules) return drawBook(B);
     const E = model.get("entries") || [];
     const h = model.get("head");
     logHead.textContent = h || "";                       // (the name of the page is in the head of the drawer)
@@ -154,7 +233,7 @@ function render({ model, el: root }) {
   clear.onclick = () => ask({ kind: "clear" });
   for (const k of ["shown", "used", "tab"]) model.on("change:" + k, frame);
   for (const k of ["lines", "labels", "title"]) model.on("change:" + k, drawCalc);
-  for (const k of ["entries", "head"]) model.on("change:" + k, drawLog);
+  for (const k of ["entries", "book", "head"]) model.on("change:" + k, drawLog);
   drawLog(); drawCalc(); frame();
 }
 export default { render };

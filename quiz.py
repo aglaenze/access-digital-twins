@@ -241,6 +241,23 @@ def logbook_attach(module):
     display(pad)
 
 
+def _book_page():
+    """(experiment, chosen module ids, {module id: quiz name}) of the page, when its modules have a notebook in
+    experiment.yml (logbook.book); None otherwise (then the logbook is the list of the day)."""
+    page = _LOG["module"]
+    exp = getattr(page, "exp", None)
+    if page is None or not exp:
+        return None
+    chosen = list(getattr(page, "chosen", None) or [page.mod["id"]])
+    names = dict(getattr(page, "quizzes", None) or {})
+    if not names and _LOG["quizzes"]:
+        names = {page.mod["id"]: _LOG["quizzes"][0].name}
+    mods = {m["id"]: m for m in exp.get("modules", [])}
+    if not any(mods.get(m, {}).get("notebook") for m in chosen):
+        return None
+    return exp, chosen, names
+
+
 def _pad():
     """The drawer of the page (an anywidget), or None where anywidget is missing (then the folded calculator)."""
     if _PAD:
@@ -260,6 +277,7 @@ def _pad():
         tab = traitlets.Unicode("log").tag(sync=True)          # "log": the logbook; "calc": the calculator
         head = traitlets.Unicode("").tag(sync=True)            # the experiment, over the logbook
         entries = traitlets.List().tag(sync=True)              # the lines of the logbook (logbook.entries)
+        book = traitlets.Dict().tag(sync=True)                 # the logbook step by step (logbook.book), if a page
         title = traitlets.Unicode("").tag(sync=True)
         labels = traitlets.List().tag(sync=True)
         lines = traitlets.List().tag(sync=True)
@@ -274,9 +292,14 @@ def _pad():
         if notes is None and _LOG["quizzes"]:      # (a page without a proposal: the notes beside the answers)
             notes = _LOG["notes"] = logbook.Notes(path=_LOG["quizzes"][0].log[:-len(".jsonl")] + ".notes.json")
         folder = getattr(_LOG["module"], "folder", None) if _LOG["module"] is not None else None
+        page = _book_page()
         try:
-            pad.entries = logbook.entries(_LOG["quizzes"], folder, notes, _md)
+            if page:
+                pad.book = logbook.book(*page, _LOG["quizzes"], folder, notes, _md)
+            else:
+                pad.entries = logbook.entries(_LOG["quizzes"], folder, notes, _md)
         except Exception as e:                     # noqa: BLE001 (the logbook never breaks the page)
+            pad.book = {}
             pad.entries = [dict(kind="note", id=0, time="", text=f"(the logbook could not be read: {e})")]
 
     def on_req(change):
@@ -301,7 +324,12 @@ def _pad():
             refresh()                              # (makes the notes of a page without a proposal)
             if _LOG["notes"] is not None:
                 if a["kind"] == "note":
-                    _LOG["notes"].add(a.get("text", ""))
+                    page = _book_page()
+                    where = None
+                    if page:
+                        import logbook
+                        where = logbook.here(logbook.progress(*page, _LOG["quizzes"]))
+                    _LOG["notes"].add(a.get("text", ""), where)
                 else:
                     _LOG["notes"].remove(a.get("id", 0))
             refresh()
@@ -406,6 +434,14 @@ def progress_dir(user=None):
     return os.path.join(_run_root(), "progress", *([user] if user else []))
 
 
+def _written(f):
+    """A text for the logbook, or "" if it cannot be made (it never stops the answer from being recorded)."""
+    try:
+        return str(f())
+    except Exception:                       # noqa: BLE001
+        return ""
+
+
 def _previous(log):
     """What the logbook says of each question: {id: {"right": bool, "revealed": bool, "answer": last, "tries": n}}."""
     out = {}
@@ -422,6 +458,9 @@ def _previous(log):
                     s.update(right=False, revealed=False, answer=None, tries=0)
                 if e.get("key"):
                     s["key"] = e["key"]
+                for k in ("title", "shown"):           # (the logbook: the answer as written, the title)
+                    if e.get(k) and (e.get("right") or e.get("answer") == "revealed") and not s.get("right"):
+                        s[k] = e[k]
                 if e.get("answer") == "revealed":
                     s["revealed"] = True
                     s.setdefault("time", e.get("time"))
@@ -456,11 +495,14 @@ class Quiz:
             item["state"] = "right"
             item["time"], item["given"] = time.strftime("%Y-%m-%d %H:%M:%S"), answer
             _log_changed()
+        rec = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "question": item["id"], "key": item.get("key"),
+               "answer": answer, "right": right}
+        if right and item.get("log"):          # (the logbook: the answer as written, read without the page)
+            rec.update(title=item["log"]["title"], shown=_written(lambda: item["log"]["fmt"](answer)))
         try:
             os.makedirs(os.path.dirname(self.log), exist_ok=True)
             with open(self.log, "a", encoding="utf-8") as f:
-                f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M:%S"), "question": item["id"],
-                                    "key": item.get("key"), "answer": answer, "right": right}) + "\n")
+                f.write(json.dumps(rec) + "\n")
         except OSError:
             pass
 
@@ -473,8 +515,12 @@ class Quiz:
             try:
                 os.makedirs(os.path.dirname(self.log), exist_ok=True)
                 with open(self.log, "a", encoding="utf-8") as f:
-                    f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M:%S"), "question": item["id"],
-                                        "key": item.get("key"), "answer": "revealed", "right": False}) + "\n")
+                    rec = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "question": item["id"],
+                           "key": item.get("key"), "answer": "revealed", "right": False}
+                    if item.get("log"):
+                        r = item["log"]["right"]
+                        rec.update(title=item["log"]["title"], shown=_written(r if callable(r) else lambda: r))
+                    f.write(json.dumps(rec) + "\n")
             except OSError:
                 pass
 

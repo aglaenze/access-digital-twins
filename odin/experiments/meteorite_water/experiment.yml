@@ -134,6 +134,35 @@ modules:
     questions: [why ODIN, your limits, the rule of the pinhole, your blur, less noise, one image enough, through the rock]
     further: []
     needs: []
+    notebook:   # the logbook, step by step (her design of 2026-12-15): what was done, what was learned
+      - title: Why neutrons?
+        questions: [Q1]
+        method: Compared what X-rays and neutrons see in a rock that may hold water.
+        know:
+          - "X-rays interact with the electrons: the heavy atoms (iron) stop them most."
+          - "Neutrons interact with the nuclei: hydrogen stops them more than any other atom of the rock, so neutrons find water."
+      - title: Prepare the setup
+        questions: [Q2, Q3]
+        method: >-
+          Turned the target (grains of 0.15 mm, 3 % darker than the rock) into three limits, blur, pixel and noise,
+          and found with the drawing how the pinhole blurs.
+        know:
+          - "An image is judged by three numbers: its blur, its pixel and its noise over a grain."
+          - "Blur of the pinhole (similar triangles): $u = l\\,D / L$. A smaller pinhole $D$, or a scintillator closer to the rock (smaller $l$), makes it sharper."
+      - title: The control room
+        questions: [Q4, Q5, Q6]
+        method: Set the pinhole and the distance in the control room, computed the blur of the pinhole, and counted a first image.
+        know:
+          - "Two blurs add as $\\sqrt{a^2 + b^2}$: the larger one dominates."
+          - "$N$ counted neutrons have a relative noise $1/\\sqrt{N}$: halving it costs four times the beam."
+          - "Sharpness, noise and beam time pull against each other: a smaller pinhole is sharper but lets fewer neutrons through."
+          - "One image is not a measurement: the beam is not even, so the image is compared with the beam without the rock, pixel by pixel."
+      - title: Find the transmission
+        questions: [Q7]
+        method: Divided the image of the rock by an open beam, both minus a dark image.
+        know:
+          - "$T = (S - D) / (O - D)$: sample, open beam, dark."
+          - "A rock is almost transparent to neutrons: what stands out is what holds hydrogen."
     conclusion:
       show: M.kit.module1_summary(M)
       known:
@@ -174,6 +203,24 @@ modules:
                 the depth is lost, one peak, a faint shadow, why 180°]
     further: []
     needs: [radio]
+    notebook:
+      - title: What the rock is made of
+        questions: [Q1, Q2, Q3, Q4, Q5, Q6, Q7]
+        method: >-
+          Measured the transmission of slabs of the rock, found the law it follows, read Σ of the rock, compared it
+          with ICON, and measured how much darker the grains are.
+        know:
+          - "Each millimeter removes the same fraction: $T = e^{-\\Sigma L}$, so $\\Sigma = -\\ln T / L$."
+          - "Σ (cm⁻¹) belongs to the material: what each kind of atom removes, times how many atoms per cm³."
+          - "Σ depends on the wavelength: a value goes with its beam. The ratio of two materials changes much less."
+          - "A radiograph adds up the whole thickness: it cannot tell what a grain is, nor how deep it sits."
+      - title: Where are the grains?
+        questions: [Q8, Q9, Q10, Q11]
+        method: Turned the rock and followed how the shadows of the grains move.
+        know:
+          - "A radiograph is a projection: the depth is lost, and two grains in a row make one."
+          - "A grain of thickness $d$ adds only a faint shadow, $1 - e^{-\\Delta\\Sigma\\, d}$."
+          - "With parallel rays $p(\\theta + 180°, x') = p(\\theta, -x')$: half a turn is enough."
     conclusion:
       known:
         - 'the law of attenuation, $T = e^{-\Sigma L}$ (so $\ln T = -\Sigma L$), and Σ of the matrix measured on
@@ -212,6 +259,30 @@ modules:
     further: [how many angles, beam hardening for neutrons, how precise]
     needs: [radio]
     makes: [tomography]
+    notebook:
+      - title: Your tomography
+        questions: [Q1]
+        method: Chose the number of angles and the time per image, and took the tomography.
+        know:
+          - "The price of a tomography: number of angles × time per image."
+      - title: Follow a grain in the sinogram
+        questions: [Q2]
+        method: Read the position of one grain from the curve it draws in the sinogram.
+        know:
+          - "A point at $(x, z)$ casts its shadow at $x' = x\\cos\\theta + z\\sin\\theta$: $x$ is read at 0°, $z$ at 90°."
+      - title: Rebuild the slice yourself
+        questions: [Q3, Q4, Q5, Q6]
+        method: Sent the shadows back across the slice, then filtered them, and looked at what too few angles and an imperfect open beam do.
+        know:
+          - "Plain back-projection spreads each point as $1/r$: a blurred star."
+          - "The ramp filter $|k|$ gives back the fine details and the values of Σ in cm⁻¹; a window rolls off the noise."
+          - "Too few angles leave streaks; an error that repeats in every image (the open beam) draws rings."
+      - title: "Look inside: the bright spots"
+        questions: [Q7, Q8, X1, X2, X3]
+        method: Found the bright spots in the slices and kept them as cards, with their Σ and their ratio to the matrix.
+        know:
+          - "The bright grains come in clusters."
+          - "Ratio $= \\Sigma_\\text{grain} / \\Sigma_\\text{matrix}$: a small grain reads lower than its true ratio."
     conclusion:
       known:
         - what a tomography costs in beam time;
@@ -249,6 +320,29 @@ modules:
                 the verdict of the colors]
     further: [the catch of long wavelengths, no magnification]
     needs: [tomography]
+    notebook:
+      - title: Your cards and the suspects
+        questions: [Q1, Q2]
+        method: Compared the Σ of your cards with what the minerals of the rock could give without hydrogen.
+        know:
+          - "Only hydrogen brings a grain to 3 or 4 times the matrix; a dry heavy mineral (an iron oxide) stays below about 2."
+          - "Bright is not enough: a large Σ is a suspicion, not an identification."
+      - title: Why does a small grain look fainter?
+        questions: [Q3, Q4]
+        method: Measured the blur $b$ of the tomography on an edge of the piece (rock against air), by fitting its profile.
+        know:
+          - "A sharp edge, blurred, becomes an S-shaped profile: its width gives the blur $b$."
+          - "A grain of size $d$ keeps $1 - 2^{-(d/b)^2}$ of its contrast at its center."
+          - "A grain smaller than a few blurs is pulled toward the matrix: its measured Σ is a lower bound."
+      - title: The color test
+        questions: [Q5, Q6, X1, X2]
+        method: >-
+          Imaged the piece in slices of wavelength (time of flight) and compared how Σ of the grain changes with λ
+          with hydrogen and with a dry suspect.
+        know:
+          - "Each material has its color: the way Σ changes with λ, whatever its thickness."
+          - "Absorption falls in proportion to λ toward short wavelengths; the scattering of hydrogen is already large there, so hydrogen fades less."
+          - "The wavelength the curves are scaled to (7 Å) is an arbitrary choice: another one changes the numbers, not the verdict."
     conclusion:
       known:
         - 'Σ of your grains, compared with what the minerals of the rock could give; a grain of thickness $d$ adds a
@@ -284,6 +378,34 @@ modules:
                 too high a threshold, a reservoir, their share, the report]
     further: []
     needs: [tomography]
+    notebook:
+      - title: From Σ to water
+        questions: [Q1]
+        method: Turned the excess of Σ of your grain into a fraction of water.
+        know:
+          - "A mixture attenuates as the sum of its parts: $\\Sigma = \\Sigma_\\text{clast} + f\\,\\Sigma_\\text{water}$, so $f = (\\Sigma - \\Sigma_\\text{clast}) / \\Sigma_\\text{water}$ by volume, about $f/3$ by mass."
+      - title: "Objection 1: the blur"
+        questions: [Q2, Q3]
+        method: Corrected the Σ of your card with the blur you measured, and checked which published values can be compared with yours.
+        know:
+          - "$\\Sigma_\\text{true} = \\Sigma_\\text{matrix} + (\\Sigma_\\text{card} - \\Sigma_\\text{matrix}) / k$, with $k$ the fraction of the contrast kept."
+          - "Compare only values taken with the same neutrons (the same wavelength)."
+      - title: "Objection 2: the error bar"
+        questions: [Q4, Q5]
+        method: Measured the scatter of Σ over the voxels of your grain.
+        know:
+          - "The error bar of a mean over $N$ voxels: $\\sigma / \\sqrt{N}$ (about twice that, as neighboring voxels are correlated)."
+          - "The blur always lowers the value, the noise moves it both ways: here the blur dominates."
+      - title: "Objection 3: the whole stone"
+        questions: [Q6, Q7, Q8, Q9]
+        method: Counted the voxels above a threshold in the whole piece, the noise removed with the folded low side.
+        know:
+          - "A threshold too low counts noise, too high misses the faded regions: the spread of the count is its error bar."
+          - "Water of the stone = share of its volume in H-rich regions × their water content."
+      - title: The report, and open the box
+        questions: [Q10]
+        method: "Assembled the report: a value, the direction of its bias, its error bar, and where to drill."
+        know: []
     conclusion:
       known:
         - 'how much water your grain holds, $f = (\Sigma - \Sigma_\text{clast}) / \Sigma_\text{water}$ by volume
@@ -315,3 +437,21 @@ modules:
     questions: [pixels and noise, why not 128 px, and 256 px, bright is not enough, a spot or noise, clusters]
     further: []
     needs: []
+    notebook:
+      - title: Plan the night
+        questions: [Q1, Q2, Q3]
+        method: Chose the camera, the pinhole, the angles and the exposures within the beam time.
+        know:
+          - "Larger pixels lower the counting noise, until the texture of the matrix dominates."
+          - "A blur larger than the grain hides the hydrogen: its ratio falls below 3."
+      - title: Hunt in the slices
+        questions: []
+        method: Searched the slices for bright spots.
+        know: []
+      - title: Choose the target
+        questions: [Q4, Q5, Q6]
+        method: Sorted the bright spots into H-rich clasts, dry clasts and noise, and chose where to drill.
+        know:
+          - "Only hydrogen reaches 3 times the matrix and more."
+          - "A real H-rich region spans several slices; noise does not."
+          - "The H-rich phases come in clusters."

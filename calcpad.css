@@ -47,6 +47,48 @@
 .lb-del { margin-left: auto; border: 0; background: none; color: #B0B8B0; cursor: pointer; font-size: 16px; line-height: 1;
   padding: 0 2px; }
 .lb-del:hover { color: #B3261E; }
+/* ---- the logbook step by step (logbook.book): a module, its steps; a step done holds its method, the student's
+   results and what it teaches */
+.lb-mod { margin: 10px 0 4px; }
+.lb-mod *, .lb-data * { box-sizing: border-box; }
+.lb-mh { display: flex; align-items: baseline; gap: 8px; width: 100%; border: 0; background: none; text-align: left;
+  padding: 6px 0 4px 56px; cursor: default; font: inherit; color: #1B1F24; border-bottom: 2px solid #1B1F24; }
+.lb-later .lb-mh { cursor: pointer; color: #8A938A; border-bottom: 1px solid #D5D9D1; }
+.lb-later .lb-mh:hover { color: #1B1F24; }
+.lb-mk { font: 600 10.5px "IBM Plex Mono", Consolas, monospace; letter-spacing: .1em; text-transform: uppercase;
+  white-space: nowrap; }
+.lb-mt { font-weight: 600; font-size: 14px; flex: 1; }
+.lb-ms { font: 11px "IBM Plex Mono", Consolas, monospace; color: #566057; white-space: nowrap; }
+.lb-step { padding: 8px 0 8px 56px; border-bottom: 1px solid #E6EBF2; }
+.lb-st { display: flex; align-items: baseline; gap: 8px; font-weight: 600; }
+.lb-sn { flex: 0 0 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px;
+  border: 1.5px solid #8A938A; color: #566057; margin-left: -30px; background: #FFFDF4; }
+.lb-done .lb-sn { border-color: #1E7B4E; background: #1E7B4E; color: #fff; }
+.lb-part .lb-sn { border-color: #C79A00; color: #7A5A00; }
+.lb-todo .lb-st { color: #8A938A; font-weight: 400; }
+.lb-you { margin-left: auto; font: 600 9.5px "IBM Plex Mono", Consolas, monospace; letter-spacing: .08em;
+  text-transform: uppercase; background: #FFF4D6; color: #7A5A00; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+.lb-sec { margin-top: 6px; font-size: 13px; line-height: 1.5; }
+.lb-sec p { margin: 0; display: inline; }
+.lb-lab { font: 600 10px "IBM Plex Mono", Consolas, monospace; letter-spacing: .1em; text-transform: uppercase;
+  color: #566057; margin-bottom: 2px; }
+.lb-res { display: flex; gap: 8px; align-items: baseline; padding: 1px 0; }
+.lb-rq { flex: 0 0 auto; max-width: 45%; color: #566057; font-size: 12px; }
+.lb-rv { font-weight: 600; overflow-wrap: anywhere; }
+.lb-res.lb-shown .lb-rv { font-weight: 400; color: #566057; }
+.lb-know ul { margin: 2px 0 0; padding-left: 18px; }
+.lb-know li { margin: 2px 0; }
+.lb-know li::marker { color: #C79A00; }
+.lb-wait { margin-top: 6px; font-size: 12px; color: #8A938A; font-style: italic; }
+.lb-note { display: flex; align-items: flex-start; gap: 6px; margin-top: 4px; }
+.lb-mod > .lb-note { padding-left: 56px; }
+.lb-static { cursor: default; }
+.lb-data { margin: 14px 0 0 56px; font-size: 12px; }
+.lb-data summary { cursor: pointer; font: 600 10.5px "IBM Plex Mono", Consolas, monospace; letter-spacing: .1em;
+  text-transform: uppercase; color: #566057; padding: 4px 0; }
+.lb-dat { display: grid; grid-template-columns: 80px 1fr; gap: 4px; padding: 4px 0; border-bottom: 1px solid #E6EBF2; }
+.lb-dat .lb-time { text-align: left; padding: 0; }
+.lb-dat .lb-body { color: #566057; }
 .lb-foot { display: flex; gap: 8px; align-items: flex-end; padding: 8px 10px 10px 14px; border-top: 1px solid #D5D9D1;
   background: #F4F5F1; border-radius: 0 0 0 12px; }
 .lb-in { flex: 1; min-width: 0; resize: none; border: 1px solid #BFC5BC; border-radius: 6px; padding: 6px 8px;
