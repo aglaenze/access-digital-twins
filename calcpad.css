@@ -1,22 +1,77 @@
-/* the physicist's notebook (calcpad.js) */
-.cp-drawer { position: fixed; top: 64px; right: 0; bottom: 16px; width: 360px; max-width: 92vw; z-index: 1000;
+/* The drawer of the page (calcpad.js): the logbook and the calculator, two tabs on paper. Paper in both themes of
+   the app (as the figures stay on white paper in the dark view): it keeps its own ink. */
+.cp-drawer { position: fixed; top: 64px; right: 0; bottom: 16px; width: 400px; max-width: 92vw; z-index: 1000;
   transform: translateX(105%); transition: transform .25s ease; display: flex; flex-direction: column;
-  background-color: #FFFDF4;
-  background-image: linear-gradient(90deg, transparent 38px, #E8A0A0 38px, #E8A0A0 40px, transparent 40px),
-    linear-gradient(#DCE6F2 1px, transparent 1px), linear-gradient(90deg, #DCE6F2 1px, transparent 1px);
-  background-size: 100% 100%, 22px 22px, 22px 22px;
+  background: #FFFDF4; color: #1B1F24; font: 13.5px/1.45 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   border-left: 1px solid #C9CFC6; border-radius: 12px 0 0 12px; box-shadow: -6px 0 18px rgba(0, 0, 0, .18); }
 .cp-drawer.open { transform: none; }
-.cp-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 6px 48px;
-  border-bottom: 2px solid #B9C7D9; background: rgba(255, 253, 244, .92); border-radius: 12px 0 0 0; }
-.cp-title { font: 13px system-ui, sans-serif; color: #33415C; }
-.cp-x { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: #6B746B; }
+.cp-drawer button { font-family: inherit; }
+
+/* the tabs: those of the app (mono, small capitals), one height for both pages */
+.cp-head { display: flex; align-items: flex-end; justify-content: space-between; padding: 8px 8px 0 14px;
+  border-bottom: 1px solid #D5D9D1; background: #F4F5F1; border-radius: 12px 0 0 0; flex: 0 0 auto; }
+.cp-tabs { display: flex; gap: 2px; }
+.cp-t { border: 1px solid transparent; border-bottom: 0; background: none; padding: 7px 14px 8px; margin-bottom: -1px;
+  font: 600 11.5px "IBM Plex Mono", Consolas, monospace !important; letter-spacing: .08em; text-transform: uppercase;
+  color: #566057; cursor: pointer; border-radius: 6px 6px 0 0; }
+.cp-t:hover { color: #1B1F24; }
+.cp-t.on { background: #FFFDF4; border-color: #D5D9D1; color: #1B1F24; box-shadow: inset 0 2px 0 #F2C230; }
+.cp-x { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: #6B746B; padding: 4px 6px 8px; }
+.cp-log, .cp-calc { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.cp-log.off, .cp-calc.off { display: none; }
+
+/* ---- the logbook: lined paper, the time of each line in the margin */
+.lb-head { padding: 8px 14px 6px 56px; font-size: 13px; color: #33415C; border-bottom: 1px solid #E3E6DD; }
+.lb-page { flex: 1; overflow-y: auto; padding: 4px 14px 12px 0;
+  background-image: linear-gradient(90deg, transparent 47px, #E8A0A0 47px, #E8A0A0 49px, transparent 49px);
+  background-attachment: local; }
+.lb-empty { margin: 18px 6px 0 56px; color: #566057; line-height: 1.55; }
+.lb-day { margin: 14px 0 4px 56px; font: 600 10.5px "IBM Plex Mono", Consolas, monospace; letter-spacing: .1em;
+  text-transform: uppercase; color: #566057; }
+.lb-e { display: grid; grid-template-columns: 48px 1fr; padding: 6px 0 8px; border-bottom: 1px solid #E6EBF2; }
+.lb-time { font: 11px "IBM Plex Mono", Consolas, monospace; color: #8A938A; text-align: right; padding: 2px 8px 0 0; }
+.lb-b { padding-left: 10px; min-width: 0; }
+.lb-meta { display: flex; align-items: center; gap: 8px; }
+.lb-k { font: 600 9.5px "IBM Plex Mono", Consolas, monospace; letter-spacing: .1em; text-transform: uppercase;
+  padding: 1px 6px; border-radius: 3px; }
+.lb-measure .lb-k { background: #E3F2E9; color: #1E7B4E; }
+.lb-result .lb-k { background: #FFF4D6; color: #7A5A00; }
+.lb-shown .lb-k { background: #EEF0EC; color: #566057; }
+.lb-e.lb-note .lb-k { background: #E6EDF8; color: #1F3A8A; }
+.lb-tag { font-size: 11px; color: #8A938A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-title { font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
+.lb-body { color: #1B1F24; overflow-wrap: anywhere; }
+.lb-body p, .lb-method p { margin: 2px 0; }
+.lb-measure .lb-body { font-size: 12px; color: #566057; }
+.lb-method { margin-top: 3px; font-size: 12px; color: #566057; border-left: 2px solid #E8C766; padding-left: 8px;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+.lb-method.open { display: block; }
+.lb-ink { font: 17px/24px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; color: #1F3A8A; margin-top: 2px;
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+.lb-del { margin-left: auto; border: 0; background: none; color: #B0B8B0; cursor: pointer; font-size: 16px; line-height: 1;
+  padding: 0 2px; }
+.lb-del:hover { color: #B3261E; }
+.lb-foot { display: flex; gap: 8px; align-items: flex-end; padding: 8px 10px 10px 14px; border-top: 1px solid #D5D9D1;
+  background: #F4F5F1; border-radius: 0 0 0 12px; }
+.lb-in { flex: 1; min-width: 0; resize: none; border: 1px solid #BFC5BC; border-radius: 6px; padding: 6px 8px;
+  font: 15px/1.35 "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; color: #1F3A8A; background: #FFFDF4; }
+.lb-in:focus { outline: 2px solid #1E7B4E; outline-offset: 0; }
+.lb-add { border: 0; border-radius: 4px; background: #1B1F24; color: #fff; padding: 8px 14px; cursor: pointer;
+  font: 600 12px "IBM Plex Mono", Consolas, monospace !important; letter-spacing: .08em; text-transform: uppercase; }
+.lb-add:hover { filter: brightness(1.2); }
+
+/* ---- the calculator: squared paper, a red margin, the lines in ink */
+.cp-calc { background-image: linear-gradient(90deg, transparent 38px, #E8A0A0 38px, #E8A0A0 40px, transparent 40px),
+    linear-gradient(#DCE6F2 1px, transparent 1px), linear-gradient(90deg, #DCE6F2 1px, transparent 1px);
+  background-size: 100% 100%, 22px 22px, 22px 22px; }
+.cp-title { padding: 8px 10px 6px 48px; font-size: 13px; color: #33415C; border-bottom: 2px solid #B9C7D9;
+  background: rgba(255, 253, 244, .92); }
 .cp-page { flex: 1; overflow-y: auto; padding: 8px 12px 8px 48px; }
 .cp-line { font: 19px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; color: #1F3A8A; line-height: 22px;
   min-height: 22px; margin: 0 0 22px 0; word-break: break-all; }
 .cp-line:not(.cp-last):not(.cp-new) { opacity: .55; font-size: 16px; }
 .cp-res { color: #1F3A8A; font-weight: 700; border-bottom: 2px solid #1F3A8A; }
-.cp-err { color: #B3261E; font: 13px system-ui, sans-serif; }
+.cp-err { color: #B3261E; font: 13px "IBM Plex Sans", system-ui, sans-serif; }
 .cp-new { display: flex; gap: 6px; align-items: center; }
 .cp-in { flex: 1; min-width: 0; border: 0; border-bottom: 1px dashed #8FA5C7; background: transparent; outline: none;
   font: 19px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; color: #1F3A8A; padding: 0 2px; }
@@ -24,12 +79,15 @@
   font-weight: 700; cursor: pointer; }
 .cp-puts { display: flex; gap: 6px; flex-wrap: wrap; margin: -14px 0 14px; }
 .cp-put { border: 1px solid #2E8B57; background: #E8F5EC; color: #1E6B40; border-radius: 14px; padding: 2px 10px;
-  font: 12.5px system-ui, sans-serif; cursor: pointer; }
+  font-size: 12.5px; cursor: pointer; }
 .cp-foot { padding: 6px 10px 8px 48px; border-top: 1px solid #DCE6F2; background: rgba(255, 253, 244, .92);
   border-radius: 0 0 0 12px; display: flex; gap: 8px; align-items: flex-end; justify-content: space-between; }
-.cp-help { font: 11px system-ui, sans-serif; color: #6B746B; line-height: 1.3; }
-.cp-clear { border: 1px solid #C9CFC6; background: #fff; color: #6B746B; border-radius: 6px; font: 11px system-ui;
+.cp-help { font-size: 11px; color: #6B746B; line-height: 1.3; }
+.cp-clear { border: 1px solid #C9CFC6; background: #fff; color: #6B746B; border-radius: 6px; font-size: 11px;
   padding: 3px 6px; cursor: pointer; white-space: nowrap; }
+
+/* the tab on the edge of the page, that opens the drawer */
 .cp-tab { position: fixed; right: 0; top: 40%; z-index: 999; writing-mode: vertical-rl; border: 1px solid #C9CFC6;
-  border-right: 0; border-radius: 8px 0 0 8px; background: #FFFDF4; color: #1F3A8A; padding: 10px 5px; cursor: pointer;
+  border-right: 0; border-radius: 8px 0 0 8px; background: #FFFDF4; color: #1F3A8A; padding: 12px 6px; cursor: pointer;
   font: 15px "Segoe Print", "Comic Sans MS", cursive; box-shadow: -3px 0 8px rgba(0, 0, 0, .12); }
+.cp-tab:hover { background: #FFF4D6; }

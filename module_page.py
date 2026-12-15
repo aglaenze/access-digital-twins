@@ -345,6 +345,9 @@ class Module:
         from IPython.display import display
         self.box = w.VBox([w.HTML(CSS)])
         display(self.box)
+        if self.parent is None:                   # the logbook of the page, on its edge (her request of 2026-12-15)
+            import quiz
+            quiz.logbook_attach(self)
         if not self.exp.get("samples"):           # a presentation: no sample to mount, the page is ready at once
             self._catch_up()
             return
@@ -834,6 +837,7 @@ class Section(Module):
         import quiz
         self.X = X
         self.q = quiz.Quiz(X.quizzes[module_id])
+        self.q.module_title = self.mod["title"]        # (the logbook: the module of each result)
         self.ns = dict(ns)
         self.ns.update(M=self, q=self.q)
         self.is_open = self.started = False

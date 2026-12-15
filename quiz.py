@@ -212,11 +212,37 @@ def calc_eval(expr, ans=None):
     return float(v)
 
 
-_PAD = []                # the one notebook of the page (calcpad.js), made at the first calculator
+_PAD = []                # the drawer of the page (calcpad.js): its logbook and its calculator, made once
+_LOG = dict(quizzes=[], module=None, notes=None)     # what the logbook reads (logbook.py)
+
+
+def _log_changed():
+    """A result found, an answer shown, a note: the logbook of the page is drawn again (if the drawer exists)."""
+    if _PAD:
+        _PAD[0]._refresh()
+
+
+def logbook_attach(module):
+    """The page of a module (module_page.Module.start): the logbook gets its proposal (the measurements, the notes in
+    the state of the experiment) and shows its tab on the edge of the page from the start."""
+    import logbook
+    _LOG["module"] = module
+    _LOG["notes"] = logbook.Notes(module=module)
+    pad = _pad()
+    if pad is None:
+        return
+    for q in _LOG["quizzes"]:
+        if not getattr(q, "module_title", ""):
+            q.module_title = module.mod.get("title", "")
+    pad.head = module.exp.get("title", "") if getattr(module, "exp", None) else ""
+    pad.used = True
+    pad._refresh()
+    from IPython.display import display
+    display(pad)
 
 
 def _pad():
-    """The notebook of the page (an anywidget), or None where anywidget is missing (then the folded calculator)."""
+    """The drawer of the page (an anywidget), or None where anywidget is missing (then the folded calculator)."""
     if _PAD:
         return _PAD[0]
     try:
@@ -231,6 +257,9 @@ def _pad():
         _css = os.path.join(here, "calcpad.css")
         shown = traitlets.Bool(False).tag(sync=True)
         used = traitlets.Bool(False).tag(sync=True)
+        tab = traitlets.Unicode("log").tag(sync=True)          # "log": the logbook; "calc": the calculator
+        head = traitlets.Unicode("").tag(sync=True)            # the experiment, over the logbook
+        entries = traitlets.List().tag(sync=True)              # the lines of the logbook (logbook.entries)
         title = traitlets.Unicode("").tag(sync=True)
         labels = traitlets.List().tag(sync=True)
         lines = traitlets.List().tag(sync=True)
@@ -238,6 +267,17 @@ def _pad():
 
     pad = CalcPad()
     st = dict(ans=None, targets=[])
+
+    def refresh():
+        import logbook
+        notes = _LOG["notes"]
+        if notes is None and _LOG["quizzes"]:      # (a page without a proposal: the notes beside the answers)
+            notes = _LOG["notes"] = logbook.Notes(path=_LOG["quizzes"][0].log[:-len(".jsonl")] + ".notes.json")
+        folder = getattr(_LOG["module"], "folder", None) if _LOG["module"] is not None else None
+        try:
+            pad.entries = logbook.entries(_LOG["quizzes"], folder, notes, _md)
+        except Exception as e:                     # noqa: BLE001 (the logbook never breaks the page)
+            pad.entries = [dict(kind="note", id=0, time="", text=f"(the logbook could not be read: {e})")]
 
     def on_req(change):
         a = change["new"] or {}
@@ -257,20 +297,32 @@ def _pad():
         elif a.get("kind") == "clear":
             pad.lines = []
             st["ans"] = None
+        elif a.get("kind") in ("note", "unnote"):
+            refresh()                              # (makes the notes of a page without a proposal)
+            if _LOG["notes"] is not None:
+                if a["kind"] == "note":
+                    _LOG["notes"].add(a.get("text", ""))
+                else:
+                    _LOG["notes"].remove(a.get("id", 0))
+            refresh()
+        elif a.get("kind") == "refresh":
+            refresh()
 
     pad.observe(on_req, "request")
     pad._st = st
+    pad._refresh = refresh
     _PAD.append(pad)
+    refresh()
     return pad
 
 
 def _calculator(targets, title=""):
-    """A small button beside the answer that opens the notebook of the page on the side (her request of 2026-12-11),
-    aimed at this question: its title, and "→ box" for each of its boxes. targets: [(label, Text box)]."""
+    """A small button beside the answer that opens the drawer of the page on its calculator (her request of
+    2026-12-11), aimed at this question: its title, and "→ box" for each of its boxes. targets: [(label, Text box)]."""
     pad = _pad()
     if pad is None:
         return _folded_calculator(targets)
-    btn = w.Button(icon="calculator", tooltip="Open your notebook to compute",
+    btn = w.Button(icon="calculator", tooltip="Open the calculator",
                    layout=w.Layout(width="36px", height="30px")).add_class("twq-calc-b")
 
     def open_(_):
@@ -278,6 +330,7 @@ def _calculator(targets, title=""):
         pad.title = title
         pad.labels = [lab for lab, _ in targets]
         pad.used = True
+        pad.tab = "calc"
         pad.shown = True
     btn.on_click(open_)
     return w.HBox([btn, pad])
@@ -371,9 +424,12 @@ def _previous(log):
                     s["key"] = e["key"]
                 if e.get("answer") == "revealed":
                     s["revealed"] = True
+                    s.setdefault("time", e.get("time"))
                     continue
                 s["tries"] += 1
                 if e.get("right"):
+                    if not s["right"]:
+                        s["time"] = e.get("time")          # (the logbook: when it was found)
                     s["right"], s["answer"] = True, e.get("answer")
     except OSError:
         pass
@@ -388,6 +444,8 @@ class Quiz:
         self.items = []          # dicts: id, kind, text, state ("open", "right", "revealed"), tries, answers
         self.log = os.path.join(progress_dir(), f"{name}.jsonl")
         self.before = _previous(self.log)       # the answers of earlier sessions
+        self.module_title = ""                  # (the logbook: the module of these questions, set by the page)
+        _LOG["quizzes"].append(self)
 
     # ------------------------------------------------------------------ bookkeeping
     def _record(self, item, answer, right):
@@ -396,6 +454,8 @@ class Quiz:
         item.setdefault("times", []).append(datetime.datetime.now().isoformat(timespec="seconds"))   # (statistics)
         if right and item["state"] == "open":
             item["state"] = "right"
+            item["time"], item["given"] = time.strftime("%Y-%m-%d %H:%M:%S"), answer
+            _log_changed()
         try:
             os.makedirs(os.path.dirname(self.log), exist_ok=True)
             with open(self.log, "a", encoding="utf-8") as f:
@@ -408,6 +468,8 @@ class Quiz:
         if item["state"] == "open":
             item["state"] = "revealed"
             item.setdefault("times", []).append(datetime.datetime.now().isoformat(timespec="seconds"))
+            item["time"] = time.strftime("%Y-%m-%d %H:%M:%S")
+            _log_changed()
             try:
                 os.makedirs(os.path.dirname(self.log), exist_ok=True)
                 with open(self.log, "a", encoding="utf-8") as f:
@@ -454,6 +516,9 @@ class Quiz:
         if b:
             item["tries"] = b["tries"]
             item["state"] = "right" if b["right"] else ("revealed" if b["revealed"] else "open")
+            item["time"] = b.get("time")
+            if b["right"]:
+                item["given"] = b.get("answer")
         return item
 
     # ------------------------------------------------------------------ question types
@@ -466,6 +531,9 @@ class Quiz:
         multi = not isinstance(answer, int)
         right = set(answer) if multi else {answer}
         why = why or {}
+        item["log"] = dict(title=title or item["id"], explanation=explanation,
+                           right="; ".join(str(options[k]).rstrip(".") for k in sorted(right)),
+                           fmt=lambda g: "; ".join(str(x).rstrip(".") for x in (g if isinstance(g, list) else [g])))
         # the options in a shuffled order (the right one is not always first), the same at every opening: drawn from
         # the name of the quiz and the question
         rng = random.Random(hashlib.sha256(f"{self.name}|{text}".encode()).hexdigest())
@@ -589,6 +657,10 @@ class Quiz:
         count = accept is None and not dyn and not rel and tol < 0.5 and float(value).is_integer()
         sig = sig or (max(1, len(str(int(abs(value))))) if count else _sig_figures(value, tol * abs(value) if rel else tol))
         u = f" {unit}" if unit else ""
+        item["log"] = dict(title=title or item["id"], explanation=E,
+                           right=lambda: (f"{_round(lo, sig)} to {_round(hi, sig)}{u}" if accept is not None
+                                          else f"{_round(float(V()), sig)}{u}"),
+                           fmt=lambda g: f"{g:g}{u}" if isinstance(g, (int, float)) else str(g))
         rule = "" if count else (f'<div class="twq-fmt">Give your answer with <b>{sig} significant figure{"s" if sig > 1 else ""}</b>'
                 + (" (every value that a correct measurement can give is accepted)." if accept is not None
                    else f" (accepted within ±{_tol(tol * 100)} %)." if rel
@@ -685,6 +757,11 @@ class Quiz:
         P = [dict(unit="", sig=None) | dict(p) for p in parts]
         for p in P:
             p["sig"] = p["sig"] or _sig_figures(p["value"], p["tol"])
+        pu = lambda p: f" {p['unit']}" if p["unit"] else ""
+        item["log"] = dict(title=title or item["id"], explanation=explanation,
+                           right=lambda: ", ".join(f"{p['label']} = {_round(p['value'], p['sig'])}{pu(p)}" for p in P),
+                           fmt=lambda g: (", ".join(f"{p['label']} = {x:g}{pu(p)}" for p, x in zip(P, g))
+                                          if isinstance(g, list) else str(g)))
         rule = ('<div class="twq-fmt">' + "; ".join(
             f"{html.escape(p['label'])}: <b>{p['sig']} significant figure{'s' if p['sig'] > 1 else ''}</b> (accepted "
             f"within ±{_tol(p['tol'])}{' percentage points' if p['unit'] == '%' else (' ' + p['unit'] if p['unit'] else '')}"
