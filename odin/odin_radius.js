@@ -78,15 +78,18 @@ function render({ model, el: root }) {
     svB.innerHTML = "";
     const L = 60, R = 545, T = 16, B = 250, r0 = c.radii[0], r1 = c.radii[c.radii.length - 1];
     const errs = c.radii.map(errOf);
-    const lo = Math.min(c.matrix, ...c.vals.map((v, i) => v - (errs[i] || 0))) * 0.9, hi = Math.max(...c.vals.map((v, i) => v + (errs[i] || 0))) * 1.08;
+    // the axis starts at Σ = 0 (her remark of 2026-12-15): the matrix itself attenuates, well above zero
+    const lo = 0, hi = Math.max(...c.vals.map((v, i) => v + (errs[i] || 0))) * 1.08;
     const X = (v) => L + (R - L) * (v - r0) / (r1 - r0), Y = (v) => B - (B - T) * (v - lo) / (hi - lo);
     const step = (hi - lo) > 1.5 ? 0.5 : 0.2;
-    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "var(--w-grid)" }, svB); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svB); }
-    for (const v of c.radii) sv("text", { x: X(v), y: B + 16, "text-anchor": "middle", class: "cr-tk cr-sm", text: v.toFixed(2) }, svB);
+    for (let v = 0; v <= hi + 1e-9; v += step) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "var(--w-grid)" }, svB); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svB); }
+    sv("line", { x1: L, x2: R, y1: Y(0), y2: Y(0), stroke: "var(--w-muted)", "stroke-width": 1.4 }, svB);
+    let lastX = -1e9;                                // (labels too close to the previous one are left out)
+    for (const v of c.radii) { if (X(v) - lastX < 34) continue; lastX = X(v); sv("text", { x: X(v), y: B + 16, "text-anchor": "middle", class: "cr-tk cr-sm", text: v.toFixed(2) }, svB); }
     sv("text", { x: (L + R) / 2, y: 290, "text-anchor": "middle", class: "cr-ax", text: "radius of the ball (mm)" }, svB);
     sv("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 14 ${(T + B) / 2})`, text: "Σ in the ball (cm⁻¹)" }, svB);
     sv("line", { x1: L, x2: R, y1: Y(c.matrix), y2: Y(c.matrix), stroke: "var(--w-matrix-l)", "stroke-dasharray": "4 3" }, svB);
-    sv("text", { x: R - 4, y: Y(c.matrix) - 6, "text-anchor": "end", class: "bb-l", fill: "var(--w-matrix)", text: "the matrix around" }, svB);
+    sv("text", { x: R - 4, y: Y(c.matrix) + 16, "text-anchor": "end", class: "bb-l", fill: "var(--w-matrix)", text: `the matrix around, ${c.matrix.toFixed(2)} cm⁻¹: above zero, it attenuates too` }, svB);
     if (errs[0] != null) {
       let up = "", dn = "";
       c.radii.forEach((v, i) => { up += (i ? "L" : "M") + X(v) + " " + Y(c.vals[i] + errs[i]); });
