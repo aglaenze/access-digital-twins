@@ -63,6 +63,11 @@ function axes(g, o) {
 }
 const ticks = (a, b, s) => { const out = []; for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + 1e-9; v += s) out.push(+v.toFixed(6)); return out; };
 
+// "module N" with the numbers of the page (her remark of 2026-12-15: a page without the first modules numbers them
+// again; Python sends ctx.mods = {N: [its number in the page or "", its title]}, kit.mod_refs)
+const modRef = (c, n) => { const m = (c.mods || {})[n]; return !m ? `module ${n}` : m[0] ? `module ${m[0]}` : "an earlier step"; };
+const modT = (c, n) => { const m = (c.mods || {})[n]; return m ? `${modRef(c, n)}, <i>${m[1]}</i>` : `module ${n}`; };
+
 function render({ model, el: root }) {
   const c = model.get("ctx");
   const st = Object.assign({}, model.get("state") || {});
@@ -70,7 +75,7 @@ function render({ model, el: root }) {
   root.classList.add("bp", "eb", "bb");
   el("div", { class: "bp-h", text: "Objection 1 · is your number too low because of the blur?" }, root);
   if (!c.pts) {
-    el("div", { class: "st-note", html: "<i>Your tomography (module 3) and a card (part 1) are needed: the bench reads the voxels around your grain.</i>" }, root);
+    el("div", { class: "st-note", html: "<i>Your tomography (" + modRef(c, 3) + ") and a card (part 1) are needed: the bench reads the voxels around your grain.</i>" }, root);
     return;
   }
   const bg = c.bg, sd = c.sd, b0 = c.b / 1000;
@@ -179,7 +184,7 @@ function render({ model, el: root }) {
     sv("line", { x1: A.X(0), x2: A.X(0.06), y1: A.Y(c.card), y2: A.Y(c.card), stroke: "var(--w-hl)", "stroke-width": 3 }, g);
     sv("text", { x: A.X(0.065), y: A.Y(c.card) + 4, class: "bb-l", fill: "var(--w-hl)", text: `your card ${c.card.toFixed(2)}` }, g);
     el("div", { class: "eb-cap", html: "Each blue dot is one voxel within 0.25 mm of your grain, placed by its distance to the center: in its slice, above, below, all at once. Black dots: the mean of the voxels at each distance." }, left);
-    recall(right, `your card is <i>Measure Σ</i> (module 3): the mean of the voxels in a ball of <b>0.06 mm</b> around your click. Your blur, measured on the face of the piece (module 4): <b>b = ${c.b.toFixed(0)} µm</b>.`);
+    recall(right, `your card is <i>Measure Σ</i> (${modRef(c, 3)}): the mean of the voxels in a ball of <b>0.06 mm</b> around your click. Your blur, measured on the face of the piece (${modRef(c, 4)}): <b>b = ${c.b.toFixed(0)} µm</b>.`);
     todo(right, "Compare your card with the voxels at the very center, then answer.");
     question(right, `The voxels at the center read about <b>${c.prof[0][0].toFixed(1)}</b>, your card <b>${c.card.toFixed(2)}</b>. Why is the card lower?`, [
       ["Inside the ball, the voxels toward the rim are already pulled down by the blur: the card averages them with the center.", true,
@@ -267,7 +272,7 @@ function render({ model, el: root }) {
       asked = true;
       const lo = fitTable(Math.min(...bs) / 1000).best, hi = fitTable(Math.max(...bs) / 1000).best;
       question(qbox, `From b = ${Math.min(...bs)} to ${Math.max(...bs)} µm the best Σ goes from <b>${lo.s.toFixed(2)}</b> to <b>${hi.s.toFixed(2)}</b>, while χ² changes by only a few units for ${P.length} voxels. So what decides the Σ of your grain?`, [
-        ["The blur measured on its own, on a sharp edge (module 4): the voxels of the grain alone can hardly tell b.", true,
+        [`The blur measured on its own, on a sharp edge (${modRef(c, 4)}): the voxels of the grain alone can hardly tell b.`, true,
           "Once blurred, a small rich grain and a larger poorer one look almost alike: the fit slides along a valley of (d, Σ). Only an independent measure of b, on a feature whose shape is known (a sharp face), pins it. The error bar of b becomes part of the error bar of Σ: tell the referee."],
         ["Counting longer: with less noise the voxels would choose b by themselves.", false,
           "Less noise narrows the valley a little, but does not remove it: a small rich grain and a larger poorer one stay alike once blurred. The ambiguity is in the physics of the blur, not in the noise."],
@@ -420,7 +425,7 @@ function render({ model, el: root }) {
     question(qb, "In ODIN's whole pulse, the ratio Σ<sub>grain</sub> / Σ<sub>matrix</sub> of the same grain, without blur, is…", [
       [`higher than ${c.ratio_18.toFixed(2)}`, true, `${c.ratio_odin.toFixed(2)}: Σ of the hydrogen grain grows with λ faster than Σ of the matrix, and most of ODIN's pulse is longer than 1.8 Å. Correcting your grain with their ratio would make it ratio<sub>ICON</sub> / ratio<sub>ODIN</sub> − 1 = ${c.ratio_18.toFixed(2)} / ${c.ratio_odin.toFixed(2)} − 1 = <b>${(100 * (c.ratio_18 / c.ratio_odin - 1)).toFixed(0)} %</b> off: their numbers can check your color image at 1.8 Å, not correct your card.`],
       [`the same, ${c.ratio_18.toFixed(2)}: a ratio does not depend on the neutrons`, false, "A ratio changes much less than each Σ, but it still changes when the two materials do not grow at the same pace with λ. Your color test showed hydrogen growing faster."],
-      [`lower than ${c.ratio_18.toFixed(2)}`, false, "Which grows faster with λ, hydrogen or the dry rock? Your color test of module 4."],
+      [`lower than ${c.ratio_18.toFixed(2)}`, false, `Which grows faster with λ, hydrogen or the dry rock? Your color test of ${modRef(c, 4)}.`],
     ], "q6", () => { drawR(true); finish(4); });
     drawR(st.q6 != null);
   }

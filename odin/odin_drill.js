@@ -19,6 +19,11 @@ function sv(tag, attrs, parent) {
 }
 const colOf = (r) => r >= 3 ? "var(--w-blue)" : r >= 2 ? "var(--w-orange)" : "var(--w-matrix-l)";
 
+// "module N" with the numbers of the page (her remark of 2026-12-15: a page without the first modules numbers them
+// again; Python sends ctx.mods = {N: [its number in the page or "", its title]}, kit.mod_refs)
+const modRef = (c, n) => { const m = (c.mods || {})[n]; return !m ? `module ${n}` : m[0] ? `module ${m[0]}` : "an earlier step"; };
+const modT = (c, n) => { const m = (c.mods || {})[n]; return m ? `${modRef(c, n)}, <i>${m[1]}</i>` : `module ${n}`; };
+
 function render({ model, el: root }) {
   const c = model.get("ctx");
   root.classList.add("bp", "cr", "dt");
@@ -71,7 +76,7 @@ function render({ model, el: root }) {
     if (k.png) el("img", { src: "data:image/png;base64," + k.png, class: "dt-img" }, head);
     el("div", { html: `<b>Card ${s + 1}</b><br>x ${k.x.toFixed(2)} · y ${k.y.toFixed(2)} · z ${k.z.toFixed(2)} mm<br>Σ ${k.sigma.toFixed(2)} · matrix ${k.matrix.toFixed(2)} cm⁻¹<br>ratio Σ / Σ<sub>matrix</sub> <b style="color:${colOf(rr)};font-size:18px">${rr.toFixed(2)}</b>` }, head);
     // the ruler of module 4: where the ratio of the card falls
-    el("div", { class: "bp-h dt-h2", text: "The ratio of the card on the ruler of module 4" }, det);
+    el("div", { class: "bp-h dt-h2", html: `The ratio of the card on the ruler of ${modT(c, 4)}` }, det);
     const svR = sv("svg", { viewBox: "0 0 420 74", class: "cr-svg dt-fix" }, det);
     const L = 16, R = 404, Xr = (v) => L + (R - L) * (Math.min(6, Math.max(0, v))) / 6;
     sv("rect", { x: Xr(0), y: 22, width: Xr(1.8) - Xr(0), height: 14, fill: "rgba(123,216,143,.28)" }, svR);

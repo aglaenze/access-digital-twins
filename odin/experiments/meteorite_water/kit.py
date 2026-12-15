@@ -968,6 +968,19 @@ class _Aborted(Exception):
     """The student aborted the night (her request of 2026-12-15)."""
 
 
+def mod_refs(M):
+    """The modules of experiment.yml as this page numbers them, for the texts of the benches (her remark of 2026-12-15:
+    'the ruler of module 1' in a page that starts at 'Is it water?'): {N: [its number in the page or "", its title]}."""
+    try:
+        ids = [m["id"] for m in M.exp["modules"]]
+        parent = getattr(M, "parent", None)
+        chosen = list(getattr(parent, "chosen", None) or [M.mod["id"]])         # as module_page.Module.renumber
+        return {str(i + 1): [str(chosen.index(m) + 1) if m in chosen else "", M.exp["modules"][i]["title"]]
+                for i, m in enumerate(ids)}
+    except Exception:                                    # noqa: BLE001
+        return {}
+
+
 def night_ctx(M):
     """What the planner needs (odin_night.js): the cameras, the pinholes and their flux, the noise rule, Σ of the
     matrix, of an H-rich region and of a dry clast, the budget."""
@@ -980,7 +993,7 @@ def night_ctx(M):
                 flux_ref=float(t["rate_pinhole_per_mw"]["0.03"]),
                 sm=float(t["sigma_matrix"]), sh=float(t["sigma_h1"]), sdry=float(t["sigma_clast"]),
                 d_h=GAME_D_H, d_dry=GAME_D_DRY, r_ball=0.06, k_ghost=GAME_K_GHOST, width_mm=8.0,
-                wall={k: v for k, v in WALL_S.items()})
+                wall={k: v for k, v in WALL_S.items()}, mods=mod_refs(M))
 
 
 def night_numbers(M, px, D, n, t):
@@ -1138,7 +1151,7 @@ def game_hunt(M):
         if rec is None:
             return
         note.value = ""
-        tb = odin_console.DrillTable(ctx=dict(w_mm=8.0, h_mm=12.0, dy_mm=GAME_DY_MM),
+        tb = odin_console.DrillTable(ctx=dict(w_mm=8.0, h_mm=12.0, dy_mm=GAME_DY_MM, mods=mod_refs(M)),
                                      cards=list(M._state().get("game_cards") or []))
         last = (M._state().get("game") or {}).get("result")
         if last:
@@ -3108,7 +3121,7 @@ def edge_lab(M):
     order = np.argsort(np.abs(zc[bz]), kind="stable")          # the rows from the middle of the piece outward
     band_rows = dict(x=[round(float(v), 4) for v in xc[bx]], z=[round(float(v), 4) for v in zc[bz][order]],
                      rows=[[round(float(v), 3) for v in r] for r in rows[order]])
-    wd = EdgeBench(ctx=dict(z=[float(v) for v in z], p=[float(v) for v in p], a=float(a), c=float(c0), z0=float(z0), img=img,
+    wd = EdgeBench(ctx=dict(mods=mod_refs(M), z=[float(v) for v in z], p=[float(v) for v in p], a=float(a), c=float(c0), z0=float(z0), img=img,
                             band=[3.3, 4.7, -0.7, 0.7], whole=whole, air_sd=float(np.std(air)), band_rows=band_rows,
                             half_width=float(M.spec["scene"]["bodies"][0]["shape"]["size"][0]) / 2),
                    b=float(st.get("b", 200.0)), d=float(st.get("d", 0.3)))
@@ -3838,7 +3851,7 @@ def blur_bench(M):
     vox = dict(pts=gv["pts"], bg=gv["bg"], sd=gv["sd"], pixel=gv["pixel"], shells=gv["shells"],
                prof={str(e): v for e, v in gv["prof"].items()}, sums={str(e): v for e, v in gv["sums"].items()},
                rgrid=[float(r) for r in GV_R], card=float(c["sigma"])) if gv else {}
-    wd = BlurBench(ctx=dict(**vox, sigma=float(c["sigma"]), matrix=float(c["matrix"]), k=k, b=b_um, d=0.12, b_src=src,
+    wd = BlurBench(ctx=dict(**vox, mods=mod_refs(M), sigma=float(c["sigma"]), matrix=float(c["matrix"]), k=k, b=b_um, d=0.12, b_src=src,
                             icon_h1=float(t["icon_h1"]), icon_matrix=float(t["icon_matrix"]),
                             sigma_matrix=float(t["sigma_matrix"]), lam_mean=float(t["lam_mean"]),
                             lam=[float(v) for v in lf], sig_matrix=[float(v) for v in sm],

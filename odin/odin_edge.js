@@ -67,6 +67,11 @@ function paintImg(cv, im) {
 }
 const median = (a) => { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
+// "module N" with the numbers of the page (her remark of 2026-12-15: a page without the first modules numbers them
+// again; Python sends ctx.mods = {N: [its number in the page or "", its title]}, kit.mod_refs)
+const modRef = (c, n) => { const m = (c.mods || {})[n]; return !m ? `module ${n}` : m[0] ? `module ${m[0]}` : "an earlier step"; };
+const modT = (c, n) => { const m = (c.mods || {})[n]; return m ? `${modRef(c, n)}, <i>${m[1]}</i>` : `module ${n}`; };
+
 function render({ model, el: root }) {
   const c = model.get("ctx");
   root.classList.add("bp", "eb");
@@ -152,7 +157,7 @@ function render({ model, el: root }) {
     el("div", { class: "eb-cap", html: "The <span style='color:var(--w-hl)'>yellow frame</span> is the part enlarged on the left." }, ov0);
     const more = el("details", { class: "eb-more" }, right);
     el("summary", { text: "Spots in the air, and two bright lines?" }, more);
-    el("div", { html: `<b>Spots</b>: the noise of the reconstruction, raised by its filter (module 3): ± ${(c.air_sd || 0).toFixed(2)} cm⁻¹ around 0 in the air. Step 2 removes it.<br>`
+    el("div", { html: `<b>Spots</b>: the noise of the reconstruction, raised by its filter (${modRef(c, 3)}): ± ${(c.air_sd || 0).toFixed(2)} cm⁻¹ around 0 in the air. Step 2 removes it.<br>`
       + "<b>Bright lines</b> along the front and back faces: <b>streaks</b> of the reconstruction, from the image at 90° that looked along these flat faces." }, more);
     const nx1 = next(right, 0);
     nx1.style.visibility = "hidden";

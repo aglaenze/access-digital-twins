@@ -117,7 +117,7 @@ on the drilling table under the slices.
 
 On the **drilling table**, each card sits where you found it on the face of the piece. Choose a card, then:
 
-- read its ratio on the ruler of module 4;
+- read its ratio on the ruler of module 4 (*Is it water?*);
 - **the five slices**: measure Σ in the two slices above and below. An H-rich region is still bright one slice up
   and down; a speck of noise is not;
 - look for **bright neighbors within 1 mm** (the yellow circle): the H-rich clasts come in clusters.

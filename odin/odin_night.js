@@ -41,6 +41,11 @@ export function numbers(c, p) {
            bonus: left >= 0 ? Math.floor(left / 120) : 0, fits: left >= 0, wall: 2 + Math.round((p.n + 2) * c.wall[p.px] / 60) };
 }
 
+// "module N" with the numbers of the page (her remark of 2026-12-15: a page without the first modules numbers them
+// again; Python sends ctx.mods = {N: [its number in the page or "", its title]}, kit.mod_refs)
+const modRef = (c, n) => { const m = (c.mods || {})[n]; return !m ? `module ${n}` : m[0] ? `module ${m[0]}` : "an earlier step"; };
+const modT = (c, n) => { const m = (c.mods || {})[n]; return m ? `${modRef(c, n)}, <i>${m[1]}</i>` : `module ${n}`; };
+
 function render({ model, el: root }) {
   const c = model.get("ctx");
   root.classList.add("bp", "cr", "nt");
@@ -90,7 +95,7 @@ function render({ model, el: root }) {
   const svT = sv("svg", { viewBox: "0 0 760 92", class: "cr-svg" }, pR);
   el("div", { class: "bp-h nt-h2", text: "B · The ruler of the night: what Measure Σ will read" }, pR);
   const svR = sv("svg", { viewBox: "0 0 760 150", class: "cr-svg" }, pR);
-  const ruleNote = el("div", { class: "st-note" , html: "The ratio Σ / Σ of the matrix, as <i>Measure Σ</i> will read it in your slices. <b style='color:var(--w-blue)'>Water clast</b>: an H-rich region of about 0.08 mm across, its contrast cut by the blur of your slices (module 4). <b style='color:var(--w-salt)'>Dry clast</b>: a clast of 0.25 mm without hydrogen. <b style='color:var(--w-red)'>Noise specks</b>: the brightest spots that only noise makes, somewhere in a slice. Hydrogen is told by a ratio of 3 or more (module 4): the water clast must stand there, and the noise below it."}, pR);
+  const ruleNote = el("div", { class: "st-note" , html: "The ratio Σ / Σ of the matrix, as <i>Measure Σ</i> will read it in your slices. <b style='color:var(--w-blue)'>Water clast</b>: an H-rich region of about 0.08 mm across, its contrast cut by the blur of your slices (" + modT(c, 4) + "). <b style='color:var(--w-salt)'>Dry clast</b>: a clast of 0.25 mm without hydrogen. <b style='color:var(--w-red)'>Noise specks</b>: the brightest spots that only noise makes, somewhere in a slice. Hydrogen is told by a ratio of 3 or more (" + modT(c, 4) + "): the water clast must stand there, and the noise below it."}, pR);
   el("div", { class: "bp-h nt-h2", text: "C · The gauges, and their calculation" }, pR);
   const gauges = el("div", { class: "nt-g" }, pR);
   el("div", { class: "bp-h nt-h2", text: "D · A slice sketched from these rules (not a measurement)" }, pR);
@@ -132,7 +137,7 @@ function render({ model, el: root }) {
     svR.innerHTML = "";
     const L = 40, R = 740, lo = 0.5, hi = 5.5, X = (v) => L + (R - L) * (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo);
     sv("rect", { x: X(3), y: 22, width: X(hi) - X(3), height: 76, fill: "rgba(79,163,224,.10)" }, svR);
-    sv("text", { x: X(3) + 6, y: 34, class: "bb-l", fill: "var(--w-blue)", text: "hydrogen: 3 and more (module 4)" }, svR);
+    sv("text", { x: X(3) + 6, y: 34, class: "bb-l", fill: "var(--w-blue)", text: `hydrogen: 3 and more (${modRef(c, 4)})` }, svR);
     sv("line", { x1: L, x2: R, y1: 98, y2: 98, stroke: "var(--w-muted)" }, svR);
     for (let v = 1; v <= 5; v++) { sv("line", { x1: X(v), x2: X(v), y1: 98, y2: 103, stroke: "var(--w-muted)" }, svR); sv("text", { x: X(v), y: 117, "text-anchor": "middle", class: "cr-tk", text: v }, svR); }
     sv("text", { x: (L + R) / 2, y: 140, "text-anchor": "middle", class: "cr-ax", text: "ratio Σ / Σ(matrix) read by Measure Σ" }, svR);
@@ -161,7 +166,7 @@ function render({ model, el: root }) {
     gauge("Voxel", `${Math.round(N.cam.pix * 1000 * 10) / 10} µm`, `field ${c.field_mm} mm ÷ ${p.px} px`, null);
     gauge("Noise of one voxel σ", `${N.sVox.toPrecision(3)} cm⁻¹`, `√(counting² + texture²): counting noise ∝ (pixels across the camera)² / √(flux · n·t), n·t = ${fmtT(p.n * p.t)}; texture of the matrix (Σ really changes from voxel to voxel) ${g0(p)} cm⁻¹`, null);
     gauge("Noise of Measure Σ", `${N.sMeas.toPrecision(3)} cm⁻¹`, `a ball of ${Math.round(N.rBall * 1000)} µm holds ${N.nBall.toFixed(0)} voxels, but neighbors share the blur: it averages like ${Math.max(1, (N.sVox / N.sMeas) ** 2).toFixed(0)} independent ones, σ/√${Math.max(1, (N.sVox / N.sMeas) ** 2).toFixed(0)}`, N.rGhost < N.rH - 0.5);
-    gauge("Streaks near the edges", p.n >= N.nRule / 16 ? "few" : p.n >= N.nRule / 32 ? "some" : "many", `(π/2)·(voxels across the piece) = ${N.nRule} angles would have none; module 3 took 30 with 512 px`, p.n >= N.nRule / 32);
+    gauge("Streaks near the edges", p.n >= N.nRule / 16 ? "few" : p.n >= N.nRule / 32 ? "some" : "many", `(π/2)·(voxels across the piece) = ${N.nRule} angles would have none; ${modRef(c, 3)} took 30 with 512 px`, p.n >= N.nRule / 32);
     gauge("Twin's computing time", `≈ ${N.wall} min`, `${p.n + 2} images of ${p.px} px`, null);
   }
 
