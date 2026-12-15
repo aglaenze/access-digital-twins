@@ -460,3 +460,17 @@ modules:
           - "Only hydrogen reaches 3 times the matrix and more."
           - "A real H-rich region spans several slices; noise does not."
           - "The H-rich phases come in clusters."
+    conclusion:
+      show: M.kit.game_epilogue(M)
+      known:
+        - 'how to spend a budget of beam: the blur of a slice $b = \sqrt{(l D / L)^2 + s^2 + (2\,\text{voxel})^2}$
+          (pinhole $D$, distances $l$ and $L$, scintillator $s$), and the noise of a voxel
+          $\sigma = \sqrt{\sigma_\text{count}^2 + \sigma_\text{texture}^2}$, with $\sigma_\text{count}$ falling as
+          $1/\sqrt{n\,t}$;'
+        - 'what the blur leaves of a small grain: a fraction $1 - 2^{-(d/b)^2}$ of its contrast, so a camera with large
+          pixels can hide the hydrogen however low its noise;'
+        - 'how to tell an H-rich clast in the slices: a ratio $\Sigma / \Sigma_\text{matrix}$ of 3 or more, still
+          there one slice up and one slice down, often with bright neighbors.'
+      open:
+        - "where the water of the clast came from: the ratio of deuterium to hydrogen, measured by the ion probe of the
+          Mars team."

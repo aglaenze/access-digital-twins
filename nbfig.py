@@ -18,7 +18,7 @@ def figure_cell(name, caption="", max_width=1060):
     with open(path, "rb") as f:
         data = base64.b64encode(f.read()).decode()
     img = (f'<img src="data:{mime};base64,{data}" alt="{html.escape(caption or name)}" '
-           f'style="width: 100%; max-width: {max_width}px; height: auto;">')
+           f'style="display: block; margin: 0 auto; width: 100%; max-width: {max_width}px; height: auto;">')
     return nbf.v4.new_markdown_cell(img + (f"\n\n*{caption}*" if caption else ""))
 
 

@@ -962,6 +962,7 @@ GAME_DY_MM = 0.03        # the five slices: Σ at the card and 1 and 2 steps of 
 # 1.4 one step up and down; a speck of noise (no mineral there) fell from 1.7 to 1.05 one step down
 _AFTER_NIGHT = []        # what shows itself once the night is run (the hunt, in the next cell)
 _ON_RESET = []           # what hides itself when the night is discarded (Start again)
+_ON_TARGET = []          # what answers when a target is sent or discarded (the end of the game, game_epilogue)
 
 
 class _Aborted(Exception):
@@ -1096,6 +1097,8 @@ def night_planner(M):
             f()
         wd.progress = {}
         wd.status = "Your night is discarded, with its slices and your cards. Plan a new one and run it."
+        for f in list(_ON_TARGET):
+            f()
         wd.phase, wd.locked = "plan", False
 
     def on_req(change):
@@ -1113,6 +1116,59 @@ def night_planner(M):
     wd.observe(keep_plan, "plan")
     wd.observe(on_req, "request")
     display(wd)
+
+
+def game_epilogue(M):
+    """The end of the game and of the mission (her request of 2026-12-15: a conclusion like the other modules, and an
+    answer of the Mars team and of Maja saying the mission is done): what the Mars team answers to the target sent
+    (a large H-rich clast, a small one, or dry rock), then Maja's last word. Before a target is sent, a note; it
+    answers as soon as one is (_ON_TARGET)."""
+    import ipywidgets as w
+    from IPython.display import display
+    box = w.HTML()
+
+    def draw():
+        g = M._state().get("game") or {}
+        if not g.get("target"):
+            box.value = ("<div class='tw-note'>Send your target from the drilling table: the Mars team answers here."
+                         "</div>")
+            return
+        x, y, z = g["target"]
+        hit, score = g.get("hit"), int(g.get("score", 0))
+        left = max(0.0, GAME_BUDGET_S - float(g.get("beam", GAME_BUDGET_S)))
+        where = f"x = {x:.2f}, y = {y:.2f}, z = {z:.2f} mm"
+        if hit == "large":
+            mars = (f"We drilled at {where}, and the core holds <b>a grain of one of the large H-rich clasts</b>: bright "
+                    "under our microscope too, exactly where you said. It goes into the ion probe the day after "
+                    "tomorrow: the ratio of deuterium to hydrogen of its water will tell whether it came from the "
+                    "interior of Mars or was exchanged with its atmosphere, which is rich in deuterium. You found it "
+                    f"in one night, with {left / 60:.0f} min of beam to spare, and without cutting the stone. "
+                    "Thank you: your images and your number go into our paper.")
+            maja = ("Mission accomplished. When this stone arrived, it was a black box; now the Mars team knows where its "
+                    "water is, how much there is, how sure we are of it, and where to drill. You did it the way we "
+                    "work at ODIN: build the setup for the question, test it on what you know, measure, doubt your "
+                    "own number until it holds, and spend the beam where it matters. "
+                    f"<b>Your score: {score} points.</b> Come back for a beam time of your own whenever you like.")
+        elif hit == "small":
+            mars = (f"We looked at {where} before drilling: <b>a small H-rich clast</b> there. There is water, so your "
+                    "test was right, but the grain is thin for the ion probe: its deuterium would come with a large "
+                    "error bar. We would rather drill one of the large clasts: if you see a better card, send it "
+                    "before tomorrow; if not, we drill this one.")
+            maja = ("Close: you found hydrogen, which was the hard part. The large clasts come in a cluster: look "
+                    "again around your bluest cards (the yellow circle of the drilling table), and check each one in "
+                    f"its five slices. <b>Your score now: {score} points.</b> Only the last target counts.")
+        else:
+            mars = (f"We looked at {where} before drilling: <b>dry rock</b> there, no water. We cannot waste our one "
+                    "core. Can you send us another position before tomorrow?")
+            maja = ("It happens: a spot can be bright without hydrogen, or bright by noise. Before sending, ask the "
+                    "two questions of the drilling table: does it reach 3 times the matrix, and is it still bright one "
+                    "slice up and one slice down? <b>Your score now: 0 points.</b> Choose another card and send "
+                    "again: the last target counts.")
+        box.value = maja_html(mars, "The Mars team") + maja_html(maja, "Maja")
+
+    _ON_TARGET[:] = [draw]
+    draw()
+    display(box)
 
 
 def game_reconstruction(M):
@@ -1191,6 +1247,8 @@ def game_hunt(M):
                 M._save_state(game=dict(M._state().get("game") or {}, target=[k["x"], k["y"], k["z"]], hit=hit,
                                         score=score, result=res))
                 tb.result = dict(res, fresh=True)
+                for f in list(_ON_TARGET):
+                    f()
 
         tb.observe(on_req, "request")
         with into(out):
