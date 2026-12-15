@@ -128,6 +128,10 @@ function render({ model, el: root }) {
   function drawA() {
     svA.innerHTML = "";
     const k = kA(), sg = sigOf(k);
+    // a magnet near the answer (her remark of 2026-12-15: the drag never fell on it): one step of the handle moves
+    // the blurred center by k × yMax/200, more than the window; close to it, the true grain snaps to its exact value
+    const tExact = mA + (c.sigma - mA) / k;
+    if (Math.abs(tA - tExact) * k < 0.04) tA = tExact;
     const prof = (x) => 0.5 * (erf((x + D_GRAIN / 2) / (Math.SQRT2 * sg)) - erf((x - D_GRAIN / 2) / (Math.SQRT2 * sg)));
     const yMax = Math.max(c.sigma + 1.6 * (c.sigma - mA) / k, 2.5);
     const L = 56, R = 505, T = 18, B = 245, xr = 0.3;
@@ -149,7 +153,7 @@ function render({ model, el: root }) {
     sv("text", { x: X(0), y: Y(tA) + 4, "text-anchor": "middle", class: "cr-tk", fill: "var(--w-on-acc)", text: "⇕" }, svA);
     sv("text", { x: X(0), y: Y(tA) - 12, "text-anchor": "middle", class: "bb-l", fill: "var(--w-blue2)", text: `true grain ${tA.toFixed(2)}` }, svA);
     svA._g = { Y, T, B, yMax };
-    const hit = Math.abs(cen - c.sigma) < 0.012;
+    const hit = Math.abs(cen - c.sigma) < 0.005;
     rA.innerHTML = `blurred center = matrix + k × (true − matrix) = ${mA.toFixed(2)} + <b>${k.toFixed(2)}</b> × (${tA.toFixed(2)} − ${mA.toFixed(2)}) = <b>${cen.toFixed(2)}</b> cm⁻¹ ` +
       (hit ? `<span class="wm-ok">✓ on your card: the true grain is <b>${tA.toFixed(2)}</b> cm⁻¹. The same, in one line: true = matrix + (card − matrix) / k.</span>` : `<span class="wm-no">${cen < c.sigma ? "↑ higher" : "↓ lower"}</span>`);
     if (hit && st.edge !== +tA.toFixed(3)) { st.edge = +tA.toFixed(3); save(); refresh(); }
