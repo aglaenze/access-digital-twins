@@ -552,11 +552,14 @@ class Module:
 
     def _exec_into(self, out, code, ns):
         from page_output import into
+        self._in_cell = True              # M.md() inside the cell writes where the cell is (Section.md)
         try:
             with into(out):
                 exec(compile(code, f"<{self.mod['id']}>", "exec"), ns)
         except Exception:                             # noqa: BLE001
             out.append_stdout("This part of the page failed:\n" + traceback.format_exc(limit=3))
+        finally:
+            self._in_cell = False
 
     # ------------------------------------------------------------------ code levels
     def python(self, title, code):
@@ -808,6 +811,48 @@ class Experiment(Module):
 _SCROLLER = None
 
 
+_FOLDER = None
+
+
+def _fold_end():
+    """The button "Fold this module" at the end of a section, drawn in the page (her remark of 2026-12-15: it took a
+    long time): the click hides the body of the section and brings the next module (`target`) to the top at once, in
+    the browser, then tells Python (`n`), which folds the section as before. A plain button went through the kernel
+    first, and waited there behind any work of the page. None where anywidget is missing."""
+    global _FOLDER
+    if _FOLDER is None:
+        try:
+            import anywidget
+            import traitlets as t
+        except ImportError:
+            _FOLDER = False
+            return None
+
+        class FoldEnd(anywidget.AnyWidget):
+            _esm = """
+            function render({ model, el }) {
+              const b = document.createElement("button");
+              b.className = "lm-Widget jupyter-widgets jupyter-button widget-button";
+              b.innerHTML = '<i class="fa fa-chevron-up"></i> Fold this module';
+              b.style.width = "auto";
+              el.appendChild(b);
+              b.onclick = () => {
+                const sec = el.closest(".mp-sec");
+                const body = sec && sec.children[1];
+                if (body) body.style.display = "none";
+                const e = document.getElementById(model.get("target"));
+                if (e) e.scrollIntoView({ block: "start" });
+                model.set("n", model.get("n") + 1);
+                model.save_changes();
+              };
+            }
+            export default { render };"""
+            target = t.Unicode("").tag(sync=True)
+            n = t.Int(0).tag(sync=True)
+        _FOLDER = FoldEnd
+    return _FOLDER() if _FOLDER else None
+
+
 def _scroller():
     """A widget of no size that brings the element of id `target` to the top of the page each time `n` changes, or
     None where anywidget is missing (then the page stays where it is)."""
@@ -876,9 +921,17 @@ class Section(Module):
         self.btn.on_click(lambda _: self.fold() if self.is_open else self.open())
         self.gate = w.VBox()
         # the Fold button at the end of the module too (her request of 2026-12-11), always the last child of the body
-        end = w.Button(description="Fold this module", icon="chevron-up", layout=w.Layout(width="auto"))
-        end.on_click(lambda _: self.fold(to_next=True))
-        self.scroller = _scroller()
+        end = _fold_end()
+        if end is not None:
+            ids = self.X.chosen
+            k = ids.index(self.mod["id"])
+            end.target = f"sec-{ids[k + 1] if k + 1 < len(ids) else ids[k]}"
+            end.observe(lambda _: self.fold(), "n")          # folded and scrolled already, in the browser
+            self.scroller = None
+        else:
+            end = w.Button(description="Fold this module", icon="chevron-up", layout=w.Layout(width="auto"))
+            end.on_click(lambda _: self.fold(to_next=True))
+            self.scroller = _scroller()
         self.foot = w.HBox([end] + ([self.scroller] if self.scroller else []),
                            layout=w.Layout(justify_content="flex-end", margin="10px 0 0 0"))
         self.body = w.VBox([self.gate, self.foot], layout=w.Layout(display="none", padding="0 0 12px 0"))
@@ -999,6 +1052,12 @@ class Section(Module):
         import ipywidgets as w
         from IPython.display import Markdown, display
         from page_output import into
+        if getattr(self, "_in_cell", False):
+            # called from the code of a cell: in the output of that cell, in its order. (Until 2026-12-15 it went to
+            # the end of the section, after everything the cell shows: a figure written before question X2 of
+            # module 4 came out below it, her remark.)
+            display(Markdown(text))
+            return
         out = w.Output()
         with into(out):           # (not "with out:": it can block the first run of the page by Voila, page_output.py)
             display(Markdown(text))
