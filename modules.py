@@ -96,9 +96,9 @@ class Page:
             raise ValueError('a Python box cannot contain """')
         self.code(f'M.python({title!r}, r"""\n{snippet.strip()}\n""")')
 
-    def figure(self, name, caption=""):
+    def figure(self, name, caption="", max_width=1060):
         from nbfig import figure_cell
-        c = figure_cell(name, self._renum(caption))
+        c = figure_cell(name, self._renum(caption), max_width)
         if self.section and not self.notebook:
             self.raw(f"M.md({c.source!r})")
         else:
@@ -167,7 +167,8 @@ def _page_head(P, chosen):
             # (2026-12-08, her remark "far too much reading"): a few lines and a figure, the full context folded
             P.md("## Why this request matters\n\n" + " ".join(str(exp["summary"]).split()))
             if exp.get("context_figure"):
-                P.figure(exp["context_figure"])
+                # a little smaller than the column (her remark of 2026-12-15: the figure of the question was very big)
+                P.figure(exp["context_figure"], max_width=880)
             P.md("<details><summary><b>Read more: the science behind the request, and the references</b></summary>"
                  "\n\n" + str(exp["context"]).strip() + (f"\n\n**References**\n{refs}" if refs else "")
                  + "\n\n</details>")
