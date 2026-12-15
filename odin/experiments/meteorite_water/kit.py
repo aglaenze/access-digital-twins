@@ -2721,9 +2721,9 @@ def tomography_room(M):
 # --------------------------------------------------------------------------- module 4: is it water?
 # the minerals of NWA 7034 as suspects: Σ / Σ(matrix) at 25 meV (Naver et al., Table S1, matrix 0.45 cm⁻¹ at ICON);
 # the ratios change little with the spectrum (module 2)
-SUSPECTS = [("plagioclase", 0.6, "#8DA0B3"), ("pyroxenes", 0.8, "#6C8A5C"), ("chlorapatite", 0.8, "#A3A35A"),
-            ("ilmenite", 1.6, "#9C7A5A"), ("magnetite, maghemite", 1.8, "#C9C9C9"),
-            ("H-rich regions (ICON)", 4.1, "#4E9CCB"), ("liquid water", 8.0, "#2A9FD6")]
+SUSPECTS = [("plagioclase", 0.6, "var(--w-muted)"), ("pyroxenes", 0.8, "#6C8A5C"), ("chlorapatite", 0.8, "#A3A35A"),
+            ("ilmenite", 1.6, "#9C7A5A"), ("magnetite, maghemite", 1.8, "var(--w-salt)"),
+            ("H-rich regions (ICON)", 4.1, "var(--w-blue2)"), ("liquid water", 8.0, "var(--w-blue)")]
 
 
 def _cards(M):
@@ -2793,19 +2793,19 @@ def grain_cards(M):
     def card(k, c):
         top = (f"<img src='data:image/png;base64,{H.escape(c['png'])}' style='width:100%;border-radius:6px;"
                "image-rendering:pixelated;margin:4px 0'>" if c.get("png") else
-               f"<div style='color:#8EA3B5;margin:3px 0'>{H.escape(c.get('label', ''))}</div>")
-        return ("<div style='width:140px;background:#0E1620;border:1px solid #2E4052;border-radius:10px;"
-                f"padding:6px 8px;color:#DCE6EE;font-size:12px'><b>Card {k + 1}</b>{top}"
-                f"<div style='color:#AFC0CF'>ratio <b style='color:#F2C230;font-size:14px'>"
-                f"{c['sigma'] / c['matrix']:.2f}</b></div><div style='color:#8EA3B5;font-size:10.5px;"
+               f"<div style='color:var(--w-muted);margin:3px 0'>{H.escape(c.get('label', ''))}</div>")
+        return ("<div style='width:140px;background:var(--w-bg);border:1px solid var(--w-line);border:1px solid var(--w-line);border-radius:10px;"
+                f"padding:6px 8px;color:var(--w-text);font-size:12px'><b>Card {k + 1}</b>{top}"
+                f"<div style='color:var(--w-text2)'>ratio <b style='color:var(--w-hl);font-size:14px'>"
+                f"{c['sigma'] / c['matrix']:.2f}</b></div><div style='color:var(--w-muted);font-size:10.5px;"
                 f"font-family:Consolas,monospace'>Σ {c['sigma']:.2f} · matrix {c['matrix']:.2f} cm⁻¹<br>"
                 f"x {c['x']:.2f} · y {c['y']:.2f} · z {c['z']:.2f} mm</div></div>")
     theirs = cs[0].get("who") != "Maja"
     cards = "".join(card(k, c) for k, c in enumerate(cs))
-    display(HTML(M.renumber("<div style='background:#121C26;border-radius:12px;padding:10px'><div style='color:#8EA3B5;"
+    display(HTML(M.renumber("<div style='background:var(--w-card);border-radius:12px;padding:10px'><div style='color:var(--w-muted);"
                  f"font-size:11px;letter-spacing:.08em;margin-bottom:6px'>{M.renumber('your cards from module 3').upper() if theirs else 'MAJA' + chr(39) + 'S CARDS'} · {len(cs)}</div>"
                  f"<div style='display:flex;gap:10px;flex-wrap:wrap'>{cards}</div></div>"
-                 + ("<div style='color:#555;font-size:12.5px;margin-top:4px'>To add or remove cards, go back to "
+                 + ("<div style='color:var(--w-muted);font-size:12.5px;margin-top:4px'>To add or remove cards, go back to "
                     "module 3, part 4.</div>" if theirs else ""))))
 
 
@@ -2819,27 +2819,27 @@ def suspects_ruler(M):
 
     def draw(_=None):
         X = lambda r: 40 + r / 9.0 * 900
-        svg = ["<svg viewBox='0 0 980 250' style='width:100%;max-width:980px;background:#0E1620;border-radius:14px'>",
-               "<rect x='40' y='118' width='900' height='10' rx='5' fill='#243344'/>",
+        svg = ["<svg viewBox='0 0 980 250' style='width:100%;max-width:980px;background:var(--w-bg);border:1px solid var(--w-line);border-radius:14px'>",
+               "<rect x='40' y='118' width='900' height='10' rx='5' fill='var(--w-grid)'/>",
                f"<rect x='{X(0)}' y='118' width='{X(1.85) - X(0)}' height='10' rx='5' fill='#5C6E5C'/>",
-               f"<text x='{X(0.95)}' y='150' fill='#AFC0CF' font-size='12' text-anchor='middle'>no hydrogen: up to 1.8"
+               f"<text x='{X(0.95)}' y='150' fill='var(--w-text2)' font-size='12' text-anchor='middle'>no hydrogen: up to 1.8"
                "</text>"]
         for v in range(10):
-            svg.append(f"<line x1='{X(v)}' x2='{X(v)}' y1='112' y2='134' stroke='#4E6378'/>"
-                       f"<text x='{X(v)}' y='170' fill='#8FA3B5' font-size='11' text-anchor='middle'>{v}</text>")
+            svg.append(f"<line x1='{X(v)}' x2='{X(v)}' y1='112' y2='134' stroke='var(--w-faint)'/>"
+                       f"<text x='{X(v)}' y='170' fill='var(--w-muted)' font-size='11' text-anchor='middle'>{v}</text>")
         for k, (name, r, col) in enumerate(SUSPECTS):
             yy = 22 + (k % 4) * 22
             svg.append(f"<line x1='{X(r)}' x2='{X(r)}' y1='{yy + 6}' y2='116' stroke='{col}' stroke-dasharray='3 3'/>"
-                       f"<circle cx='{X(r)}' cy='{yy}' r='6' fill='{col}' stroke='#fff'/>"
-                       f"<text x='{X(r) + 10}' y='{yy + 4}' fill='#DCE6EE' font-size='12'>{name} {r:g}</text>")
+                       f"<circle cx='{X(r)}' cy='{yy}' r='6' fill='{col}' stroke='var(--w-plot)'/>"
+                       f"<text x='{X(r) + 10}' y='{yy + 4}' fill='var(--w-text)' font-size='12'>{name} {r:g}</text>")
         for k, c in enumerate(_cards(M)):
             r = c["sigma"] / c["matrix"]
             yy = 192 + (k % 3) * 18
-            svg.append(f"<line x1='{X(r)}' x2='{X(r)}' y1='130' y2='{yy - 6}' stroke='#F2C230'/>"
-                       f"<rect x='{X(r) - 9}' y='{yy - 7}' width='18' height='14' rx='3' fill='#F2C230'/>"
-                       f"<text x='{X(r)}' y='{yy + 4}' font-size='10' font-weight='700' text-anchor='middle'>{k + 1}</text>"
-                       f"<text x='{X(r) + 13}' y='{yy + 4}' fill='#F2C230' font-size='11'>{r:.2f}</text>")
-        svg.append("<text x='490' y='246' fill='#AFC0CF' font-size='12' text-anchor='middle'>Σ / Σ(matrix): above, the "
+            svg.append(f"<line x1='{X(r)}' x2='{X(r)}' y1='130' y2='{yy - 6}' stroke='var(--w-hl)'/>"
+                       f"<rect x='{X(r) - 9}' y='{yy - 7}' width='18' height='14' rx='3' fill='var(--w-acc)'/>"
+                       f"<text x='{X(r)}' y='{yy + 4}' font-size='10' font-weight='700' text-anchor='middle' fill='var(--w-on-acc)'>{k + 1}</text>"
+                       f"<text x='{X(r) + 13}' y='{yy + 4}' fill='var(--w-hl)' font-size='11'>{r:.2f}</text>")
+        svg.append("<text x='490' y='246' fill='var(--w-text2)' font-size='12' text-anchor='middle'>Σ / Σ(matrix): above, the "
                    "suspects (Naver et al., Table S1); below, your cards</text></svg>")
         out.value = "".join(svg) + ("" if _cards(M) else "<br><i>Keep cards above first.</i>")
 
@@ -2921,26 +2921,26 @@ def size_compare(M):
         plt.close(fig)
         kept = (ratio - 1) / (true - 1)
         cards.append((label, d, ratio, kept, base64.b64encode(buf.getvalue()).decode()))
-    bar = lambda v, c: (f"<div style='height:10px;border-radius:5px;background:#243344;margin:3px 0 8px'><div style='"
+    bar = lambda v, c: (f"<div style='height:10px;border-radius:5px;background:var(--w-grid);margin:3px 0 8px'><div style='"
                         f"width:{min(100, 100 * v / (1.1 * true)):.0f}%;height:100%;border-radius:5px;background:{c}'>"
                         "</div></div>")
     cells = "".join(
-        f"<div style='flex:1 1 240px;background:#121C26;border:1px solid #2E4052;border-radius:12px;padding:10px 12px'>"
-        f"<div style='color:#7FA3C0;font-size:11px;letter-spacing:.08em;text-transform:uppercase'>{H.escape(label)} · "
+        f"<div style='flex:1 1 240px;background:var(--w-card);border:1px solid var(--w-line);border-radius:12px;padding:10px 12px'>"
+        f"<div style='color:var(--w-muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase'>{H.escape(label)} · "
         f"{1000 * d:.0f} µm across</div><div style='display:flex;gap:12px;align-items:center;margin-top:6px'>"
         f"<img src='data:image/png;base64,{png}' style='width:170px;border-radius:6px;image-rendering:pixelated'>"
-        f"<div style='flex:1;color:#DCE6EE;font-size:13px'>true ratio <b style='color:#AFC0CF'>{true:.1f}</b>{bar(true, '#5C7A99')}"
-        f"measured <b style='color:#F2C230;font-size:16px'>{ratio:.1f}</b>{bar(ratio, '#F2C230')}"
-        f"<span style='color:#8EA3B5'>contrast kept: <b style='color:#4FD1C5'>{100 * kept:.0f} %</b></span></div></div></div>"
+        f"<div style='flex:1;color:var(--w-text);font-size:13px'>true ratio <b style='color:var(--w-text2)'>{true:.1f}</b>{bar(true, 'var(--w-muted)')}"
+        f"measured <b style='color:var(--w-hl);font-size:16px'>{ratio:.1f}</b>{bar(ratio, 'var(--w-hl)')}"
+        f"<span style='color:var(--w-muted)'>contrast kept: <b style='color:var(--w-cyan)'>{100 * kept:.0f} %</b></span></div></div></div>"
         for label, d, ratio, kept, png in cards)
-    display(HTML("<div style='background:#0E1620;border-radius:14px;padding:12px;color:#DCE6EE'>"
-                 "<div style='color:#8EA3B5;font-size:11px;letter-spacing:.08em;margin-bottom:8px'>TWO GRAINS OF THE SAME "
+    display(HTML("<div style='background:var(--w-bg);border:1px solid var(--w-line);border-radius:14px;padding:12px;color:var(--w-text)'>"
+                 "<div style='color:var(--w-muted);font-size:11px;letter-spacing:.08em;margin-bottom:8px'>TWO GRAINS OF THE SAME "
                  "HYDROGEN-RICH MATERIAL, MEASURED IN YOUR TOMOGRAPHY AS A CARD IS</div>"
                  f"<div style='display:flex;gap:10px;flex-wrap:wrap'>{cells}</div>"
-                 "<div style='color:#AFC0CF;font-size:12.5px;margin-top:8px;line-height:1.5'>What the ratio counts, as "
-                 "on a card: <b style='color:#22D3EE'>Σ of the grain</b>, the mean in the cyan ball (0.06 mm around its "
-                 "center), divided by <b style='color:#FB923C'>Σ of the matrix</b>, the median of the 24 small orange "
-                 "balls around it (0.4 and 0.6 mm away). <b style='color:#FFD60A'>Dashed yellow</b>: the true size of "
+                 "<div style='color:var(--w-text2);font-size:12.5px;margin-top:8px;line-height:1.5'>What the ratio counts, as "
+                 "on a card: <b style='color:var(--w-cyan2)'>Σ of the grain</b>, the mean in the cyan ball (0.06 mm around its "
+                 "center), divided by <b style='color:var(--w-orange)'>Σ of the matrix</b>, the median of the 24 small orange "
+                 "balls around it (0.4 and 0.6 mm away). <b style='color:var(--w-hl)'>Dashed yellow</b>: the true size of "
                  "the grain. Contrast kept = (measured − 1) / (true − 1): the excess over the matrix that survives the "
                  "blur.</div>"
                  "</div>"))
@@ -3299,22 +3299,22 @@ def mixer(M):
         s_mix = t["sigma_clast"] + f.value * t["sigma_water"]
         tgt = c["sigma"] if c else None
         X = lambda v: 30 + v / 3.5 * 820
-        svg = ["<svg viewBox='0 0 900 150' style='width:100%;max-width:900px;background:#0E1620;border-radius:14px'>"]
+        svg = ["<svg viewBox='0 0 900 150' style='width:100%;max-width:900px;background:var(--w-bg);border:1px solid var(--w-line);border-radius:14px'>"]
         for v in np.arange(0, 3.6, 0.5):
-            svg.append(f"<line x1='{X(v)}' x2='{X(v)}' y1='40' y2='100' stroke='#1F2D3B'/><text x='{X(v)}' y='118' "
-                       f"fill='#8FA3B5' font-size='11' text-anchor='middle'>{v:g}</text>")
+            svg.append(f"<line x1='{X(v)}' x2='{X(v)}' y1='40' y2='100' stroke='var(--w-grid)'/><text x='{X(v)}' y='118' "
+                       f"fill='var(--w-muted)' font-size='11' text-anchor='middle'>{v:g}</text>")
         svg.append(f"<rect x='{X(0)}' y='50' width='{X(t['sigma_clast']) - X(0)}' height='34' fill='#9C7A5A'/>"
                    f"<rect x='{X(t['sigma_clast'])}' y='50' width='{X(s_mix) - X(t['sigma_clast'])}' height='34' "
-                   "fill='#2A9FD6'/>"
-                   f"<text x='{X(0) + 4}' y='42' fill='#E2B988' font-size='12'>dry clast, 1.27 × the matrix: "
+                   "fill='var(--w-blue)'/>"
+                   f"<text x='{X(0) + 4}' y='42' fill='var(--w-matrix)' font-size='12'>dry clast, 1.27 × the matrix: "
                    f"{t['sigma_clast']:.2f}</text>"
-                   f"<text x='{X(t['sigma_clast']) + 4}' y='100' fill='#7FD0F5' font-size='12'>+ water filling "
+                   f"<text x='{X(t['sigma_clast']) + 4}' y='100' fill='var(--w-blue2)' font-size='12'>+ water filling "
                    f"{100 * f.value:.1f} % of the volume</text>")
         if tgt:
-            svg.append(f"<line x1='{X(tgt)}' x2='{X(tgt)}' y1='26' y2='104' stroke='#F2C230' stroke-width='3'/>"
-                       f"<text x='{X(tgt)}' y='20' fill='#F2C230' font-size='12' text-anchor='middle'>your grain "
+            svg.append(f"<line x1='{X(tgt)}' x2='{X(tgt)}' y1='26' y2='104' stroke='var(--w-hl)' stroke-width='3'/>"
+                       f"<text x='{X(tgt)}' y='20' fill='var(--w-hl)' font-size='12' text-anchor='middle'>your grain "
                        f"{tgt:.2f}</text>")
-        svg.append(f"<text x='450' y='142' fill='#AFC0CF' font-size='12' text-anchor='middle'>Σ (cm⁻¹) in ODIN's beam: "
+        svg.append(f"<text x='450' y='142' fill='var(--w-text2)' font-size='12' text-anchor='middle'>Σ (cm⁻¹) in ODIN's beam: "
                    f"the mixture gives {s_mix:.2f}</text></svg>")
         ok = tgt is not None and abs(s_mix - tgt) < 0.03
         out.value = LAB_CSS + "".join(svg) + (
@@ -3551,24 +3551,24 @@ def open_box(M):
         err = 100 * sd / np.sqrt(nvox) / t["sigma_water"] / 3 if sd else None
         form = 100 * t["water_mass_formula"]
         true = 100 * t["water_mass_true"]
-        pts = [("your grain, measured", raw, err, "#9C8F80", "a lower bound: the blur"),
-               ("corrected for the blur", corr, None, "#4FA3E0", "your best estimate (your edge)"),
-               ("the formula on the true Σ", form, None, "#7BD88F", "no blur, no noise: the mixture rule alone"),
-               ("the water in the model", true, None, "#F2C230", "what the twin holds")]
+        pts = [("your grain, measured", raw, err, "var(--w-matrix-l)", "a lower bound: the blur"),
+               ("corrected for the blur", corr, None, "var(--w-blue)", "your best estimate (your edge)"),
+               ("the formula on the true Σ", form, None, "var(--w-green)", "no blur, no noise: the mixture rule alone"),
+               ("the water in the model", true, None, "var(--w-hl)", "what the twin holds")]
         vals = [v for _, v, _, _, _ in pts if v is not None]
         hi = max(vals) * 1.15 + 0.5
         X = lambda v: 40 + 800 * v / hi
-        svg = ["<svg viewBox='0 0 880 250' style='width:100%;display:block;background:#0E1620;border-radius:12px;"
+        svg = ["<svg viewBox='0 0 880 250' style='width:100%;display:block;background:var(--w-bg);border:1px solid var(--w-line);border-radius:12px;"
                "font-family:system-ui'>"]
         for k in range(0, int(hi) + 1, max(1, int(hi // 8) or 1)):
-            svg.append(f"<line x1='{X(k)}' x2='{X(k)}' y1='20' y2='205' stroke='#1F2D3B'/>"
-                       f"<text x='{X(k)}' y='222' fill='#AFC0CF' font-size='12' text-anchor='middle'>{k}</text>")
-        svg.append("<text x='440' y='243' fill='#7FA3C0' font-size='13' text-anchor='middle'>water in the grain "
+            svg.append(f"<line x1='{X(k)}' x2='{X(k)}' y1='20' y2='205' stroke='var(--w-grid)'/>"
+                       f"<text x='{X(k)}' y='222' fill='var(--w-text2)' font-size='12' text-anchor='middle'>{k}</text>")
+        svg.append("<text x='440' y='243' fill='var(--w-muted)' font-size='13' text-anchor='middle'>water in the grain "
                    "(% by mass)</text>")
         for r, (lab, v, e, col, note) in enumerate(pts):
             y = 40 + 45 * r
             if v is None:
-                svg.append(f"<text x='{X(0)}' y='{y + 4}' fill='#8EA3B5' font-size='12'>{lab}: no card yet</text>")
+                svg.append(f"<text x='{X(0)}' y='{y + 4}' fill='var(--w-muted)' font-size='12'>{lab}: no card yet</text>")
                 continue
             if e:
                 svg.append(f"<rect x='{X(v - e)}' y='{y - 7}' width='{max(2, X(v + e) - X(v - e))}' height='14' "
@@ -3576,10 +3576,10 @@ def open_box(M):
             # the labels on the side with room, so that none is cut at the right edge
             right = X(v) < 480
             tx, anc = (X(v) + 14, "start") if right else (X(v) - 14, "end")
-            svg.append(f"<circle cx='{X(v)}' cy='{y}' r='8' fill='{col}' stroke='#0E1620' stroke-width='2'/>"
+            svg.append(f"<circle cx='{X(v)}' cy='{y}' r='8' fill='{col}' stroke='var(--w-plot)' stroke-width='2'/>"
                        f"<text x='{tx}' y='{y - 2}' text-anchor='{anc}' fill='{col}' font-size='13' font-weight='600'>"
                        f"{lab}: {v:.1f} %" + (f" ± {e:.1f}" if e else "") + f"</text><text x='{tx}' y='{y + 13}' "
-                       f"text-anchor='{anc}' fill='#8EA3B5' font-size='11'>{note}</text>")
+                       f"text-anchor='{anc}' fill='var(--w-muted)' font-size='11'>{note}</text>")
         svg.append("</svg>")
         gap = (f"The blur moved your value by <b>{corr - raw:+.1f}</b> points; the noise, ± {err:.1f}. "
                if raw is not None and err else "")
@@ -3691,16 +3691,16 @@ def whole_stone(M):
         ppm = 1e6 * f.value / 100 * wc
         X = lambda v: 20 + v / 8000 * 840
         mine = ph.get("excess")
-        out.value = (f"<svg viewBox='0 0 880 110' style='width:100%;max-width:880px;background:#0E1620;border-radius:12px'>"
-                     f"<rect x='{X(0)}' y='34' width='{X(6000) - X(0)}' height='26' fill='#243344'/>"
-                     f"<rect x='{X(0)}' y='34' width='{X(ppm) - X(0)}' height='26' fill='#2A9FD6'/>"
-                     f"<line x1='{X(635)}' x2='{X(635)}' y1='26' y2='68' stroke='#F2C230' stroke-width='2'/>"
-                     f"<text x='{X(635) + 4}' y='22' fill='#F2C230' font-size='12'>Naver et al.: 635 ppm in these "
+        out.value = (f"<svg viewBox='0 0 880 110' style='width:100%;max-width:880px;background:var(--w-bg);border:1px solid var(--w-line);border-radius:12px'>"
+                     f"<rect x='{X(0)}' y='34' width='{X(6000) - X(0)}' height='26' fill='var(--w-grid)'/>"
+                     f"<rect x='{X(0)}' y='34' width='{X(ppm) - X(0)}' height='26' fill='var(--w-blue)'/>"
+                     f"<line x1='{X(635)}' x2='{X(635)}' y1='26' y2='68' stroke='var(--w-hl)' stroke-width='2'/>"
+                     f"<text x='{X(635) + 4}' y='22' fill='var(--w-hl)' font-size='12'>Naver et al.: 635 ppm in these "
                      f"regions</text>"
-                     f"<text x='{X(6000)}' y='84' fill='#AFC0CF' font-size='12' text-anchor='end'>the whole meteorite: "
-                     f"about 6000 ppm</text><text x='{X(0)}' y='84' fill='#7FD0F5' font-size='13'>these grains: "
+                     f"<text x='{X(6000)}' y='84' fill='var(--w-text2)' font-size='12' text-anchor='end'>the whole meteorite: "
+                     f"about 6000 ppm</text><text x='{X(0)}' y='84' fill='var(--w-blue2)' font-size='13'>these grains: "
                      f"<tspan font-weight='700'>{ppm:.0f} ppm</tspan></text>"
-                     + (f"<text x='{X(0)}' y='102' fill='#8EA3B5' font-size='11.5'>your count above: "
+                     + (f"<text x='{X(0)}' y='102' fill='var(--w-muted)' font-size='11.5'>your count above: "
                         f"{mine:.2f} % of the volume</text>" if mine is not None else "")
                      + f"</svg><br>{100 * wc:.1f} % of water by mass (your corrected value) × {f.value:.2f} % of the "
                      f"volume = <b>{ppm:.0f} ppm</b> of the stone (the grains taken as dense as the rock).")

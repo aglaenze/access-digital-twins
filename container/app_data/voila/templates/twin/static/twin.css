@@ -180,6 +180,50 @@ body[data-voila] #main, body[data-voila] #jp-main-content-panel, body[data-voila
   overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; }
 .twin-coach-tabs .lm-TabBar, .twin-coach-tabs .p-TabBar { min-height: 37px !important; }
 
+/* the colors of the interactive figures (odin/odin_console.css defines the same, for a bench outside these pages):
+   those of the catalogue in its two themes; the figures drawn in HTML by the kits use them too */
+:root {
+  --w-font: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --w-mono: "IBM Plex Mono", Consolas, ui-monospace, monospace;
+  --w-head: "IBM Plex Sans Condensed", "Segoe UI", system-ui, sans-serif;
+  --w-bg: #F4F5F1;        /* the frame of a bench */
+  --w-card: #FFFFFF;      /* a panel inside it */
+  --w-field: #F4F5F1;     /* a field, a reading, a small card inside a panel */
+  --w-plot: #FFFFFF;      /* the background of a chart */
+  --w-btn: #FFFFFF;       /* a button */
+  --w-line: #D5D9D1; --w-line2: #BFC5BC; --w-grid: #E6E9E2;
+  --w-text: #1B1F24; --w-text2: #3A423B; --w-muted: #566057; --w-faint: #8A938A;
+  --w-ink-rgb: 27, 31, 36;                  /* lines of a chart drawn in transparency (canvas) */
+  --w-acc: #F2C230; --w-on-acc: #1B1F24;    /* yellow: what to do, the chosen step */
+  --w-hl: #9A7400;                          /* yellow as ink (values, cursors) readable on white */
+  --w-acc-bg: #FFF4D6; --w-acc-ink: #7A5A00;
+  --w-sel: #1B1F24; --w-on-sel: #FFFFFF;    /* a chosen button: the ink of the app (black in light, yellow in dark) */
+  --w-go: #1B1F24; --w-on-go: #FFFFFF;      /* the main action of a bench (Count, Play...) */
+  --w-green: #1E7B4E; --w-green-bg: #E3F2E9; --w-led-g: #2FB862;
+  --w-red: #B3261E; --w-red-bg: #FDF0EE; --w-led-r: #E5484D;
+  --w-cyan: #0E7C74; --w-cyan2: #0E7490;
+  --w-blue: #1F6FB2; --w-blue2: #2B78B5;
+  --w-orange: #C2410C; --w-pink: #B5367A;
+  --w-matrix: #7A6A58; --w-matrix-l: #8C7B68; --w-salt: #7D8288;
+  --w-beam: #E3AE12;                        /* the neutron beam drawn on the beamline */
+  --w-screen: #05080B;                      /* the screen of a camera: dark in both themes */
+  --w-zero: 250, 250, 247;                  /* the zero of a diverging map (blue, zero, red) */
+}
+html[data-theme="dark"] {
+  --w-bg: #161C25; --w-card: #1A212B; --w-field: #11161D; --w-plot: #11161D; --w-btn: #232C38;
+  --w-line: #2A3442; --w-line2: #3A4656; --w-grid: #222B37;
+  --w-text: #E3E8EF; --w-text2: #C3CBD6; --w-muted: #97A2B3; --w-faint: #5B6678;
+  --w-ink-rgb: 255, 255, 255;
+  --w-acc: #FFC94A; --w-on-acc: #11161D; --w-hl: #FFC94A; --w-acc-bg: #2A2410; --w-acc-ink: #FFE9A8;
+  --w-sel: #FFC94A; --w-on-sel: #11161D; --w-go: #FFC94A; --w-on-go: #11161D;
+  --w-green: #4ADE80; --w-green-bg: #1F2A22; --w-led-g: #2FE07A;
+  --w-red: #FF8A80; --w-red-bg: #2A1716; --w-led-r: #FF4A3A;
+  --w-cyan: #4FD1C5; --w-cyan2: #5FE0F0; --w-blue: #4FA3E0; --w-blue2: #7FD0F5;
+  --w-orange: #F08C5A; --w-pink: #FF7AB6;
+  --w-matrix: #C9BBA8; --w-matrix-l: #9C8F80; --w-salt: #C9C9C9;
+  --w-beam: #FFE89A; --w-zero: 18, 26, 36;
+}
+
 /* every frame of tabs (ipywidgets Tab) as tall as its tallest tab (her remark of 2026-12-15: a change of tab must not
    make the page jump). The tabs lie on top of one another in one cell of a grid; the hidden ones keep their place,
    invisible, instead of leaving it (Lumino hides them with display: none). */
