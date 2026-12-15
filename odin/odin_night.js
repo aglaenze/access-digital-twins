@@ -71,6 +71,17 @@ function render({ model, el: root }) {
   el("div", { class: "nt-face", html: "<span>M</span>" }, majaBox);
   const majaTxt = el("div", { class: "nt-say" }, majaBox);
   const go = el("button", { class: "nt-go", text: "▶ Run my night" }, pS);
+  // her request of 2026-12-15: stop a night that runs (Abort), and discard a night done to plan another (Start
+  // again); both ask a second click, nothing is lost by a slip
+  const stopB = el("button", { class: "nt-stop" }, pS);
+  let armed = false, armT = null;
+  stopB.onclick = () => {
+    const ph = model.get("phase");
+    if (ph !== "running" && ph !== "done") return;
+    if (!armed) { armed = true; clearTimeout(armT); armT = setTimeout(() => { armed = false; draw(); }, 5000); draw(); return; }
+    armed = false; clearTimeout(armT);
+    model.set("request", { kind: ph === "running" ? "abort" : "reset", n: Date.now() }); model.save_changes();
+  };
   const runMsg = el("div", { class: "st-note nt-run" }, pS);
   go.onclick = () => { if (locked() || !numbers(c, model.get("plan")).fits) return; model.set("request", { kind: "run", n: Date.now() }); model.save_changes(); };
   // ---- what it gives
@@ -221,11 +232,18 @@ function render({ model, el: root }) {
     const pr = model.get("progress") || {};
     runMsg.innerHTML = model.get("status") || "";
     if (pr.png) { shot.src = "data:image/png;base64," + pr.png; shotBox.style.display = ""; shotCap.textContent = pr.caption || ""; }
+    else shotBox.style.display = "none";
+    const ph = model.get("phase");
+    stopB.style.display = ph === "running" || ph === "done" ? "" : "none";
+    stopB.classList.toggle("armed", armed);
+    stopB.textContent = ph === "running"
+      ? (armed ? "■ Sure? Click again to abort: nothing of this night is kept" : "■ Abort the night")
+      : (armed ? "↺ Sure? Click again: your slices and your cards are discarded" : "↺ Start again with another plan");
   }
   const shotBox = el("div", { class: "nt-shot", style: "display:none" }, pS);
   const shot = el("img", {}, shotBox);
   const shotCap = el("div", { class: "st-note" }, shotBox);
-  for (const k of ["plan", "progress", "status", "locked"]) model.on("change:" + k, draw);
+  for (const k of ["plan", "progress", "status", "locked", "phase"]) model.on("change:" + k, draw);
   draw();
 }
 export default { render };

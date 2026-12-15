@@ -216,6 +216,7 @@ if anywidget is not None:
         progress = traitlets.Dict().tag(sync=True)
         status = traitlets.Unicode("").tag(sync=True)
         locked = traitlets.Bool(False).tag(sync=True)
+        phase = traitlets.Unicode("plan").tag(sync=True)         # plan, running (Abort), done (Start again)
 
     class DrillTable(anywidget.AnyWidget):
         """The drilling table of the game (odin_drill.js): the cards on the face, the three slices, send."""

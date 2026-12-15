@@ -685,3 +685,8 @@ html[data-theme="dark"] {
 /* the answers of the questions of the blur bench (odin_blur.js): sentences, on several lines if needed */
 .bp.bb .eb-q .bp-seg { white-space: normal; text-align: left; font-weight: 400; max-width: 100%; line-height: 1.4; height: auto; padding: 6px 10px; }
 .bp.bb .su-t td { padding: 1px 10px 1px 0; }
+
+/* the night of the game: Abort while it runs, Start again once done (odin_night.js) */
+.bp .nt-stop { display: block; background: transparent; color: var(--w-text); border: 1px solid var(--w-line2); border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer; margin-top: 6px; text-align: left; white-space: normal; }
+.bp .nt-stop:hover { border-color: var(--w-red); }
+.bp .nt-stop.armed { border-color: var(--w-red); color: var(--w-red); font-weight: 600; }

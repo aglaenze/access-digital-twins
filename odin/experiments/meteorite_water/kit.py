@@ -961,6 +961,11 @@ GAME_DY_MM = 0.03        # the five slices: Σ at the card and 1 and 2 steps of 
 # Checked on a night of 20 × 60 s (2026-12-11, work/sttest/three.py): the three large H-rich regions stay above
 # 1.4 one step up and down; a speck of noise (no mineral there) fell from 1.7 to 1.05 one step down
 _AFTER_NIGHT = []        # what shows itself once the night is run (the hunt, in the next cell)
+_ON_RESET = []           # what hides itself when the night is discarded (Start again)
+
+
+class _Aborted(Exception):
+    """The student aborted the night (her request of 2026-12-15)."""
 
 
 def night_ctx(M):
@@ -998,16 +1003,20 @@ def night_numbers(M, px, D, n, t):
 
 
 def night_planner(M):
-    """Part 1 of the game: plan the night on the planner, run it once (one per student), watch the projections."""
+    """Part 1 of the game: plan the night on the planner, run it, watch the projections. Abort stops a night that
+    runs (nothing kept); Start again discards a night done (its files, slices, cards and target): the last night counts
+    (her request of 2026-12-15)."""
     import threading
     import odin_console
     from IPython.display import display
     piece = game_piece(M)
     st = dict(M._state().get("game") or {})
     plan = st.get("plan") or dict(px=512, D=0.03, n=30, t=600)
-    wd = odin_console.NightPlanner(ctx=night_ctx(M), plan=plan, locked=bool(st.get("files")))
+    wd = odin_console.NightPlanner(ctx=night_ctx(M), plan=plan, locked=bool(st.get("files")),
+                                   phase="done" if st.get("files") else "plan")
     if st.get("files"):
-        wd.status = (f"Your night is run ({_fmt_t(st['beam'])} of beam, one per student): search the slices below for bright spots.")
+        wd.status = (f"Your night is run ({_fmt_t(st['beam'])} of beam): search the slices below for bright spots.")
+    stop = dict(abort=False)
 
     def keep_plan(_=None):
         if not wd.locked:
@@ -1026,22 +1035,29 @@ def night_planner(M):
             odin.power_mw = M.instrument.power_mw
             wd.status = "Maja mounts the second piece; the dark, then the open beam..."
             wd.progress = dict(k=0, n=nn)
+
+            def check():
+                if stop["abort"]:
+                    raise _Aborted()
             odin.move(sample=piece, choppers=CHOPPERS, pinhole=D, diffuser="in", shutter="closed", stage_x=0.0,
                       stage_rot=0.0, detector_distance=GAME_L_MM / 1000)
             Dk = odin.camera(tt, title="game dark", pixels=px)
+            check()
             odin.move(shutter="open", stage_x=0.5)
             O = odin.camera(GAME_T_OPEN, title="game open beam", pixels=px)
+            check()
             odin.move(stage_x=0.0)
             angles = [k * 180.0 / nn for k in range(nn)]
 
             def prog(k, nmax, f):
+                check()
                 img = odin.last_image.astype(float)
                 step = max(1, img.shape[0] // 128)
                 img = img[::step, ::step]
                 lo, hi = np.percentile(img, [1, 99])
                 wd.progress = dict(k=k, n=nmax, caption=f"Projection {k} of {nmax}, at {angles[k - 1]:.0f}°",
                                    png=base64.b64encode(_png(img, "gray", lo, hi)).decode())
-                wd.status = f"Projection {k} of {nmax}. Meanwhile, answer the questions below."
+                wd.status = f"Projection {k} of {nmax}."
 
             files = odin.tomography(angles, tt, title="game tomography", pixels=px, progress=prog)
             odin.move(stage_rot=0.0)
@@ -1049,16 +1065,37 @@ def night_planner(M):
                                     files=[os.path.basename(f) for f in files], open=os.path.basename(O),
                                     dark=os.path.basename(Dk)))
             wd.status = "<b>Done.</b> Your slices are below: search them for bright spots."
+            wd.phase = "done"
             for f in list(_AFTER_NIGHT):
                 f()
+        except _Aborted:
+            wd.progress = {}
+            wd.status = "Night aborted: nothing of it is kept. Change your plan and run it again."
+            wd.phase, wd.locked = "plan", False
         except Exception as e:                           # noqa: BLE001
             wd.status = f"Not possible: {e}"
-            wd.locked = False
+            wd.phase, wd.locked = "plan", False
+
+    def reset():
+        g = dict(M._state().get("game") or {})
+        M._save_state(game=dict(plan=g.get("plan") or dict(wd.plan)), game_cards=[])
+        for f in list(_ON_RESET):
+            f()
+        wd.progress = {}
+        wd.status = "Your night is discarded, with its slices and your cards. Plan a new one and run it."
+        wd.phase, wd.locked = "plan", False
 
     def on_req(change):
-        if (change["new"] or {}).get("kind") == "run" and not wd.locked:
-            wd.locked = True
+        kind = (change["new"] or {}).get("kind")
+        if kind == "run" and not wd.locked:
+            stop["abort"] = False
+            wd.locked, wd.phase = True, "running"
             threading.Thread(target=run, daemon=True).start()
+        elif kind == "abort" and wd.phase == "running":
+            stop["abort"] = True
+            wd.status = "Aborting after the image being computed..."
+        elif kind == "reset" and wd.phase == "done":
+            reset()
 
     wd.observe(keep_plan, "plan")
     wd.observe(on_req, "request")
@@ -1147,7 +1184,12 @@ def game_hunt(M):
                      on_cards=refresh)
             display(tb)
 
+    def hide():
+        out.outputs = ()
+        note.value = "<div class='tw-note'>Your slices appear here once your night is run (part 1).</div>"
+
     _AFTER_NIGHT[:] = [show]
+    _ON_RESET[:] = [hide]
     show()
 
 

@@ -37,8 +37,11 @@ settings and watch:
 - **C · the gauges**, each with its calculation;
 - **D · a slice sketched from these rules**, with a water clast and a dry one.
 
-The planner computes from rules (no image): the real slices come only when you run the night, **once**. Maja comments
-your plan; she does not choose for you.
+The planner computes from rules (no image): the real slices come only when you run the night. Maja comments your
+plan; she does not choose for you.
+
+> **Start with the questions under the planner (Q1 to Q3).** Each one makes you try settings on the planner and read
+> what they give: they are how you find a good plan. Run your night only once you have answered them.
 """)
     P.code("M.kit.night_planner(M)")
     P.code(r"""
@@ -96,8 +99,9 @@ q.choice("With 256 px, what happens on the ruler?",
          hints=["Click 256 px and look at the blue dot."], title="Q3. And 256 px?")
 """)
     P.md(r"""
-Your plan is ready? **Run my night** (it is taken once: one night per student). The projections arrive one by one on
-the left; the twin computes them in a few minutes.
+Your plan is ready? **Run my night**. The projections arrive one by one on the left; the twin computes them in a few
+minutes. Changed your mind while it runs? **Abort the night**: nothing of it is kept. Once it is done, **Start again
+with another plan** discards the night, its slices and your cards: only your last night counts for the score.
 
 ### 2. Search the slices for bright spots
 
