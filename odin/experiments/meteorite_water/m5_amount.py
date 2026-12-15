@@ -42,7 +42,8 @@ def q1(c):
              hints=["The mixer gives f when the gauge meets your Σ.",
                     "In 1 mm³: f mm³ of water weigh f mg; the whole weighs about 3.0 mg. Water by mass = f / 3."],
              explanation=f"f = (Σ − Σ_clast) / Σ_water = ({c['sigma']:.2f} − {t['sigma_clast']:.2f}) / "
-                         f"{t['sigma_water']:.2f} = {3 * w / 100:.3f}; by mass, f × 1.0 / 3.0 = **{w:.1f} %**. "
+                         f"{t['sigma_water']:.2f} = {3 * w / 100:.3f}; by mass, f × ρ_water / ρ_grain = f × 1.0 / 3.0 = "
+                         f"**{w:.1f} %**. "
                          f"The largest H-rich region of the model holds {100 * t['water_mass_formula']:.1f} %: yours is "
                          "lower, because the blur of the tomography lowers the Σ of a small grain (part 2 corrects it).",
              title="Q1. How much water?")
@@ -84,9 +85,10 @@ q.numbers("**Corrected for the blur.** Follow step 4 of panel A: the true Σ of 
            dict(label="water by mass", value=100 * f_corr / 3, f=lambda xs: 100 * xs[1] / 3, tol=0.3, unit="%",
                 sig=2, hint="In 1 cm³ of grain, f cm³ of water weigh f g, the whole about 3.0 g: f / 3, in %.")],
           hints=["Each box is checked with the numbers you typed before it: a mistake in Σ does not count twice."],
-          explanation=f"The center keeps k = {k_b:.2f} of the excess, so Σ true = matrix + (card − matrix) / k ≈ "
-                      f"{s_corr:.2f} cm⁻¹; f = ({s_corr:.2f} − {sc:.2f}) / {sw:.2f} = {f_corr:.3f}; by mass "
-                      f"{f_corr:.3f} / 3 = **{100 * f_corr / 3:.1f} %**. This is still a little low if the grain is "
+          explanation=f"The center keeps k = {k_b:.2f} of the excess, so Σ_true = Σ_matrix + (Σ_card − Σ_matrix) / k ≈ "
+                      f"{s_corr:.2f} cm⁻¹; f = (Σ_true − Σ_clast) / Σ_water = ({s_corr:.2f} − {sc:.2f}) / {sw:.2f} = "
+                      f"{f_corr:.3f}; by mass, f × ρ_water / ρ_grain = f / 3 = {f_corr:.3f} / 3 = "
+                      f"**{100 * f_corr / 3:.1f} %**. This is still a little low if the grain is "
                       "thinner than 0.12 mm in the direction you measured, and the correction assumes a round grain.",
           title="Q2. Corrected for the blur")
 q.choice("**Like with like.** Naver *et al.* measured this grain without blur at ICON: 1.9 against 0.45 cm⁻¹ for the "
@@ -149,8 +151,10 @@ q.number(f"**The noise.** On the bench above, put the ball at **0.06 mm** (about
          hints=["Read the ± under the bench at r = 0.060 mm: that is σ/√N, in cm⁻¹.",
                 "Water by mass = (Σ − Σ_clast) / Σ_water / 3 (part 1): an uncertainty on Σ becomes ± / Σ_water / 3, "
                 f"with Σ_water = {t['sigma_water']:.2f} cm⁻¹."],
-         explanation=lambda: (f"Your points scatter by σ = {_sd():.2f} cm⁻¹ per voxel; {_sd():.2f} / √{nvox:.0f} / "
-                              f"{t['sigma_water']:.2f} / 3 ≈ {100 * _sd() / np.sqrt(nvox) / t['sigma_water'] / 3:.2f} "
+         explanation=lambda: (f"Error bar of the water by mass = σ / √N / Σ_water / 3 × 100 (in points of %), with σ the scatter of one voxel "
+                              f"(your points: {_sd():.2f} cm⁻¹), N the voxels in the ball ({nvox:.0f}) and Σ_water = "
+                              f"{t['sigma_water']:.2f} cm⁻¹: {_sd():.2f} / √{nvox:.0f} / "
+                              f"{t['sigma_water']:.2f} / 3 × 100 ≈ {100 * _sd() / np.sqrt(nvox) / t['sigma_water'] / 3:.2f} "
                               f"points (the matrix of the whole slice gives σ ≈ {noise:.2f}: five points give σ to "
                               "about ±30 %). Neighboring voxels are not independent (the filter and the blur correlate "
                               "them): the true uncertainty is about twice larger."),
@@ -236,12 +240,13 @@ q.number(f"**A reservoir in the whole stone.** Regions filling 0.4 % of the volu
          mistakes=[(ppm / 1e6 * 100, "that is in %; 1 % = 10 000 ppm"),
                    (1e6 * t["water_mass_true"], "times 0.4 % of the volume")],
          hints=["Volume fraction × water by mass in them, then × 10⁶ for ppm."],
-         explanation=f"0.004 × {t['water_mass_true']:.3f} = {ppm:.0f} ppm. Naver et al. estimate 635 ppm, with the "
+         explanation=f"Water of the stone = share of the volume × water by mass in the regions = 0.004 × "
+                     f"{t['water_mass_true']:.3f} = {ppm / 1e6:.6f}, × 10⁶ = {ppm:.0f} ppm. Naver et al. estimate 635 ppm, with the "
                      "smaller H-bearing grains counted too.", title="Q8. A reservoir")
 q.number("Naver et al. estimate that these regions hold 635 ppm of water, of the about 6000 ppm of the whole "
          "meteorite. What share is that (%)?", value=100 * 635 / 6000, tol=1.0, unit="%",
          hints=["Share = part / whole, × 100 for %."],
-         explanation=f"635 / 6000 = {100 * 635 / 6000:.1f} %: a macroscopic reservoir, while most of the water is spread "
+         explanation=f"Share = their water / the water of the whole stone = 635 ppm / 6000 ppm = {100 * 635 / 6000:.1f} %: a macroscopic reservoir, while most of the water is spread "
                      "in the fine matrix.", title="Q9. Their share")
 """)
     P.md(r"""

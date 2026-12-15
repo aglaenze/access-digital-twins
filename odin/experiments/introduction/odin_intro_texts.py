@@ -294,12 +294,12 @@ avoids it.
 
 Try it: choose a wavelength and see when the neutron arrives.
 """), ("code", IW + "iw.odin_time_of_flight()"), ("code", r"""
-q.number("A neutron of 4 Å travels at 3956 / 4 = 989 m/s. How long does it take to reach the camera, 60.55 m away?",
+q.number("A neutron of 4 Å travels at v = 3956 / λ = 3956 / 4 = 989 m/s. How long does it take to reach the camera, 60.55 m away?",
          value=61.2, tol=1.0, unit="ms",
          mistakes=[(0.0612, "right, but in seconds: give it in milliseconds"), (16.3, "you divided the speed by the "
                    "distance; time = distance / speed")],
          hints=["time = distance / speed.", "Divide the distance by the speed, then convert seconds into milliseconds."],
-         explanation="60.55 / 989 = 0.0612 s = 61.2 ms. Twice the wavelength is half the speed, hence twice the time: "
+         explanation="t = L / v = 60.55 m / 989 m/s = 0.0612 s = 61.2 ms. Twice the wavelength is half the speed, hence twice the time: "
                      "the arrival time is proportional to λ.", title="Q#. Arrival time")
 q.choice("The camera records a neutron 30.6 ms after the pulse. Which wavelength does it have?",
          ["2 Å", "4 Å", "1 Å", "8 Å"], answer=0,
@@ -384,7 +384,7 @@ q.choice("Why do the band choppers of ODIN let through only one pulse in two?",
                      "about 9 Å.", hints=["Look at the dashed line of the figure of part 4."], title="Q#. One pulse in two")
 q.choice("In the natural mode, the long pulse blurs every wavelength by the same 0.19 Å. At which wavelength is the "
          "wavelength known best, as a fraction of itself?",
-         ["8 Å: 0.19 / 8 = 2.3 %, against 4.7 % at 4 Å and 9 % at 2 Å.",
+         ["8 Å: Δλ / λ = 0.19 / 8 = 2.3 %, against 4.7 % at 4 Å and 9 % at 2 Å.",
           "2 Å: fast neutrons arrive first, so they are timed best.",
           "The same at every wavelength: the pulse is the same for all.",
           "4 Å: the middle of the band."],

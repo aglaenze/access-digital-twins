@@ -34,7 +34,8 @@ q.choice(f"**Two millimeters.** The 1 mm slab lets {t1:.3f} through. What does t
           f"1 − 2 × {1 - t1:.3f} = {1 - 2 * (1 - t1):.3f}: each millimeter stops the same number of neutrons.",
           f"{t1:.3f} / 2 = {t1 / 2:.3f}: twice as thick, half as many."],
          answer=0,
-         why={1: f"Close for thin slabs, but try a stack of 20 mm: 1 − 20 × {1 - t1:.3f} = {1 - 20 * (1 - t1):.2f}, "
+         why={1: f"Close for thin slabs, but try a stack of 20 mm: T(20 mm) = 1 − 20 × (1 − T(1 mm)) = 1 − 20 × "
+                 f"{1 - t1:.3f} = {1 - 20 * (1 - t1):.2f}, "
                  "far below what you measure.",
               2: "Look at your measurement of the 2 mm slab: nowhere near half."},
          explanation="Each millimeter removes the same <b>fraction</b> of the neutrons that reach it: T(2 mm) = T(1 mm)², "
@@ -168,7 +169,8 @@ q.number(f"**A faint contrast.** An H-rich grain has Σ = {t['sigma_h1']:.2f} cm
                    (100 * (1 - np.exp(-t["sigma_h1"] * 0.03)), "only the difference of Σ counts: the matrix it "
                                                                 "replaces attenuated too")],
          hints=["1 − exp(−(Σ_grain − Σ_matrix) × d), d in cm."],
-         explanation=f"1 − e^(−{dS:.2f} × 0.03) = {100 * (1 - np.exp(-dS * 0.03)):.1f} %: a few %, about the noise of a "
+         explanation=f"Shadow = 1 − e^(−(Σ_grain − Σ_matrix) d) = 1 − e^(−{dS:.2f} cm⁻¹ × 0.03 cm) = "
+                     f"{100 * (1 - np.exp(-dS * 0.03)):.1f} %: a few %, about the noise of a "
                      "pixel. A grain that holds hydrogen is strong, but small: in a radiograph it is a faint shadow "
                      "among 2 mm of rock.", title="Q10. A faint shadow")
 q.choice("Turn the rock from 0° to 180° and compare the profiles at 0° and at 180°. Why does a tomography with ODIN's "

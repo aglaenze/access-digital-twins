@@ -19,7 +19,7 @@ advantage: one pixel of the detector sees one angle but many wavelengths, hence 
 But $Q$ needs the wavelength of each neutron. LoKI gets it from the **arrival time**: all neutrons of a pulse leave
 together, and the slow ones arrive later. The time of flight is the distance **from the source** divided by the speed:
 $t = L\,\lambda / 3956$. To the rear bank at 5 m (28.5 m from the source), a 3 Å neutron needs
-28.5 × 3 / 3956 = 22 ms and an 11.5 Å neutron 83 ms: the band arrives over 61 ms.
+$t$ = 28.5 × 3 / 3956 = 22 ms and an 11.5 Å neutron 83 ms: the band arrives over 61 ms.
 
 The pulses come every 71.4 ms (14 per second). The slowest neutrons of one pulse must arrive before the fastest of
 the next: otherwise a neutron arriving at a given time could belong to either pulse, and its wavelength would be
@@ -46,6 +46,6 @@ q.number("An event on the rear bank at 5 m, 30 cm from the axis: the neutron fle
                    (3956 * 0.075 / 23.52, "23.52 m is the distance to the sample; the neutron flew on to the detector"),
                    (0.0104, "75 ms is 0.075 s, not 75 s")],
          hints=["First the speed: v = distance / time, with the time in seconds.", "Then λ = 3956 / v."],
-         explanation="v = 28.53 m / 0.0750 s = 380 m/s, so λ = 3956 / 380 = 10.4 Å: a slow neutron, near the end of "
+         explanation="v = L / t = 28.53 m / 0.0750 s = 380 m/s, so λ = 3956 / v = 3956 / 380 = 10.4 Å: a slow neutron, near the end of "
                      "the band.", title="Q2. The wavelength of an event")
 """)

@@ -166,8 +166,8 @@ q.number("**The ratio** Σ(grain) / Σ(matrix) of your brightest card (one decim
          hints=["Put the cross on the brightest voxels of the largest grain (the cross starts at its height), then "
                 "keep it as a card: the card prints the ratio."],
          explanation=f"Between about {lo:.1f} and {t['ratio_true']:.1f}: the true ratio of the largest H-rich region is "
-                     f"{t['sigma_h1']:.2f} / {t['sigma_matrix']:.2f} = {t['ratio_true']:.1f} in ODIN's beam "
-                     f"({t['icon_h1']:.1f} / {t['icon_matrix']:.2f} = {t['ratio_icon']:.1f} at ICON); you measure less, "
+                     f"Σ_grain / Σ_matrix = {t['sigma_h1']:.2f} / {t['sigma_matrix']:.2f} = {t['ratio_true']:.1f} in "
+                     f"ODIN's beam ({t['icon_h1']:.1f} / {t['icon_matrix']:.2f} = {t['ratio_icon']:.1f} at ICON); you measure less, "
                      "and module 4 tells why.", title="Q8. The ratio")
 """)
 

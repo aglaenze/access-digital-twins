@@ -3360,7 +3360,7 @@ def mixer(M):
                    f"the mixture gives {s_mix:.2f}</text></svg>")
         ok = tgt is not None and abs(s_mix - tgt) < 0.03
         out.value = LAB_CSS + "".join(svg) + (
-            f"<div class='cl-say' style='margin-top:6px'>Matched: Σ = {t['sigma_clast']:.2f} + {f.value:.3f} × "
+            f"<div class='cl-say' style='margin-top:6px'>Matched: Σ = Σ_clast + f × Σ_water = {t['sigma_clast']:.2f} + {f.value:.3f} × "
             f"{t['sigma_water']:.2f} = {s_mix:.2f} cm⁻¹. The parts of a mixture add up, each weighted by its share of "
             "the volume: <b>f = (Σ_grain − Σ_clast) / Σ_water</b>. By mass, water (1.0 g/cm³) in a region of about "
             f"3.0 g/cm³: <b>f / 3 = {100 * f.value / 3:.1f} %</b>.</div>" if ok else "")

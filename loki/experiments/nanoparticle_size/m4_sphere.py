@@ -70,7 +70,7 @@ q.choice("The data of a batch have their first dip at Q = 0.090 Å⁻¹. If the 
          answer=0, why={1: "2π/Q is a rough size of what scatters at Q, not the radius of a sphere.",
                         2: "The zeros of a sphere are at QR = 4.49, 7.73...: R = 4.49 / Q for the first one.",
                         3: "The first dip of the curve is the first zero, QR = 4.49."},
-         explanation="4.49 / 0.090 = 50 Å. The position of the dips measures the radius very directly, which is why the "
+         explanation="R = 4.49 / Q_dip = 4.49 / 0.090 Å⁻¹ = 50 Å. The position of the dips measures the radius very directly, which is why the "
                      "whole curve gives a more precise radius than the lowest Q alone (Guinier).",
          hints=["Use the condition of the first zero, QR = 4.49."], title="Q1. A dip gives the radius")
 """)

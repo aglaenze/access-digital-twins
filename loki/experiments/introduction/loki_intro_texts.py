@@ -90,7 +90,7 @@ tubes** (figure below).
   straw 70 cm from end A, on a straw of 1 m. This is the second coordinate.
 - **(c) One event**, worked out: a neutron lands on the rear bank (5 m), 30 cm above the beam axis, 50.0 ms after the
   pulse. The pixel gives the angle: tan 2θ = 0.30 / 5, so 2θ = 3.43°. The time gives the speed, hence the wavelength:
-  28.53 m in 50.0 ms is 571 m/s, so λ = 3956 / 571 = 6.93 Å (part 5). Both give Q = 4π sin θ / λ = 0.0543 Å⁻¹:
+  v = L / t = 28.53 m / 50.0 ms = 571 m/s, so λ = 3956 / v = 3956 / 571 = 6.93 Å (part 5). Both give Q = 4π sin θ / λ = 0.0543 Å⁻¹:
   objects of about 12 nm.
 
 In the twin a **pixel** is about **4 mm × 4 mm** (4.1 mm across the straws, 4 mm along them), and each bank has 4
@@ -132,10 +132,10 @@ q.choice("With the rear bank at 5 m (28.5 m from the source), the band 3 to 11.5
                 "Arrival time = distance × λ / 3956. How does the difference between 3 Å and 11.5 Å change when the "
                 "distance goes from 28.5 m to 33.5 m?"],
          explanation="The flight from the source grows from 28.5 to 33.5 m, so the spread of the arrival times grows "
-                     "in the same proportion: (11.5 − 3) Å × 33.5 m / 3956 = 72 ms, more than the 71.4 ms between pulses (and the pulse itself "
+                     "in the same proportion: Δt = (λ_max − λ_min) × L / 3956 = (11.5 − 3) Å × 33.5 m / 3956 = 72 ms, more than the 71.4 ms between pulses (and the pulse itself "
                      "lasts 2.86 ms more). A neutron arriving 80 ms after a pulse could then be a slow one of that "
                      "pulse or a fast one of the next: LoKI would give it the wrong wavelength, hence the wrong Q. "
                      "This is why the twin, like LoKI, uses the narrower band 3 to 10 Å (8 m collimation) with the "
-                     "rear bank at 10 m: (10 − 3) × 33.5 / 3956 = 59 ms. The figure below shows both cases.",
+                     "rear bank at 10 m: Δt = (10 − 3) × 33.5 / 3956 = 59 ms. The figure below shows both cases.",
          title="Q6. Moving the rear bank to 10 m")
 """

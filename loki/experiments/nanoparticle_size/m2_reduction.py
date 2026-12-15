@@ -174,7 +174,7 @@ q.number("The twin refuses the 3 m collimation (band 3-11.5 Å) with the detecto
          mistakes=[(33.5 * 11.5 / 3956 * 1e3, "the flight time of the 11.5 Å neutron alone; subtract that of the 3 Å one"),
                    (dt / 1e3, "in seconds; the answer is asked in ms")],
          hints=["Compute t = L·λ/3956 for each of the two wavelengths and subtract; t comes in seconds, the answer in ms."],
-         explanation=f"33.5 × 8.5 / 3956 = {dt:.1f} ms, more than the 71.4 ms between two ESS pulses: the slowest neutrons "
+         explanation=f"Δt = L (λ_slow − λ_fast) / 3956 = 33.5 × (11.5 − 3) / 3956 = {dt:.1f} ms, more than the 71.4 ms between two ESS pulses: the slowest neutrons "
                      "of one pulse would arrive with the fastest of the next one, and get a wrong wavelength (frame "
                      f"overlap). At 5 m (28.5 m from the source) the spread is {28.5 * 8.5 / 3956 * 1e3:.0f} ms: no overlap.",
          title="X1. Frame overlap")
