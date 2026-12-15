@@ -2947,7 +2947,9 @@ def suspects_ruler(M):
     btn = w.Button(description="Lay my cards on the ruler", icon="arrows-h", button_style="primary",
                    layout=w.Layout(width="auto"))
 
-    def draw(_=None):
+    # the cards come on the ruler only when the student lays them (her remark of 2026-12-15: Maja's cards were
+    # already there when the page opened at module 4); once laid, they stay laid (state "ruler_laid")
+    def draw(laid=False):
         X = lambda r: 40 + r / 9.0 * 900
         svg = ["<svg viewBox='0 0 980 250' style='width:100%;max-width:980px;background:var(--w-bg);border:1px solid var(--w-line);border-radius:14px'>",
                "<rect x='40' y='118' width='900' height='10' rx='5' fill='var(--w-grid)'/>",
@@ -2962,7 +2964,7 @@ def suspects_ruler(M):
             svg.append(f"<line x1='{X(r)}' x2='{X(r)}' y1='{yy + 6}' y2='116' stroke='{col}' stroke-dasharray='3 3'/>"
                        f"<circle cx='{X(r)}' cy='{yy}' r='6' fill='{col}' stroke='var(--w-plot)'/>"
                        f"<text x='{X(r) + 10}' y='{yy + 4}' fill='var(--w-text)' font-size='12'>{name} {r:g}</text>")
-        for k, c in enumerate(_cards(M)):
+        for k, c in enumerate(_cards(M) if laid else []):
             r = c["sigma"] / c["matrix"]
             yy = 192 + (k % 3) * 18
             svg.append(f"<line x1='{X(r)}' x2='{X(r)}' y1='130' y2='{yy - 6}' stroke='var(--w-hl)'/>"
@@ -2973,9 +2975,14 @@ def suspects_ruler(M):
                    "suspects (Naver et al., Table S1); below, your cards</text></svg>")
         out.value = "".join(svg) + ("" if _cards(M) else "<br><i>Keep cards above first.</i>")
 
-    btn.on_click(draw)
+    def lay(_=None):
+        if _cards(M):
+            M._save_state(ruler_laid=True)
+        draw(True)
+
+    btn.on_click(lay)
     display(w.VBox([btn, out]))
-    draw()
+    draw(bool(M._state().get("ruler_laid")) and bool(_cards(M)))
 
 
 def _grain_size(shape, n=20000):

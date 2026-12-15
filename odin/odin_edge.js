@@ -141,7 +141,7 @@ function render({ model, el: root }) {
     const mark = sv("line", { y1: 0, y2: 100, stroke: "var(--w-hl)", "stroke-width": 2, "vector-effect": "non-scaling-stroke", visibility: "hidden" }, ov);
     const labs = [el("span", { class: "eb-lab", text: "rock", style: `left:${fx((im.x0 + c.z0) / 2)}%;visibility:hidden` }, w1),
                   el("span", { class: "eb-lab", text: "air", style: `left:${fx((c.z0 + im.x1) / 2)}%;visibility:hidden` }, w1)];
-    todo(right, "Where does the rock end? <b>Click on the face of the piece</b> in the enlarged picture.");
+    todo(right, "Where does the rock end? <b>Drag the arrow</b> onto the face of the piece in the enlarged picture, and let go.");
     const fb = el("div", { class: "eb-fb" }, right);
     const ov0 = el("div", { class: "eb-over" }, right);
     el("div", { class: "eb-gt", text: "where it is: your whole slice" }, ov0);
@@ -161,22 +161,30 @@ function render({ model, el: root }) {
       + "<b>Bright lines</b> along the front and back faces: <b>streaks</b> of the reconstruction, from the image at 90° that looked along these flat faces." }, more);
     const nx1 = next(right, 0);
     nx1.style.visibility = "hidden";
-    w1.addEventListener("click", (ev) => {
-      const r = w1.getBoundingClientRect(), x = IXf((ev.clientX - r.left) / r.width);
-      mark.setAttribute("x1", fx(x)); mark.setAttribute("x2", fx(x)); mark.setAttribute("visibility", "visible");
+    // a line with an arrow to drag onto the face (her remark of 2026-12-15: rather an arrow to move than a click)
+    const hd = el("div", { class: "eb-hd" }, w1);
+    el("div", { class: "eb-hd-k", text: "◀ ▶" }, hd);
+    let hx = im.x0 + 0.2 * (im.x1 - im.x0), dragging = false;
+    const place = (x) => { hx = Math.min(im.x1, Math.max(im.x0, x)); hd.style.left = fx(hx) + "%"; };
+    place(hx);
+    const at = (ev) => { const r = w1.getBoundingClientRect(); return IXf((ev.clientX - r.left) / r.width); };
+    hd.addEventListener("pointerdown", (ev) => { dragging = true; hd.setPointerCapture(ev.pointerId); ev.preventDefault(); });
+    hd.addEventListener("pointermove", (ev) => { if (dragging) place(at(ev)); });
+    hd.addEventListener("pointerup", () => { if (!dragging) return; dragging = false; judge(hx); });
+    function judge(x) {
       const dx = x - c.z0;
       if (Math.abs(dx) <= 0.08) {
         fb.className = "eb-fb ok";
         fb.innerHTML = `Yes: the face is at <b>x = ${c.z0.toFixed(2)} mm</b>. Rock on the left, air on the right: on the real piece, Σ drops at once there.`;
         labs.forEach((l) => { l.style.visibility = "visible"; });
-        mark.setAttribute("x1", fx(c.z0)); mark.setAttribute("x2", fx(c.z0));
+        place(c.z0);
         nx1.style.visibility = "visible";
         finish(0);
       } else {
         fb.className = "eb-fb no";
-        fb.innerHTML = dx < 0 ? "Still rock there: the bright, grainy part. Look for where it stops." : "That is already air: the dark part. The face is where the bright rock stops.";
+        fb.innerHTML = dx < 0 ? "Still rock there: the bright, grainy part. Move the arrow to where it stops." : "That is already air: the dark part. The face is where the bright rock stops.";
       }
-    });
+    }
   }
 
   // ---------------------------------------------------------------- step 2: the median over the depths, a slope

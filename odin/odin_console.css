@@ -694,3 +694,9 @@ html[data-theme="dark"] {
 /* the drilling table, panel B: the ruler and the five slices at their own size (fonts not scaled) */
 .dt .dt-fix { width: 100%; max-width: 420px; display: block; }
 .dt .dt-h2 { margin-top: 10px; text-transform: none; letter-spacing: 0; font-family: var(--w-font); font-size: 12.5px; font-weight: 600; color: var(--w-text); }
+
+/* the arrow to drag onto the face of the piece (odin_edge.js, step 1; her remark of 2026-12-15) */
+.eb-click { cursor: default; }
+.eb-hd { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--w-hl); z-index: 2; touch-action: none; cursor: ew-resize; }
+.eb-hd::before { content: ""; position: absolute; top: 0; bottom: 0; left: -10px; width: 20px; }
+.eb-hd-k { position: absolute; top: 50%; left: 0; transform: translate(-50%, -50%); background: var(--w-hl); color: var(--w-on-acc); font-size: 14px; font-weight: 700; padding: 7px 10px; border-radius: 16px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.35); letter-spacing: 2px; }
