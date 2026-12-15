@@ -31,6 +31,7 @@ import html
 import importlib.util
 import json
 import os
+import pathlib
 import re
 import shutil
 import sys
@@ -688,18 +689,44 @@ class Experiment(Module):
         from urllib.parse import parse_qs
         self.chosen, self.quizzes, self.sections = list(modules), dict(quizzes), {}
         self.mounted, self.toc = False, None
-        want = (parse_qs(os.environ.get("QUERY_STRING", "")).get("module") or [""])[0]
+        asked = (parse_qs(os.environ.get("QUERY_STRING", "")).get("module") or [""])[0]
+        want = asked
         if want not in self.chosen:
             want = next((m for m in self.chosen if _status(self.quizzes[m])[0] != "done"), self.chosen[0])
         self.first_open = want
+        # the bar on the left (page_nav.js, her request of 2026-12-15): one part of the page at a time, the place in
+        # each part kept. Not in a notebook nor in the checks of the pages (every section open there)
+        self.nav = None
+        if not self.opt["notebook"] and not _check_mode() and _nav_class():
+            saved = dict(self._state().get("nav") or {})
+            cur = asked if asked in self.chosen else saved.get("current", "intro")
+            if cur not in self.chosen + ["intro", "end"]:
+                cur = "intro"
+            self.nav = _nav_class()(title=self.exp["title"], current=cur, pos=dict(saved.get("pos") or {}))
+            self.first_open = cur if cur in self.chosen else None
 
     def start(self):
         import ipywidgets as w
         from IPython.display import display
         self.toc = w.HTML()
+        if self.nav is not None:
+            display(self.nav)
+            self.nav.observe(self._nav_moved, "current")
+            self.nav.observe(lambda _: self._save_state(nav=dict(current=self.nav.current, pos=dict(self.nav.pos))),
+                             "pos")
         super().start()
         self.refresh_toc()
         display(self.toc)
+
+    def _nav_moved(self, change):
+        """A part of the page chosen in the bar: a module is opened (its cells start the first time), the state keeps
+        where the student is."""
+        mid = change["new"]
+        self._save_state(nav=dict(current=mid, pos=dict(self.nav.pos)))
+        s = self.sections.get(mid)
+        if s is not None and not s.is_open:
+            s.open()
+        self.refresh_toc()
 
     def _catch_up(self):
         """(Called once the sample is mounted.) The page is ready: the sections already open start."""
@@ -720,11 +747,22 @@ class Experiment(Module):
                         f"{html.escape(m['title'])}</a></td><td class='st'>about {self._min(m)} min</td>"
                         f"<td class='st {st}'>{html.escape(text)}</td></tr>")
         total = sum(self._min(mods[m]) for m in self.chosen)
+        how = ("They are also in the bar on the left: click one to go to it, and come back to any of them when you "
+               "like, at the place where you left it." if self.nav is not None else
+               "Each module is a section below: its <b>Open</b> button unfolds it, a click on its title here brings "
+               "you to it.")
         self.toc.value = (CSS + f"<div class='mp-box mp-mount mp-toc'><div class='mp-h'>The modules of this page "
-                          f"({len(self.chosen)}, about {total} min)</div>Each module is a section below: its "
-                          f"<b>Open</b> button unfolds it, a click on its title here brings you to it. You may start at "
+                          f"({len(self.chosen)}, about {total} min)</div>{how} You may start at "
                           f"any module: what came before is recalled, and its data can be measured for you."
                           f"<table>{''.join(rows)}</table></div>")
+        if self.nav is not None:
+            items = [dict(id="intro", title="Introduction")]
+            for k, mid in enumerate(self.chosen):
+                st, text = _status(self.quizzes[mid])
+                items.append(dict(id=mid, n=k + 1, title=mods[mid]["title"], stars=_STARS.get(mods[mid].get("level"), ""),
+                                  min=self._min(mods[mid]), st=st, st_text=text))
+            items.append(dict(id="end", title="Your results and Submit"))
+            self.nav.items = items
 
     # ------------------------------------------------------------------ the end of the page (once for all modules)
     def _parts(self):
@@ -809,6 +847,55 @@ class Experiment(Module):
 
 
 _SCROLLER = None
+_STARS = {"HS": "★☆☆", "BSc": "★★☆", "MSc": "★★★"}          # the difficulty of a module (modules.LEVELS)
+_NAV = None
+_NEXT = None
+
+
+def _nav_class():
+    """The widget of the bar on the left (page_nav.js, page_nav.css), or None where anywidget is missing."""
+    global _NAV
+    if _NAV is None:
+        try:
+            import anywidget
+            import traitlets as t
+        except ImportError:
+            _NAV = False
+            return None
+
+        class PageNav(anywidget.AnyWidget):
+            _esm = pathlib.Path(ROOT) / "page_nav.js"
+            _css = pathlib.Path(ROOT) / "page_nav.css"
+            title = t.Unicode("").tag(sync=True)
+            items = t.List().tag(sync=True)
+            current = t.Unicode("intro").tag(sync=True)
+            pos = t.Dict().tag(sync=True)
+        _NAV = PageNav
+    return _NAV or None
+
+
+def _next_button(target, label):
+    """The button at the end of a module when the page has its bar: it goes to the next part (through the bar, in the
+    browser, at once)."""
+    global _NEXT
+    if _NEXT is None:
+        import anywidget
+        import traitlets as t
+
+        class NextPart(anywidget.AnyWidget):
+            _esm = """
+            function render({ model, el }) {
+              el.className += " mp-next";
+              const b = document.createElement("button");
+              b.textContent = model.get("label");
+              b.onclick = () => window.dispatchEvent(new CustomEvent("mp-nav-go", { detail: model.get("target") }));
+              el.appendChild(b);
+            }
+            export default { render };"""
+            target = t.Unicode("").tag(sync=True)
+            label = t.Unicode("").tag(sync=True)
+        _NEXT = NextPart
+    return _NEXT(target=target, label=label)
 
 
 _FOLDER = None
@@ -917,6 +1004,18 @@ class Section(Module):
                 self._catch_up()
             return
         self.head = w.HTML(self._head_html(), layout=w.Layout(flex="1 1 auto"))
+        if self.X.nav is not None:
+            # the page has its bar: the module is shown when chosen there, and its end leads to the next part
+            ids = self.X.chosen
+            k = ids.index(self.mod["id"])
+            nxt = (_next_button(ids[k + 1], f"Next: module {k + 2}, {self.exp_title(ids[k + 1])} →")
+                   if k + 1 < len(ids) else _next_button("end", "Next: your results and Submit →"))
+            self.btn = None
+            self.gate = w.VBox()
+            self.foot = w.HBox([nxt], layout=w.Layout(justify_content="flex-end", margin="10px 0 0 0"))
+            self.body = w.VBox([self.gate, self.foot], layout=w.Layout(display="none", padding="0 0 12px 0"))
+            display(w.VBox([self.head, self.body]).add_class("mp-sec"))
+            return
         self.btn = w.Button(description="Open", icon="chevron-down", layout=w.Layout(width="auto"))
         self.btn.on_click(lambda _: self.fold() if self.is_open else self.open())
         self.gate = w.VBox()
@@ -938,24 +1037,31 @@ class Section(Module):
         display(w.VBox([w.HBox([self.head, self.btn], layout=w.Layout(align_items="center")), self.body])
                 .add_class("mp-sec"))
 
+    def exp_title(self, mid):
+        return next(m["title"] for m in self.exp["modules"] if m["id"] == mid)
+
     def open(self):
         import ipywidgets as w
         self.is_open = True
         self.body.layout.display = None
-        self.btn.description, self.btn.icon = "Fold", "chevron-up"
+        if self.btn is not None:
+            self.btn.description, self.btn.icon = "Fold", "chevron-up"
         if not self.started:
             self._opened()
             if self.X.mounted:
                 self.prepare()
             else:
-                self.gate.children = [w.HTML(CSS + "<div class='mp-box mp-wait'>Mount the sample first, at the top of "
-                                             "the page: this module starts as soon as it is mounted.</div>")]
+                where = ("in the <a href='#sec-intro'>Introduction</a> (the bar on the left)" if self.X.nav is not None
+                         else "at the top of the page")
+                self.gate.children = [w.HTML(CSS + f"<div class='mp-box mp-wait'>Mount the sample first, {where}: this "
+                                             "module starts as soon as it is mounted.</div>")]
         self.X.refresh_toc()
 
     def fold(self, to_next=False):
         self.is_open = False
         self.body.layout.display = "none"
-        self.btn.description, self.btn.icon = "Open", "chevron-down"
+        if self.btn is not None:
+            self.btn.description, self.btn.icon = "Open", "chevron-down"
         self.head.value = self._head_html()
         self.X.refresh_toc()
         # folded from its end (her request of 2026-12-11): the page goes to the start of the next module (of this one,

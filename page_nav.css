@@ -1,0 +1,47 @@
+/* The bar of a page of several modules (page_nav.js). Fixed on the left; the page keeps its column on the right. */
+/* the page (the body is the column of the cells, twin.css: 1120 px and its padding) moves right of the bar */
+body.mp-has-nav { margin-left: max(264px, calc((100vw - 1176px) / 2)) !important; margin-right: auto !important;
+  max-width: min(1176px, calc(100vw - 272px)) !important; box-sizing: border-box; }
+#mp-nav { position: fixed; left: 0; top: 0; bottom: 0; width: 256px; box-sizing: border-box; overflow-y: auto; z-index: 900;
+  padding: 18px 10px 24px 14px; background: var(--tw-soft, #ECEEE8); border-right: 1px solid var(--tw-line, #D5D9D1);
+  font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; gap: 4px; }
+#mp-nav .mp-nav-top { padding: 0 6px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--tw-line, #D5D9D1); }
+#mp-nav .mp-nav-top .k { font-family: "IBM Plex Mono", Consolas, monospace; font-size: 11px; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--tw-muted, #566057); }
+#mp-nav .mp-nav-top .t { font-weight: 700; font-size: 14.5px; line-height: 1.3; color: var(--tw-text, #1B1F24); margin-top: 3px; }
+#mp-nav .mp-nav-it { display: flex; gap: 10px; align-items: flex-start; text-align: left; width: 100%; box-sizing: border-box;
+  border: 1px solid transparent; background: transparent; border-radius: 10px; padding: 8px 8px; cursor: pointer;
+  color: var(--tw-text, #1B1F24); font: inherit; }
+#mp-nav .mp-nav-it:hover { background: var(--tw-card, rgba(255, 255, 255, .6)); border-color: var(--tw-line, #D5D9D1); }
+#mp-nav .mp-nav-it.on { background: #fff; border-color: var(--tw-line2, #BFC5BC); box-shadow: 0 1px 3px rgba(11, 22, 38, .08); }
+#mp-nav .n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px;
+  font-weight: 700; background: var(--tw-line, #D5D9D1); color: var(--tw-text, #1B1F24); margin-top: 1px; }
+#mp-nav .n.ic { font-style: italic; font-family: Georgia, serif; }
+#mp-nav .mp-nav-it.on .n { background: #F2C230; color: #1B1F24; }
+#mp-nav .mp-nav-it.done .n { background: #2FB862; color: #fff; }
+#mp-nav .tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+#mp-nav .ti { font-size: 14px; font-weight: 600; line-height: 1.3; }
+#mp-nav .m, #mp-nav .s { font-size: 12px; color: var(--tw-muted, #566057); line-height: 1.35; }
+#mp-nav .mp-nav-it.done .s { color: #1E8A4A; }
+#mp-nav .mp-nav-it.started .s { color: #9A6A00; }
+/* the button at the end of a module (page_nav: "Next") */
+.mp-next { display: flex; justify-content: flex-end; }
+.mp-next button { border: 0; border-radius: 8px; background: #1B1F24; color: #fff; padding: 8px 16px; font: 600 14px "IBM Plex Sans", "Segoe UI", sans-serif; cursor: pointer; }
+.mp-next button:hover { background: #000; }
+/* a narrow window: the bar becomes a strip of numbers */
+@media (max-width: 1000px) {
+  #mp-nav { width: 58px; padding: 12px 6px; }
+  #mp-nav .mp-nav-top, #mp-nav .tx { display: none; }
+  #mp-nav .mp-nav-it { justify-content: center; padding: 8px 4px; }
+  body.mp-has-nav { margin-left: 62px !important; max-width: calc(100vw - 66px) !important; }
+}
+/* the dark view (twin.css, html[data-theme="dark"]) */
+html[data-theme="dark"] #mp-nav { background: #161C25; border-color: #2A3442; }
+html[data-theme="dark"] #mp-nav .mp-nav-it.on { background: #232C38; border-color: #3A4656; box-shadow: none; }
+html[data-theme="dark"] #mp-nav .mp-nav-it:hover { background: #1A212B; border-color: #2A3442; }
+html[data-theme="dark"] #mp-nav .n { background: #2A3442; color: #E3E8EF; }
+html[data-theme="dark"] #mp-nav .mp-nav-it.on .n { background: #FFC94A; color: #11161D; }
+html[data-theme="dark"] #mp-nav .mp-nav-it.done .n { background: #4ADE80; color: #11161D; }
+html[data-theme="dark"] #mp-nav .mp-nav-it.done .s { color: #4ADE80; }
+html[data-theme="dark"] #mp-nav .mp-nav-it.started .s { color: #FFC94A; }
+html[data-theme="dark"] .mp-next button { background: #FFC94A; color: #11161D; }
