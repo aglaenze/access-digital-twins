@@ -1160,6 +1160,7 @@ def game_hunt(M):
                 dy = max(GAME_DY_MM, float(rec.pixel))
                 r0 = max(0.06, float(rec.pixel))
                 k["check"] = [round(float(rec.value(k["x"], k["y"] + j * dy, k["z"], r0)), 4) for j in (-2, -1, 0, 1, 2)]
+                k["check_dy"] = round(dy, 4)
                 cs[i] = k
                 M._save_state(game_cards=cs)
                 refresh()

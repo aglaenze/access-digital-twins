@@ -690,3 +690,7 @@ html[data-theme="dark"] {
 .bp .nt-stop { display: block; background: transparent; color: var(--w-text); border: 1px solid var(--w-line2); border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer; margin-top: 6px; text-align: left; white-space: normal; }
 .bp .nt-stop:hover { border-color: var(--w-red); }
 .bp .nt-stop.armed { border-color: var(--w-red); color: var(--w-red); font-weight: 600; }
+
+/* the drilling table, panel B: the ruler and the five slices at their own size (fonts not scaled) */
+.dt .dt-fix { width: 100%; max-width: 420px; display: block; }
+.dt .dt-h2 { margin-top: 10px; text-transform: none; letter-spacing: 0; font-family: var(--w-font); font-size: 12.5px; font-weight: 600; color: var(--w-text); }
