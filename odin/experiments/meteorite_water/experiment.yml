@@ -386,10 +386,14 @@ modules:
           - "A mixture attenuates as the sum of its parts: $\\Sigma = \\Sigma_\\text{clast} + f\\,\\Sigma_\\text{water}$, so $f = (\\Sigma - \\Sigma_\\text{clast}) / \\Sigma_\\text{water}$ by volume, about $f/3$ by mass."
       - title: "Objection 1: the blur"
         questions: [Q2, Q3]
-        method: Corrected the Σ of your card with the blur you measured, and checked which published values can be compared with yours.
+        method: >-
+          Fitted the voxels of your grain with a ball blurred by the b you measured on an edge, redid the fit with
+          other b, summed the excess of Σ around the grain, and checked which published values compare with yours.
         know:
-          - "$\\Sigma_\\text{true} = \\Sigma_\\text{matrix} + (\\Sigma_\\text{card} - \\Sigma_\\text{matrix}) / k$, with $k$ the fraction of the contrast kept."
-          - "Compare only values taken with the same neutrons (the same wavelength)."
+          - "A single number read in a ball mixes the grain with its blurred rim: fit all the voxels with a model of the blur instead."
+          - "Once blurred, a small rich grain and a larger poorer one look alike: the voxels alone cannot fix Σ, an independent measure of the blur $b$ (a sharp edge) does, and its error bar enters that of Σ."
+          - "The blur moves the excess, it does not remove it: $\\int (\\Sigma - \\Sigma_\\text{matrix})\\, dV$ over a ball large enough is the same with any blur. The amount of water is sure; its concentration goes as $1/d^3$."
+          - "Compare only values taken with the same neutrons (the same wavelength): a ratio grain / matrix changes with λ too."
       - title: "Objection 2: the error bar"
         questions: [Q4, Q5]
         method: Measured the scatter of Σ over the voxels of your grain.

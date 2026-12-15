@@ -3648,11 +3648,102 @@ def blur_k(M):
     return 1 - 2 ** (-(120 / b_um) ** 2), b_um, src
 
 
+# --------------------------------------------------------------------------- module 5, part 2: objection 1, the blur
+# Her request of 2026-12-15 (the old bench was only obvious moves): the student fits the voxels of his own grain
+# with a ball of diameter d and excess ΔΣ, blurred by his b. Checked on her tomography (512 px, the card at
+# (0.30, -4.98, -0.50), an H-rich region of 0.15 mm, true Σ 2.735 cm⁻¹ in ODIN's beam; scratchpad obj1c.py,
+# 2026-12-15): the card (ball of 0.06 mm) reads 1.87, the central voxels about 2.4; the fit gives d = 0.155 mm,
+# Σ = 2.36 with b = 60 µm, but 2.01 / 2.13 / 2.65 / 3.21 with b = 40 / 50 / 70 / 80 µm for a χ² that hardly changes
+# (the voxels alone cannot tell a small rich grain from a larger poorer one: the blur measured on an edge decides);
+# the sum of the excess ∫(Σ − Σ_matrix) dV over a ball of 0.15-0.20 mm is 0.0039-0.0043 mm³·cm⁻¹ (true: 0.0039) and
+# stays so when the voxels are blurred 60 or 120 µm more (the center falls from 2.4 to 1.25): the blur moves the
+# excess, it does not remove it.
+GV_HALF, GV_FIT = 0.36, 0.25            # mm: half the block read around the grain; the radius of the voxels fitted
+GV_EXTRA = (0, 30, 60, 90, 120)         # µm of blur added on purpose (the step "what the blur cannot change")
+GV_R = np.round(np.arange(0.0, 0.3001, 0.01), 3)       # mm: radii of the sums of the excess
+_GV = {}
+
+
+def ball_blurred(r, d, b):
+    """A ball of diameter d (mm), excess 1, blurred by an isotropic gaussian of FWHM b (mm), at the distance r (mm)
+    from its center (exact: the convolution of a ball with a 3D gaussian)."""
+    from scipy.special import erf
+    s, R = b / 2.3548, d / 2
+    r = np.maximum(np.asarray(r, float), 1e-6)
+    return (0.5 * (erf((R - r) / (np.sqrt(2) * s)) + erf((R + r) / (np.sqrt(2) * s)))
+            - s / r / np.sqrt(2 * np.pi) * (np.exp(-(r - R) ** 2 / (2 * s * s)) - np.exp(-(r + R) ** 2 / (2 * s * s))))
+
+
+def grain_voxels(M):
+    """The voxels around the student's grain (best_card): dict(pts=[(r mm, Σ)] within GV_FIT of its center, bg (the
+    matrix around, median beyond 0.3 mm), sd (the noise of one voxel there), sums={µm added: [∫(Σ − bg) dV over
+    a ball of radius GV_R, mm³·cm⁻¹]}, prof={µm added: [mean Σ in shells of 0.015 mm]}, center, pixel); None
+    without a tomography or a card."""
+    from scipy.ndimage import gaussian_filter
+    c = best_card(M)
+    try:
+        rec = reconstruction(M)
+    except ValueError:
+        return None
+    if not c:
+        return None
+    key = (id(rec), round(c["x"], 4), round(c["y"], 4), round(c["z"], 4))
+    if key in _GV:
+        return _GV[key]
+    p = float(rec.pixel)
+    ax = np.arange(-GV_HALF, GV_HALF + 1e-9, p)
+    ny = int(np.ceil(GV_HALF / p))
+    X, Z = np.meshgrid(c["x"] + ax, c["z"] + ax)
+    row = rec._row(c["y"])
+    V = np.array([rec._bp([min(rec.n - 1, max(0, row + k))], X.ravel(), Z.ravel()).reshape(X.shape)
+                  for k in range(-ny, ny + 1)])
+    I = np.stack(np.indices(V.shape), -1).astype(float)
+    # the center: the brightest (smoothed) point within 0.1 mm of the card, then the centroid of its excess
+    Vs = gaussian_filter(V, 1.0)
+    c0 = (np.array(V.shape) - 1) / 2
+    near = ((I - c0) ** 2).sum(-1) < (0.1 / p) ** 2
+    j = np.array(np.unravel_index(np.where(near, Vs, -9).argmax(), V.shape), float)
+    wgt = np.clip(Vs - (Vs[tuple(j.astype(int))] + np.median(V)) / 2, 0, None) * (((I - j) ** 2).sum(-1) < (0.1 / p) ** 2)
+    cen = (I * wgt[..., None]).sum((0, 1, 2)) / max(wgt.sum(), 1e-9)
+    R = p * np.sqrt(((I - cen) ** 2).sum(-1))
+    far = R > 0.3
+    bg, sd = float(np.median(V[far])), float(np.std(V[far]))
+    m = R < GV_FIT
+    out = dict(pts=[[round(float(a), 4), round(float(v), 3)] for a, v in zip(R[m], V[m])], bg=bg, sd=sd, pixel=p,
+               sums={}, prof={}, shells=[round(float(x), 4) for x in np.arange(0.0075, 0.3, 0.015)])
+    for eb in GV_EXTRA:
+        W = gaussian_filter(V, eb / 1000 / 2.3548 / p) if eb else V
+        out["sums"][eb] = [round(float((W[R < rr] - bg).sum() * p ** 3), 6) for rr in GV_R]
+        out["prof"][eb] = [round(float(W[(R >= a - 0.0075) & (R < a + 0.0075)].mean()), 3) for a in out["shells"]]
+    _GV.clear()
+    _GV[key] = out
+    return out
+
+
+def grain_fit(gv, b_um):
+    """The best ball (d mm, Σ cm⁻¹, χ²) for the voxels of grain_voxels, blurred by b (µm): ΔΣ is linear, so for each
+    d the best amplitude is exact; d on a grid of 0.005 mm."""
+    r = np.array([q[0] for q in gv["pts"]])
+    y = np.array([q[1] for q in gv["pts"]]) - gv["bg"]
+    best = None
+    for d in np.arange(0.05, 0.2501, 0.005):
+        f = ball_blurred(r, d, b_um / 1000)
+        a = float((f * y).sum() / (f * f).sum())
+        chi = float(((y - a * f) ** 2).sum() / gv["sd"] ** 2)
+        if best is None or chi < best[2]:
+            best = (float(d), gv["bg"] + a, chi)
+    return best
+
+
 def corrected_sigma(M):
-    """Σ of the student's best grain corrected for the blur with his own edge: matrix + excess / k (her decision of
-    2026-12-11: the ratio published at ICON is not used to correct, its spectrum is not ODIN's)."""
+    """Σ of the student's best grain corrected for the blur: the ball that fits the voxels of his grain, blurred by
+    the b he measured on the edge (module 4); her request of 2026-12-15, in place of matrix + excess / k with a grain
+    of 0.12 mm assumed. Without the voxels (no tomography), the old way."""
     t = M.truth
     c = best_card(M) or dict(sigma=t["sigma_h1"] * 0.8, matrix=t["sigma_matrix"])
+    gv = grain_voxels(M) if best_card(M) else None
+    if gv:
+        return grain_fit(gv, blur_k(M)[1])[1]
     k = blur_k(M)[0]
     return c["matrix"] + (c["sigma"] - c["matrix"]) / k
 
@@ -3682,10 +3773,10 @@ def matrix_by_color(M):
 
 
 def blur_bench(M):
-    """Objection 1, the blur, and the comparison with the published values (her decision of 2026-12-11):
-    odin_console.BlurBench. A: the correction with the face of the piece (k from the edge of module 4), found by
-    dragging. B: Naver et al. like with like: their Σ are at 25 meV (1.8 Å); ODIN measures the matrix at that
-    wavelength in the color images of module 4, and its average over ODIN's spectrum is another number."""
+    """Objection 1, the blur, and the comparison with the published values: odin_console.BlurBench, five tabs (her
+    request of 2026-12-15, see odin_blur.js): the voxels of the grain (grain_voxels), its fit with a blurred ball, the
+    same fit for other b, the sum of the excess that the blur cannot change, and Naver et al. like with like (their
+    Σ are at 25 meV, 1.8 Å; the ratio grain / matrix of ODIN's whole pulse is another number)."""
     import ipywidgets as w
     from IPython.display import display
     from odin_console import BlurBench
@@ -3700,7 +3791,11 @@ def blur_bench(M):
     sh = _sigma_of(M, "H-rich region 1", lf)
     sm18, sh18 = (float(v[0]) for v in (_sigma_of(M, "matrix", [1.8]), _sigma_of(M, "H-rich region 1", [1.8])))
     meas = matrix_by_color(M)
-    wd = BlurBench(ctx=dict(sigma=float(c["sigma"]), matrix=float(c["matrix"]), k=k, b=b_um, d=0.12, b_src=src,
+    gv = grain_voxels(M) or {}
+    vox = dict(pts=gv["pts"], bg=gv["bg"], sd=gv["sd"], pixel=gv["pixel"], shells=gv["shells"],
+               prof={str(e): v for e, v in gv["prof"].items()}, sums={str(e): v for e, v in gv["sums"].items()},
+               rgrid=[float(r) for r in GV_R], card=float(c["sigma"])) if gv else {}
+    wd = BlurBench(ctx=dict(**vox, sigma=float(c["sigma"]), matrix=float(c["matrix"]), k=k, b=b_um, d=0.12, b_src=src,
                             icon_h1=float(t["icon_h1"]), icon_matrix=float(t["icon_matrix"]),
                             sigma_matrix=float(t["sigma_matrix"]), lam_mean=float(t["lam_mean"]),
                             lam=[float(v) for v in lf], sig_matrix=[float(v) for v in sm],

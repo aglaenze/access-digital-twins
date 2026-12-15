@@ -681,3 +681,7 @@ html[data-theme="dark"] {
 .bs-chain div { position: relative; padding-left: 22px; margin: 3px 0; }
 .bs-chain i { position: absolute; left: 0; font-style: normal; font-weight: 700; color: var(--w-cyan); }
 .su-why { margin-top: 6px; font-size: 13px; color: var(--w-text2); line-height: 1.5; font-weight: 400; }
+
+/* the answers of the questions of the blur bench (odin_blur.js): sentences, on several lines if needed */
+.bp.bb .eb-q .bp-seg { white-space: normal; text-align: left; font-weight: 400; max-width: 100%; line-height: 1.4; height: auto; padding: 6px 10px; }
+.bp.bb .su-t td { padding: 1px 10px 1px 0; }
