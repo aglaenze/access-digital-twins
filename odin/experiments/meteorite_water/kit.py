@@ -2730,12 +2730,18 @@ def _cards(M):
     return list(M._state().get("cards") or [])
 
 
+# what module 3 asks of the student, done by Maja (her remark of 2026-12-15: her cards must follow that instruction):
+# bright spots, then a faintly bright one and a dark one, for comparison (the cards say so)
 MAJA_SPOTS = [("H-rich region 1", "a large bright grain"), ("H-rich region 2", "a bright grain"),
               ("H-rich region 3", "a small bright grain"), ("Fe-Ti oxide", "a faintly bright grain"),
-              ("apatite", "a speck"), ("matrix", "plain matrix")]
-# the last three are for comparison, as module 3 asks the student (a faintly bright one, a dark one): their ratio near
-# 1 is expected, and the cards say so (her question of 2026-12-15: why three cards near 1?)
-MAJA_COMPARE = ("a faintly bright grain", "a speck", "plain matrix")
+              ("plagioclase", "a dark grain")]
+MAJA_COMPARE = ("a faintly bright grain", "a dark grain")
+
+
+def _maja_current(cs):
+    """False for Maja's cards saved before 2026-12-15 (a speck and plain matrix): they are made again."""
+    return not cs or not all(c.get("who") == "Maja" for c in cs) or \
+        [c.get("label") for c in cs] == [lab for _, lab in MAJA_SPOTS]
 
 
 def maja_cards(M, blur_mm=0.15):
@@ -2781,14 +2787,16 @@ def grain_cards(M):
     from IPython.display import HTML, display
     chosen = getattr(getattr(M, "X", None), "chosen", None) or []
     cs = _cards(M)
+    if cs and not _maja_current(cs):
+        cs = []
     if not cs and "m3_tomography" not in chosen:
         # module 3 not done: Maja's cards (her remark of 2026-12-10), measured on her own tomography
         cs = maja_cards(M)
         M._save_state(cards=cs)
     if cs and all(c.get("who") == "Maja" for c in cs):
         maja(M.renumber("You have not collected cards in module 3: here are mine, from my tomography of this piece. "
-                        "Three bright spots, and three for comparison: a faintly bright grain, a speck and plain matrix "
-                        "(a ratio near 1 is what the matrix itself gives). A ball of 0.06 mm "
+                        "Three bright spots, then, for comparison, a faintly bright grain and a dark "
+                        "one. A ball of 0.06 mm "
                         "radius on each spot, the matrix 0.4 to 0.6 mm around it."))
     if not cs:
         display(HTML(M.renumber("<div style='padding:10px 14px;border-radius:10px;background:#FFF6DB;border:1px solid #E8C766'>"
@@ -3339,7 +3347,7 @@ def mixer(M):
 def water_cards(M):
     """The cards for module 5: the student's, else Maja's (saved), else Maja's made now. Returns (cards, Maja's?)."""
     cs = _cards(M)
-    if not cs:
+    if not cs or not _maja_current(cs):
         cs = maja_cards(M)
         M._save_state(cards=cs)
     return cs, all(c.get("who") == "Maja" for c in cs)
