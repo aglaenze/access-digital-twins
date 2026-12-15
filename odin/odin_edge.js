@@ -1,7 +1,7 @@
 // "Why does a small grain look fainter?" (kit.edge_lab, module 4 of the meteorite, part 2; her requests of 2026-12-10:
-// more sophisticated, more visual, and of 2026-12-15: one tab per step, something to do in each). Four tabs, the
+// more sophisticated, more visual, and of 2026-12-15: one tab per step, something to do in each). Three tabs, the
 // steps of the idea: 1. click on the face of the piece in the slice; 2. take the median of Σ over more and more
-// depths: the noise goes, the slope stays; 3. fit the slope with a model edge blurred by b, by dragging its two handles
+// depths: the noise goes, the slope stays; then fit the slope with a model edge blurred by b, by dragging its two handles
 // (the bracket between them, from 88 % to 12 % of the step, is b itself, the FWHM); 4. a grain of size d, sharp and
 // blurred by b, with its profile and what its center keeps (1 - 2^-(d/b)^2, exact for a disk blurred by a Gaussian).
 // Everything is drawn here; Python only keeps b and d (on release).
@@ -77,23 +77,22 @@ function render({ model, el: root }) {
   root.classList.add("bp", "eb");
   el("div", { class: "bp-h", text: "The blur of your tomography · measured on an edge" }, root);
 
-  // ---------------------------------------------------------------- the four steps, as tabs (her request of
+  // ---------------------------------------------------------------- the three steps, as tabs (her request of
   // 2026-12-15: one tab per step, with something to do in each; the strip of the idea is the row of tabs)
   const heads = el("div", { class: "eb-strip eb-tabs", role: "tablist" }, root);
   const body = el("div", { class: "eb-body" }, root);
   const steps = [
     ["A face of the piece is a <b>sharp step</b>: rock, then air.", "M6 10 H26 V34 H46"],
-    ["Your tomography shows it as a <b>slope</b>: every image is blurred.", "M6 10 C24 10 26 34 46 34"],
-    ["The <b>width of the slope</b> is the blur <b>b</b> of your tomography.", "M6 10 C24 10 26 34 46 34"],
+    ["Your tomography shows it as a <b>slope</b>: its <b>width</b> is the blur <b>b</b> of your tomography.", "M6 10 C24 10 26 34 46 34"],
     ["A grain narrower than a few <b>b</b> is mixed with the matrix: its <b>center looks fainter</b>.", ""],
   ];
-  const tabs = [], panes = [], done = [false, false, false, false];
+  const tabs = [], panes = [], done = [false, false, false];
   steps.forEach(([t, d], k) => {
     const s = el("button", { class: "eb-step eb-tab", role: "tab", type: "button" }, heads);
     const g = sv("svg", { viewBox: "0 0 52 44", class: "eb-ico" }, s);
-    if (k < 3) {
+    if (k < 2) {
       sv("path", { d, fill: "none", stroke: k ? "var(--w-cyan)" : "var(--w-text2)", "stroke-width": 2.4 }, g);
-      if (k === 2) {
+      if (k === 1) {
         sv("line", { x1: 17, x2: 35, y1: 40, y2: 40, stroke: "var(--w-hl)", "stroke-width": 2 }, g);
         sv("line", { x1: 17, x2: 17, y1: 36, y2: 44, stroke: "var(--w-hl)", "stroke-width": 2 }, g);
         sv("line", { x1: 35, x2: 35, y1: 36, y2: 44, stroke: "var(--w-hl)", "stroke-width": 2 }, g);
@@ -187,88 +186,20 @@ function render({ model, el: root }) {
     }
   }
 
-  // ---------------------------------------------------------------- step 2: the median over the depths, a slope
+  // ---------------------------------------------------------------- step 2: the median over the depths shows a
+  // slope; fit it (her remark of 2026-12-15: the former steps 2 and 3, merged: the slider of the depths, then the handles)
   const br = c.band_rows;
-  {
-    const p = panes[1], grid = el("div", { class: "eb-two" }, p);
-    const left = el("div", { class: "bp-p" }, grid), right = el("div", { class: "eb-side" }, grid);
-    el("div", { class: "bp-h", text: "Σ across the face, at each x" }, left);
-    const W = 420, Hh = 250, L = 46, R = 12, T = 12, B = 34;
-    const g = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, class: "eb-plot" }, left);
-    const xs = br ? br.x : [], nR = br ? br.rows.length : 1;
-    const top = (c.c || 0) + c.a, ymax = 1.6 * top, ymin = -0.45 * top;
-    const xmin = xs[0], xmax = xs[xs.length - 1];
-    const PX = (x) => L + (W - L - R) * (x - xmin) / (xmax - xmin), PY = (y) => T + (Hh - T - B) * (1 - (y - ymin) / (ymax - ymin));
-    for (let k = 0; k <= 4; k++) {
-      const y = ymin + (ymax - ymin) * k / 4;
-      sv("line", { x1: L, x2: W - R, y1: PY(y), y2: PY(y), stroke: "var(--w-line)" }, g);
-      sv("text", { x: L - 6, y: PY(y) + 4, "text-anchor": "end", class: "eb-tk", text: y.toFixed(1) }, g);
-    }
-    for (let x = Math.ceil(xmin * 5) / 5; x <= xmax + 1e-9; x += 0.2)
-      sv("text", { x: PX(x), y: Hh - B + 16, "text-anchor": "middle", class: "eb-tk", text: x.toFixed(1) }, g);
-    sv("text", { x: (L + W - R) / 2, y: Hh - 4, "text-anchor": "middle", class: "eb-ax", text: "x across the face (mm)" }, g);
-    sv("text", { x: 12, y: (T + Hh - B) / 2, "text-anchor": "middle", class: "eb-ax", transform: `rotate(-90 12 ${(T + Hh - B) / 2})`, text: "Σ (cm⁻¹)" }, g);
-    sv("path", { d: `M${PX(xmin)} ${PY(top)} H${PX(c.z0)} V${PY(c.c || 0)} H${PX(xmax)}`, fill: "none", stroke: "var(--w-muted)", "stroke-dasharray": "4 3" }, g);
-    const dots = sv("g", {}, g);
-    el("div", { class: "eb-leg", html: "<span><i style='background:var(--w-red);border-radius:50%'></i>median of Σ over the depths taken</span><span><i style='border-top:2px dashed var(--w-muted)'></i>a perfectly sharp face</span>" }, left);
-    todo(right, "One depth of your slice is noisy. <b>Drag the slider</b>: at each x, take the median of Σ over more and more depths.");
-    const row = el("div", { class: "eb-drow" }, right);
-    el("span", { class: "eb-gt", text: "depths" }, row);
-    const nIn = el("input", { type: "range", min: "1", max: String(nR), step: "1", value: "1", class: "eb-range" }, row);
-    const nOut = el("b", { class: "eb-dval" }, row);
-    const noise = el("div", { class: "eb-big" }, right);
-    const q = el("div", { class: "eb-q" }, right);
-    const fb = el("div", { class: "eb-fb" }, right);
-    const nx2 = next(right, 1);
-    nx2.style.visibility = "hidden";
-    let maxN = 1;
-    function draw() {
-      const n = +nIn.value;
-      maxN = Math.max(maxN, n);
-      dots.innerHTML = "";
-      const air = [];
-      xs.forEach((x, i) => {
-        const v = median(br.rows.slice(0, n).map((r) => r[i]));
-        if (x > c.z0 + 0.15) air.push(v);
-        sv("circle", { cx: PX(x), cy: PY(clamp(v, ymin, ymax)), r: 3, fill: "var(--w-red)", stroke: "var(--w-on-acc)", "stroke-width": 0.8 }, dots);
-      });
-      const sd = Math.sqrt(air.reduce((a, v) => a + v * v, 0) / Math.max(1, air.length));
-      nOut.textContent = `${n} of ${nR}`;
-      noise.innerHTML = `Scatter in the air: <b>± ${sd.toFixed(2)} cm⁻¹</b> <span>(Σ = 0 there)</span>`;
-      q.style.visibility = maxN >= nR ? "visible" : "hidden";
-    }
-    q.innerHTML = "<div class='eb-q-h'>With all the depths: at the face, the points…</div>";
-    const opts = [["jump at once, like the dashed line", false], ["rise over a short width: a slope", true]];
-    opts.forEach(([t, ok]) => {
-      const b = el("button", { class: "bp-seg", type: "button", text: t }, q);
-      b.onclick = () => {
-        q.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
-        if (ok) {
-          fb.className = "eb-fb ok";
-          fb.innerHTML = "Yes: the noise is gone, and the face is still a slope. That is the blur of your tomography: no image is perfectly sharp.";
-          nx2.style.visibility = "visible";
-          finish(1);
-        } else {
-          fb.className = "eb-fb no";
-          fb.innerHTML = `Look near x = ${c.z0.toFixed(2)} mm: a point sits between the levels of the rock and of the air: the drop takes a width.`;
-        }
-      };
-    });
-    nIn.addEventListener("input", draw);
-    if (br) draw();
-  }
-
-  // ---------------------------------------------------------------- step 3: fit the slope
   let drawGrain = () => {};
   {
-    const p = panes[2], grid = el("div", { class: "eb-two" }, p);
+    const p = panes[1], grid = el("div", { class: "eb-two" }, p);
     const p2 = el("div", { class: "bp-p" }, grid), right = el("div", { class: "eb-side" }, grid);
-    el("div", { class: "bp-h", text: "Fit the slope: drag a yellow handle" }, p2);
+    el("div", { class: "bp-h", text: "Σ across the face, at each x" }, p2);
     const W = 420, Hh = 250, L = 46, R = 12, T = 12, B = 34;
     const g2 = sv("svg", { viewBox: `0 0 ${W} ${Hh}`, class: "eb-plot" }, p2);
     const base = c.c || 0, top = base + c.a;
-    const zs = c.z, ps = c.p, xmin = Math.min(...zs), xmax = Math.max(...zs);
-    const ymax = 1.18 * Math.max(top, ...ps), ymin = Math.min(0, ...ps) - 0.05 * ymax;
+    const zs = c.z, ps = c.p, xsB = br ? br.x : [], nR = br ? br.rows.length : 0;
+    const xmin = Math.min(...zs, ...xsB), xmax = Math.max(...zs, ...xsB);
+    const ymax = nR ? 1.6 * top : 1.18 * Math.max(top, ...ps), ymin = nR ? -0.45 * top : Math.min(0, ...ps) - 0.05 * ymax;
     const PX = (x) => L + (W - L - R) * (x - xmin) / (xmax - xmin), PY = (y) => T + (Hh - T - B) * (1 - (y - ymin) / (ymax - ymin));
     const IX = (px) => xmin + (px - L) / (W - L - R) * (xmax - xmin);
     for (let k = 0; k <= 4; k++) {
@@ -281,15 +212,33 @@ function render({ model, el: root }) {
     sv("text", { x: (L + W - R) / 2, y: Hh - 4, "text-anchor": "middle", class: "eb-ax", text: "x across the face (mm)" }, g2);
     sv("text", { x: 12, y: (T + Hh - B) / 2, "text-anchor": "middle", class: "eb-ax", transform: `rotate(-90 12 ${(T + Hh - B) / 2})`, text: "Σ (cm⁻¹)" }, g2);
     sv("path", { d: `M${PX(xmin)} ${PY(top)} H${PX(c.z0)} V${PY(base)} H${PX(xmax)}`, fill: "none", stroke: "var(--w-muted)", "stroke-dasharray": "4 3" }, g2);
-    ps.forEach((v, i) => sv("circle", { cx: PX(zs[i]), cy: PY(v), r: 3.2, fill: "var(--w-red)", stroke: "var(--w-on-acc)", "stroke-width": 0.8 }, g2));
+    const dots = sv("g", {}, g2);
     const curve = sv("path", { fill: "none", stroke: "var(--w-cyan)", "stroke-width": 2.6 }, g2);
     const brk = sv("g", {}, g2);
     const hL = sv("circle", { r: 7, class: "eb-h" }, g2), hR = sv("circle", { r: 7, class: "eb-h" }, g2);
-    el("div", { class: "eb-leg", html: "<span><i style='background:var(--w-red);border-radius:50%'></i>your tomography</span><span><i style='border-top:2px dashed var(--w-muted)'></i>a perfectly sharp face</span><span><i style='background:var(--w-cyan)'></i>the sharp face, blurred by b</span>" }, p2);
-    todo(right, "<b>Drag a yellow handle</b> until the blue curve follows your points <b>on the slope</b>, not only their two levels.");
+    el("div", { class: "eb-leg", html: "<span><i style='background:var(--w-red);border-radius:50%'></i>median of Σ over the depths taken</span><span><i style='border-top:2px dashed var(--w-muted)'></i>a perfectly sharp face</span><span><i style='background:var(--w-cyan)'></i>the sharp face, blurred by b</span>" }, p2);
+    todo(right, "<b>1.</b> One depth of your slice is noisy. <b>Drag the slider</b>: at each x, the median of Σ over more and more depths. The noise goes; does the face become a jump, or stay a slope?<br><b>2.</b> <b>Drag a yellow handle</b> until the blue curve follows your points <b>on the slope</b>, not only their two levels.");
+    const row = el("div", { class: "eb-drow" }, right);
+    el("span", { class: "eb-gt", text: "depths" }, row);
+    const nIn = el("input", { type: "range", min: "1", max: String(nR + 1), step: "1", value: nR ? "1" : "1", class: "eb-range" }, row);
+    const nOut = el("b", { class: "eb-dval" }, row);
+    const noise = el("div", { class: "eb-big" }, right);
     const bRead = el("div", { class: "eb-big" }, right);
-    el("div", { class: "eb-cap", html: "b is the width over which the slope rises from 12 % to 88 % of the step. Your points: the median over all the depths, as in step 2, and over 15 slices around this one (less noise)." }, right);
-    next(right, 2);
+    el("div", { class: "eb-cap", html: "b is the width over which the slope rises from 12 % to 88 % of the step: the full width at half maximum of the blur. The last stop of the slider also takes 15 slices around this one (even less noise): fit there." }, right);
+    next(right, 1);
+    function drawPts() {
+      const n = +nIn.value;
+      const pts = n > nR ? zs.map((x, i) => [x, ps[i]]) : xsB.map((x, i) => [x, median(br.rows.slice(0, n).map((r) => r[i]))]);
+      dots.innerHTML = "";
+      const air = [];
+      pts.forEach(([x, v]) => {
+        if (x > c.z0 + 0.15) air.push(v);
+        sv("circle", { cx: PX(x), cy: PY(clamp(v, ymin, ymax)), r: 3.2, fill: "var(--w-red)", stroke: "var(--w-on-acc)", "stroke-width": 0.8 }, dots);
+      });
+      const sd = Math.sqrt(air.reduce((a, v) => a + v * v, 0) / Math.max(1, air.length));
+      nOut.textContent = n > nR ? `all ${nR}, and 15 slices around` : `${n} of ${nR}`;
+      noise.innerHTML = `Scatter in the air: <b>± ${sd.toFixed(2)} cm⁻¹</b> <span>(Σ = 0 there)</span>`;
+    }
     function drawFit() {
       const b = model.get("b") / 1000, s = b / 2.3548;
       let d = "";
@@ -317,14 +266,15 @@ function render({ model, el: root }) {
     };
     [hL, hR].forEach((h) => h.addEventListener("pointerdown", (ev) => { drag = true; g2.setPointerCapture(ev.pointerId); ev.preventDefault(); }));
     g2.addEventListener("pointermove", (ev) => { if (drag) toB(ev); });
-    g2.addEventListener("pointerup", () => { if (drag) { drag = false; model.save_changes(); finish(2); } });
+    g2.addEventListener("pointerup", () => { if (drag) { drag = false; model.save_changes(); finish(1); } });
     model.on("change:b", drawFit);
-    drawFit();
+    nIn.addEventListener("input", drawPts);
+    drawPts(); drawFit();
   }
 
-  // ---------------------------------------------------------------- step 4: what the blur does to a grain
+  // ---------------------------------------------------------------- step 3: what the blur does to a grain
   {
-    const p3 = el("div", { class: "bp-p eb-p3" }, panes[3]);
+    const p3 = el("div", { class: "bp-p eb-p3" }, panes[2]);
     todo(p3, "<b>Give the grain a size d</b> with the slider and read what its center keeps. Change <b>b</b> too: the blurred grain follows.");
     const dRow = el("div", { class: "eb-drow" }, p3);
     el("span", { class: "eb-gt", text: "size of the grain d" }, dRow);
@@ -332,13 +282,13 @@ function render({ model, el: root }) {
     const dOut = el("b", { class: "eb-dval" }, dRow);
     dIn.value = String(model.get("d"));
     dIn.addEventListener("input", () => { model.set("d", +dIn.value); drawGrain(); });
-    dIn.addEventListener("change", () => { model.save_changes(); finish(3); });
+    dIn.addEventListener("change", () => { model.save_changes(); finish(2); });
     const bRow = el("div", { class: "eb-drow" }, p3);
-    el("span", { class: "eb-gt", text: "your blur b (step 3)" }, bRow);
+    el("span", { class: "eb-gt", text: "your blur b (step 2)" }, bRow);
     const bIn = el("input", { type: "range", min: "10", max: "300", step: "2", class: "eb-range" }, bRow);
     const bOut = el("b", { class: "eb-dval" }, bRow);
     bIn.addEventListener("input", () => { model.set("b", +bIn.value); drawGrain(); });
-    bIn.addEventListener("change", () => { model.save_changes(); finish(3); });
+    bIn.addEventListener("change", () => { model.save_changes(); finish(2); });
     const row = el("div", { class: "eb-row" }, p3);
     const N = 120, F = 1.2;
     const mk = (t) => { const b = el("div", { class: "eb-gb" }, row); el("div", { class: "eb-gt", text: t }, b); const w = el("div", { class: "bp-wrap eb-sq" }, b); const cv = el("canvas", { class: "bp-cv", width: N, height: N }, w); return [cv, w]; };

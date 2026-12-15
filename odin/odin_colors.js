@@ -123,7 +123,7 @@ function render({ model, el: root }) {
   const ana = el("div", { class: "cr-ana" }, root);
   const a1 = el("div", { class: "bp-p" }, ana); el("div", { class: "bp-h", text: "A · Your rock in colors" }, a1);
   const wC = el("div", { class: "cr-img cr-color" }, a1), cvC = el("canvas", {}, wC), ovC = sv("svg", { class: "cr-ovs", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, wC);
-  el("div", { class: "st-note", html: "Each color is one band of wavelength (blue: 1–2 Å … red: 6–8 Å), scaled to the rock. A grain that stops the slow neutrons more turns <b>blue</b>. <b style='color:var(--w-hl)'>Yellow</b>: the pixels of your grain (the darkest ones inside the small white square). <b style='color:var(--w-cyan)'>Cyan band</b>: the rock around it, the reference the grain is compared with." }, a1);
+  el("div", { class: "st-note", html: "Each color is one band of wavelength (blue: 1–2 Å … red: 6–8 Å), scaled to the rock. A grain that stops the slow neutrons more turns <b>blue</b>. <b style='color:var(--w-hl)'>Yellow</b>: the pixels of your grain (the darkest ones inside the small white circle). <b style='color:var(--w-cyan)'>Cyan band</b>: the rock around it, the reference the grain is compared with." }, a1);
   const a2 = el("div", { class: "bp-p" }, ana); el("div", { class: "bp-h", text: "B · Your grain, color by color" }, a2);
   // her request of 2026-12-14 (the images per color were not clear: the grain covers 3 pixels, 1-3 % darker, and each
   // pixel is noisy by 1-1.5 %): the images averaged over the size of the grain, as the measurement does, by default;
@@ -220,15 +220,16 @@ function render({ model, el: root }) {
     ovC.innerHTML = "";
     const P = (x, y) => [100 * (x - x0) / span, 100 * (1 - (y - y0 + 1) / span)];
     for (const i of D.mask) { const [X, Y] = P(i % n, Math.floor(i / n)); sv("rect", { x: X, y: Y, width: 100 / span, height: 100 / span, fill: "none", stroke: "var(--w-hl)", "stroke-width": 0.6, "vector-effect": "non-scaling-stroke" }, ovC); }
-    // her question of 2026-12-14 ("why two dashed frames?"): the two squares do not mean the same thing. The ring
-    // between them is the rock taken as reference (a cyan band); the small square only bounds where the darkest
-    // pixels of the grain are looked for (thin white line)
+    // round regions since 2026-12-15 (her request: as the cards of the tomography): the ring is the rock taken as
+    // reference (a cyan band, 0.45 to 0.85 mm), the small circle only bounds where the darkest pixels of the grain are
+    // looked for (thin white line, 0.4 mm)
     {
-      const [X1, Y1] = P(D.ix - D.hr, D.iy + D.hr), w1 = 100 * (2 * D.hr + 1) / span;
-      const [X2, Y2] = P(D.ix - D.hb, D.iy + D.hb), w2 = 100 * (2 * D.hb + 1) / span;
-      sv("path", { d: `M${X1},${Y1}h${w1}v${w1}h${-w1}Z M${X2},${Y2}v${w2}h${w2}v${-w2}Z`, "fill-rule": "evenodd",
-                   fill: "rgba(79,209,197,.22)", stroke: "var(--w-cyan)", "stroke-width": 1.6, "vector-effect": "non-scaling-stroke" }, ovC);
-      sv("rect", { x: X2, y: Y2, width: w2, height: w2, fill: "none", stroke: "var(--w-card)", "stroke-width": 0.8, "stroke-dasharray": "2 2", "vector-effect": "non-scaling-stroke" }, ovC);
+      const cx = 100 * (D.ix + 0.5 - x0) / span, cy = 100 * (1 - (D.iy + 0.5 - y0) / span), u = 100 / span;
+      const ring = (r) => `M${cx - r},${cy} a${r},${r} 0 1,0 ${2 * r},0 a${r},${r} 0 1,0 ${-2 * r},0 Z`;
+      const r1 = (D.r1 || D.hb + 0.5) * u, r2 = (D.r2 || D.hr + 0.5) * u, rg = (D.rg || D.hb + 0.5) * u;
+      sv("path", { d: ring(r2) + " " + ring(r1), "fill-rule": "evenodd", fill: "rgba(79,209,197,.22)", stroke: "var(--w-cyan)",
+                   "stroke-width": 1.6, "vector-effect": "non-scaling-stroke" }, ovC);
+      sv("circle", { cx, cy, r: rg, fill: "none", stroke: "var(--w-card)", "stroke-width": 0.8, "stroke-dasharray": "2 2", "vector-effect": "non-scaling-stroke" }, ovC);
     }
     // B: the grain in each band, gray, the same scale; averaged over 3 x 3 pixels (the measurement) or raw
     const at = (b, x, y) => {
@@ -263,7 +264,7 @@ function render({ model, el: root }) {
       const all = ys.flat().filter((v) => isFinite(v));
       const lo = Math.min(-4, Math.floor(Math.min(...all))), hi = Math.max(2, Math.ceil(Math.max(...all)));
       const X = (v) => L + (R - L) * (v - xs[0]) / (xs[xs.length - 1] - xs[0]), Y = (v) => T + (B - T) * (hi - v) / (hi - lo);
-      const g0 = (D.hb + 0.5) * D.px;
+      const g0 = D.rg ? D.rg * D.px : (D.hb + 0.5) * D.px;
       sv("rect", { x: X(-g0), y: T, width: X(g0) - X(-g0), height: B - T, fill: "rgba(242,194,48,.10)" }, svP);
       sv("text", { x: X(0), y: T + 12, "text-anchor": "middle", class: "bb-l", fill: "var(--w-hl)", text: "your grain" }, svP);
       for (let v = Math.ceil(lo); v <= hi; v++) {

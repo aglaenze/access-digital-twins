@@ -55,23 +55,23 @@ q.choice("A card shows a grain at **1.8 times** the matrix. Do you tell the Mars
 ## 2. Why does a small grain look fainter?
 
 Every image is a little blurred, and your tomography too: the blur $b$ of [[m1: your setup (module 1) || the setup]], plus the voxels and
-the filter (module 3). **How is it measured?** As on every instrument: on a sharp **edge**. The four steps below say how, with something to do in each.
-**Your mission**: fit the slope of the face of the piece to find your $b$ (step 3), then see what it does to a grain
-(step 4).
+the filter (module 3). **How is it measured?** As on every instrument: on a sharp **edge**. The three steps below say how, with something to do in each.
+**Your mission**: fit the slope of the face of the piece to find your $b$ (step 2), then see what it does to a grain
+(step 3).
 """)
-    P.code("M.kit.maja(\"Before you trust the ratios on your cards, measure how blurred your tomography is. Go through the four steps: find the face, see its slope, fit it to get your b (step 3); then, in step 4, give the grain the size the question asks for and read what its center keeps.\")")
+    P.code("M.kit.maja(\"Before you trust the ratios on your cards, measure how blurred your tomography is. Go through the three steps: find the face; see its slope and fit it to get your b (step 2); then, in step 3, give the grain the size the question asks for and read what its center keeps.\")")
     P.code("B_FIT = M.kit.edge_lab(M)")
     P.code(r"""
 b_fit = 1000 * M.kit.edge_blur(M)[2]
 kept = lambda b: 100 * (1 - 2 ** (-(120 / max(b, 1.0)) ** 2))       # % kept at the center of a grain of 0.12 mm
 q.numbers("**Your blur, and what it costs.** Which blur b fits the edge (µm)? The largest H-rich grain is only about "
           "**0.12 mm** across in its thinnest direction (Naver et al.): with your b, which **percentage** of its excess "
-          "of Σ does its center keep? (In step 4, first set the slider to **d = 0.12 mm**: it starts at "
+          "of Σ does its center keep? (In step 3, first set the slider to **d = 0.12 mm**: it starts at "
           "another size.)",
           [dict(label="b", value=b_fit, tol=0.3 * b_fit, unit="µm", sig=2,
                 hint="Drag a yellow handle until the blue curve has the slope of your points, not only their two levels."),
            dict(label="kept", value=kept(b_fit), f=lambda xs: kept(xs[0]), tol=5, unit="%", sig=2,
-                hint="Is the grain of step 4 at d = 0.12 mm, and b at the value of your fit? Set the two sliders, "
+                hint="Is the grain of step 3 at d = 0.12 mm, and b at the value of your fit? Set the two sliders, "
                      "then read the %.")],
           calc=False,
           explanation=f"The fit of the edge gives b ≈ {b_fit:.0f} µm: the blur of the setup (geometry and scintillator), "

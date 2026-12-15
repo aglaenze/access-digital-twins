@@ -513,7 +513,7 @@ class Module:
         def work():
             try:
                 for k, key in enumerate(missing):
-                    line.value = html.escape(self.kit.NEEDS[key]["text"]) + "..."
+                    line.value = html.escape(self.renumber(self.kit.NEEDS[key]["text"])) + "..."
                     self.kit.make(self, key, say)
                     bar.value = k + 1
                 line.value = "Done: the files are in your proposal folder."

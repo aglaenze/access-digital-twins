@@ -29,10 +29,28 @@ function partsOf(cells) {
 function render({ model, el }) {
   el.style.cssText = "width:0;height:0;overflow:hidden";
   document.getElementById("mp-nav")?.remove();
+  document.getElementById("mp-nav-open")?.remove();
   const nav = document.createElement("nav");
   nav.id = "mp-nav";
   document.body.appendChild(nav);
   document.body.classList.add("mp-has-nav");
+  // the bar can be hidden (her request of 2026-12-15): « Hide at its top, a tab at the left edge brings it back; the
+  // choice is kept in the browser for every page
+  const opener = document.createElement("button");
+  opener.id = "mp-nav-open";
+  opener.type = "button";
+  opener.title = "Show the list of the parts of this page";
+  opener.innerHTML = "<span>»</span><span class='l'>Parts</span>";
+  document.body.appendChild(opener);
+  const KEY = "twin-nav-hidden";
+  function hide(h) {
+    document.body.classList.toggle("mp-nav-hidden", h);
+    try { localStorage.setItem(KEY, h ? "1" : "0"); } catch (e) { /* private mode */ }
+  }
+  opener.onclick = () => hide(false);
+  let hidden = false;
+  try { hidden = localStorage.getItem(KEY) === "1"; } catch (e) { /* private mode */ }
+  document.body.classList.toggle("mp-nav-hidden", hidden);
 
   const pos = Object.assign({}, model.get("pos") || {});
   let current = model.get("current") || "intro";
@@ -42,8 +60,9 @@ function render({ model, el }) {
     nav.innerHTML = "";
     const head = document.createElement("div");
     head.className = "mp-nav-top";
-    head.innerHTML = `<div class="k">This page</div><div class="t"></div>`;
+    head.innerHTML = `<div class="k">This page<button type="button" class="mp-nav-hide" title="Hide this bar">« Hide</button></div><div class="t"></div>`;
     head.querySelector(".t").textContent = model.get("title") || "";
+    head.querySelector(".mp-nav-hide").onclick = () => hide(true);
     nav.appendChild(head);
     for (const it of model.get("items") || []) {
       const b = document.createElement("button");
@@ -51,7 +70,7 @@ function render({ model, el }) {
       b.title = it.title;
       const num = it.n ? `<span class="n">${it.n}</span>` : `<span class="n ic">${it.id === "intro" ? "i" : "✓"}</span>`;
       const meta = it.n ? `<span class="m">${it.stars || ""}${it.min ? ` · ${it.min} min` : ""}</span><span class="s">${it.st_text || ""}</span>` : "";
-      b.innerHTML = `${num}<span class="tx"><span class="ti"></span>${meta}</span>`;
+      b.innerHTML = `${num}<span class="mp-tx"><span class="ti"></span>${meta}</span>`;
       b.querySelector(".ti").textContent = it.title;
       b.onclick = () => go(it.id);
       nav.appendChild(b);

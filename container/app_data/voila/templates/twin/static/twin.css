@@ -24,6 +24,8 @@ body {
 body, body.jp-Notebook, .jp-Notebook { background: #ECEEE8 !important; color: var(--tw-text); }
 body { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
 #rendered_cells, .jp-Notebook { max-width: 1120px; margin: 0 auto !important; padding: 18px 28px 64px !important; }
+/* a large screen (her remark of 2026-12-15: much space lost): wider pages */
+@media (min-width: 1600px) { #rendered_cells, .jp-Notebook { max-width: 1440px; } }
 .jp-Cell { padding: 0 !important; }
 .jp-RenderedHTMLCommon { font-size: var(--tw-text-size) !important; line-height: 1.6; color: var(--tw-text); }
 .jp-RenderedHTMLCommon h1, .jp-RenderedHTMLCommon h2, .jp-RenderedHTMLCommon h3 {

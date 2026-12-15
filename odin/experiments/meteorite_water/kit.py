@@ -1392,18 +1392,27 @@ LAB_CSS = """<style>
 
 
 _HOVER_CSS = """<style>
+/* her remark of 2026-12-15: the bubble opened inside the output of its cell, cut to a short window that scrolled, and a
+   click made the text jump (the focus). Now a tooltip on hover only, over the page: the cell and its output let it out
+   (overflow visible), and the cell under the pointer comes above the next ones. */
+.jp-Cell:has(.tw-hvp), .jp-Cell:has(.tw-hvp) .jp-Cell-outputWrapper, .jp-Cell:has(.tw-hvp) .jp-OutputArea,
+.jp-Cell:has(.tw-hvp) .jp-OutputArea-child, .jp-Cell:has(.tw-hvp) .jp-OutputArea-output {overflow: visible !important}
+.jp-Cell:has(.tw-hv:hover) {position: relative; z-index: 50}
 .tw-hvp {position: relative}
-.tw-hv {border-bottom: 2px dotted #2E7BC4; color: #1B5E9A; cursor: help; font-weight: 600; outline: none}
-.tw-hv .tw-hvb {display: none; position: absolute; z-index: 1000; left: 0; top: calc(100% + 4px); width: min(720px, 96%);
-  background: #fff; color: #1B1F24; font-weight: 400; border: 1px solid #C9D3DD; border-radius: 12px; padding: 12px 14px;
-  box-shadow: 0 10px 30px rgba(0,0,0,.25); line-height: 1.5; font-size: 13.5px; cursor: default}
-.tw-hv .tw-hvb img {width: 100%; margin-top: 8px; border-radius: 6px}
-.tw-hv:hover .tw-hvb, .tw-hv:focus .tw-hvb {display: block}
+.tw-hv {border-bottom: 2px dotted #2E7BC4; color: #1B5E9A; cursor: help; font-weight: 600}
+.tw-hv .tw-hvb {visibility: hidden; opacity: 0; transition: opacity .12s; position: absolute; z-index: 1000; left: 0;
+  top: calc(100% + 6px); width: min(720px, 100%); box-sizing: border-box; background: #fff; color: #1B1F24;
+  font-weight: 400; border: 1px solid #C9D3DD; border-radius: 12px; padding: 14px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+  line-height: 1.55; font-size: 14px; pointer-events: none}
+.tw-hv .tw-hvb img {display: block; width: 100%; margin-top: 10px; border-radius: 6px}
+.tw-hv:hover .tw-hvb {visibility: visible; opacity: 1}
+html[data-theme="dark"] .tw-hv {color: #7CB8F0; border-color: #7CB8F0}
+html[data-theme="dark"] .tw-hv .tw-hvb {background: #1A212B; color: #E3E8EF; border-color: #3A4656}
 </style>"""
 
 
 def hover(term, text, figure=None):
-    """A term with an info bubble that opens on hover, with a figure of twin/figures (her request of 2026-12-14: the
+    """A term with an info bubble that opens on hover (a tooltip over the page), with a figure of twin/figures (her request of 2026-12-14: the
     "velocity selector" explained and shown when the pointer rests on it). Returns HTML; put it in an element of class
     tw-hvp, under which the bubble opens."""
     img = ""
@@ -1411,7 +1420,7 @@ def hover(term, text, figure=None):
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "figures", figure)
         with open(path, "rb") as f:
             img = "<img src='data:image/png;base64," + base64.b64encode(f.read()).decode() + "'>"
-    return f"<span class='tw-hv' tabindex='0'>{term}<span class='tw-hvb'>{text}{img}</span></span>"
+    return f"<span class='tw-hv'>{term}<span class='tw-hvb'>{text}{img}</span></span>"
 
 
 def color_intro(M=None):
@@ -3098,8 +3107,9 @@ def size_compare(M):
         for e in (0.4, 0.6):
             ax.add_patch(plt.Circle((x, z), e, fill=False, ec="#FB923C", lw=1.8, ls=(0, (1, 1.6)), path_effects=halo))
         ax.add_patch(plt.Circle((x, z), r0, fill=True, fc=(0.13, 0.83, 0.93, 0.45), ec="#22D3EE", lw=1.6))
-        ax.add_patch(plt.Circle((x, z), d / 2, fill=False, ec="#FFD60A", lw=2.0, ls=(0, (2.5, 1.8)), path_effects=halo,
-                                zorder=5))
+        # her remark of 2026-12-15: the yellow with its black halo hid the cyan ball of the small grain; a color that
+        # stands out from the gray, the cyan and the orange, thin, short dashes, no halo
+        ax.add_patch(plt.Circle((x, z), d / 2, fill=False, ec="#FF2BD6", lw=1.3, ls=(0, (2.2, 1.6)), zorder=5))
         ax.set_xlim(x - 0.72, x + 0.72); ax.set_ylim(z - 0.72, z + 0.72)
         ax.axis("off")
         buf = io.BytesIO()
@@ -3126,12 +3136,13 @@ def size_compare(M):
                  "tomography, they get very different ratios.</div>"
                  f"<div style='display:flex;gap:10px;flex-wrap:wrap'>{cells}</div>"
                  "<div style='color:var(--w-text2);font-size:13.5px;margin-top:8px;line-height:1.55'>On each picture: "
-                 "<b style='color:var(--w-hl)'>dashed yellow</b>, the true size of the grain; <b style='color:var(--w-cyan2)'>"
+                 "<b style='color:#D61FB5'>dashed magenta</b>, the true size of the grain; <b style='color:var(--w-cyan2)'>"
                  "cyan</b>, the ball where a card reads Σ of the grain (0.06 mm around the cross: for the small grain, the "
                  "whole grain); <b style='color:var(--w-orange)'>dotted orange</b>, the two rings where it reads the matrix "
                  "(0.4 and 0.6 mm away; the median of 24 points on them, so that a neighboring grain does not count). "
                  "The ratio of a card does not know the size of the grain: in a small one, the blur mixes the matrix in. "
-                 "Contrast kept = (measured − 1) / (true − 1). Module 5 corrects your grain with your blur and its size.</div>"
+                 f"Contrast kept = (measured − 1) / (true − 1). {M.renumber('Module 5')} corrects your grain with your blur "
+                 "and its size.</div>"
                  "</div>"))
     return cards
 
@@ -3352,18 +3363,20 @@ def color_lab(M):
         hb, hr = max(1, round(0.33 / px)), max(3, round(0.8 / px))        # the box (±0.33 mm), the ring (±0.8 mm)
         Sg = np.array([S[a:b].sum(0) for a, b in COLOR_BANDS])
         Og = np.array([O[a:b].sum(0) for a, b in COLOR_BANDS])
-        box = (slice(iy - hb, iy + hb + 1), slice(ix - hb, ix + hb + 1))
-        ring = (slice(iy - hr, iy + hr + 1), slice(ix - hr, ix + hr + 1))
+        # round regions, as the cards of the tomography (her request of 2026-12-15): the grain is looked for in a disk
+        # of 0.4 mm around the spot (a card can sit a pixel or two off its grain: 0.33 mm lost it), the rock of
+        # reference is a ring from 0.45 to 0.85 mm (distances between the centers of the pixels)
+        R_GRAIN, R_IN, R_OUT = 0.4, 0.45, 0.85
+        yy, xx = np.mgrid[0:S.shape[1], 0:n]
+        dist = np.hypot(xx - ix, yy - iy) * px
+        disk = dist <= R_GRAIN
         Tall = S.sum(0) / np.maximum(O.sum(0), 1)
-        ref = float(np.median(Tall[ring]))
-        mask = np.zeros(Tall.shape, bool)
-        mask[box] = Tall[box] < 0.985 * ref
+        rmask = (dist >= R_IN) & (dist <= R_OUT)
+        ref = float(np.median(Tall[rmask]))
+        mask = disk & (Tall < 0.985 * ref)
         if mask.sum() < 3:
-            vals = np.sort(Tall[box].ravel())
-            mask[box] = Tall[box] <= vals[2]
-        rmask = np.zeros(Tall.shape, bool)
-        rmask[ring] = True
-        rmask[box] = False
+            vals = np.sort(Tall[disk].ravel())
+            mask = disk & (Tall <= vals[2])
         Tg = Sg[:, mask].sum(1) / Og[:, mask].sum(1)
         Tr = Sg[:, rmask].sum(1) / Og[:, rmask].sum(1)
         c = 100 * (1 - Tg / Tr)
@@ -3389,7 +3402,7 @@ def color_lab(M):
         return dict(n=n, px=px, bands=[[float(COLOR_EDGES[a]), float(COLOR_EDGES[b])] for a, b in COLOR_BANDS],
                     T=f32(Tb), sumS=f32(S.sum(0)), sumO=f32(O.sum(0)), spec_S=[float(v) for v in S.sum((1, 2))],
                     spec_O=[float(v) for v in O.sum((1, 2))], edges=[float(v) for v in COLOR_EDGES],
-                    ix=ix, iy=iy, hb=hb, hr=hr, mask=[int(v) for v in np.flatnonzero(mask)],
+                    ix=ix, iy=iy, hb=hb, hr=hr, rg=R_GRAIN / px, r1=R_IN / px, r2=R_OUT / px, mask=[int(v) for v in np.flatnonzero(mask)],
                     lb=[float(v) for v in lb], c=[float(v) for v in c], err=[float(v) for v in err],
                     lf=[float(v) for v in lf], fits=fits, grain=dict(x=float(sp["x"]), y=float(sp["y"])))
 
