@@ -438,8 +438,17 @@ class Module:
         pick.observe(show, "value")
         go.on_click(mount)
         intro = (self.exp["mounting"]["choice"] if len(choices) > 1 else self.exp["mounting"]["fixed"])
-        self.box.children = [w.HTML(CSS + "<div class='mp-box mp-mount'><div class='mp-h'>Sample mounting</div>"
-                                    + intro + "</div>"), pick, desc, draw, w.HBox([go]), msg]
+        # the button answers a character who says how a sample is mounted on the instrument (experiment.yml,
+        # mounting.guide and .who; her request of 2026-12-15): the bubble just before it, the button under its text
+        guide, act = self.exp["mounting"].get("guide"), w.HBox([go])
+        say = getattr(self.kit, "maja_html", None)
+        if guide and say:
+            guide = w.HTML(say(" ".join(str(guide).split()), self.exp["mounting"].get("who", "Maja")))
+            act.layout = w.Layout(margin="-2px 0 6px 70px")      # (under the text of the bubble: portrait 58 + 12)
+        elif guide:
+            guide = w.HTML(f"<p>{' '.join(str(guide).split())}</p>")
+        self.box.children = ([w.HTML(CSS + "<div class='mp-box mp-mount'><div class='mp-h'>Sample mounting</div>"
+                                     + intro + "</div>"), pick, desc, draw] + ([guide] if guide else []) + [act, msg])
         show()
 
     def _spec_of(self, name):
