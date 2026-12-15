@@ -40,7 +40,7 @@ modules:
   - id: m1_angles
     title: Small angles, large objects
     level: HS
-    minutes: 8
+    minutes: 10
     generator: m1_angles.py
     goal: Why the angle by which a sample deflects neutrons tells the size of the objects inside it.
     learn:
@@ -50,7 +50,7 @@ modules:
   - id: m2_q
     title: The scattering vector Q
     level: BSc
-    minutes: 8
+    minutes: 10
     generator: m2_q.py
     so_far: >-
       Objects deflect neutrons by small angles; the larger the object, the smaller the angle (module 1).
@@ -63,7 +63,7 @@ modules:
   - id: m3_beamline
     title: "LoKI from the source to the nine detector banks"
     level: BSc
-    minutes: 10
+    minutes: 12
     generator: m3_beamline.py
     so_far: >-
       LoKI measures how many neutrons go to which scattering vector Q = 4π sin θ / λ; small Q = large objects
@@ -77,7 +77,7 @@ modules:
   - id: m4_collimation
     title: "Collimation: parallel or bright?"
     level: BSc
-    minutes: 8
+    minutes: 10
     generator: m4_collimation.py
     so_far: >-
       The neutrons reach the sample through a collimation (two apertures 3, 5 or 8 m apart) and are scattered toward
@@ -90,7 +90,7 @@ modules:
   - id: m5_tof
     title: "Time of flight: a whole band of wavelengths at once"
     level: BSc
-    minutes: 8
+    minutes: 10
     generator: m5_tof.py
     so_far: >-
       LoKI has a collimation of 3, 5 or 8 m and a rear bank at 5 or 10 m (modules 3-4); Q needs the wavelength of each
@@ -117,7 +117,7 @@ modules:
   - id: m7_uses
     title: A measurement on LoKI, and what it is used for
     level: BSc
-    minutes: 8
+    minutes: 12
     generator: m7_uses.py
     so_far: >-
       LoKI measures, for each detected neutron, its angle and its wavelength, hence Q; the curve I(Q) tells the size
@@ -131,7 +131,7 @@ modules:
   - id: m8_game
     title: "Game: two shifts on LoKI"
     level: BSc
-    minutes: 8
+    minutes: 10
     generator: m8_game.py
     so_far: >-
       The 3 m collimation with the rear bank at 5 m gives the most neutrons; the 8 m collimation with the rear bank

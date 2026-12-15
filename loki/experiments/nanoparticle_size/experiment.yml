@@ -117,7 +117,7 @@ modules:
   - id: m1_measure
     title: The three measurements of a SANS experiment
     level: HS
-    minutes: 30
+    minutes: 40
     generator: m1_measure.py
     measures: true
     goal: >-
@@ -134,7 +134,7 @@ modules:
   - id: m2_reduction
     title: "From neutrons to a curve: the scattering curve I(Q)"
     level: BSc
-    minutes: 30
+    minutes: 45
     generator: m2_reduction.py
     so_far: >-
       In module 1 the batch was mounted and three measurements were taken with the 3 m collimation and the detector
@@ -153,7 +153,7 @@ modules:
   - id: m3_guinier
     title: "Guinier: a size without assuming a shape"
     level: BSc
-    minutes: 25
+    minutes: 35
     generator: m3_guinier.py
     so_far: >-
       Modules 1-2 measured the batch (empty beam, D₂O, sample; 3 m collimation, detector at 5 m) and reduced the files
@@ -169,7 +169,7 @@ modules:
   - id: m4_sphere
     title: "The shape of the particles: a model builder and the whole curve"
     level: MSc
-    minutes: 35
+    minutes: 50
     generator: m4_sphere.py
     so_far: >-
       The scattering curve I(Q) of the batch was measured and reduced (modules 1-2); its lowest Q gave the radius of
@@ -189,7 +189,7 @@ modules:
   - id: m5_verdict
     title: The verdict for Fyr, and the method for the next batches
     level: MSc
-    minutes: 45
+    minutes: 60
     generator: m5_verdict.py
     measures: true
     so_far: >-

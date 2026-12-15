@@ -40,7 +40,7 @@ modules:
   - id: m1_contrast
     title: A picture made with neutrons
     level: HS
-    minutes: 7
+    minutes: 10
     generator: m1_contrast.py
     goal: What a neutron picture shows that an X-ray picture does not.
     learn:
@@ -51,7 +51,7 @@ modules:
   - id: m2_beamline
     title: "ODIN, from the source to the camera"
     level: BSc
-    minutes: 10
+    minutes: 12
     generator: m2_beamline.py
     so_far: >-
       Neutrons are stopped by nuclei: they see hydrogen, lithium and water through centimeters of metal (module 1).
@@ -64,7 +64,7 @@ modules:
   - id: m3_pinhole
     title: "The pinhole: sharp or bright?"
     level: BSc
-    minutes: 8
+    minutes: 15
     generator: m3_pinhole.py
     so_far: >-
       The beam reaches the sample through a pinhole of 10 to 40 mm, 10.5 m (position 1) or 14 m (position 2) before it;
@@ -77,7 +77,7 @@ modules:
   - id: m4_tof
     title: "Time of flight: the clock that measures the wavelength"
     level: BSc
-    minutes: 7
+    minutes: 10
     generator: m4_tof.py
     so_far: >-
       ESS sends 14 pulses per second; the camera stands 60.55 m from the source (module 2).
@@ -89,7 +89,7 @@ modules:
   - id: m5_choppers
     title: "The choppers: keeping the pulses apart, and sharpening them"
     level: BSc
-    minutes: 10
+    minutes: 15
     generator: m5_choppers.py
     so_far: >-
       The arrival time of a neutron gives its wavelength; the pulses leave every 71.4 ms and last 2.86 ms (modules 2
@@ -103,7 +103,7 @@ modules:
   - id: m6_detection
     title: Detecting the neutrons
     level: BSc
-    minutes: 12
+    minutes: 20
     generator: m6_detection.py
     so_far: >-
       The sharpness of a picture comes from the pinhole (blur l × D / L, module 3); the wavelength from the arrival
@@ -118,7 +118,7 @@ modules:
   - id: m7_uses
     title: What ODIN is used for
     level: BSc
-    minutes: 8
+    minutes: 12
     generator: m7_uses.py
     so_far: >-
       ODIN gives a picture (sharpness: pinhole, screen, pixel) and the wavelength of each neutron (time of flight,
@@ -132,7 +132,7 @@ modules:
   - id: m8_game
     title: "Game: two shifts on ODIN"
     level: BSc
-    minutes: 8
+    minutes: 10
     generator: m8_game.py
     so_far: >-
       The pinhole sets the sharpness against the neutrons (module 3), the chopper mode the precision of the wavelength
