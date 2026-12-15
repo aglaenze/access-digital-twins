@@ -359,8 +359,33 @@ html[data-theme="dark"] {
 .eb-n { position: absolute; top: -8px; left: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--w-cyan); color: var(--w-on-acc);
   font: 700 12px/20px var(--w-font); text-align: center; }
 .eb-t { font-size: 12.5px; color: var(--w-text); line-height: 1.35; } .eb-t b { color: var(--w-hl); font-weight: 600; }
-.eb-sh { font-family: var(--w-mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--w-muted); margin: 6px 0 0; }
-.eb-seen { margin-top: 4px; font-family: var(--w-mono); font-size: 11.5px; color: var(--w-cyan); }
+/* the four steps as tabs (her request of 2026-12-15): the card of each step is its tab; a check once its task is done */
+.eb-tabs { margin: 8px 0 10px; gap: 8px; }
+.eb-tab { font: inherit; text-align: left; cursor: pointer; color: var(--w-text); flex: 1 1 0; min-width: 0; white-space: normal; }
+.eb-over { max-width: 260px; } .eb-over .eb-cap { margin-top: 2px; }
+.bp .eb-tab { white-space: normal; height: auto; font-weight: 400; padding: 8px 10px; background: var(--w-card); border-radius: 12px; border: 1px solid var(--w-line); }
+.bp .eb-tab.on { border-color: var(--w-sel); }
+.eb-pane .eb-im { max-width: 460px; }
+.eb-tab:hover { border-color: var(--w-muted); }
+.eb-tab.on { border-color: var(--w-sel); box-shadow: inset 0 -3px 0 var(--w-hl); }
+.eb-tab .eb-n { display: block; }
+.eb-tab.done .eb-n { background: var(--w-green); font-size: 0; } .eb-tab.done .eb-n::before { content: "\2713"; font-size: 12px; }
+.eb-two { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.eb-side { display: flex; flex-direction: column; gap: 10px; }
+.eb-todo { background: var(--w-acc-bg); border-left: 4px solid var(--w-hl); border-radius: 8px; padding: 8px 12px; font-size: 14px; line-height: 1.5; color: var(--w-text); }
+.eb-todo-h { font: 600 11.5px var(--w-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--w-text2); margin-bottom: 2px; }
+.eb-fb { font-size: 14px; line-height: 1.5; } .eb-fb:empty { display: none; }
+.eb-fb.ok { color: var(--w-text); border-left: 4px solid var(--w-green); padding-left: 10px; }
+.eb-fb.no { color: var(--w-text); border-left: 4px solid var(--w-orange); padding-left: 10px; }
+.eb-q { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; } .eb-q-h { font-size: 14px; color: var(--w-text); }
+.eb-q .bp-seg { text-align: left; }
+.eb-more { font-size: 13px; color: var(--w-text2); line-height: 1.5; } .eb-more summary { cursor: pointer; color: var(--w-muted); }
+.eb-more > div { margin-top: 4px; }
+.eb-cap { font-size: 13px; color: var(--w-text2); margin: 6px 0 4px; line-height: 1.45; }
+.eb-click { cursor: crosshair; }
+.eb-next { align-self: flex-start; margin-top: 4px; }
+.eb-pane .eb-p3 .eb-gb { width: 220px; } .eb-pane .eb-p3 .eb-pf { width: 340px; } .eb-pane .eb-p3 .eb-gauge { width: 170px; }
+.eb-pane .eb-p3 .eb-drow { max-width: 620px; } .eb-pane .eb-p3 .eb-todo { margin-bottom: 10px; }
 .eb-arrow { align-self: center; color: var(--w-faint); font-size: 18px; }
 .eb-grid { display: grid; grid-template-columns: 0.75fr 1.15fr 1.1fr; gap: 12px; align-items: stretch; }
 .eb-whole { margin-bottom: 4px; border-radius: 6px; overflow: hidden; }
@@ -389,7 +414,7 @@ html[data-theme="dark"] {
 .eb-ring b { font: 700 28px var(--w-mono); color: var(--w-text); }
 .eb-gs { font-size: 11.5px; color: var(--w-muted); } .eb-gd { margin-top: 8px; font-size: 12.5px; color: var(--w-text2); } .eb-gd b { color: var(--w-hl); }
 @media (max-width: 1100px) { .eb-grid { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 900px) { .eb-grid { grid-template-columns: 1fr; } .eb-strip { flex-wrap: wrap; } .eb-arrow { display: none; } }
+@media (max-width: 900px) { .eb-grid, .eb-two { grid-template-columns: 1fr; } .eb-strip { flex-wrap: wrap; } .eb-arrow { display: none; } }
 
 /* how a slice is rebuilt (odin_fbp_explain.js): one point, the frequencies, the filters */
 .fx { padding: 14px 16px 16px; }
