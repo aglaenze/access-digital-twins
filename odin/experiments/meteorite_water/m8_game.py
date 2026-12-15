@@ -9,8 +9,9 @@ def make(P):
     P.md(r"""
 ## A second piece, and one night of beam
 
-The Mars team is delighted, and in a hurry: their ion probe is booked for the day after tomorrow. They send **a
-second piece of the same stone**, of the same size, and ask where to drill it. ODIN is shared: Maja can give you
+The Mars team is delighted, and in a hurry: they have booked a day on an **ion probe** for the day after tomorrow
+(SIMS: the instrument that measures the deuterium of a grain, see the introduction). They send **a second piece of the
+same stone**, of the same size, and ask where to drill it. ODIN is shared: Maja can give you
 **4 hours of beam tonight**, not the ten hours of your tomography of module 3.
 
 **Your role.** You are the scientist on shift tonight. You plan the measurement, run it, hunt in the slices, and send
@@ -108,7 +109,7 @@ On the **drilling table**, each card sits where you found it on the face of the 
 
 Then **send the target**. You may send again: the last target counts.
 """)
-    P.code("M.kit.maja(\"Our ion probe is booked for the day after tomorrow. Send us <b>one</b> position to drill, and how sure you are: we only get one try.\", \"The Mars team\")")
+    P.code("M.kit.maja(\"Our day on the ion probe is the day after tomorrow. Send us <b>one</b> position to drill, and how sure you are: we only get one try.\", \"The Mars team\")")
     P.code(r"""
 q.choice("One of your cards reads a ratio of **1.3**. Do you send it?",
          ["No: 1.3 is what a dry clast reads; hydrogen gives 3 and more.",
