@@ -39,11 +39,14 @@ this free beamtime); your files then go to its own folder.
 2. **Your samples**: those you put on the sample changer (from the library, or your own).
 3. **Measure**: the panel of the instrument, as in NICOS (set the devices, then count).
 4. **Look into your files**: what each file contains (its metadata), and its raw image.
-5. **Your answer**, then submit it to your teacher.
+5. **Analyze**: your images made into numbers (ODIN: transmission, edges, tomography, wavelength).
+6. **Your answer**, then submit it to your teacher.
 
 Everything happens in this page: no code to write. Your texts are kept: you can come back to the page (same browser)
 and go on. Each step has a small **?**: a click tells what the twin does at that step, and how.
 """
+
+ANALYZE_LINE = "5. **Analyze**: your images made into numbers (ODIN: transmission, edges, tomography, wavelength).\n"
 
 HELP = {
     "axes": ("The same three axes everywhere in the twin: in the panel (<i>Stage x</i>, the rotation), in the sample "
@@ -79,6 +82,13 @@ HELP = {
               "its groups and datasets: their names, sizes, units and first values. <b>See the image</b> counts, "
               "pixel by pixel, the neutrons the file holds ({image}). A tomography is one entry of the list: one of "
               "its images, a sinogram, and one slice of the sample rebuilt by filtered back-projection."),
+    "analyze_odin": ("Everything is computed from your files, as the reduction of ESS would: the transmission T = (I − "
+                     "dark) / (open beam − dark) with each image divided by its exposure; the error of a mean is the "
+                     "scatter of its pixels divided by √N; an edge is fitted with an error function (a sharp step "
+                     "blurred by a Gaussian), whose full width at half maximum is the blur b; a tomography is rebuilt "
+                     "by filtered back-projection (a ramp filter with a Hamming window), slice by slice; in the "
+                     "wavelength tab, T(λ) = (counts of the image / its exposure) / (counts of the open beam / its "
+                     "exposure), bin by bin, with the counting error √(1/N + 1/N₀) on ln T."),
     "answer": ("Your answer is saved with your proposal (button <b>Save my answer</b>); your teacher receives it with "
                "your proposal and the list of your files when you submit. Write after each instruction: a field "
                "that still holds only its instructions counts as empty."),
@@ -122,7 +132,13 @@ STEPS = [
      "measurement, its raw image appears under the buttons. Follow your plan, and change it when a measurement tells "
      "you something new.", "measure_{instr}", "page.measure()"),
     (FILES, "files", "page.files()"),
-    ("## 5. Your answer\n\nThe answer to your question, from what you measured: which measurement shows it, how sure "
+    ("## 5. Analyze\n\nYour files made into numbers, without code. **Images**: the transmission of a camera image, "
+     "a box (mean, scatter, error of the mean, −ln T, Σ for a thickness), a line (a profile; an edge fitted: the blur). "
+     "**Tomography**: your projections rebuilt, two slices, Σ in a ball (the matrix around, their ratio, the excess "
+     "summed), kept as cards; a line across an edge of a slice gives the blur of the tomography. **Wavelength**: a "
+     "histogram image of the Timepix3 and its open beam: Σ(λ) in two boxes, and their ratio. Click **＋ Keep** on what "
+     "your answer needs: it is listed in *What you kept*.", "analyze_{instr}", "page.analyze()"),
+    ("## 6. Your answer\n\nThe answer to your question, from what you measured: which measurement shows it, how sure "
      "you are, what limits it, what you would measure next. Write after each \":\".", "answer", "page.answer()"),
     ("## Submit your work\n\nYour proposal, your answer and the list of your measurements are sent to your teacher.",
      "submit", "_ = page.submit()"),
@@ -142,7 +158,8 @@ measure, look into your files and answer the question of your proposal. Your fil
 2. **Your samples**: on the sample changer, mounted by the instrument team.
 3. **Measure**: the panel of the instrument, as in NICOS (set the devices, then count).
 4. **Look into your files**: what each file contains (its metadata), and its raw image.
-5. **Your answer**, then submit it to your teacher.
+5. **Analyze**: your images made into numbers (ODIN: transmission, edges, tomography, wavelength).
+6. **Your answer**, then submit it to your teacher.
 """
 BEAMTIME_TEXTS = {
     "proposal": "## 1. Your proposal\n\nAccepted by the review committee, as in a real beamtime at ESS: its sections 0 to "
@@ -163,13 +180,19 @@ page = fb.FreeBeamtime.from_address("{instr}")   # the app: ?proposal=<number>[&
 
 def main():
     for (instr, name), beamtime in [(x, b) for b in (False, True) for x in NAMES.items()]:
-        intro = BEAMTIME_INTRO if beamtime else INTRO
-        cells = [nbf.v4.new_markdown_cell(intro.format(NAME=name, what=WHAT[instr])),
+        intro = (BEAMTIME_INTRO if beamtime else INTRO).format(NAME=name, what=WHAT[instr])
+        if instr != "odin":              # (LoKI: no analysis bench yet: no step 5, the answer is step 5)
+            intro = intro.replace(ANALYZE_LINE, "").replace("6. **Your answer**", "5. **Your answer**")
+        cells = [nbf.v4.new_markdown_cell(intro),
                  nbf.v4.new_code_cell(SETUP.format(instr=instr))]
         for text, key, code in STEPS:
             if beamtime and key == "coach":
                 continue
+            if key.startswith("analyze") and instr != "odin":
+                continue
             text = BEAMTIME_TEXTS.get(key, text) if beamtime else text
+            if instr != "odin":
+                text = text.replace("## 6. Your answer", "## 5. Your answer")
             tip = help_tip(HELP[key.format(instr=instr)].format(instr=instr, image=IMAGE[instr]))
             cells += [nbf.v4.new_markdown_cell(text.format(NAME=name, refs=REFS[instr]) + "\n\n" + tip),
                       nbf.v4.new_code_cell(code)]

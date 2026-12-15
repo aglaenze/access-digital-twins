@@ -17,7 +17,8 @@ clasts are richest, to drill out a tiny grain of them for chemical analysis?
 
 ## 2. Proposed experiment
 A neutron tomography of the piece: the attenuation at every point inside, to find the clasts rich in hydrogen, their
-positions and sizes, and the water content of the richest one.
+positions and sizes; a wavelength-resolved image, to test that their extra attenuation is hydrogen (water) and not
+another absorber; and the water content of the richest one.
 Why neutrons: hydrogen attenuates neutrons strongly, while X-rays hardly see it and are stopped by the heavy atoms
 (iron, titanium) instead.
 
@@ -38,7 +39,11 @@ exposure used.
    grains of about 0.15 mm, then the transmission of the rock.
 2. Tomography: projections over 180° with that setup, to find the clasts rich in hydrogen in 3D, their positions and
    sizes.
-3. Analysis: the attenuation of the richest clast, compared with the minerals of Table S1, gives its water content.
+3. Wavelength: the Timepix3 in histogram mode (counts per wavelength bin), on the piece and on the open beam: Σ(λ)
+   of an H-rich clast against the rock around it; its shape tells hydrogen from an absorber such as chlorine (salt).
+4. Analysis (step 5 of the page, no code): the transmission and the blur of the radiographs, Σ in the clasts of the
+   tomography against the matrix, the shape of Σ(λ); the attenuation of the richest clast, compared with the
+   minerals of Table S1, gives its water content.
 Beam time awarded: 16 hours (counting time with the shutter open), the references and the choice of the setup
 included.
 

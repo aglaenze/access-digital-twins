@@ -12,7 +12,8 @@ from the user office of the twin, mounts samples of the library and measures wit
     page.coach()                            # (optional) the proposal coach (proposal_coach.py): how long, what first
     page.measure()                          # 3. the measurement panel (measure_panel.py), files in the proposal folder
     page.files()                            # 4. the metadata of the files, and their raw images
-    page.answer()                           # 5. the figures (images with captions, in figures/ next to raw/) and the
+    page.analyze()                          # 5. the analysis bench (ODIN: odin_analysis.py), without code
+    page.answer()                           # 6. the figures (images with captions, in figures/ next to raw/) and the
                                             #    answer, then submit (submit.py: texts and figures go with it)
 
 No sample is allowed (open beam, dark, tests of the instrument): the page warns, it does not refuse; the panel
@@ -1067,7 +1068,33 @@ class FreeBeamtime:
         draw()
         display(box)
 
-    # ------------------------------------------------------------------ 5. answer and submit
+    # ------------------------------------------------------------------ 5. analyze
+    def analyze(self):
+        """The analysis bench of the instrument on the files of the proposal (ODIN: odin_analysis.bench; her request of
+        2026-12-15: every big step of the modules possible in a beamtime, without code)."""
+        box = w.VBox()
+
+        def draw():
+            if not self.proposal:
+                box.children = [w.HTML('<div class="fb-note">The analysis works on your files: first your proposal '
+                                       '(step 1), then your measurements (step 3).</div>')]
+                return
+            if self.instrument != "odin":
+                box.children = [w.HTML('<div class="fb-note">No analysis bench for this instrument yet.</div>')]
+                return
+            import odin_analysis
+            if getattr(self, "_bench", None) is None or self._bench_folder != self.folder():
+                self._bench_folder = self.folder()        # (a class: the proposal, hence the folder, comes on submit)
+                self._bench = odin_analysis.bench(self._bench_folder, show=False)
+            else:                        # a new measurement: the files of the folder again
+                self._bench.files = odin_analysis.list_files(self._bench_folder)
+            box.children = [self._bench]
+
+        self._listeners.append(draw)
+        draw()
+        display(box)
+
+    # ------------------------------------------------------------------ 6. answer and submit
     def answer(self):
         self.figures()
         import nb_tools

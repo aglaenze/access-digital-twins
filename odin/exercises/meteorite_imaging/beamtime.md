@@ -24,7 +24,8 @@ richest in water. The open question: is the water spread through the whole rock,
 
 ### 2. Proposed experiment
 A neutron tomography of the piece: the attenuation at every point inside, to find the clasts rich in hydrogen, their
-positions and sizes, and the water content of the richest one. **Why neutrons**: hydrogen attenuates neutrons
+positions and sizes; a wavelength-resolved image, to test that their extra attenuation is hydrogen (water) and not
+another absorber; and the water content of the richest one. **Why neutrons**: hydrogen attenuates neutrons
 strongly, while X-rays hardly see it and are stopped by the heavy atoms (iron, titanium) instead.
 
 ### 3. Preliminary results
@@ -55,7 +56,8 @@ fits in 16 hours.
 
 1. the regions rich in hydrogen: where they are (in mm, in the frame of the sample stage), their sizes, how they are
    distributed;
-2. the proof that their attenuation is due to hydrogen (compare with Table S1 of the paper: the minerals of NWA 7034);
+2. the proof that their attenuation is due to hydrogen (compare with Table S1 of the paper: the minerals of NWA 7034;
+   and the shape of their Σ(λ), measured with the Timepix3);
 3. the water content (% by mass) of the richest region, with its uncertainty and its biases (density of the region
    about 3.0 g/cm³);
 4. a short logbook: which measurements, why, with which settings, and how you compare with the paper (ICON, PSI).
