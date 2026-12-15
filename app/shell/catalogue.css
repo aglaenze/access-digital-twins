@@ -304,7 +304,11 @@ dialog.beam::backdrop { background: rgba(5, 8, 12, .6); }
 /* shown at once when a page is opened, until it arrives (the server starts its kernel first) */
 /* the loading screen of a page, in the spirit of the opening screen of the app: what is being prepared, step by
    step, the instrument drawn with a neutron running along it, a fact about ESS (her request of 2026-11-27) */
-.cover { position: absolute; inset: 0; display: grid; place-items: center; background: #0B0F14; color: #E3E8EF; overflow: auto; padding: 24px 16px; }
+/* the first line at a fixed height, the block about centered (her remark of 2026-12-15: centered, the block moved
+   with its title and its fact, and sat high on a large screen): a first row of half the pane less ~210 px */
+.cover { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(24px, calc(50% - 210px)) auto 1fr;
+  justify-items: center; align-items: start; background: #0B0F14; color: #E3E8EF; overflow: auto; padding: 0 16px 24px; }
+.cover > .box { grid-row: 2; }
 .cover .box { width: min(560px, 100%); display: flex; flex-direction: column; gap: 22px; }
 .cv-k { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; color: #7D8899; text-transform: uppercase; }
 .cv-title { margin: 0; font-family: var(--head); font-weight: 700; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.1; }
