@@ -123,7 +123,9 @@ q.numbers("**Why it works.** In step 3, press *scaled to 7 Å* and put the wavel
                       "faster toward short wavelengths because nearly all it removes is absorption by its chlorine, "
                       "which falls in proportion to λ; hydrogen scatters, and its scattering is already large at short "
                       "wavelengths. These percentages do not depend on the thickness of the grain: they are a property "
-                      "of the material, its <b>color</b>.", title="Q5. Why it works")
+                      "of the material, its <b>color</b>. The reference, 7 Å, is an arbitrary choice: with another one "
+                      "(4 Å, or 1.8 Å), the percentages change but the salt still fades much faster than hydrogen.",
+          title="Q5. Why it works")
 """)
     P.md(r"""
 **Now your own grain.** Take two wavelength-resolved images, the rock and the open beam, with the Timepix3 camera in

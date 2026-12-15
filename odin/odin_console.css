@@ -675,3 +675,4 @@ html[data-theme="dark"] {
 .bs-chain { margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--w-cyan); background: transparent; }
 .bs-chain div { position: relative; padding-left: 22px; margin: 3px 0; }
 .bs-chain i { position: absolute; left: 0; font-style: normal; font-weight: 700; color: var(--w-cyan); }
+.su-why { margin-top: 6px; font-size: 13px; color: var(--w-text2); line-height: 1.5; font-weight: 400; }

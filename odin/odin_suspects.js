@@ -133,7 +133,8 @@ function render({ model, el: root }) {
       el("div", { class: "fx-txt", html: `At ${L.toFixed(1)} Å the hydrogen grain mostly <b>scatters</b> (${Math.round(100 * (1 - aH))} % of what it removes); the salt mostly <b>absorbs</b> (${Math.round(100 * aS)} %): its chlorine swallows neutrons, and the slower they are, the more (in proportion to λ: a slow neutron stays longer near each nucleus). So the two grains do not grow darker in the same way when the neutrons slow down. (The small steps of the salt are its Bragg edges: past each one, a family of planes of its crystal stops reflecting neutrons.)` }, body);
       const b = el("button", { class: "su-next", text: "Next: can one image tell them apart? →" }, nav); b.onclick = () => { step = 2; draw(); };
     } else if (step === 2) {
-      goal.innerHTML = "<b>Your goal:</b> in the image at 7 Å, make the grain of salt <b>exactly as dark</b> as the grain of hydrogen, by choosing its thickness.";
+      // the reference wavelength said to be arbitrary (her request of 2026-12-15)
+      goal.innerHTML = "<b>Your goal:</b> in the image at 7 Å, make the grain of salt <b>exactly as dark</b> as the grain of hydrogen, by choosing its thickness.<div class='su-why'><i>Why 7 Å?</i> The choice is <b>arbitrary</b>: any wavelength would do, and 4 Å or 1.8 Å would lead to the same conclusion. 7 Å, in the red band, is where both grains are darkest, so the trap shows best.</div>";
       slider(body, true);
       const g = el("div", { class: "su-g2" }, body);
       const p1 = el("div", { class: "bp-p" }, g); el("div", { class: "bp-h", text: "Two grains in the rock, seen at 7 Å" }, p1);
@@ -169,7 +170,7 @@ function render({ model, el: root }) {
         series: [{ x: lam, y: yA.map((v) => v * f[0]), color: COL.hydrogen }, { x: lam, y: yB.map((v) => v * f[1]), color: COL.salt }] });
       sv("line", { x1: ch.X(L), x2: ch.X(L), y1: ch.T, y2: ch.H - ch.B, stroke: hue(L), "stroke-width": 2 }, ch.svg);
       for (const [p, k, col] of [[pA, 0, COL.hydrogen], [pB, 1, COL.salt]]) sv("circle", { cx: ch.X(L), cy: ch.Y(p * f[k]), r: 5, fill: col }, ch.svg);
-      el("div", { class: "st-note", html: scaled ? "Each curve divided by its own value at 7 Å: what stays is its <b>shape</b>, the same whatever the thickness of the grain. This is the plot the room below compares with your grain." : "They meet at 7 Å, where you matched them in step 2." }, p2);
+      el("div", { class: "st-note", html: scaled ? "Each curve divided by its own value at 7 Å: what stays is its <b>shape</b>, the same whatever the thickness of the grain. This is the plot the room below compares with your grain. The reference, 7 Å, is <b>arbitrary</b>: with another one, every percentage changes, but hydrogen still keeps much more of its darkness than salt toward short wavelengths." : "They meet at 7 Å, where you matched them in step 2." }, p2);
       const rA = pA / sA, rB = pB / sB;
       el("div", { class: "fx-txt", html: L > 6 ? "Move the wavelength to the left, toward the fast neutrons." :
         `At ${L.toFixed(1)} Å the hydrogen grain keeps <b>${Math.round(100 * rA)} %</b> of its darkness at 7 Å, the salt only <b>${Math.round(100 * rB)} %</b>: ${rA > rB ? "the salt fades faster, because its absorption falls in proportion to λ, while the scattering of hydrogen is already large at short wavelengths" : "here they are still alike"}. Equal in one color, different in another: that is the <b>color test</b>. Go back to step 2 and choose another thickness, then press <i>scaled to 7 Å</i>: the shapes do not move. Below, you do the same with your own grain.` }, body);
