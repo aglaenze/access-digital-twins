@@ -67,7 +67,9 @@ CSS = """<style>
 .mp-sofar {background: #F4F5F1; border-left: 5px solid #2FB862}
 .mp-catch {background: #FFF4D6; border-left: 5px solid #F2C230}
 .mp-mount {background: #fff; border: 1px solid #D5D9D1; box-shadow: 0 1px 3px rgba(11,22,38,.05)}
+html[data-theme="dark"] .mp-mount {background: #1A212B; border-color: #2A3442; box-shadow: none}
 .mp-h {font-weight: 700; font-size: 13px; letter-spacing: .6px; text-transform: uppercase; color: #1B1F24; margin-bottom: 4px}
+html[data-theme="dark"] .mp-mount .mp-h {color: #E3E8EF}
 .mp-code details {margin: 4px 0 12px 0}
 .mp-code summary {cursor: pointer; color: #1B5E9A; font-weight: 600}
 .mp-code pre {background: #F7F8F5; border: 1px solid #D5D9D1; border-radius: 8px; padding: 10px; overflow-x: auto;

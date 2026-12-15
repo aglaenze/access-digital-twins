@@ -2,6 +2,11 @@
 /* the page (the body is the column of the cells, twin.css: 1120 px and its padding) moves right of the bar */
 body.mp-has-nav { margin-left: max(264px, calc((100vw - 1176px) / 2)) !important; margin-right: auto !important;
   max-width: min(1176px, calc(100vw - 272px)) !important; box-sizing: border-box; }
+/* two colors only (her remark of 2026-12-15): the bar, and the main window, white from the bar to the right edge (the
+   gray of the page between them would be a third) */
+body.mp-has-nav, body.mp-has-nav.jp-Notebook, body.mp-has-nav #main { background: #fff !important; }
+html[data-theme="dark"] body.mp-has-nav, html[data-theme="dark"] body.mp-has-nav.jp-Notebook,
+html[data-theme="dark"] body.mp-has-nav #main { background: #11161D !important; }
 #mp-nav { position: fixed; left: 0; top: 0; bottom: 0; width: 256px; box-sizing: border-box; overflow-y: auto; z-index: 900;
   padding: 18px 10px 24px 14px; background: var(--tw-soft, #ECEEE8); border-right: 1px solid var(--tw-line, #D5D9D1);
   font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; gap: 4px; }

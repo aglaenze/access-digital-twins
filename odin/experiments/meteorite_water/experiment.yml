@@ -1,5 +1,5 @@
 # An experiment of the modular format (experiments/README.md): "What is hidden inside a Martian meteorite?" cut into
-# modules of 45-70 min (durations re-estimated on 2026-12-15 from their questions, benches and texts). Built from the exercise odin/exercises/meteorite_imaging: its BSc page (gen_page.py), its MSc and
+# modules of 40-55 min (her remark of 2026-12-15: shorter than my first estimates). Built from the exercise odin/exercises/meteorite_imaging: its BSc page (gen_page.py), its MSc and
 # beamtime notebooks and its course page of 2026-11-23 (gen_notebooks.py, gen_class_page.py: deleted on 2026-12-04, once
 # everything they held was in the modules; see git history), same sample, same client, same texts where they fit. Since
 # 2026-12-04 the modules are the only version of this request offered (exercise.yml: modules_only).
@@ -121,7 +121,7 @@ modules:
   - id: m1_camera
     title: Build your camera
     level: HS
-    minutes: 60
+    minutes: 50
     generator: m1_camera.py
     measures: true
     goal: >-
@@ -184,7 +184,7 @@ modules:
   - id: m2_radiograph
     title: Read a radiograph
     level: BSc
-    minutes: 60
+    minutes: 50
     generator: m2_radiograph.py
     measures: false
     so_far: >-
@@ -241,7 +241,7 @@ modules:
   - id: m3_tomography
     title: The tomography
     level: BSc
-    minutes: 70
+    minutes: 55
     generator: m3_tomography.py
     measures: true
     so_far: >-
@@ -303,7 +303,7 @@ modules:
   - id: m4_water
     title: Is it water?
     level: MSc
-    minutes: 55
+    minutes: 40
     generator: m4_water.py
     measures: true
     so_far: >-
@@ -360,7 +360,7 @@ modules:
   - id: m5_amount
     title: How much water, and how sure?
     level: MSc
-    minutes: 65
+    minutes: 45
     generator: m5_amount.py
     so_far: >-
       Module 4 showed that the bright grains hold hydrogen: their Σ is 3 to 4 times that of the matrix, more than any
@@ -426,7 +426,7 @@ modules:
   - id: m8_game
     title: "The game: a second piece, one night of beam"
     level: BSc
-    minutes: 45
+    minutes: 40
     generator: m8_game.py
     measures: true
     so_far: >-
