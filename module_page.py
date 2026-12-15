@@ -488,18 +488,31 @@ class Module:
         items = "".join(f"<li>{html.escape(self.renumber(self.kit.NEEDS[k]['text']))}</li>" for k in missing)
         bar = w.IntProgress(value=0, min=0, max=len(missing), layout=w.Layout(width="260px"))
         line = w.HTML("Starting...")
+        # the images as they come (her request of 2026-12-15: see the piece, the dark and the open beam while Maja
+        # measures): the kit calls say.image(png_base64, caption) after each image, if it can
+        shot = w.HTML("")
         self.box.children = list(self.box.children) + [
             w.HTML(f"<div class='mp-box mp-catch'><div class='mp-h'>Catching up</div>This module starts from measurements "
                    f"you have not taken yourself (they belong to earlier modules). {html.escape(who)} took them last "
                    f"night with the same settings, and put them in the folder of your proposal "
                    f"({self.proposal}), as a colleague would at ESS:<ul>{items}</ul>"
-                   f"It takes a few minutes; the page continues when they are there.</div>"), w.HBox([bar, line])]
+                   f"It takes a few minutes; the page continues when they are there.</div>"), w.HBox([bar, line]), shot]
+
+        def say(s):
+            line.value = html.escape(s)
+
+        def image(png, caption):
+            shot.value = (f"<div style='display:inline-block;background:#0B0F14;border-radius:10px;padding:8px;"
+                          f"margin:6px 0'><img src='data:image/png;base64,{png}' style='width:300px;height:300px;"
+                          f"image-rendering:pixelated;display:block'><div style='color:#E3E8EF;font-size:13px;"
+                          f"margin-top:6px;max-width:300px'>{html.escape(caption)}</div></div>")
+        say.image = image
 
         def work():
             try:
                 for k, key in enumerate(missing):
                     line.value = html.escape(self.kit.NEEDS[key]["text"]) + "..."
-                    self.kit.make(self, key, lambda s: setattr(line, "value", html.escape(s)))
+                    self.kit.make(self, key, say)
                     bar.value = k + 1
                 line.value = "Done: the files are in your proposal folder."
                 self._save_state(catch_up=sorted(set(self._state().get("catch_up", []) + missing)))

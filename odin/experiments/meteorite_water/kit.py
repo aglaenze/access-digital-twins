@@ -172,11 +172,40 @@ def have(M, key):
     raise KeyError(key)
 
 
-def _shoot(odin, setup, kind, t, title):
+_SHOWN = {}             # the scale of the open beam just shown (the dark and the projections use it)
+
+
+def _show(say, odin, kind, caption):
+    """The image just taken by Maja, on the catch-up box (module_page: say.image), if the page can show it (her
+    request of 2026-12-15). Same gray scale for all the images of a series: the one of the open beam (the dark is
+    then black, the piece darker than the beam)."""
+    fn = getattr(say, "image", None)
+    if fn is None:
+        return
+    try:
+        img = odin.last_image.astype(float)
+        step = max(1, img.shape[0] // 128)
+        img = img[::step, ::step]
+        if kind == "open beam" or "hi" not in _SHOWN:
+            _SHOWN["hi"] = float(np.percentile(img, 99.5)) or 1.0
+        fn(base64.b64encode(_png(img, "gray", 0.0, _SHOWN["hi"])).decode(), caption)
+    except Exception:                                    # noqa: BLE001 (an image not shown never stops the catch-up)
+        pass
+
+
+_KIND_SAID = {"dark": "the dark: shutter closed, only the noise of the camera",
+              "open beam": "the open beam: the piece moved out, the beam alone",
+              "sample": "the radiograph of the piece, at 0°"}
+
+
+def _shoot(odin, setup, kind, t, title, say=None):
     px, d = SETUPS[setup]
     odin.move(choppers=CHOPPERS, pinhole=d, diffuser="in", shutter="closed" if kind == "dark" else "open",
               stage_x=0.5 if kind == "open beam" else 0.0, stage_rot=0.0, detector_distance=DET_DIST_M)
-    return odin.camera(t, title=title, pixels=px)
+    f = odin.camera(t, title=title, pixels=px)
+    if say is not None:
+        _show(say, odin, kind, f"Maja: {_KIND_SAID[kind]} ({setup}, {t:g} s)")
+    return f
 
 
 # What waits for the tomography (her remark of 2026-12-11: Maja took it, and the cells below still said "no
@@ -225,12 +254,13 @@ def make(M, key, say):
     if key == "radio_standard":
         for kind, t in (("dark", T_STD), ("open beam", T_STD), ("sample", T_STD)):
             say(f"Maja: {kind}, standard setup, {t} s")
-            _shoot(odin, "standard", kind, t, f"{'meteorite 0 deg' if kind == 'sample' else kind} (standard, Maja)")
+            _shoot(odin, "standard", kind, t, f"{'meteorite 0 deg' if kind == 'sample' else kind} (standard, Maja)",
+                   say)
     elif key == "radio_hr":
         for kind, t in T_HR.items():
             say(f"Maja: {kind}, high resolution, {t} s")
             _shoot(odin, "high resolution", kind, t,
-                   f"{'meteorite 0 deg' if kind == 'sample' else kind} (high resolution, Maja)")
+                   f"{'meteorite 0 deg' if kind == 'sample' else kind} (high resolution, Maja)", say)
     elif key == "radio":
         s = the_setup(M)
         for kind in ("dark", "open beam", "sample"):
@@ -238,6 +268,7 @@ def make(M, key, say):
             odin.move(choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="closed" if kind == "dark" else "open",
                       stage_x=0.5 if kind == "open beam" else 0.0, stage_rot=0.0, detector_distance=s["l_mm"] / 1000)
             odin.camera(s["t"], title=f"{'meteorite' if kind == 'sample' else kind} (Maja)", pixels=s["px"])
+            _show(say, odin, kind, f"Maja: {_KIND_SAID[kind]} ({setup_text(s)})")
     elif key == "tomography":
         s = the_setup(M)
         if not all(images_of(M, setup_key(s))[1:2]):
@@ -245,8 +276,10 @@ def make(M, key, say):
         odin.move(choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="open", stage_x=0.0,
                   detector_distance=s["l_mm"] / 1000)
         try:
-            odin.tomography(ANGLES, s["t"], title="tomography (Maja)", pixels=s["px"],
-                            progress=lambda k, n, f: say(f"Maja: tomography, image {k} of {n}"))
+            def prog(k, n, f):
+                say(f"Maja: tomography, image {k} of {n}")
+                _show(say, odin, "sample", f"Maja: projection {k} of {n}, the piece turned to {ANGLES[k - 1]:.0f}°")
+            odin.tomography(ANGLES, s["t"], title="tomography (Maja)", pixels=s["px"], progress=prog)
         finally:
             odin.move(stage_rot=0.0)
         tomography_ready()
