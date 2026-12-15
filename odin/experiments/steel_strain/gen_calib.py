@@ -138,4 +138,5 @@ def main(folder):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "C:/Users/agrgl/McStas_runs/twin/odin/steel_calib")
+    main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(
+        os.environ.get("TWIN_RUN_ROOT") or os.path.join(os.path.expanduser("~"), "McStas_runs", "twin"), "odin", "steel_calib"))
