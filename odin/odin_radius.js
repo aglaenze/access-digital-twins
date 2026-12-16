@@ -43,7 +43,7 @@ function render({ model, el: root }) {
     }
     sv("line", { x1: L, x2: R, y1: Y(m), y2: Y(m), stroke: "var(--w-hl)", "stroke-dasharray": "5 3" }, svN);
     sv("text", { x: R - 6, y: Y(m) + 14, "text-anchor": "end", class: "bb-l", fill: "var(--w-hl)", text: `mean ${m.toFixed(2)}` }, svN);
-    P.forEach((v, i) => { sv("circle", { cx: X(i), cy: Y(v), r: 6, fill: "var(--w-matrix-l)", stroke: "var(--w-on-acc)", "stroke-width": 1.5 }, svN); sv("text", { x: X(i), y: B + 14, "text-anchor": "middle", class: "cr-tk cr-sm", text: i + 1 }, svN); });
+    P.forEach((v, i) => { sv("circle", { cx: X(i), cy: Y(v), r: 6, fill: "var(--w-matrix-l)", stroke: "var(--w-on-acc)", "stroke-width": 1.5 }, svN); sv("text", { x: X(i), y: B + 16, "text-anchor": "middle", class: "cr-tk", text: i + 1 }, svN); });
   }
   model.on("change:pts", drawPts);
   drawPts();
@@ -85,7 +85,7 @@ function render({ model, el: root }) {
     for (let v = 0; v <= hi + 1e-9; v += step) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "var(--w-grid)" }, svB); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, svB); }
     sv("line", { x1: L, x2: R, y1: Y(0), y2: Y(0), stroke: "var(--w-muted)", "stroke-width": 1.4 }, svB);
     let lastX = -1e9;                                // (labels too close to the previous one are left out)
-    for (const v of c.radii) { if (X(v) - lastX < 34) continue; lastX = X(v); sv("text", { x: X(v), y: B + 16, "text-anchor": "middle", class: "cr-tk cr-sm", text: v.toFixed(2) }, svB); }
+    for (const v of c.radii) { if (X(v) - lastX < 40) continue; lastX = X(v); sv("text", { x: X(v), y: B + 17, "text-anchor": "middle", class: "cr-tk", text: v.toFixed(2) }, svB); }
     sv("text", { x: (L + R) / 2, y: 290, "text-anchor": "middle", class: "cr-ax", text: "radius of the ball (mm)" }, svB);
     sv("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 14 ${(T + B) / 2})`, text: "Σ in the ball (cm⁻¹)" }, svB);
     sv("line", { x1: L, x2: R, y1: Y(c.matrix), y2: Y(c.matrix), stroke: "var(--w-matrix-l)", "stroke-dasharray": "4 3" }, svB);
