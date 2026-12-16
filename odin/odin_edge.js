@@ -129,7 +129,7 @@ function render({ model, el: root }) {
 
   // ---------------------------------------------------------------- step 1: find the face in your slice
   {
-    const p = panes[0], grid = el("div", { class: "eb-two" }, p);
+    const p = panes[0], grid = el("div", { class: "eb-two eb-two-fit" }, p);
     const left = el("div", { class: "bp-p" }, grid), right = el("div", { class: "eb-side" }, grid);
     el("div", { class: "bp-h", text: "The right end of the piece, in your slice" }, left);
     const w1 = el("div", { class: "bp-wrap eb-im eb-click" }, left);
@@ -140,7 +140,8 @@ function render({ model, el: root }) {
     const mark = sv("line", { y1: 0, y2: 100, stroke: "var(--w-hl)", "stroke-width": 2, "vector-effect": "non-scaling-stroke", visibility: "hidden" }, ov);
     const labs = [el("span", { class: "eb-lab", text: "rock", style: `left:${fx((im.x0 + c.z0) / 2)}%;visibility:hidden` }, w1),
                   el("span", { class: "eb-lab", text: "air", style: `left:${fx((c.z0 + im.x1) / 2)}%;visibility:hidden` }, w1)];
-    todo(right, "Where does the rock end? <b>Drag the arrow</b> onto the face of the piece in the enlarged picture, and let go.");
+    // the To do across the whole width, as in step 3 (her request of 2026-12-16)
+    p.insertBefore(todo(p, "Where does the rock end? <b>Drag the arrow</b> onto the face of the piece in the enlarged picture, and let go."), grid);
     const fb = el("div", { class: "eb-fb" }, right);
     const ov0 = el("div", { class: "eb-over" }, right);
     el("div", { class: "eb-gt", text: "where it is: your whole slice" }, ov0);
@@ -220,19 +221,23 @@ function render({ model, el: root }) {
     // her request of 2026-12-16: where the points come from. The end of the piece in your slice; the rows (depths)
     // taken by the slider light up, from the middle of the piece outward: at each x, a point is the median of the
     // lit rows. The last stop adds 15 slices at other heights (drawn as a stack)
-    el("div", { class: "bp-h", text: "Which part of your slice makes the points", style: "margin-top:12px" }, p2);
-    const wD = el("div", { class: "bp-wrap eb-im eb-dimg" }, p2);
-    paintImg(el("canvas", { class: "bp-cv" }, wD), im);
-    wD.style.aspectRatio = String((im.x1 - im.x0) / (im.z1 - im.z0));
-    const ovD = sv("svg", { class: "bp-ov", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, wD);
-    const capD = el("div", { class: "eb-cap" }, p2);
-    todo(right, "<b>1.</b> One depth of your slice is noisy. <b>Drag the slider</b>: at each x, the median of Σ over more and more depths. The noise goes; does the face become a jump, or stay a slope?<br><b>2.</b> <b>Drag a yellow handle</b> until the blue curve follows your points <b>on the slope</b>, not only their two levels.");
+    // the To do across the whole width, as in step 3; the picture of the depths small, under the slider, its caption
+    // beside it (her request of 2026-12-16: a lower, better arranged frame)
+    p.insertBefore(todo(p, "<b>1.</b> One depth of your slice is noisy. <b>Drag the slider</b>: at each x, the median of Σ over more and more depths. The noise goes; does the face become a jump, or stay a slope?<br><b>2.</b> <b>Drag a yellow handle</b> until the blue curve follows your points <b>on the slope</b>, not only their two levels."), grid);
     const row = el("div", { class: "eb-drow" }, right);
     el("span", { class: "eb-gt", text: "depths" }, row);
     const nIn = el("input", { type: "range", min: "1", max: String(nR + 1), step: "1", value: nR ? "1" : "1", class: "eb-range" }, row);
     // the readout under the slider (her remark of 2026-12-16: beside it, its longer text at the last stop made the
     // slider jump)
     const nOut = el("div", { class: "eb-dval eb-dval-under" }, right);
+    const dBox = el("div", { class: "eb-dbox" }, right);
+    const dFig = el("div", {}, dBox);
+    el("div", { class: "eb-gt", text: "which part of your slice makes the points" }, dFig);
+    const wD = el("div", { class: "bp-wrap eb-im eb-dimg" }, dFig);
+    paintImg(el("canvas", { class: "bp-cv" }, wD), im);
+    wD.style.aspectRatio = String((im.x1 - im.x0) / (im.z1 - im.z0));
+    const ovD = sv("svg", { class: "bp-ov", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, wD);
+    const capD = el("div", { class: "eb-cap" }, dBox);
     const noise = el("div", { class: "eb-big" }, right);
     const bRead = el("div", { class: "eb-big" }, right);
     el("div", { class: "eb-cap", html: "b is the width over which the slope rises from 12 % to 88 % of the step: the full width at half maximum of the blur. The last stop of the slider also takes 15 slices around this one (even less noise): fit there." }, right);
