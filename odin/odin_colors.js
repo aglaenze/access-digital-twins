@@ -121,6 +121,11 @@ function render({ model, el: root }) {
 
   // ------------------------------------------------------------------------------------------- 3. analysis
   const ana = el("div", { class: "cr-ana" }, root);
+  // her question of 2026-12-16 ("the cards were bright spots; here pixels barely darker: what are we looking at?"):
+  // a card is a spot of a slice of the TOMOGRAPHY (Σ, what each point stops: the grain bright); the color test takes
+  // RADIOGRAPHS (what passes through the whole thickness: the same grain a shadow, and a faint one)
+  const why = el("div", { class: "bp-p cr-whyp" }, ana); el("div", { class: "bp-h", text: "What you are looking at: your card, seen in a radiograph" }, why);
+  const whyBody = el("div", {}, why);
   const a1 = el("div", { class: "bp-p" }, ana); el("div", { class: "bp-h", text: "A · Your rock in colors" }, a1);
   const wC = el("div", { class: "cr-img cr-color" }, a1), cvC = el("canvas", {}, wC), ovC = sv("svg", { class: "cr-ovs", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, wC);
   el("div", { class: "st-note", html: "Each color is one band of wavelength (blue: 1–2 Å … red: 6–8 Å), scaled to the rock. A grain that stops the slow neutrons more turns <b>blue</b>. <b style='color:var(--w-hl)'>Yellow</b>: the pixels of your grain (the darkest ones inside the small white circle). <b style='color:var(--w-cyan)'>Cyan band</b>: the rock around it, the reference the grain is compared with." }, a1);
@@ -198,8 +203,49 @@ function render({ model, el: root }) {
 
   // the fit: the suspects scaled (k, draggable) against the points
   const kk = {};
+  function drawWhy() {
+    const c = D.card || {}, L = D.thick_mm || 2, sm = c.matrix || 0, sg = c.sigma || 0, d = 0.1;
+    const dc = Math.max(0, 100 * (sg - sm) * d / 10);
+    const cv = document.createElement("canvas");             // the radiograph near the grain (all colors together)
+    const n = D.n, zr = D.hr + 4, sumS = f32(D.sumS), sumO = f32(D.sumO);
+    cv.width = 2 * zr + 1; cv.height = 2 * zr + 1;
+    const g = cv.getContext("2d"), im = g.createImageData(cv.width, cv.height), Tv = [];
+    for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
+      const X = D.ix - zr + x, Y = D.iy + zr - y, i = Y * n + X;
+      let s = 0, o = 0;                                       // 3 x 3 pixels, as panel B (one pixel is too noisy)
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const XX = X + dx, YY = Y + dy;
+        if (XX >= 0 && XX < n && YY >= 0 && YY < n) { s += sumS[YY * n + XX]; o += sumO[YY * n + XX]; }
+      }
+      Tv.push(X >= 0 && X < n && Y >= 0 && Y < n && o > 0 ? s / o : NaN);
+    }
+    const ok = Tv.filter(isFinite).sort((a, b) => a - b), lo = ok[Math.floor(0.02 * ok.length)], hi = ok[Math.floor(0.98 * ok.length)];
+    Tv.forEach((v, k) => { const q = isFinite(v) ? Math.max(0, Math.min(255, 255 * (v - lo) / (hi - lo || 1))) : 0; im.data.set([q, q, q, 255], 4 * k); });
+    g.putImageData(im, 0, 0);
+    const W = 360, H = 150, x0 = 70, x1 = 290, sy = 30, sh = 90, gx = 180, gw = Math.max(5, 220 * d / L);
+    whyBody.innerHTML = `
+      <div class="cr-whyrow">
+        <div>${c.png ? `<img src="data:image/png;base64,${c.png}">` : ""}<div class="cap"><b>Your card</b> (${c.label || "a spot"}): a <b>slice</b> of the tomography. The image is Σ, what each point <b>stops</b>: your grain stops more, so it is <b>bright</b>.</div></div>
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:460px;justify-self:center">
+          <rect x="${x0}" y="${sy}" width="${x1 - x0}" height="${sh}" fill="var(--w-grid)" stroke="var(--w-line2)"/>
+          <rect x="${gx - gw / 2}" y="${sy + sh / 2 - 9}" width="${gw}" height="18" rx="3" fill="var(--w-hl)"/>
+          <text x="${gx}" y="${sy + sh / 2 - 14}" text-anchor="middle" font-size="11" fill="var(--w-hl)">your grain, ≈ ${d} mm</text>
+          <text x="${(x0 + x1) / 2}" y="${sy + sh + 16}" text-anchor="middle" font-size="11" fill="var(--w-muted)">the rock along the beam: ${L} mm</text>
+          ${[sy + 14, sy + sh / 2, sy + sh - 14].map((y) => `<line x1="8" x2="${W - 40}" y1="${y}" y2="${y}" stroke="var(--w-blue, #2E7BC4)" stroke-width="1.6" marker-end="url(#cr-ar)"/>`).join("")}
+          <defs><marker id="cr-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--w-blue, #2E7BC4)"/></marker></defs>
+          <text x="8" y="${sy - 8}" font-size="11" fill="var(--w-blue, #2E7BC4)">neutrons</text>
+          <rect x="${W - 30}" y="${sy - 6}" width="8" height="${sh + 12}" fill="var(--w-text2)"/>
+          <text x="${W - 26}" y="${sy - 12}" text-anchor="middle" font-size="11" fill="var(--w-text2)">camera</text>
+        </svg>
+        <div><img src="${cv.toDataURL()}"><div class="cap"><b>Here</b>: a <b>radiograph</b>, all colors together (3 × 3 pixels), your grain in the middle. The image is what <b>passes through</b> the whole piece: the same grain is a <b>shadow</b>, darker, and a faint one.</div></div>
+      </div>
+      <div class="st-note" style="margin-top:8px">The tomography separates the points of the piece; a radiograph adds them along the beam. The neutrons through your grain cross ${L} mm of rock, of which only about ${d} mm of grain, so they are only a little fewer:
+      T<sub>grain</sub> / T<sub>rock</sub> = e<sup>−(Σ<sub>grain</sub> − Σ<sub>matrix</sub>) d</sup> ≈ 1 − (Σ<sub>grain</sub> − Σ<sub>matrix</sub>) d${sg > sm ? ` = 1 − (${sg.toFixed(2)} − ${sm.toFixed(2)}) cm⁻¹ × ${(d / 10).toFixed(2)} cm ≈ 1 − ${dc.toFixed(1)} %` : ""}.
+      So your grain is only <b>1 to 3 % darker</b> than the rock: the dark pixels below are your bright card, seen through the whole piece. Then <b>the colors</b>: how this small shadow changes with the wavelength tells hydrogen from a dry mineral.</div>`;
+  }
   function analysis() {
     show(2);
+    drawWhy();
     const n = D.n, nb = D.bands.length, N = n * n, TT = f32(D.T);
     // the transmission in each band, divided by that of the rock around the grain (Python)
     const Tb = [], ref = [];

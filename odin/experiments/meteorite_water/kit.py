@@ -3151,7 +3151,18 @@ def size_compare(M):
         fig.savefig(buf, format="png", dpi=110, bbox_inches="tight", pad_inches=0)
         plt.close(fig)
         kept = (ratio - 1) / (true - 1)
-        cards.append((label, d, ratio, kept, base64.b64encode(buf.getvalue()).decode()))
+        # Σ around the grain, measured: the mean at each distance from its center, in its slice and the two around
+        # (the noise of one voxel is too large to see the shape along one line)
+        rr, prof = [], []
+        hs = [h] + [rec.horizontal(y + e * rec.pixel) for e in (-1, 1)]
+        dist = np.hypot(*np.meshgrid(xc - x, zc - z))
+        step = rec.pixel
+        for k in range(int(0.4 / step) + 1):
+            ring_ = (dist >= (k - 0.5) * step) & (dist < (k + 0.5) * step)
+            if ring_.any():
+                rr.append(k * step); prof.append(float(np.mean([hh[ring_].mean() for hh in hs])) / mat)
+        cards.append((label, d, ratio, kept, base64.b64encode(buf.getvalue()).decode(),
+                      _grain_profile(d, true, rr, prof, r0, ratio)))
     bar = lambda v, c: (f"<div style='height:10px;border-radius:5px;background:var(--w-grid);margin:3px 0 8px'><div style='"
                         f"width:{min(100, 100 * v / (1.1 * true)):.0f}%;height:100%;border-radius:5px;background:{c}'>"
                         "</div></div>")
@@ -3162,8 +3173,9 @@ def size_compare(M):
         f"<img src='data:image/png;base64,{png}' style='width:170px;border-radius:6px;image-rendering:pixelated'>"
         f"<div style='flex:1;color:var(--w-text);font-size:13px'>true ratio <b style='color:var(--w-text2)'>{true:.1f}</b>{bar(true, 'var(--w-muted)')}"
         f"measured <b style='color:var(--w-hl);font-size:16px'>{ratio:.1f}</b>{bar(ratio, 'var(--w-hl)')}"
-        f"<span style='color:var(--w-muted)'>contrast kept: <b style='color:var(--w-cyan)'>{100 * kept:.0f} %</b></span></div></div></div>"
-        for label, d, ratio, kept, png in cards)
+        f"<span style='color:var(--w-muted)'>contrast kept: <b style='color:var(--w-cyan)'>{100 * kept:.0f} %</b></span></div></div>"
+        f"{prof}</div>"
+        for label, d, ratio, kept, png, prof in cards)
     display(HTML("<div style='background:var(--w-bg);border:1px solid var(--w-line);border-radius:14px;padding:12px;color:var(--w-text)'>"
                  "<div style='color:var(--w-muted);font-size:12px;letter-spacing:.08em;margin-bottom:4px'>ONE MATERIAL, TWO SIZES</div>"
                  f"<div style='font-size:14px;line-height:1.5;margin-bottom:10px'>Two grains of the same hydrogen-rich "
@@ -3175,11 +3187,69 @@ def size_compare(M):
                  "cyan</b>, the ball where a card reads Σ of the grain (0.06 mm around the cross: for the small grain, the "
                  "whole grain); <b style='color:var(--w-orange)'>dotted orange</b>, the two rings where it reads the matrix "
                  "(0.4 and 0.6 mm away; the median of 24 points on them, so that a neighboring grain does not count). "
+                 "Below each picture, <b>why</b>: Σ across the grain. The true grain (dashed magenta) is a narrow step "
+                 f"up to {true:.1f}; your tomography (gold, measured around the grain) shows it <b>blurred</b>: lower "
+                 "and wider. The blur spreads the excess of the grain over a width of about b, whatever its size. A "
+                 "grain much wider than b keeps a plateau near its true value; a grain about as narrow as b is spread "
+                 "over more than its own width, so its top sinks, and the card reads that sunken top (cyan band). "
                  "The ratio of a card does not know the size of the grain: in a small one, the blur mixes the matrix in. "
                  f"Contrast kept = (measured − 1) / (true − 1). {M.renumber('Module 5')} corrects your grain with your blur "
                  "and its size.</div>"
                  "</div>"))
     return cards
+
+
+def _slice_png(M, sp, half=0.5):
+    """The slice of the tomography around a spot (±half mm), as a card shows it (Maja's cards have no picture): ''
+    when there is no tomography."""
+    import base64
+    try:
+        rec = reconstruction(M)
+    except ValueError:
+        return ""
+    h = rec.horizontal(float(sp["y"]))
+    ext = _ext()
+    nz, nx = h.shape
+    xc, zc = np.linspace(ext[0], ext[1], nx), np.linspace(ext[2], ext[3], nz)
+    cx, cz = np.abs(xc - sp["x"]) <= half, np.abs(zc - sp.get("z", 0.0)) <= half
+    crop = h[np.ix_(cz, cx)]
+    lo, hi = np.percentile(crop, [2, 99.5])
+    return base64.b64encode(_png(crop, "gray", float(lo), float(hi))).decode()
+
+
+def _grain_profile(d, true, rr, prof, r0, ratio, half=0.4):
+    """Inline SVG: Σ / Σ(matrix) across a grain of diameter d (mm): the true grain (a step up to `true`, dashed
+    magenta) and Σ measured in the tomography around it (gold: the mean at each distance r from its center, drawn on
+    both sides), the band where a card reads (±r0, cyan) and what it reads (her remark of 2026-12-16: the two
+    pictures did not say WHY the small grain reads lower). Measured, not modeled: the blur, the shape of the grain and
+    the ball of the card all play, and the curve shows what they give together."""
+    W, Hh, L, R, T, B = 330, 160, 34, 322, 22, 128
+    ymax = float(np.ceil(max(true, max(prof)) + 0.6))
+    ymin = float(min(0.0, np.floor(min(prof))))
+    px = lambda x: L + (R - L) * (x + half) / (2 * half)
+    py = lambda v: B - (B - T) * (v - ymin) / (ymax - ymin)
+    xs = [-r for r in rr[::-1]] + list(rr[1:])
+    vs = list(prof[::-1]) + list(prof[1:])
+    g = [f"<svg viewBox='0 0 {W} {Hh + 14}' style='width:100%;max-width:520px;display:block;margin-top:8px'>"]
+    for v in range(int(ymin), int(ymax) + 1):
+        g.append(f"<line x1='{L}' x2='{R}' y1='{py(v):.1f}' y2='{py(v):.1f}' stroke='var(--w-line)' stroke-width='{1.4 if v == 1 else .6}'/>"
+                 f"<text x='{L - 5}' y='{py(v) + 4:.1f}' font-size='10' text-anchor='end' fill='var(--w-muted)'>{v}</text>")
+    g.append(f"<text x='{R}' y='{py(1) - 4:.1f}' font-size='10' text-anchor='end' fill='var(--w-muted)'>the matrix: 1</text>")
+    g.append(f"<rect x='{px(-r0):.1f}' y='{T}' width='{px(r0) - px(-r0):.1f}' height='{B - T}' fill='rgba(34,211,238,.22)'/>")
+    sx = [-half, -d / 2, -d / 2, d / 2, d / 2, half]
+    g.append("<path d='M" + " L".join(f"{px(x):.1f},{py(v):.1f}" for x, v in zip(sx, [1, 1, true, true, 1, 1]))
+             + "' fill='none' stroke='#D61FB5' stroke-width='1.6' stroke-dasharray='4 3'/>")
+    g.append("<path d='M" + " L".join(f"{px(x):.1f},{py(v):.1f}" for x, v in zip(xs, vs))
+             + "' fill='none' stroke='var(--w-hl)' stroke-width='2.4' stroke-linejoin='round'/>")
+    g.append(f"<text x='{px(-half) + 4:.1f}' y='{py(true) - 5:.1f}' font-size='10.5' fill='#D61FB5'>true grain: {true:.1f}</text>"
+             f"<circle cx='{px(0):.1f}' cy='{py(ratio):.1f}' r='4' fill='var(--w-cyan2, #0E7490)' stroke='var(--w-plot, #fff)'/>"
+             f"<text x='{px(r0) + 6:.1f}' y='{py(ratio) + 4:.1f}' font-size='11' font-weight='700' fill='var(--w-cyan2, #0E7490)'>the card reads {ratio:.1f}</text>")
+    for x in (-0.4, -0.2, 0, 0.2, 0.4):
+        g.append(f"<text x='{px(x):.1f}' y='{B + 13}' font-size='10' text-anchor='middle' fill='var(--w-muted)'>{x:g}</text>")
+    g.append(f"<text x='{(L + R) / 2}' y='{B + 27}' font-size='10.5' text-anchor='middle' fill='var(--w-text2)'>distance from the center "
+             "of the grain (mm) · Σ / Σ(matrix)</text>"
+             f"<text x='{L}' y='12' font-size='10.5' fill='var(--w-hl)'>— measured in your tomography</text></svg>")
+    return "".join(g)
 
 
 def _edge_profile(M, y=None):
@@ -3439,7 +3509,12 @@ def color_lab(M):
                     spec_O=[float(v) for v in O.sum((1, 2))], edges=[float(v) for v in COLOR_EDGES],
                     ix=ix, iy=iy, hb=hb, hr=hr, rg=R_GRAIN / px, r1=R_IN / px, r2=R_OUT / px, mask=[int(v) for v in np.flatnonzero(mask)],
                     lb=[float(v) for v in lb], c=[float(v) for v in c], err=[float(v) for v in err],
-                    lf=[float(v) for v in lf], fits=fits, grain=dict(x=float(sp["x"]), y=float(sp["y"])))
+                    lf=[float(v) for v in lf], fits=fits, grain=dict(x=float(sp["x"]), y=float(sp["y"])),
+                    # the card tested (its slice of the tomography, its Σ) and the thickness crossed by the beam: the
+                    # page says why a bright spot of the tomography is a faint shadow here (her question of 2026-12-16)
+                    card=dict(png=sp.get("png", "") or _slice_png(M, sp), label=sp.get("label", ""),
+                              sigma=float(sp.get("sigma", 0.0)), matrix=float(sp.get("matrix", 0.0))),
+                    thick_mm=float(M.truth["thickness_mm"]))
 
     # the grain to test: one of the cards (her request of 2026-12-11: choose the spot with the largest ratio), else
     # the grain of Q2 of the tomography

@@ -58,6 +58,14 @@ body.mp-anim:not(.mp-nav-hidden) #mp-nav { transition: transform .32s ease, visi
 body.mp-anim #mp-nav-open { transition: transform .2s ease; }
 body.mp-anim.mp-nav-hidden #mp-nav-open { transition: transform .22s ease .26s; }
 @media (prefers-reduced-motion: reduce) { body.mp-anim, body.mp-anim #mp-nav, body.mp-anim #mp-nav-open { transition: none !important; } }
+/* a module chosen in the bar while Python is still busy (page_nav.js: opening) */
+.mp-opening { display: flex; gap: 10px; align-items: center; margin: 0 0 14px; padding: 12px 14px; border-radius: 10px;
+  background: var(--tw-soft, #ECEEE8); color: var(--tw-text, #1B1F24); font-size: 14px; line-height: 1.45; }
+.mp-spin { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid #BFC5BC; border-top-color: #1B1F24;
+  animation: mp-spin .9s linear infinite; }
+@keyframes mp-spin { to { transform: rotate(360deg); } }
+html[data-theme="dark"] .mp-opening { background: #1A212B; color: #E3E8EF; }
+html[data-theme="dark"] .mp-spin { border-color: #3A4656; border-top-color: #E3E8EF; }
 /* the button at the end of a module (page_nav: "Next") */
 .mp-next { display: flex; justify-content: flex-end; }
 .mp-next button { border: 0; border-radius: 8px; background: #1B1F24; color: #fff; padding: 8px 16px; font: 600 14px "IBM Plex Sans", "Segoe UI", sans-serif; cursor: pointer; }

@@ -81,6 +81,25 @@ function render({ model, el }) {
   function show() {
     const cells = cellsOf(), parts = partsOf(cells);
     cells.forEach((c, i) => { const want = parts[i] === current ? "" : "none"; if (c.style.display !== want) c.style.display = want; });
+    opening();
+  }
+
+  // her remark of 2026-12-16 (a module chosen in the bar showed its title only): Python unfolds a module, and waits
+  // first for what the page is still computing (the module before, a catch-up). Meanwhile the module says so, at
+  // once; the note goes when its body is there.
+  function opening() {
+    const head = document.getElementById("sec-" + current), sec = head && head.closest(".mp-sec");
+    document.querySelectorAll(".mp-opening").forEach((n) => { if (n.closest(".mp-sec") !== sec) n.remove(); });
+    if (!sec) return;
+    const body = sec.children[1], note = sec.querySelector(".mp-opening");
+    const waiting = !body || body.style.display === "none" || !body.textContent.trim();
+    if (waiting && !note) {
+      const n = document.createElement("div");
+      n.className = "mp-opening";
+      n.innerHTML = "<span class='mp-spin'></span><span><b>Opening this module…</b> The page is still finishing what it was computing (the module you were in, or the data Maja took); this module appears as soon as it is done, in a few seconds.</span>";
+      sec.appendChild(n);
+      const tick = setInterval(() => { if (!n.isConnected) clearInterval(tick); else opening(); }, 300);   // unfolded: no new cell
+    } else if (!waiting && note) note.remove();
   }
 
   function keep() { pos[current] = Math.round(window.scrollY); }
