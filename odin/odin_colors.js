@@ -245,7 +245,7 @@ function render({ model, el: root }) {
   // 2026-12-16: the image and the cut one above the other made the image far too large; back to two panels)
   const cvC = document.createElement("canvas");
   const svA = sv("svg", { viewBox: "0 0 440 420", class: "cr-svg cr-asvg" }, a1);
-  el("div", { class: "st-note", html: "Each color is one band of wavelength (blue: 1–2 Å … red: 6–8 Å), scaled to the rock. A grain that stops the slow neutrons more turns <b>blue</b>. <b style='color:var(--w-hl)'>Yellow</b>: the pixels of your grain (the darkest ones inside the small white circle). <b style='color:var(--w-cyan)'>Cyan band</b>: the rock around it, the reference the grain is compared with. <b>Dotted row</b>: the pixels of the cut in panel B." }, a1);
+  el("div", { class: "st-note", html: "Each color is one band of wavelength (blue: 1–2 Å … red: 6–8 Å), scaled to the rock. A grain that stops the slow neutrons more turns <b>blue</b>. <b style='color:var(--w-hl)'>Yellow</b>: the pixels of your grain (the darkest ones inside the small white circle); the two yellow dashed lines frame the grain, here and in every figure of panel B. <b style='color:var(--w-cyan)'>Cyan band</b>: the rock around it, the reference the grain is compared with. <b>Dotted row</b>: the pixels of the cut in panel B." }, a1);
   const a2 = el("div", { class: "bp-p cr-bpanel" }, ana); el("div", { class: "bp-h", text: "B · Your grain, color by color" }, a2);
   // her request of 2026-12-14 (the images per color were not clear: the grain covers 3 pixels, 1-3 % darker, and each
   // pixel is noisy by 1-1.5 %): the images averaged over the size of the grain, as the measurement does, by default;
@@ -411,6 +411,8 @@ function render({ model, el: root }) {
       sv("circle", { cx, cy, r: rg, fill: "none", stroke: "#fff", "stroke-width": 1, "stroke-dasharray": "4 4" }, gI);
       // the row of the cut drawn below: a dashed line through the center
       sv("line", { x1: AL, x2: AR, y1: cy, y2: cy, stroke: "#fff", "stroke-width": 1, "stroke-dasharray": "2 5", opacity: 0.8 }, gI);
+      // where the grain is: two yellow dashed lines at its edges, on every figure of A and B (her request of 2026-12-16)
+      for (const xe of [cx - rg, cx + rg]) sv("line", { x1: xe, x2: xe, y1: AT, y2: AB, stroke: "var(--w-hl)", "stroke-width": 1.6, "stroke-dasharray": "5 4" }, gI);
     }
     sv("rect", { x: AL, y: AT, width: AR - AL, height: AB - AT, fill: "none", stroke: "var(--w-line2)" }, svA);
     // axes of the image: the height y on the left, x across the beam below (bounds and middle)
@@ -443,7 +445,12 @@ function render({ model, el: root }) {
       for (let b = 0; b < nb; b++) {
         const cardb = el("div", { class: "cr-th" }, strip);
         el("div", { class: "cr-thh", text: `${D.bands[b][0]}–${D.bands[b][1]} Å`, style: `color:rgb(${BAND_COL[b].join(",")})` }, cardb);
-        const cv = el("canvas", {}, cardb); cv.width = span; cv.height = span;
+        const cw = el("div", { class: "cr-thw" }, cardb);
+        const cv = el("canvas", {}, cw); cv.width = span; cv.height = span;
+        {   // the edges of the grain, yellow dashed (as in panel A)
+          const ov = sv("svg", { viewBox: `0 0 ${span} ${span}`, preserveAspectRatio: "none", class: "cr-thov" }, cw), rgp = D.rg || D.hb + 0.5, xc = D.ix - x0 + 0.5;
+          for (const xe of [xc - rgp, xc + rgp]) sv("line", { x1: xe, x2: xe, y1: 0, y2: span, stroke: "var(--w-hl)", "stroke-width": 1.6, "stroke-dasharray": "5 4", "vector-effect": "non-scaling-stroke" }, ov);
+        }
         const gg = cv.getContext("2d"), ii = gg.createImageData(span, span);
         for (let yy = 0; yy < span; yy++) for (let xx = 0; xx < span; xx++) {
           const x = x0 + xx, y = D.iy + zr - yy, k = 4 * (yy * span + xx);
@@ -466,6 +473,7 @@ function render({ model, el: root }) {
       const g0 = D.rg ? D.rg * qp : (D.hb + 0.5) * qp, cx = colP(D.ix);
       sv("rect", { x: cx - g0, y: T, width: 2 * g0, height: B - T, fill: "rgba(242,194,48,.10)" }, gP);
       sv("text", { x: cx, y: T + 13, "text-anchor": "middle", class: "bb-l", fill: "var(--w-hl)", text: "your grain" }, gP);
+      for (const xe of [cx - g0, cx + g0]) sv("line", { x1: xe, x2: xe, y1: T, y2: B, stroke: "var(--w-hl)", "stroke-width": 1.6, "stroke-dasharray": "5 4" }, gP);
       for (let v = Math.ceil(lo); v <= hi; v++) {
         sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--w-muted)" : "var(--w-line2)", "stroke-width": v === 0 ? 1.2 : 1 }, gP);
         if (v % (hi - lo > 8 ? 2 : 1) === 0) sv("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: `${v > 0 ? "+" : ""}${v}` }, gP);
