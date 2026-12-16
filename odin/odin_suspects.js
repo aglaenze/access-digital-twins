@@ -121,13 +121,21 @@ function render({ model, el: root }) {
       const p1 = el("div", { class: "bp-p" }, g); el("div", { class: "bp-h", text: `At ${L.toFixed(1)} Å: how much each removes (Σ, cm⁻¹)` }, p1);
       const svg = sv("svg", { viewBox: "0 0 360 230", class: "su-bars" }, p1);
       const top = 4.2, Yb = (v) => 190 - 170 * v / top;
+      // the axis of Σ (her rule: an axis on every figure)
+      sv("line", { x1: 50, x2: 50, y1: Yb(0), y2: Yb(top), stroke: "var(--w-muted)" }, svg);
+      for (let v = 0; v <= 4; v++) {
+        sv("line", { x1: 46, x2: 50, y1: Yb(v), y2: Yb(v), stroke: "var(--w-muted)" }, svg);
+        sv("line", { x1: 50, x2: 352, y1: Yb(v), y2: Yb(v), stroke: "var(--w-line)", "stroke-width": 0.6 }, svg);
+        const tk = sv("text", { x: 43, y: Yb(v) + 4, "text-anchor": "end", class: "su-tick" }, svg); tk.textContent = String(v);
+      }
+      const yt = sv("text", { x: 14, y: Yb(top / 2), "text-anchor": "middle", class: "su-lab", transform: `rotate(-90 14 ${Yb(top / 2)})` }, svg); yt.textContent = "Σ (cm⁻¹)";
       ["matrix", "hydrogen", "salt"].forEach((m, k) => {
-        const x = 40 + k * 110, a = at(c[m].a, L), s = at(c[m].s, L);
-        sv("rect", { x, y: Yb(a), width: 70, height: 190 - Yb(a), fill: "var(--w-red)" }, svg);
-        sv("rect", { x, y: Yb(a + s), width: 70, height: Yb(a) - Yb(a + s), fill: "var(--w-blue)" }, svg);
-        const t = sv("text", { x: x + 35, y: Yb(a + s) - 6, "text-anchor": "middle", class: "su-gv" }, svg); t.textContent = (a + s).toFixed(2);
-        const u = sv("text", { x: x + 35, y: 208, "text-anchor": "middle", class: "su-gl", fill: COL[m] }, svg); u.textContent = m === "hydrogen" ? "hydrogen grain" : m === "salt" ? "salt grain" : "matrix";
-        const pc = sv("text", { x: x + 35, y: 224, "text-anchor": "middle", class: "su-tick" }, svg); pc.textContent = `${Math.round(100 * a / (a + s))} % absorbed`;
+        const x = 70 + k * 98, a = at(c[m].a, L), s = at(c[m].s, L);
+        sv("rect", { x, y: Yb(a), width: 64, height: 190 - Yb(a), fill: "var(--w-red)" }, svg);
+        sv("rect", { x, y: Yb(a + s), width: 64, height: Yb(a) - Yb(a + s), fill: "var(--w-blue)" }, svg);
+        const t = sv("text", { x: x + 32, y: Yb(a + s) - 6, "text-anchor": "middle", class: "su-gv" }, svg); t.textContent = (a + s).toFixed(2);
+        const u = sv("text", { x: x + 32, y: 208, "text-anchor": "middle", class: "su-gl", fill: COL[m] }, svg); u.textContent = m === "hydrogen" ? "hydrogen grain" : m === "salt" ? "salt grain" : "matrix";
+        const pc = sv("text", { x: x + 32, y: 224, "text-anchor": "middle", class: "su-tick" }, svg); pc.textContent = `${Math.round(100 * a / (a + s))} % absorbed`;
       });
       el("div", { class: "st-note", html: "<b style='color:var(--w-red)'>Red</b>: absorbed (the neutron is gone). <b style='color:var(--w-blue)'>Blue</b>: scattered (sent off to the side, it misses the camera). Both darken the image." }, p1);
       const p2 = el("div", { class: "bp-p" }, g); el("div", { class: "bp-h", text: "The same, at every wavelength" }, p2);
