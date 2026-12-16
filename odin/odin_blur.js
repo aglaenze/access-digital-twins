@@ -1,16 +1,17 @@
 // Objection 1 of the referee, the blur (kit.blur_bench, module "How much water, and how sure?" of the meteorite,
 // part 2). Her request of 2026-12-15: the old bench was only obvious moves (type b again, drag to a target), nothing
 // to think about; recall what earlier modules found instead of asking it again; a bench for a Master student, where
-// every interaction makes the student predict, then see. Five tabs, each with something to do:
+// every interaction makes the student predict, then see. Four tabs (2 and 3 merged on 2026-12-16), each with something
+// to do, its recall and to do across the top:
 //   1. what your card reads: the voxels of the grain against the distance to its center; why is the card lower than
 //      the central voxels?
-//   2. fit your grain: a ball of diameter d and Σ, blurred by your b, against all the voxels; the χ² map;
-//   3. and if your b were off? the same fit with other b: Σ moves a lot, χ² hardly (a small rich grain and a larger
-//      poorer one look alike once blurred): the edge of module 4 decides;
-//   4. what the blur cannot change: blur the voxels more on purpose; the center falls, the sum of the excess
+//   2. fit your grain: a ball of diameter d and Σ, blurred by your b, against all the voxels; the χ² map; then, and if
+//      your b were off? the same fit with other b, on the same plot and map: Σ moves a lot, χ² hardly (a small rich
+//      grain and a larger poorer one look alike once blurred): the edge of module 4 decides;
+//   3. what the blur cannot change: blur the voxels more on purpose; the center falls, the sum of the excess
 //      ∫(Σ − Σ_matrix) dV over a ball large enough stays; the radius of that sum is a compromise; then the amount of
 //      water is sure, its concentration goes as 1/d³;
-//   5. like with like: Naver et al. measured at 1.8 Å; predict how the ratio grain / matrix changes in ODIN's beam.
+//   4. like with like: Naver et al. measured at 1.8 Å; predict how the ratio grain / matrix changes in ODIN's beam.
 // The numbers were checked on her tomography (kit.grain_voxels). Saved in the model "state".
 function el(tag, attrs = {}, parent = null) {
   const e = document.createElement(tag);
@@ -119,8 +120,7 @@ function render({ model, el: root }) {
   const body = el("div", { class: "eb-body" }, root);
   const titles = [
     "What your <b>card</b> reads",
-    "<b>Fit</b> your grain",
-    "And if your <b>b</b> were off?",
+    "<b>Fit</b> your grain, and if your <b>b</b> were off?",
     "What the blur <b>cannot change</b>",
     "<b>Like with like</b>: Naver et al.",
   ];
@@ -175,6 +175,8 @@ function render({ model, el: root }) {
   // ======================================================================== 1. what your card reads
   {
     const p = panes[0];
+    recall(p, `your card is <i>Measure Σ</i> (${modRef(c, 3)}): the mean of the voxels in a ball of <b>0.06 mm</b> around your click. Your blur, measured on the face of the piece (${modRef(c, 4)}): <b>b = ${c.b.toFixed(0)} µm</b>.`);
+    todo(p, "Compare your card with the voxels at the very center, then answer.");
     const two = el("div", { class: "eb-two" }, p);
     const left = el("div", {}, two), right = el("div", { class: "eb-side" }, two);
     const g = sv("svg", { viewBox: "0 0 520 290", class: "cr-svg" }, left);
@@ -184,8 +186,6 @@ function render({ model, el: root }) {
     sv("line", { x1: A.X(0), x2: A.X(0.06), y1: A.Y(c.card), y2: A.Y(c.card), stroke: "var(--w-hl)", "stroke-width": 3 }, g);
     sv("text", { x: A.X(0.065), y: A.Y(c.card) + 4, class: "bb-l", fill: "var(--w-hl)", text: `your card ${c.card.toFixed(2)}` }, g);
     el("div", { class: "eb-cap", html: "Each blue dot is one voxel within 0.25 mm of your grain, placed by its distance to the center: in its slice, above, below, all at once. Black dots: the mean of the voxels at each distance." }, left);
-    recall(right, `your card is <i>Measure Σ</i> (${modRef(c, 3)}): the mean of the voxels in a ball of <b>0.06 mm</b> around your click. Your blur, measured on the face of the piece (${modRef(c, 4)}): <b>b = ${c.b.toFixed(0)} µm</b>.`);
-    todo(right, "Compare your card with the voxels at the very center, then answer.");
     question(right, `The voxels at the center read about <b>${c.prof[0][0].toFixed(1)}</b>, your card <b>${c.card.toFixed(2)}</b>. Why is the card lower?`, [
       ["Inside the ball, the voxels toward the rim are already pulled down by the blur: the card averages them with the center.", true,
         `The black dots fall from ${c.prof[0][0].toFixed(1)} at the center to ${c.prof[0][3].toFixed(1)} at 0.05 mm, inside your ball. One number from a ball mixes the grain with its blurred rim, and depends on the size of the ball. To find the true Σ, use <b>all</b> the voxels and a model of the blur: step 2.`],
@@ -197,17 +197,25 @@ function render({ model, el: root }) {
     next(right, 0);
   }
 
-  // ======================================================================== 2. fit your grain
+  // ======================================================================== 2. fit your grain, and if your b were off?
+  // (steps 2 and 3 merged, her request of 2026-12-16: one plot of the voxels, one χ² map; first the fit with her b,
+  // then the same fit for other b, on the same map and the same plot)
   const tb0 = fitTable(b0);
   let fd = st.fit ? st.fit.d : 0.10, fs = st.fit ? st.fit.s : Math.round(10 * c.card) / 10;
   {
     const p = panes[1];
+    const bs = [-20, -10, 0, 10, 20].map((x) => c.b + x).filter((x) => x >= 30);
+    st.bseen = st.bseen || [];
+    let bSel = c.b;
+    recall(p, `your blur, measured on the face of the piece (${modRef(c, 4)}): <b>b = ${c.b.toFixed(0)} µm</b>, from a fit with its own error bar: another face, another slice, and it would come out a little different.`);
+    const td = todo(p, "");
+    const tdTxt = td.lastChild;
     const two = el("div", { class: "eb-two" }, p);
     const left = el("div", {}, two), right = el("div", { class: "eb-side" }, two);
     const g = sv("svg", { viewBox: "0 0 520 290", class: "cr-svg" }, left);
     const A = scatter(g);
-    el("div", { class: "eb-cap", html: `The <span style="color:var(--w-hl)">yellow</span> curve: a ball of diameter <b>d</b> and <b>Σ</b>, blurred by your b = ${c.b.toFixed(0)} µm: what your tomography would show of it.` }, left);
-    todo(right, "Move <b>d</b> and <b>Σ</b> until the curve runs through the voxels, through the black dots at every distance. Or click on the map.");
+    const capL = el("div", { class: "eb-cap" }, left);
+    const tbl = el("div", { class: "eb-cap" }, left);
     const mk = (lab, min, max, stepv, val) => {
       const r = el("div", { class: "eb-drow" }, right);
       el("span", { class: "eb-gt", html: lab }, r);
@@ -216,25 +224,69 @@ function render({ model, el: root }) {
       return { i, v };
     };
     const sD = mk("d", 0.05, 0.25, 0.005, fd), sS = mk("Σ", S0, S1, 0.01, fs);
+    const brow = el("div", { class: "eb-drow", style: "flex-wrap:wrap;display:none" }, right);
+    el("span", { class: "eb-gt", text: "blur b" }, brow);
+    const btns = bs.map((b) => { const x = el("button", { class: "bp-seg", type: "button", text: `${b.toFixed(0)} µm` + (b === c.b ? " (yours)" : "") }, brow); x.onclick = () => { bSel = b; if (!st.bseen.includes(b)) { st.bseen.push(b); save(); } draw(); }; return x; });
     const map = sv("svg", { viewBox: "0 0 300 200", class: "cr-svg eb-click" }, right);
-    el("div", { class: "eb-cap", html: "The map: how badly each (d, Σ) fits, χ² above the best (green to dark blue: good; red: bad). The cross is your curve." }, right);
+    const capM = el("div", { class: "eb-cap" }, right);
     const out = el("div", { class: "eb-fb" }, right);
-    let fitDone = !!st.fit;
+    const qbox = el("div", { class: "eb-side" }, right);
+    let fitDone = !!st.fit, asked = false;
+    function ask() {
+      if (asked) return;
+      asked = true;
+      const lo = fitTable(Math.min(...bs) / 1000).best, hi = fitTable(Math.max(...bs) / 1000).best;
+      question(qbox, `From b = ${Math.min(...bs).toFixed(0)} to ${Math.max(...bs).toFixed(0)} µm the best Σ goes from <b>${lo.s.toFixed(2)}</b> to <b>${hi.s.toFixed(2)}</b>, while χ² changes by only a few units for ${P.length} voxels. So what decides the Σ of your grain?`, [
+        [`The blur measured on its own, on a sharp edge (${modRef(c, 4)}): the voxels of the grain alone can hardly tell b.`, true,
+          "Once blurred, a small rich grain and a larger poorer one look almost alike: the fit slides along a valley of (d, Σ). Only an independent measure of b, on a feature whose shape is known (a sharp face), pins it. The error bar of b becomes part of the error bar of Σ: tell the referee."],
+        ["Counting longer: with less noise the voxels would choose b by themselves.", false,
+          "Less noise narrows the valley a little, but does not remove it: a small rich grain and a larger poorer one stay alike once blurred. The ambiguity is in the physics of the blur, not in the noise."],
+        ["The smallest χ²: the b that fits the voxels best.", false,
+          "The voxels lean a little toward one b, but weakly: a few units of χ² for thousands of voxels, and a model ball that is not the true shape of the grain shifts it as much. An edge measures b far better."],
+      ], "q3", () => finish(1));
+    }
     function draw() {
+      const phase2 = fitDone;
+      brow.style.display = phase2 ? "" : "none";
+      tdTxt.innerHTML = !phase2
+        ? "<b>1.</b> Move <b>d</b> and <b>Σ</b> until the yellow curve runs through the voxels, through the black dots at every distance. Or click on the map."
+        : "<b>1.</b> ✓ Your fit is done. <b>2.</b> And if your b were off? Redo the fit with other values of b: click each one. Watch the best Σ, and how well each fits.";
       sD.v.textContent = `${fd.toFixed(3)} mm`; sS.v.textContent = `${fs.toFixed(2)} cm⁻¹`;
+      btns.forEach((x, i) => x.classList.toggle("on", bs[i] === bSel));
+      // the plot: her curve (her d, Σ, her b), and the best curve for the b chosen, if another
       g.querySelectorAll(".bb-fit").forEach((n) => n.remove());
-      let d = ""; for (let i = 0; i <= 100; i++) { const r = 0.25 * i / 100; d += (i ? "L" : "M") + A.X(r).toFixed(1) + " " + A.Y(bg + (fs - bg) * ball(r, fd, b0)).toFixed(1); }
-      sv("path", { d, fill: "none", stroke: "var(--w-hl)", "stroke-width": 3, class: "bb-fit" }, g);
-      const G = drawMap(map, tb0, tb0.best.chi);
+      const curve = (dd, ss, bb, attrs) => { let d = ""; for (let i = 0; i <= 100; i++) { const r = 0.25 * i / 100; d += (i ? "L" : "M") + A.X(r).toFixed(1) + " " + A.Y(bg + (ss - bg) * ball(r, dd, bb)).toFixed(1); } sv("path", { d, fill: "none", class: "bb-fit", ...attrs }, g); };
+      curve(fd, fs, b0, { stroke: "var(--w-hl)", "stroke-width": 3 });
+      const other = phase2 && bSel !== c.b ? fitTable(bSel / 1000).best : null;
+      if (other) curve(other.d, other.s, bSel / 1000, { stroke: "var(--w-orange)", "stroke-width": 2.5, "stroke-dasharray": "6 4" });
+      capL.innerHTML = `The <span style="color:var(--w-hl)">yellow</span> curve: a ball of diameter <b>d</b> and <b>Σ</b>, blurred by your b = ${c.b.toFixed(0)} µm: what your tomography would show of it.` +
+        (phase2 ? ` <span style="color:var(--w-orange)">Dashed orange</span>: the best ball for the b you clicked${other ? ` (b = ${bSel.toFixed(0)} µm: d = ${other.d.toFixed(3)} mm, Σ = ${other.s.toFixed(2)} cm⁻¹)` : ""}: how far apart are the two curves?` : "");
+      // the map of the b chosen (yours at first): the cross is your curve, the circles the best fits of each b seen
+      const tb = phase2 ? fitTable(bSel / 1000) : tb0;
+      const G = drawMap(map, tb, tb0.best.chi);
       sv("line", { x1: G.X(fd) - 7, x2: G.X(fd) + 7, y1: G.Y(fs), y2: G.Y(fs), stroke: "#fff", "stroke-width": 2.5 }, map);
       sv("line", { x1: G.X(fd), x2: G.X(fd), y1: G.Y(fs) - 7, y2: G.Y(fs) + 7, stroke: "#fff", "stroke-width": 2.5 }, map);
+      if (phase2) for (const b of bs) {
+        if (!(st.bseen.includes(b) || b === c.b)) continue;
+        const bt = fitTable(b / 1000).best;
+        sv("circle", { cx: G.X(bt.d), cy: G.Y(bt.s), r: b === bSel ? 6 : 4, fill: b === bSel ? "var(--w-hl)" : "none", stroke: "var(--w-hl)", "stroke-width": 2 }, map);
+        sv("text", { x: G.X(bt.d) + 9, y: G.Y(bt.s) + 4, class: "cr-tk", fill: "#fff", text: `${b.toFixed(0)} µm` }, map);
+      }
+      capM.innerHTML = "The map: how badly each (d, Σ) fits, χ² above the best fit for your b (green to dark blue: good; red: bad). The cross is your curve." +
+        (phase2 ? ` The map shown is the one of b = ${bSel.toFixed(0)} µm; the circles: the best (d, Σ) for each b you clicked.` : "");
       const dchi = chiOf(tb0, fd, fs) - tb0.best.chi;
       const ok = dchi < 2.3;
       out.className = "eb-fb " + (ok ? "ok" : "no");
-      out.innerHTML = `χ² above the best fit: <b>${dchi < 1e4 ? dchi.toFixed(1) : "≫ 1000"}</b>. ` + (ok
+      out.innerHTML = `Your curve, with your b: χ² above the best fit <b>${dchi < 1e4 ? dchi.toFixed(1) : "≫ 1000"}</b>. ` + (ok
         ? `✓ Within one σ (Δχ² < 2.3 for two parameters). Your grain: <b>d ≈ ${fd.toFixed(3)} mm</b>, <b>Σ ≈ ${fs.toFixed(2)} cm⁻¹</b>, from all ${P.length} voxels at once, not one ball.`
         : `Within one σ of the best means Δχ² < 2.3 (two parameters).`);
-      if (ok) { st.fit = { d: fd, s: fs }; save(); if (!fitDone) { fitDone = true; finish(1); } }
+      if (ok) { st.fit = { d: fd, s: fs }; save(); if (!fitDone) { fitDone = true; draw(); return; } }
+      if (phase2) {
+        const ref = tb0.best.chi;
+        const rows = bs.filter((b) => st.bseen.includes(b) || b === c.b).map((b) => { const bt = fitTable(b / 1000).best, dc = bt.chi - ref; return `<tr${b === bSel ? " style='font-weight:700'" : ""}><td>b = ${b.toFixed(0)} µm</td><td>d = ${bt.d.toFixed(3)} mm</td><td>Σ = ${bt.s.toFixed(2)} cm⁻¹</td><td>χ² ${dc >= 0 ? "+" : "−"}${Math.abs(dc).toFixed(1)}</td></tr>`; });
+        tbl.innerHTML = `<table class="su-t">${rows.join("")}</table>For each b: the best (d, Σ), and its χ² compared with the best fit for your b, over ${P.length} voxels. The row in bold is the b of the map.`;
+        if (st.bseen.filter((b) => b !== c.b).length >= 2) ask();
+      } else tbl.innerHTML = "";
     }
     sD.i.oninput = () => { fd = +sD.i.value; draw(); };
     sS.i.oninput = () => { fs = +sS.i.value; draw(); };
@@ -246,70 +298,31 @@ function render({ model, el: root }) {
       fs = Math.round(100 * (S0 + (S1 - S0) * (G.B - y) / (G.B - G.T))) / 100;
       sD.i.value = fd; sS.i.value = fs; draw();
     });
-    draw();
-    if (st.fit) finish(1);
-    next(right, 1);
-  }
-
-  // ======================================================================== 3. and if your b were off?
-  {
-    const p = panes[2];
-    const two = el("div", { class: "eb-two" }, p);
-    const left = el("div", {}, two), right = el("div", { class: "eb-side" }, two);
-    const bs = [-20, -10, 0, 10, 20].map((x) => c.b + x).filter((x) => x >= 30);
-    st.bseen = st.bseen || [];
-    let bSel = c.b;
-    const map = sv("svg", { viewBox: "0 0 300 200", class: "cr-svg", style: "max-width:460px" }, left);
-    const tbl = el("div", { class: "eb-cap" }, left);
-    recall(right, `the blur measured on the face of the piece is <b>${c.b.toFixed(0)} µm</b>, from a fit with its own error bar: another face, another slice, and it would come out a little different.`);
-    todo(right, "Redo the fit with other values of b: click each one. Watch the best Σ, and how well each fits.");
-    const row = el("div", { class: "eb-drow", style: "flex-wrap:wrap" }, right);
-    const btns = bs.map((b) => { const x = el("button", { class: "bp-seg", type: "button", text: `${b.toFixed(0)} µm` + (b === c.b ? " (yours)" : "") }, row); x.onclick = () => { bSel = b; if (!st.bseen.includes(b)) { st.bseen.push(b); save(); } draw(); }; return x; });
-    const qbox = el("div", { class: "eb-side" }, right);
-    let asked = false;
-    function ask() {
-      if (asked) return;
-      asked = true;
-      const lo = fitTable(Math.min(...bs) / 1000).best, hi = fitTable(Math.max(...bs) / 1000).best;
-      question(qbox, `From b = ${Math.min(...bs)} to ${Math.max(...bs)} µm the best Σ goes from <b>${lo.s.toFixed(2)}</b> to <b>${hi.s.toFixed(2)}</b>, while χ² changes by only a few units for ${P.length} voxels. So what decides the Σ of your grain?`, [
-        [`The blur measured on its own, on a sharp edge (${modRef(c, 4)}): the voxels of the grain alone can hardly tell b.`, true,
-          "Once blurred, a small rich grain and a larger poorer one look almost alike: the fit slides along a valley of (d, Σ). Only an independent measure of b, on a feature whose shape is known (a sharp face), pins it. The error bar of b becomes part of the error bar of Σ: tell the referee."],
-        ["Counting longer: with less noise the voxels would choose b by themselves.", false,
-          "Less noise narrows the valley a little, but does not remove it: a small rich grain and a larger poorer one stay alike once blurred. The ambiguity is in the physics of the blur, not in the noise."],
-        ["The smallest χ²: the b that fits the voxels best.", false,
-          "The voxels lean a little toward one b, but weakly: a few units of χ² for thousands of voxels, and a model ball that is not the true shape of the grain shifts it as much. An edge measures b far better."],
-      ], "q3", () => finish(2));
-    }
-    function draw() {
-      btns.forEach((x, i) => x.classList.toggle("on", bs[i] === bSel));
-      const ref = tb0.best.chi;
-      const G = drawMap(map, fitTable(bSel / 1000), ref);
-      for (const b of bs) {
-        if (!(st.bseen.includes(b) || b === c.b)) continue;
-        const bt = fitTable(b / 1000).best;
-        sv("circle", { cx: G.X(bt.d), cy: G.Y(bt.s), r: b === bSel ? 6 : 4, fill: b === bSel ? "var(--w-hl)" : "none", stroke: "var(--w-hl)", "stroke-width": 2 }, map);
-        sv("text", { x: G.X(bt.d) + 9, y: G.Y(bt.s) + 4, class: "cr-tk", fill: "#fff", text: `${b.toFixed(0)} µm` }, map);
-      }
-      const rows = bs.filter((b) => st.bseen.includes(b) || b === c.b).map((b) => { const bt = fitTable(b / 1000).best, dc = bt.chi - ref; return `<tr${b === bSel ? " style='font-weight:700'" : ""}><td>b = ${b.toFixed(0)} µm</td><td>d = ${bt.d.toFixed(3)} mm</td><td>Σ = ${bt.s.toFixed(2)} cm⁻¹</td><td>χ² ${dc >= 0 ? "+" : "−"}${Math.abs(dc).toFixed(1)}</td></tr>`; });
-      tbl.innerHTML = `<table class="su-t">${rows.join("")}</table>The circles: the best (d, Σ) for each b; χ² compared with the best fit for your b, over ${P.length} voxels. The map is the one of the b in bold.`;
-      if (st.bseen.filter((b) => b !== c.b).length >= 2) ask();
-    }
     if (st.q3 != null) st.bseen = Array.from(new Set(st.bseen.concat(bs)));
     draw();
-    next(right, 2);
+    next(p, 1);
   }
 
-  // ======================================================================== 4. what the blur cannot change
+  // ======================================================================== 3. what the blur cannot change
   {
-    const p = panes[3];
+    const p = panes[2];
+    todo(p, "First predict. Then blur the voxels more, on purpose, and choose where to read the sum.");
     const two = el("div", { class: "eb-two" }, p);
     const left = el("div", {}, two), right = el("div", { class: "eb-side" }, two);
-    const gP = sv("svg", { viewBox: "0 0 520 250", class: "cr-svg" }, left);
-    const gS = sv("svg", { viewBox: "0 0 520 270", class: "cr-svg bb-drag" }, left);
-    el("div", { class: "eb-cap", html: "Top: the mean Σ at each distance from the center. Bottom: the sum of the excess of Σ over the matrix, ∫(Σ − Σ<sub>matrix</sub>) dV, over a ball of radius r around the grain; the shaded band is ± its noise. Dashed: without the blur added." }, left);
+    // one plot, two vertical axes (her request of 2026-12-16): the mean Σ at the distance r (blue, left) and the excess
+    // summed over the ball of radius r (orange, right), against the same r
+    const VW = 580, PL = 62, PR = 496, PT = 14, PB = 232, SC = "#E8590C";
+    const gS = sv("svg", { viewBox: `0 0 ${VW} 290`, class: "cr-svg bb-drag" }, left);
+    el("div", { class: "eb-cap", html: "<b style='color:var(--w-blue)'>Blue</b> (left axis): the mean Σ at the distance r from the center. <b style='color:#E8590C'>Orange</b> (right axis): the sum of the excess of Σ over the matrix, ∫(Σ − Σ<sub>matrix</sub>) dV, over the ball of radius r around the grain; the shaded band is ± its noise. Dashed: without the blur added." }, left);
     const EX = Object.keys(c.sums).map(Number).sort((a, b) => a - b);
-    let ex = st.eb || 0, rs = st.rs != null ? st.rs : null, dragS = false;
-    todo(right, "First predict. Then blur the voxels more, on purpose, and choose where to read the sum.");
+    let ex = st.eb || 0, rs = st.rs != null ? st.rs : null, dragS = false, PX = null, ready = false;   // ready: the whole pane built (a saved answer redraws early)
+    // where the sum stops climbing, for each blur (her question of 2026-12-16: at +120 µm, r = 0.15 mm was still on the
+    // rise, yet the page said "flat"; the old fixed range 0.12-0.22 mm did not follow the blur added): flat at r when
+    // the sum gains less than twice its noise over the next 0.03 mm; the neighbors come in beyond 0.22 mm, or just after the
+    // start of the flat part if the blur pushes it that far
+    const flatAt = (e, j) => { const k = Math.min(c.rgrid.length - 1, j + 3); return c.sums[e][k] - c.sums[e][j] < 2 * noise(c.rgrid[j]); };
+    const rStart = (e) => { for (let j = 0; j < c.rgrid.length; j++) if (c.rgrid[j] >= 0.08 && flatAt(e, j)) return c.rgrid[j]; return 0.3; };
+    const rEnd = (e) => Math.max(0.22, rStart(e) + 0.03);
     const pre = el("div", { class: "eb-side" }, right);
     const ctl = el("div", { class: "eb-side", style: "display:none" }, right);
     const row = el("div", { class: "eb-drow", style: "flex-wrap:wrap" }, ctl);
@@ -319,40 +332,57 @@ function render({ model, el: root }) {
     const amount = el("div", { class: "eb-side", style: "display:none" }, right);
     const noise = (r) => sd * Math.sqrt(4 / 3 * Math.PI * (r / c.pixel) ** 3) * c.pixel ** 3;
     function draw() {
+      if (!ready) return;
       exB.forEach((x, i) => x.classList.toggle("on", EX[i] === ex));
-      gP.innerHTML = "";
-      const yM = Math.max(3, ...c.prof[0]) + 0.3;
-      const A = axes(gP, { L: 56, R: 505, T: 12, B: 200, x0: 0, x1: 0.3, y0: 0, y1: yM, xt: ticks(0, 0.3, 0.05), yt: ticks(0, yM, 1), xl: "distance to the center (mm)", yl: "mean Σ (cm⁻¹)" });
-      const line = (vals, col, w, dash) => sv("path", { d: c.shells.map((x, i) => `${i ? "L" : "M"}${A.X(x).toFixed(1)} ${A.Y(vals[i]).toFixed(1)}`).join(""), fill: "none", stroke: col, "stroke-width": w, "stroke-dasharray": dash || "" }, gP);
-      if (ex) line(c.prof[0], "var(--w-muted)", 1.6, "4 3");
-      line(c.prof[ex], "var(--w-blue)", 2.6);
-      sv("text", { x: A.X(0.012), y: A.Y(c.prof[ex][0]) - 8, class: "bb-l", fill: "var(--w-blue2)", text: `center ${c.prof[ex][0].toFixed(2)}` + (ex ? ` (was ${c.prof[0][0].toFixed(2)})` : "") }, gP);
       gS.innerHTML = "";
+      const yM = Math.max(3, ...c.prof[0]) + 0.3;
       const sMax = Math.max(...c.sums[EX[EX.length - 1]], ...c.sums[0]) * 1.15 * 1000;
-      const B = axes(gS, { L: 66, R: 505, T: 12, B: 220, x0: 0, x1: 0.3, y0: 0, y1: sMax, xt: ticks(0, 0.3, 0.05), yt: ticks(0, sMax, 1), yf: (v) => v.toFixed(0), xl: "radius r of the sum (mm)", yl: "excess summed (10⁻³ mm³·cm⁻¹)" });
+      const X = (x) => PL + (PR - PL) * x / 0.3, YL = (v) => PB - (PB - PT) * v / yM, YR = (v) => PB - (PB - PT) * v / sMax;
+      for (const v of ticks(0, yM, 1)) {
+        sv("line", { x1: PL, x2: PR, y1: YL(v), y2: YL(v), stroke: "var(--w-grid)" }, gS);
+        sv("text", { x: PL - 6, y: YL(v) + 4, "text-anchor": "end", class: "cr-tk", fill: "var(--w-blue)", text: v.toFixed(1) }, gS);
+      }
+      for (const v of ticks(0, sMax, 1)) {
+        sv("line", { x1: PR, x2: PR + 4, y1: YR(v), y2: YR(v), stroke: SC }, gS);
+        sv("text", { x: PR + 7, y: YR(v) + 4, class: "cr-tk", fill: SC, text: v.toFixed(0) }, gS);
+      }
+      for (const x of ticks(0, 0.3, 0.05)) sv("text", { x: X(x), y: PB + 16, "text-anchor": "middle", class: "cr-tk", text: x.toFixed(2) }, gS);
+      sv("line", { x1: PL, x2: PR, y1: PB, y2: PB, stroke: "var(--w-muted)" }, gS);
+      sv("line", { x1: PL, x2: PL, y1: PT, y2: PB, stroke: "var(--w-blue)" }, gS);
+      sv("line", { x1: PR, x2: PR, y1: PT, y2: PB, stroke: SC }, gS);
+      sv("text", { x: (PL + PR) / 2, y: PB + 36, "text-anchor": "middle", class: "cr-ax", text: "distance r from the center of the grain (mm)" }, gS);
+      sv("text", { x: 14, y: (PT + PB) / 2, "text-anchor": "middle", class: "cr-ax", fill: "var(--w-blue)", transform: `rotate(-90 14 ${(PT + PB) / 2})`, text: "mean Σ at the distance r (cm⁻¹)" }, gS);
+      sv("text", { x: VW - 22, y: (PT + PB) / 2, "text-anchor": "middle", class: "cr-ax", fill: SC, transform: `rotate(90 ${VW - 22} ${(PT + PB) / 2})`, text: "excess summed within r (10⁻³ mm³·cm⁻¹)" }, gS);
+      const line = (vals, col, w, dash) => sv("path", { d: c.shells.map((x, i) => `${i ? "L" : "M"}${X(x).toFixed(1)} ${YL(vals[i]).toFixed(1)}`).join(""), fill: "none", stroke: col, "stroke-width": w, "stroke-dasharray": dash || "" }, gS);
+      if (ex) line(c.prof[0], "var(--w-blue)", 1.4, "4 3");
+      line(c.prof[ex], "var(--w-blue)", 2.6);
+      sv("text", { x: X(0.012), y: YL(c.prof[ex][0]) - 8, class: "bb-l", fill: "var(--w-blue2)", text: `center ${c.prof[ex][0].toFixed(2)}` + (ex ? ` (was ${c.prof[0][0].toFixed(2)})` : "") }, gS);
       let up = "", dn = "";
-      c.rgrid.forEach((r, i) => { up += (i ? "L" : "M") + B.X(r).toFixed(1) + " " + B.Y(1000 * (c.sums[ex][i] + noise(r))).toFixed(1); });
-      for (let i = c.rgrid.length - 1; i >= 0; i--) dn += "L" + B.X(c.rgrid[i]).toFixed(1) + " " + B.Y(1000 * (c.sums[ex][i] - noise(c.rgrid[i]))).toFixed(1);
-      sv("path", { d: up + dn + "Z", fill: "rgba(42,159,214,.18)" }, gS);
-      const sl = (vals, col, w, dash) => sv("path", { d: c.rgrid.map((r, i) => `${i ? "L" : "M"}${B.X(r).toFixed(1)} ${B.Y(1000 * vals[i]).toFixed(1)}`).join(""), fill: "none", stroke: col, "stroke-width": w, "stroke-dasharray": dash || "" }, gS);
-      if (ex) sl(c.sums[0], "var(--w-muted)", 1.6, "4 3");
-      sl(c.sums[ex], "var(--w-blue)", 2.6);
+      c.rgrid.forEach((r, i) => { up += (i ? "L" : "M") + X(r).toFixed(1) + " " + YR(1000 * (c.sums[ex][i] + noise(r))).toFixed(1); });
+      for (let i = c.rgrid.length - 1; i >= 0; i--) dn += "L" + X(c.rgrid[i]).toFixed(1) + " " + YR(1000 * (c.sums[ex][i] - noise(c.rgrid[i]))).toFixed(1);
+      sv("path", { d: up + dn + "Z", fill: "rgba(232,89,12,.16)" }, gS);
+      const sl = (vals, col, w, dash) => sv("path", { d: c.rgrid.map((r, i) => `${i ? "L" : "M"}${X(r).toFixed(1)} ${YR(1000 * vals[i]).toFixed(1)}`).join(""), fill: "none", stroke: col, "stroke-width": w, "stroke-dasharray": dash || "" }, gS);
+      if (ex) sl(c.sums[0], SC, 1.4, "4 3");
+      sl(c.sums[ex], SC, 2.6);
+      const B = { X, Y: YR }; PX = X;
       if (st.q4 == null) { fb.innerHTML = ""; return; }
       if (rs == null) {
         sv("text", { x: B.X(0.15), y: 30, "text-anchor": "middle", class: "bb-l", fill: "var(--w-hl)", text: "click or drag here: where would you read the sum?" }, gS);
-        fb.className = "eb-fb"; fb.innerHTML = "Choose the radius r of the sum: click on the lower plot.";
+        fb.className = "eb-fb"; fb.innerHTML = "Choose the radius r of the sum: click on the plot.";
         return;
       }
       const i = c.rgrid.findIndex((r) => r >= rs - 1e-9), S = c.sums[ex][i], n = noise(rs);
-      sv("line", { x1: B.X(rs), x2: B.X(rs), y1: 12, y2: 220, stroke: "var(--w-hl)", "stroke-width": 2 }, gS);
+      sv("line", { x1: B.X(rs), x2: B.X(rs), y1: PT, y2: PB, stroke: "var(--w-hl)", "stroke-width": 2 }, gS);
+      sv("text", { x: B.X(rs) + (rs > 0.15 ? -5 : 5), y: PT + 12, "text-anchor": rs > 0.15 ? "end" : "start", class: "bb-l", fill: "var(--w-hl)", text: `the ball of the sum: r = ${rs.toFixed(2)} mm` }, gS);
       sv("circle", { cx: B.X(rs), cy: B.Y(1000 * S), r: 6, fill: "var(--w-hl)", stroke: "var(--w-on-acc)", "stroke-width": 1.5 }, gS);
-      const msg = rs < 0.12 ? ["no", `Still climbing at r = ${rs.toFixed(2)} mm: part of the excess, spread by the blur, lies outside the ball.`]
-        : rs > 0.22 ? ["no", `Climbing again at r = ${rs.toFixed(2)} mm: the ball now takes in the clast around the grain and other grains, and its noise (± ${(1000 * n).toFixed(2)}) grows as r<sup>3/2</sup>.`]
-          : ["ok", `✓ On the flat part: the whole blurred grain, not yet its neighbors. S = <b>${(1000 * S).toFixed(2)} × 10⁻³</b> mm³·cm⁻¹ ± ${(1000 * n).toFixed(2)}.` + (ex ? ` With +${ex} µm of blur, the center fell from ${c.prof[0][0].toFixed(2)} to ${c.prof[ex][0].toFixed(2)}; the sum did not.` : " Now add blur: does it move?")];
+      const r0 = rStart(ex), r1 = rEnd(ex), S0x = c.sums[0][i], fall = 100 * (1 - c.prof[ex][0] / c.prof[0][0]), sfall = 100 * (1 - S / S0x);
+      const msg = rs < r0 - 1e-9 ? ["no", `Still climbing at r = ${rs.toFixed(2)} mm: part of the excess, spread by the blur, lies outside the ball.` + (ex ? ` The more blur, the farther out the sum flattens.` : "")]
+        : rs > r1 + 1e-9 ? ["no", `Climbing again at r = ${rs.toFixed(2)} mm: the ball now takes in the clast around the grain and other grains, and its noise (± ${(1000 * n).toFixed(2)}) grows as r<sup>3/2</sup>.`]
+          : ["ok", `✓ On the flat part: the whole blurred grain, not yet its neighbors. S = <b>${(1000 * S).toFixed(2)} × 10⁻³</b> mm³·cm⁻¹ ± ${(1000 * n).toFixed(2)}.` + (ex ? ` With +${ex} µm of blur, the center fell from ${c.prof[0][0].toFixed(2)} to ${c.prof[ex][0].toFixed(2)} (${fall.toFixed(0)} % lower); the sum at the same r, from ${(1000 * S0x).toFixed(2)} to ${(1000 * S).toFixed(2)} (${Math.abs(sfall).toFixed(0)} % ${sfall >= 0 ? "lower" : "higher"}): a little of the excess still lies outside the ball, much less than at the center.` : " Now add blur: does it move?")];
       fb.className = "eb-fb " + msg[0]; fb.innerHTML = msg[1];
       if (msg[0] === "ok") {
         st.rs = rs; st.S = c.sums[0][i]; save();
-        if (ex >= 60) { finish(3); amount.style.display = ""; drawAmount(); }
+        if (ex >= 60) { finish(2); amount.style.display = ""; drawAmount(); }
       }
     }
     question(pre, "If your tomography were blurred <b>twice as much</b>, the sum ∫(Σ − Σ<sub>matrix</sub>) dV over a ball of 0.2 mm around the grain would…", [
@@ -360,14 +390,14 @@ function render({ model, el: root }) {
       ["fall, as the center of the grain falls", false, "The center falls, yes: but where does its excess go? Watch both curves as you add blur."],
       ["rise, as the grain looks larger", false, "It looks larger, but paler. Watch both curves as you add blur."],
     ], "q4", () => { ctl.style.display = ""; draw(); });
-    const toS = (ev) => { const r = gS.getBoundingClientRect(), x = (ev.clientX - r.left) * 520 / r.width; return Math.max(0.02, Math.min(0.3, Math.round(100 * 0.3 * (x - 66) / (505 - 66)) / 100)); };
+    const toS = (ev) => { const r = gS.getBoundingClientRect(), x = (ev.clientX - r.left) * VW / r.width; return Math.max(0.02, Math.min(0.3, Math.round(100 * 0.3 * (x - PL) / (PR - PL)) / 100)); };
     gS.addEventListener("pointerdown", (ev) => { if (st.q4 == null) return; dragS = true; gS.setPointerCapture(ev.pointerId); rs = toS(ev); draw(); });
     gS.addEventListener("pointermove", (ev) => { if (dragS) { rs = toS(ev); draw(); } });
     gS.addEventListener("pointerup", () => { dragS = false; });
 
     // the amount is sure, the concentration is not
     el("div", { class: "eb-todo-h", text: "The amount, and the concentration" }, amount);
-    el("div", { class: "eb-cap", html: "S counts the excess of the whole grain, whatever its size. Its Σ needs its volume, πd³/6, and d is what the blur hides (step 3). Move d." }, amount);
+    el("div", { class: "eb-cap", html: "S counts the excess of the whole grain, whatever its size. Its Σ needs its volume, πd³/6, and d is what the blur hides (step 2, other values of b). Move d. <b>d is not r</b>: d is the diameter of the grain itself (its radius d/2: the black dashed line on the plot); r is the radius of the ball you sum over, chosen <b>larger</b> than the grain so that it also takes in the excess the blur spread around it." }, amount);
     const ar = el("div", { class: "eb-drow" }, amount);
     el("span", { class: "eb-gt", text: "d" }, ar);
     const dI = el("input", { type: "range", min: 0.10, max: 0.20, step: 0.005, value: st.fit ? st.fit.d : 0.15, class: "eb-range" }, ar);
@@ -378,6 +408,13 @@ function render({ model, el: root }) {
     function drawAmount() {
       const S = st.S, d = +dI.value, Vg = Math.PI / 6 * d ** 3;
       dV.textContent = `${d.toFixed(3)} mm`;
+      // d is the grain, r the ball of the sum: show the grain's radius on the plot, inside the ball (her question of
+      // 2026-12-16: the slider d and the line r did not match; they are not meant to)
+      gS.querySelectorAll(".bb-dg").forEach((n) => n.remove());
+      if (PX) {
+        sv("line", { x1: PX(d / 2), x2: PX(d / 2), y1: PT, y2: PB, stroke: "var(--w-text)", "stroke-width": 1.5, "stroke-dasharray": "3 3", class: "bb-dg" }, gS);
+        sv("text", { x: PX(d / 2) + 5, y: PT + 30, "text-anchor": "start", class: "bb-l bb-dg", fill: "var(--w-text)", text: "the grain: d/2" }, gS);
+      }
       const sig = bg + S / Vg, w = 100 * (sig - c.sigma_clast) / c.sigma_water / 3;
       const Vw = (S - (c.sigma_clast - bg) * Vg) / c.sigma_water;           // mm³ of water: 1 mg per mm³
       aOut.innerHTML = `Σ<sub>grain</sub> = Σ<sub>matrix</sub> + S / (πd³/6) = ${bg.toFixed(2)} + ${(1000 * S).toFixed(2)} / ${(1000 * Vg).toFixed(2)} = <b>${sig.toFixed(2)}</b> cm⁻¹ → water <b>${w.toFixed(1)} %</b> by mass<br>` +
@@ -387,7 +424,7 @@ function render({ model, el: root }) {
         q5made = true;
         question(q5, "A grain 10 % larger than you think: what happens to its concentration of water, and to its amount? (Move d by 0.015 mm.)", [
           ["The concentration falls by about a quarter, the amount hardly moves.", true,
-            "Σ − Σ<sub>matrix</sub> = S / (πd³/6): 10 % on d is 1.1³ ≈ 1.33 times the volume for the same excess. The amount of water is measured well; its concentration only as well as the size of the grain. Q2 takes the Σ of your fit (step 2); its error bar comes from b (step 3), not from the noise alone."],
+            "Σ − Σ<sub>matrix</sub> = S / (πd³/6): 10 % on d is 1.1³ ≈ 1.33 times the volume for the same excess. The amount of water is measured well; its concentration only as well as the size of the grain. Q2 takes the Σ of your fit (step 2); its error bar comes from b (step 2, other values of b), not from the noise alone."],
           ["Both fall by about 10 %.", false, "Watch the amount (µg) while you move d: it hardly moves. And the volume goes as d³, not d."],
           ["Neither: S fixes everything.", false, "S fixes the amount. A concentration divides it by the volume πd³/6: move d and watch Σ."],
         ], "q5", () => {});
@@ -395,19 +432,20 @@ function render({ model, el: root }) {
     }
     dI.oninput = drawAmount;
     if (st.q4 != null) ctl.style.display = "";
+    ready = true;
     draw();
-    next(right, 3);
+    next(right, 2);
   }
 
-  // ======================================================================== 5. like with like
+  // ======================================================================== 4. like with like
   {
-    const p = panes[4];
+    const p = panes[3];
+    recall(p, `Naver <i>et al.</i> measured this kind of grain at ICON, without blur: <b>1.9</b> against <b>0.45</b> cm⁻¹ for the matrix, a ratio of <b>${c.ratio_18.toFixed(2)}</b>, with neutrons of 25 meV, that is <b>λ = 1.8 Å</b>. ODIN's camera takes the whole pulse, mean wavelength ${c.lam_mean.toFixed(1)} Å. Your color test (${c.module_color}): Σ of hydrogen grows with λ faster than that of a dry rock.`);
+    todo(p, "Predict, then see.");
     const two = el("div", { class: "eb-two" }, p);
     const left = el("div", {}, two), right = el("div", { class: "eb-side" }, two);
     const svR = sv("svg", { viewBox: "0 0 520 250", class: "cr-svg" }, left);
     const cap = el("div", { class: "eb-cap" }, left);
-    recall(right, `Naver <i>et al.</i> measured this kind of grain at ICON, without blur: <b>1.9</b> against <b>0.45</b> cm⁻¹ for the matrix, a ratio of <b>${c.ratio_18.toFixed(2)}</b>, with neutrons of 25 meV, that is <b>λ = 1.8 Å</b>. ODIN's camera takes the whole pulse, mean wavelength ${c.lam_mean.toFixed(1)} Å. Your color test (${c.module_color}): Σ of hydrogen grows with λ faster than that of a dry rock.`);
-    todo(right, "Predict, then see.");
     const qb = el("div", { class: "eb-side" }, right);
     function drawR(all) {
       svR.innerHTML = "";
@@ -426,15 +464,16 @@ function render({ model, el: root }) {
       [`higher than ${c.ratio_18.toFixed(2)}`, true, `${c.ratio_odin.toFixed(2)}: Σ of the hydrogen grain grows with λ faster than Σ of the matrix, and most of ODIN's pulse is longer than 1.8 Å. Correcting your grain with their ratio would make it ratio<sub>ICON</sub> / ratio<sub>ODIN</sub> − 1 = ${c.ratio_18.toFixed(2)} / ${c.ratio_odin.toFixed(2)} − 1 = <b>${(100 * (c.ratio_18 / c.ratio_odin - 1)).toFixed(0)} %</b> off: their numbers can check your color image at 1.8 Å, not correct your card.`],
       [`the same, ${c.ratio_18.toFixed(2)}: a ratio does not depend on the neutrons`, false, "A ratio changes much less than each Σ, but it still changes when the two materials do not grow at the same pace with λ. Your color test showed hydrogen growing faster."],
       [`lower than ${c.ratio_18.toFixed(2)}`, false, `Which grows faster with λ, hydrogen or the dry rock? Your color test of ${modRef(c, 4)}.`],
-    ], "q6", () => { drawR(true); finish(4); });
+    ], "q6", () => { drawR(true); finish(3); });
     drawR(st.q6 != null);
   }
 
   // the tabs already done (the page opened again)
   if (st.q1 != null) finish(0);
-  if (st.q3 != null) finish(2);
-  if (st.rs != null && (st.eb || 0) >= 60) finish(3);
+  if (st.q3 != null) finish(1);
+  if (st.rs != null && (st.eb || 0) >= 60) finish(2);
+  if (st.q6 != null) finish(3);
   show(0);
-  steadyTabs(body, 5, show, () => { const k = cur; return () => show(k); });
+  steadyTabs(body, 4, show, () => { const k = cur; return () => show(k); });
 }
 export default { render };

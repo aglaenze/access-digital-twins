@@ -60,7 +60,7 @@ Your card was measured in a blurred tomography. In a grain barely larger than th
 matrix spreads into the surroundings, so the card reads **too low**. By how much? The referee wants a number, and how
 sure you are of it.
 
-**Your mission**: answer the referee with your own voxels, on the five tabs of the bench below. Read what your card
+**Your mission**: answer the referee with your own voxels, on the four tabs of the bench below. Read what your card
 really averages; fit your grain with a ball blurred by the $b$ you measured on the face of the piece (module 4); see
 how much the answer depends on $b$; find what the blur cannot change; and check whether the numbers of Naver *et al.*
 can correct yours (Q3).
