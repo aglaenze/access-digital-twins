@@ -677,6 +677,9 @@ html[data-theme="dark"] {
 .su-g2 { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.3fr); gap: 10px; }
 .su-g2 > .bp-p { display: flex; flex-direction: column; }
 .su-chart, .su-bars, .su-slab { width: 100%; display: block; background: var(--w-plot); border-radius: 8px; }
+/* the two drawings of 360 units no wider than 400 px: their text stays the size of the page (her remark of 2026-12-16:
+   huge text on a large screen) */
+.su-bars, .su-slab { max-width: 400px; margin: 0 auto; }
 .su-tick { fill: var(--w-muted); font: 11px var(--w-font); }
 .su-lab { fill: var(--w-text2); font: 12px var(--w-font); }
 .su-gl { font: 600 13px var(--w-font); }
