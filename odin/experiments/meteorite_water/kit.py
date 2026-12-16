@@ -141,7 +141,10 @@ def reconstruction(M):
     key = (tuple(files), O, D)
     if key not in _REC:
         _REC.clear()
-        _REC[key] = tomo.Reconstruction(files, O, D)
+        # the slices kept on disk, out of the proposal folder: a page opened again reads them back (her question of
+        # 2026-12-16: reopening a started module took ages, each slice back-projected anew)
+        import tempfile
+        _REC[key] = tomo.Reconstruction(files, O, D, cache_dir=os.path.join(tempfile.gettempdir(), "odin_twin_slices"))
     return _REC[key]
 
 

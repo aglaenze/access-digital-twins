@@ -135,7 +135,43 @@ class Reconstruction:
         rec.value(x_mm, y_mm, z_mm, r_mm) -> mean Σ in a small sphere (a region of interest)
     """
 
-    def __init__(self, files, open_beam, dark=None, filter="ramp + Hamming window"):
+    def __init__(self, files, open_beam, dark=None, filter="ramp + Hamming window", cache_dir=None):
+        # cache_dir: the slices already computed are kept there, on disk, keyed by the images (their names, sizes and
+        # times): a page opened again reads them back instead of filtering the 90 images again and back-projecting
+        # each slice anew (her question of 2026-12-16: reopening a started module took ages). Without it, as before.
+        self._args = (list(files), open_beam, dark, filter)
+        self._F, self._mem, self._dir = None, {}, None
+        if cache_dir:
+            import hashlib
+            import json
+            import os
+            sig = [filter] + [[f, os.path.getsize(f), os.path.getmtime(f)] if f and os.path.isfile(f) else f
+                              for f in list(files) + [open_beam, dark]]
+            self._dir = os.path.join(cache_dir, hashlib.sha1(json.dumps(sig, default=str).encode()).hexdigest()[:16])
+            meta = os.path.join(self._dir, "meta.json")
+            if os.path.isfile(meta):
+                try:
+                    with open(meta) as fh:
+                        m = json.load(fh)
+                    self.n, self.pixel, self.scale = int(m["n"]), float(m["pixel"]), float(m["scale"])
+                    self.angles = np.array(m["angles"], float)
+                    self.mm = (np.arange(self.n) - (self.n - 1) / 2) * self.pixel
+                    return
+                except Exception:          # noqa: BLE001 (a broken cache: computed again)
+                    pass
+        self._load()
+        if self._dir:
+            import json
+            import os
+            try:
+                os.makedirs(self._dir, exist_ok=True)
+                with open(os.path.join(self._dir, "meta.json"), "w") as fh:
+                    json.dump(dict(n=self.n, pixel=self.pixel, scale=self.scale, angles=[float(a) for a in self.angles]), fh)
+            except OSError:
+                self._dir = None
+
+    def _load(self):
+        files, open_beam, dark, filter = self._args
         angles, P = sinogram(files, open_beam, dark)
         self.n = P.shape[2]
         self.pixel = pixel_mm(self.n)
@@ -143,10 +179,42 @@ class Reconstruction:
         k = np.fft.fftfreq(2 * self.n)
         ramp = np.abs(k) * ((0.54 + 0.46 * np.cos(2 * np.pi * k)) if "Hamming" in filter else 1.0)
         F = np.fft.fft(P, 2 * self.n, axis=2) * ramp
-        self.F = np.real(np.fft.ifft(F, axis=2))[:, :, :self.n].astype(np.float32)     # (angle, row, x')
+        self._F = np.real(np.fft.ifft(F, axis=2))[:, :, :self.n].astype(np.float32)    # (angle, row, x')
         span = np.radians(np.ptp(angles) + np.median(np.diff(angles)))
         self.scale = span / len(angles) / (self.pixel * 0.1)
         self.mm = (np.arange(self.n) - (self.n - 1) / 2) * self.pixel                     # pixel centers [mm]
+
+    @property
+    def F(self):
+        """The filtered projections (angle, row, x'), computed when first needed (not when every slice asked for
+        is already in the cache)."""
+        if self._F is None:
+            self._load()
+        return self._F
+
+    def _cached(self, key, make):
+        """A slice from memory, else from the disk cache, else computed (and kept in both)."""
+        import os
+        if key in self._mem:
+            return self._mem[key]
+        path = os.path.join(self._dir, key + ".npy") if self._dir else None
+        v = None
+        if path and os.path.isfile(path):
+            try:
+                v = np.load(path)
+            except Exception:              # noqa: BLE001
+                v = None
+        if v is None:
+            v = make()
+            if path:
+                try:
+                    np.save(path, v)
+                except OSError:
+                    pass
+        if len(self._mem) > 80:
+            self._mem.clear()
+        self._mem[key] = v
+        return v.copy()                    # (a caller may change it in place)
 
     def _row(self, y_mm):
         return int(np.clip(round(y_mm / self.pixel + (self.n - 1) / 2), 0, self.n - 1))
@@ -165,11 +233,15 @@ class Reconstruction:
         return out * self.scale
 
     def horizontal(self, y_mm):
-        X, Z = np.meshgrid(self.mm, self.mm)
-        return self._bp([self._row(y_mm)], X.ravel(), Z.ravel()).reshape(self.n, self.n)
+        r = self._row(y_mm)
+
+        def make():
+            X, Z = np.meshgrid(self.mm, self.mm)
+            return self._bp([r], X.ravel(), Z.ravel()).reshape(self.n, self.n)
+        return self._cached(f"h{r}", make)
 
     def vertical(self, z_mm):
-        return self._bp(list(range(self.n)), self.mm, np.full(self.n, z_mm))
+        return self._cached(f"v{round(float(z_mm), 4)}", lambda: self._bp(list(range(self.n)), self.mm, np.full(self.n, z_mm)))
 
     def value(self, x_mm, y_mm, z_mm, r_mm=0.06):
         """Mean Σ [cm⁻¹] in a small ball around (x, y, z) [mm] (a region of interest)."""
