@@ -36,20 +36,11 @@ function ball(r, d, b) {
   const s = b / 2.3548, R = d / 2, q = Math.SQRT2 * s; r = Math.max(r, 1e-6);
   return 0.5 * (erf((R - r) / q) + erf((R + r) / q)) - s / r / Math.sqrt(2 * Math.PI) * (Math.exp(-((r - R) ** 2) / (2 * s * s)) - Math.exp(-((r + R) ** 2) / (2 * s * s)));
 }
-function steadyTabs(root, n, show, keep) {        // (as odin_edge.js: one height for all the tabs)
-  let w0 = 0;
-  const fit = () => {
-    const w = root.clientWidth;
-    if (!w || Math.abs(w - w0) < 4) return;
-    w0 = w;
-    const back = keep();
-    root.style.boxSizing = "border-box"; root.style.minHeight = "";
-    let h = 0;
-    for (let i = 0; i < n; i++) { show(i); h = Math.max(h, root.offsetHeight); }
-    back();
-    root.style.minHeight = `${h}px`;
-  };
-  new ResizeObserver(fit).observe(root);
+function steadyTabs(root, n, show, keep) {
+  // no fixed height any more: each tab takes its own height (her decision of 2026-12-16, "c'est moche"; the equal
+  // height of 2026-12-15 is dropped)
+  root.style.minHeight = "";
+  return () => {};
 }
 // the axes of a plot; returns its X and Y
 function axes(g, o) {

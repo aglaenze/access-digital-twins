@@ -39,21 +39,10 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // The equal height of the tabs (as odin_backproj.js): the frame keeps the height of its tallest tab
 function steadyTabs(root, n, show, keep) {
-  let w0 = 0;
-  const fit = () => {
-    const w = root.clientWidth;
-    if (!w || Math.abs(w - w0) < 4) return;
-    w0 = w;
-    const back = keep();
-    root.style.boxSizing = "border-box"; root.style.minHeight = "";
-    let h = 0;
-    for (let i = 0; i < n; i++) { show(i); h = Math.max(h, root.offsetHeight); }
-    back();
-    root.style.minHeight = `${h}px`;
-  };
-  const ro = new ResizeObserver(fit);
-  ro.observe(root);
-  return () => ro.disconnect();
+  // no fixed height any more: each tab takes its own height (her decision of 2026-12-16, "c'est moche"; the equal
+  // height of 2026-12-15 is dropped)
+  root.style.minHeight = "";
+  return () => {};
 }
 function paintImg(cv, im) {
   const d = u8(im.data);

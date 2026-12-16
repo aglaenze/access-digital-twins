@@ -42,21 +42,10 @@ function chart(parent, o) {
 // tab). Each tab is drawn once in turn and measured, all in the same frame (before the browser paints: nothing shows),
 // then the tab in view comes back; again when the width changes (the text wraps differently).
 function steadyTabs(root, n, show, keep) {
-  let w0 = 0;
-  const fit = () => {
-    const w = root.clientWidth;
-    if (!w || Math.abs(w - w0) < 4) return;
-    w0 = w;
-    const back = keep();
-    root.style.boxSizing = "border-box"; root.style.minHeight = "";
-    let h = 0;
-    for (let i = 0; i < n; i++) { show(i); h = Math.max(h, root.offsetHeight); }
-    back();
-    root.style.minHeight = `${h}px`;
-  };
-  const ro = new ResizeObserver(fit);
-  ro.observe(root);
-  return () => ro.disconnect();
+  // no fixed height any more: each tab takes its own height (her decision of 2026-12-16, "c'est moche"; the equal
+  // height of 2026-12-15 is dropped)
+  root.style.minHeight = "";
+  return () => {};
 }
 
 function render({ model, el: root }) {
@@ -88,7 +77,7 @@ function render({ model, el: root }) {
       goal.innerHTML = now; gw = w;
     }
     goal.style.boxSizing = "border-box";
-    goal.style.minHeight = gh ? `${gh}px` : "";
+    goal.style.minHeight = "";            // (no fixed height: her decision of 2026-12-16)
   }
   new ResizeObserver(() => fitGoal()).observe(goal);              // (measured again only when the width changes)
   const body = el("div", { class: "su-body" }, root);
