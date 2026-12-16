@@ -362,7 +362,7 @@ html[data-theme="dark"] {
 /* the four steps as tabs (her request of 2026-12-15): the card of each step is its tab; a check once its task is done */
 .eb-tabs { margin: 8px 0 10px; gap: 8px; }
 .eb-tab { font: inherit; text-align: left; cursor: pointer; color: var(--w-text); flex: 1 1 0; min-width: 0; white-space: normal; }
-.eb-over { max-width: 260px; } .eb-over .eb-cap { margin-top: 2px; }
+.eb-over { max-width: 400px; }   /* 260 px was small (her remark of 2026-12-16) */ .eb-over .eb-cap { margin-top: 2px; }
 .bp .eb-tab { white-space: normal; height: auto; font-weight: 400; padding: 8px 10px; background: var(--w-card); border-radius: 12px; border: 1px solid var(--w-line); }
 .bp .eb-tab.on { border-color: var(--w-sel); }
 .eb-pane .eb-im { max-width: 460px; }
