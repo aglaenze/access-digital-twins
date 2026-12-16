@@ -773,7 +773,10 @@ function beamtimeBlock(X, lvl) {
 // module is in the page, the default (they showed raw in the catalogue, her screenshot of 2026-12-16)
 const goalOf = (m) => String(m.goal || "").replace(/\[\[m\d+: ?([\s\S]*?) ?\|\| ?([\s\S]*?)\]\]/g, "$1");
 const modOpen = new Set();
-const modOff = {};          // experiment -> the modules unticked (while the app runs)
+// experiment -> the modules unticked, kept on this computer (her request of 2026-12-16: the app remembers the last
+// modules ticked and keeps the same selection; all ticked the first time)
+const modOff = new Proxy({}, { get: (_, exp) => { try { const v = JSON.parse(pref(`ticks:${String(exp)}`) || "null"); return Array.isArray(v) ? new Set(v) : undefined; } catch { return undefined; } },
+                               set: (_, exp, v) => { pref(`ticks:${String(exp)}`, JSON.stringify([...v])); return true; } });
 // the Open button of a modular request follows the modules ticked: their list, the label of the tab, the minutes
 function modSync(block) {
   const b = block.querySelector('.mod-go [data-act="module"]');
