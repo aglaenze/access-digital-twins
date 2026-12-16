@@ -385,6 +385,9 @@ html[data-theme="dark"] {
 .eb-click { cursor: crosshair; }
 .eb-next { align-self: flex-start; margin-top: 4px; }
 .eb-pane .eb-p3 .eb-gb { width: 220px; } .eb-pane .eb-p3 .eb-pf { width: 340px; } .eb-pane .eb-p3 .eb-gauge { width: 170px; }
+/* room between the figures of step 3 (her request of 2026-12-16, large screens) */
+.eb-pane .eb-p3 .eb-row { gap: 28px; }
+@media (min-width: 1300px) { .eb-pane .eb-p3 .eb-row { gap: 56px; } }
 .eb-pane .eb-p3 .eb-drow { max-width: 620px; } .eb-pane .eb-p3 .eb-todo { margin-bottom: 10px; }
 .eb-arrow { align-self: center; color: var(--w-faint); font-size: 18px; }
 .eb-grid { display: grid; grid-template-columns: 0.75fr 1.15fr 1.1fr; gap: 12px; align-items: stretch; }
@@ -392,7 +395,7 @@ html[data-theme="dark"] {
 .eb-drow { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .eb-drow .eb-gt { margin: 0; }
 .eb-range { flex: 1; accent-color: var(--w-hl); }
 .eb-dval-under { margin: -2px 0 4px; }
-.eb-dbox { display: flex; gap: 12px; align-items: flex-end; } .eb-dbox > div:first-child { flex: none; width: 170px; }
+.eb-dbox { display: flex; gap: 12px; align-items: flex-end; } .eb-dbox > div:first-child { flex: none; width: 300px; }   /* the picture of the depths with its axes */
 .eb-dbox .eb-gt { margin: 0 0 4px; } .eb-dbox .eb-cap { margin: 0; flex: 1; }
 .eb-pane > .eb-todo { margin-bottom: 10px; }
 .eb-two-fit { grid-template-columns: auto minmax(0, 1fr); } .eb-pane .eb-click { width: 360px; max-width: 100%; } .eb-dval { color: var(--w-hl); font: 700 13px var(--w-mono); min-width: 64px; }
