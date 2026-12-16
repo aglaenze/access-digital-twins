@@ -3437,7 +3437,11 @@ def color_lab(M):
         n = S.shape[2]
         px = 14.08 / n
         sp = where()
-        ix = int(round(sp["x"] / px + n / 2 - 0.5))
+        # the grain on the camera, the rock turned by `angle` (her request of 2026-12-16: the angle chosen so that
+        # nothing lies in front of or behind the grain): u = x cos(a) + z sin(a), as the reconstruction projects
+        a = np.radians(float(st.get("angle", 0.0)))
+        u = sp["x"] * np.cos(a) + sp.get("z", 0.0) * np.sin(a)
+        ix = int(round(u / px + n / 2 - 0.5))
         iy = int(round(sp["y"] / px + S.shape[1] / 2 - 0.5))
         hb, hr = max(1, round(0.33 / px)), max(3, round(0.8 / px))        # the box (±0.33 mm), the ring (±0.8 mm)
         Sg = np.array([S[a:b].sum(0) for a, b in COLOR_BANDS])
@@ -3488,7 +3492,8 @@ def color_lab(M):
                     # page says why a bright spot of the tomography is a faint shadow here (her question of 2026-12-16)
                     card=dict(png=sp.get("png", "") or _slice_png(M, sp), label=sp.get("label", ""),
                               sigma=float(sp.get("sigma", 0.0)), matrix=float(sp.get("matrix", 0.0))),
-                    thick_mm=float(M.truth["thickness_mm"]))
+                    thick_mm=float(los["angles"][_angle_index(los, st.get("angle", 0.0))]["path"]) if los else
+                    float(M.truth["thickness_mm"]), angle=float(st.get("angle", 0.0)))
 
     # the grain to test: one of the cards (her request of 2026-12-11: choose the spot with the largest ratio), else
     # the grain of Q2 of the tomography
@@ -3506,10 +3511,13 @@ def color_lab(M):
 
     s = the_setup(M)
     char = CHARACTERS.get("Maja") or {}
-    wd = ColorRoom(ctx=dict(maja=dict(face=char.get("face", ""), color=char.get("color", "#C97A3A")),
+    los = _line_of_sight(M, where())
+    wd = ColorRoom(ctx=dict(maja=dict(face=char.get("face", ""), color=char.get("color", "#C97A3A")), los=los,
+                            angle=float(st.get("angle", 0.0)),
                             px_setup=int(s["px"]), grain_mm=0.3, flux_hint=1.0,
                             cards=[dict(x=c["x"], y=c["y"], z=c.get("z", 0), ratio=round(c["sigma"] / c["matrix"], 2),
-                                        png=c.get("png", ""), label=c.get("label", ""), who=c.get("who", ""))
+                                        png=c.get("png", ""), label=c.get("label", ""), who=c.get("who", ""),
+                                        slice=c.get("png", "") or _slice_png(M, c))    # shown beside the cards
                                    for c in cards],
                             pick=st.get("pick")))
     files = st.get("files")
@@ -3520,10 +3528,13 @@ def color_lab(M):
             wd.status = f"Your earlier images could not be read: {e}"
 
     def on_request(change):
+        nonlocal los
         r = change["new"] or {}
         if r.get("kind") == "pick":
             st["pick"] = int(r["i"])
             M._save_state(color=dict(st))
+            los = _line_of_sight(M, where())                           # the line of sight of the new grain
+            wd.ctx = dict(wd.ctx, los=los)
             fs = st.get("files")
             if fs and all(os.path.isfile(os.path.join(M.folder, f)) for f in fs):
                 wd.data = dict(analyse(fs), replay=False)
@@ -3534,23 +3545,90 @@ def color_lab(M):
         odin = M.instrument
         got = []
         try:
+            ang = float(r.get("angle", 0.0))
             for kind, sx in (("meteorite", 0.0), ("open beam", 0.5)):
                 wd.status = f"Counting the {kind}..."
                 odin.move(sample=M.sample, choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="open",
-                          stage_x=sx, stage_rot=0.0, detector_distance=s["l_mm"] / 1000)
+                          stage_x=sx, stage_rot=ang if kind == "meteorite" else 0.0, detector_distance=s["l_mm"] / 1000)
                 f = odin.tof_image(float(r["t"]), title=f"color {kind}", pixels=int(r["px"]),
                                    lam_range=(float(COLOR_EDGES[0]), float(COLOR_EDGES[-1])), lam_bin=0.5)
                 got.append(os.path.basename(f))
             wd.status = ""
+            st["angle"] = ang
             wd.data = dict(analyse(got), replay=True, t=float(r["t"]))
         except Exception as e:                     # noqa: BLE001
             wd.status = f"Not taken: {e}"
         finally:
-            odin.move(detector_distance=DET_DIST_M)
+            odin.move(detector_distance=DET_DIST_M, stage_rot=0.0)
             wd.busy = False
 
     wd.observe(on_request, "request")
     display(wd)
+
+
+LOS_ANGLES = list(range(0, 180, 15))
+
+
+def _angle_index(los, angle):
+    return int(np.argmin([abs(e["a"] - float(angle)) for e in los["angles"]]))
+
+
+def _line_of_sight(M, sp):
+    """What the beam crosses on its way through the grain, for each angle of the rock (her request of 2026-12-16: a
+    radiograph adds everything on the line; with the tomography, choose an angle where the grain is alone). From the
+    student's tomography: the slice at the height of the grain, and for each angle the line through the grain, the
+    other grains on it (Σ of the slice, averaged over 3 rows and smoothed over 1.5 voxel, more than 1.4 or less than 0.4
+    times the matrix, beyond 0.15 mm of the grain) and the length of rock crossed. None without a tomography.
+    Checked against the true grains of the piece (2026-12-16, 5 cards x 12 angles): the right verdict 46 times in 60,
+    4 hydrogen-bearing grains missed (smaller than the pixel), 10 false alarms; one row and 2 voxels: 4 misses more."""
+    import base64
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    try:
+        rec = reconstruction(M)
+    except ValueError:
+        return None
+    x, y, z = float(sp["x"]), float(sp["y"]), float(sp.get("z", 0.0))
+    h = rec.horizontal(y)
+    hs = gaussian_filter(np.mean([h] + [rec.horizontal(y + dy) for dy in (-rec.pixel, rec.pixel)], axis=0), 1.5)
+    ext = _ext()
+    nz, nx = h.shape
+    w, _, th = (float(v) for v in M.spec["scene"]["bodies"][0]["shape"]["size"])
+    inside = lambda px_, pz_: (np.abs(px_) <= w / 2) & (np.abs(pz_) <= th / 2)
+    mat = float(np.median(h[np.ix_(np.abs(np.linspace(ext[2], ext[3], nz)) < th / 2 - 0.2,
+                                   np.abs(np.linspace(ext[0], ext[1], nx)) < w / 2 - 0.2)]))
+    step = rec.pixel / 2
+    t = np.arange(-w, w + step, step)
+    out = []
+    for a_deg in LOS_ANGLES:
+        a = np.radians(a_deg)
+        lx, lz = x - t * np.sin(a), z + t * np.cos(a)        # the beam: u = x cos a + z sin a stays the same
+        ok = inside(lx, lz)
+        ci = (lx - ext[0]) / (ext[1] - ext[0]) * (nx - 1)
+        cj = (lz - ext[2]) / (ext[3] - ext[2]) * (nz - 1)
+        v = map_coordinates(hs, [cj, ci], order=1, mode="nearest") / mat
+        odd = ok & (np.abs(t) > 0.15) & ((v > 1.4) | (v < 0.4))
+        segs, k = [], 0
+        while k < len(t):
+            if odd[k]:
+                j = k
+                while j + 1 < len(t) and odd[j + 1]:
+                    j += 1
+                if (j - k + 1) * step >= 0.04:                 # a grain, not one noisy voxel
+                    segs.append([round(float(lx[k]), 3), round(float(lz[k]), 3), round(float(lx[j]), 3), round(float(lz[j]), 3),
+                                 "bright" if v[k:j + 1].mean() > 1 else "dark"])
+                k = j + 1
+            else:
+                k += 1
+        enter = t[ok]
+        out.append(dict(a=a_deg, path=round(float((enter.max() - enter.min()) if ok.any() else 0.0), 2), segs=segs,
+                        line=[round(float(lx[ok][0]), 3), round(float(lz[ok][0]), 3), round(float(lx[ok][-1]), 3),
+                              round(float(lz[ok][-1]), 3)] if ok.any() else None))
+    # the slice, the whole piece, Σ / matrix from 0 to 3 in 8 bits
+    k = max(1, nx // 220)
+    hsub = h[:nz // k * k, :nx // k * k].reshape(nz // k, k, nx // k, k).mean(axis=(1, 3))
+    img = dict(nx=int(hsub.shape[1]), nz=int(hsub.shape[0]), x0=float(ext[0]), x1=float(ext[1]), z0=float(ext[2]),
+               z1=float(ext[3]), data=base64.b64encode((np.clip(hsub / mat / 3, 0, 1) * 255).astype(np.uint8).tobytes()).decode())
+    return dict(img=img, x=x, z=z, w=w, th=th, angles=out)
 
 
 def color_contrast(M, lam, d_mm=0.3, name="H-rich region 1"):

@@ -128,9 +128,16 @@ q.numbers("**Why it works.** In step 3, press *scaled to 7 Å* and put the wavel
           title="Q5. Why it works")
 """)
     P.md(r"""
-**Now your own grain.** Take two wavelength-resolved images, the rock and the open beam, with the Timepix3 camera in
-histogram mode (the rock at 0°). The room below measures your grain against the matrix around it in five bands of
-wavelength, and lays beside your points the curves of the two suspects (computed with **NCrystal**, a library used at
+**Now your own grain.** Your tomography cannot do it: its camera (a scintillator seen by a sensor) counts every neutron
+without the time it arrived, so each of its images is one gray picture, all the colors mixed. To see the colors you need
+the **Timepix3 camera in histogram mode**, which times every neutron and sorts it by wavelength; and to tell the
+suspects apart, about **1 h per image**. A whole tomography in colors, 30 angles of 1 h, would take more than a day of
+beam: here you take a **radiograph** instead, two images (the rock, then the open beam).
+
+**The catch of a radiograph:** it adds everything the beam crosses. Another grain in front of or behind yours would mix
+its own color in. So **you choose the angle of the rock**: your tomography shows what lies on the line of the beam
+through your grain, for every angle; take one where your grain is alone. The room below then measures your grain
+against the matrix around it in five bands of wavelength, and lays beside your points the curves of the two suspects (computed with **NCrystal**, a library used at
 the neutron facilities that gives the cross sections of a material from its atoms and their arrangement). As in step
 2, the thickness of your grain is unknown: each curve is **scaled** to fit your points at best, and only its shape
 counts.

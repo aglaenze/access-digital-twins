@@ -58,7 +58,8 @@ function render({ model, el: root }) {
     const cs = c.cards || [];
     el("div", { class: "cr-k", html: cs.length ? `Your grain<br><small>${pick == null ? "none chosen: the grain of Q2 of the tomography. Click a card." : "click a card to change"}</small>` : "Your grain" }, pickRow);
     if (!cs.length) { el("div", { class: "cr-why", text: "the grain of Q2 of the tomography (no card collected)" }, pickRow); return; }
-    const wrap = el("div", { class: "cr-cards" }, pickRow);
+    const box = el("div", { class: "cr-pickb" }, pickRow);
+    const wrap = el("div", { class: "cr-cards" }, box);
     cs.forEach((cd, i) => {
       const b = el("button", { class: "cr-card" + (pick === i ? " on" : "") }, wrap);
       el("div", { class: "cr-cn", text: `Card ${i + 1}` }, b);
@@ -68,6 +69,13 @@ function render({ model, el: root }) {
       el("div", { class: "cr-cxy", text: `x ${cd.x.toFixed(2)} · y ${cd.y.toFixed(2)} mm` }, b);
       b.onclick = () => { pick = i; drawCards(); model.set("request", { kind: "pick", i, at: Date.now() }); model.save_changes(); };
     });
+    // the grain chosen, in its slice of the tomography (her request of 2026-12-16: beside the cards, or below)
+    const cd = cs[pick == null ? 0 : pick];
+    if (cd && cd.slice) {
+      const pv = el("div", { class: "cr-pv" }, box);
+      el("img", { src: "data:image/png;base64," + cd.slice }, pv);
+      el("div", { class: "cr-pvc", html: `<b>Card ${(pick == null ? 0 : pick) + 1}</b> in its slice of the tomography (1 mm across): your grain is the bright spot in the middle.` }, pv);
+    }
   }
   drawCards();
 
@@ -93,7 +101,75 @@ function render({ model, el: root }) {
   };
   let px = 128, t = 3600;
   row("Pixels", segs([[128, "128 (110 µm)"], [64, "64 (220 µm)"]], px, (v) => { px = v; advise(); }), "", false);
-  row("Exposure, each image", segs([[1800, "30 min"], [3600, "1 h"], [7200, "2 h"]], t, (v) => { t = v; advise(); }), "", false);
+  row("Exposure", segs([[1800, "30 min"], [3600, "1 h"], [7200, "2 h"]], t, (v) => { t = v; advise(); }), "for the rock, and as long for the open beam (two images: the transmission is their ratio)", false);
+  // the angle of the rock (her request of 2026-12-16: a radiograph adds everything on the line of the beam; the
+  // student chooses, with the tomography, an angle where the grain is alone)
+  let ang = c.angle || 0;
+  const aBox = el("div", { class: "cr-seg cr-ang" });
+  const aIn = el("input", { type: "range", min: "0", max: "165", step: "15", value: String(ang) }, aBox);
+  const aOut = el("b", { class: "cr-angv" }, aBox);
+  row("Angle of the rock", aBox, "choose it below, with your tomography", false);
+  const losP = el("div", { class: "cr-los" }, set);
+  el("div", { class: "bp-h", text: "What the beam crosses through your grain: your tomography, seen from above" }, losP);
+  const losW = el("div", { class: "cr-losw" }, losP), losCv = el("canvas", {}, losW);
+  const losOv = sv("svg", { class: "cr-ovs", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, losW);
+  const losTxt = el("div", { class: "cr-lost" }, losP);
+  let losPainted = null;
+  function drawLos() {
+    aOut.textContent = `${ang}°`;
+    const L = (model.get("ctx") || {}).los;
+    if (!L) { losP.style.display = "none"; return; }
+    losP.style.display = "";
+    const im = L.img;
+    if (losPainted !== im.data) {                 // the slice at the height of the grain, Σ / matrix 0 to 3
+      const d = atob(im.data), g = losCv.getContext("2d");
+      losCv.width = im.nx; losCv.height = im.nz;
+      const id = g.createImageData(im.nx, im.nz);
+      for (let j = 0; j < im.nz; j++) for (let i = 0; i < im.nx; i++) {
+        const v = d.charCodeAt(j * im.nx + i), q = 4 * ((im.nz - 1 - j) * im.nx + i);
+        id.data[q] = v; id.data[q + 1] = v; id.data[q + 2] = v; id.data[q + 3] = 255;
+      }
+      g.putImageData(id, 0, 0);
+      losPainted = im.data;
+    }
+    // the view: the piece and a margin, x across, z (the depth) up
+    const mx = L.w / 2 + 0.4, mz = Math.max(L.th / 2 + 0.4, L.w / 2 * 0.28);
+    const X = (x) => 100 * (x + mx) / (2 * mx), Z = (z) => 100 * (1 - (z + mz) / (2 * mz));
+    losW.style.aspectRatio = String(mx / mz);
+    losCv.style.width = `${100 * (im.x1 - im.x0) / (2 * mx)}%`; losCv.style.height = `${100 * (im.z1 - im.z0) / (2 * mz)}%`;
+    losCv.style.left = `${X(im.x0)}%`; losCv.style.top = `${Z(im.z1)}%`;
+    losOv.innerHTML = "";
+    const e = L.angles.reduce((b, a) => Math.abs(a.a - ang) < Math.abs(b.a - ang) ? a : b, L.angles[0]);
+    const r = ang * Math.PI / 180, dx = -Math.sin(r), dz = Math.cos(r), far = 2 * mx;
+    // the beam: from the source side to the camera, through the grain
+    sv("line", { x1: X(L.x - far * dx), y1: Z(L.z - far * dz), x2: X(L.x + far * dx), y2: Z(L.z + far * dz), stroke: "#22D3EE", "stroke-width": 1.4, "stroke-dasharray": "4 3", "vector-effect": "non-scaling-stroke" }, losOv);
+    if (e.line) sv("line", { x1: X(e.line[0]), y1: Z(e.line[1]), x2: X(e.line[2]), y2: Z(e.line[3]), stroke: "#22D3EE", "stroke-width": 3, "vector-effect": "non-scaling-stroke" }, losOv);
+    for (const sg of e.segs) sv("line", { x1: X(sg[0]), y1: Z(sg[1]), x2: X(sg[2]), y2: Z(sg[3]), stroke: sg[4] === "bright" ? "#EF4444" : "#3B82F6", "stroke-width": 7, "stroke-linecap": "round", "vector-effect": "non-scaling-stroke" }, losOv);
+    // the grain: a circle of 0.15 mm (the view stretches x and z differently: two radii)
+    sv("ellipse", { cx: X(L.x), cy: Z(L.z), rx: 100 * 0.15 / (2 * mx), ry: 100 * 0.15 / (2 * mz), fill: "none", stroke: "var(--w-hl)", "stroke-width": 2.2, "vector-effect": "non-scaling-stroke" }, losOv);
+    // where the beam comes from and goes: where its line leaves the view, on each side
+    losW.querySelectorAll(".cr-losl").forEach((n) => n.remove());
+    const exitAt = (sg) => {
+      const tx = Math.abs(dx) > 1e-6 ? ((sg * dx > 0 ? mx : -mx) - L.x) / (sg * dx) : Infinity;
+      const tz = Math.abs(dz) > 1e-6 ? ((sg * dz > 0 ? mz : -mz) - L.z) / (sg * dz) : Infinity;
+      const tt = Math.min(tx, tz) * 0.9;
+      return [X(L.x + sg * tt * dx), Z(L.z + sg * tt * dz)];
+    };
+    [[-1, "from the source"], [1, "to the camera"]].forEach(([sg, txt]) => {
+      const [px, py] = exitAt(sg);
+      el("span", { class: "cr-losl", text: txt, style: `left:${Math.min(88, Math.max(12, px))}%;top:${Math.min(90, Math.max(10, py))}%` }, losW);
+    });
+    const nB = e.segs.filter((s) => s[4] === "bright").length, nD = e.segs.length - nB;
+    const clean = !e.segs.length;
+    const others = [nB ? `${nB} bright grain${nB > 1 ? "s" : ""} (red)` : "", nD ? `${nD} dark one${nD > 1 ? "s" : ""} (blue)` : ""].filter(Boolean).join(" and ");
+    losTxt.innerHTML = `<span style="color:var(--w-hl)">◯</span> your grain · <span style="color:#0EA5C6">━</span> the beam at ${ang}°, ${e.path.toFixed(1)} mm of rock to cross. `
+      + (clean ? `<b style="color:var(--w-green, #1E8A4A)">Your grain is alone on the line</b>: its shadow is its own.`
+               : `<b style="color:var(--w-orange, #C2410C)">${others} on the line</b>: their colors would mix with your grain's. Turn the rock.`)
+      + `<div class="cr-losn">Grains smaller than about 0.1 mm stay invisible in your tomography (its pixels are 110 µm): a line that looks clear may still hide one.</div>`;
+  }
+  aIn.addEventListener("input", () => { ang = +aIn.value; drawLos(); });
+  model.on("change:ctx", drawLos);
+  drawLos();
   const goRow = el("div", { class: "cr-go" }, set);
   const go = el("button", { class: "cr-btn", text: "▶ Take the rock, then the open beam" }, goRow);
   const stat = el("span", { class: "cr-stat" }, goRow);
@@ -108,7 +184,7 @@ function render({ model, el: root }) {
       ((c.cards || []).length ? " And test the card with the <b>largest ratio</b>: if any grain holds hydrogen, it is that one, and its colors are the clearest." : ""));
   }
   advise();
-  go.onclick = () => { if (model.get("busy")) return; model.set("request", { kind: "take", px, t, at: Date.now() }); model.save_changes(); };
+  go.onclick = () => { if (model.get("busy")) return; model.set("request", { kind: "take", px, t, angle: ang, at: Date.now() }); model.save_changes(); };
 
   // ------------------------------------------------------------------------------------------- 2. counting
   const cnt = el("div", { class: "cr-cnt" }, root);
