@@ -420,7 +420,7 @@ function render({ model, el: root }) {
   show(0);
   steadyTabs(body, 4, show, () => { const k = cur; return () => show(k); });
 }
-// the figures never grow past 1.3 times their drawing (her remark of 2026-12-16: on a large screen, with the frames on
+// the figures never grow past their drawing (her remark of 2026-12-16: on a large screen, with the frames on
 // the whole width, the plots and their text were huge); the frame keeps the width, the figure is centered in it. Once
 // per page, whichever widget loads first (the same lines in every odin_*.js with figures).
 if (typeof window !== "undefined" && !window.__twinSvgCap) {
@@ -430,7 +430,7 @@ if (typeof window !== "undefined" && !window.__twinSvgCap) {
     const w = parseFloat((s.getAttribute("viewBox") || "").split(/[ ,]+/)[2]);
     if (!w || getComputedStyle(s).maxWidth !== "none") return;
     s.dataset.capped = "1";
-    s.style.maxWidth = Math.round(1.3 * w) + "px";
+    s.style.maxWidth = Math.round(1.0 * w) + "px";   // (1.3 until 2026-12-16: the text still grew too big)
     s.style.marginLeft = s.style.marginRight = "auto";
   };
   const scan = (n) => { if (n.nodeType !== 1) return; if (n.matches("svg[viewBox]")) capSvg(n); n.querySelectorAll("svg[viewBox]").forEach(capSvg); };
