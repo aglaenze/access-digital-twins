@@ -196,6 +196,9 @@ def _show(say, odin, kind, caption):
 _KIND_SAID = {"dark": "the dark: shutter closed, only the noise of the camera",
               "open beam": "the open beam: the piece moved out, the beam alone",
               "sample": "the radiograph of the piece, at 0°"}
+# the line above the image says what Maja is measuring now, the image what she has just taken (her remark of
+# 2026-12-16: "Maja: open beam" above an image of the dark looked contradictory)
+_KIND_NOW = {"dark": "the dark", "open beam": "the open beam", "sample": "the radiograph of the piece"}
 
 
 def _shoot(odin, setup, kind, t, title, say=None):
@@ -204,7 +207,7 @@ def _shoot(odin, setup, kind, t, title, say=None):
               stage_x=0.5 if kind == "open beam" else 0.0, stage_rot=0.0, detector_distance=DET_DIST_M)
     f = odin.camera(t, title=title, pixels=px)
     if say is not None:
-        _show(say, odin, kind, f"Maja: {_KIND_SAID[kind]} ({setup}, {t:g} s)")
+        _show(say, odin, kind, f"{_KIND_SAID[kind]} ({setup}, {t:g} s)")
     return f
 
 
@@ -253,32 +256,33 @@ def make(M, key, say):
     odin.move(sample=M.sample)
     if key == "radio_standard":
         for kind, t in (("dark", T_STD), ("open beam", T_STD), ("sample", T_STD)):
-            say(f"Maja: {kind}, standard setup, {t} s")
+            say(f"Maja is measuring {_KIND_NOW[kind]}, standard setup, {t:g} s...")
             _shoot(odin, "standard", kind, t, f"{'meteorite 0 deg' if kind == 'sample' else kind} (standard, Maja)",
                    say)
     elif key == "radio_hr":
         for kind, t in T_HR.items():
-            say(f"Maja: {kind}, high resolution, {t} s")
+            say(f"Maja is measuring {_KIND_NOW[kind]}, high resolution, {t:g} s...")
             _shoot(odin, "high resolution", kind, t,
                    f"{'meteorite 0 deg' if kind == 'sample' else kind} (high resolution, Maja)", say)
     elif key == "radio":
         s = the_setup(M)
         for kind in ("dark", "open beam", "sample"):
-            say(f"Maja: {kind}, {setup_text(s)}")
+            say(f"Maja is measuring {_KIND_NOW[kind]}, {setup_text(s)}...")
             odin.move(choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="closed" if kind == "dark" else "open",
                       stage_x=0.5 if kind == "open beam" else 0.0, stage_rot=0.0, detector_distance=s["l_mm"] / 1000)
             odin.camera(s["t"], title=f"{'meteorite' if kind == 'sample' else kind} (Maja)", pixels=s["px"])
-            _show(say, odin, kind, f"Maja: {_KIND_SAID[kind]} ({setup_text(s)})")
+            _show(say, odin, kind, f"{_KIND_SAID[kind]} ({setup_text(s)})")
     elif key == "tomography":
         s = the_setup(M)
         if not all(images_of(M, setup_key(s))[1:2]):
             make(M, "radio", say)
         odin.move(choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="open", stage_x=0.0,
                   detector_distance=s["l_mm"] / 1000)
+        say(f"Maja is measuring the tomography: 0 of {len(ANGLES)} projections done...")
         try:
             def prog(k, n, f):
-                say(f"Maja: tomography, image {k} of {n}")
-                _show(say, odin, "sample", f"Maja: projection {k} of {n}, the piece turned to {ANGLES[k - 1]:.0f}°")
+                say(f"Maja is measuring the tomography: {k} of {n} projections done...")
+                _show(say, odin, "sample", f"projection {k} of {n}, the piece turned to {ANGLES[k - 1]:.0f}°")
             odin.tomography(ANGLES, s["t"], title="tomography (Maja)", pixels=s["px"], progress=prog)
         finally:
             odin.move(stage_rot=0.0)

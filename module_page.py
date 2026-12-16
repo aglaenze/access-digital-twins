@@ -507,7 +507,7 @@ class Module:
             shot.value = (f"<div style='display:inline-block;background:#0B0F14;border-radius:10px;padding:8px;"
                           f"margin:6px 0'><img src='data:image/png;base64,{png}' style='width:300px;height:300px;"
                           f"image-rendering:pixelated;display:block'><div style='color:#E3E8EF;font-size:13px;"
-                          f"margin-top:6px;max-width:300px'>{html.escape(caption)}</div></div>")
+                          f"margin-top:6px;max-width:300px'><b>Just taken:</b> {html.escape(caption)}</div></div>")
         say.image = image
 
         def work():
