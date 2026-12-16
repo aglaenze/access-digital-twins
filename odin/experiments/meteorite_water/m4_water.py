@@ -131,7 +131,7 @@ q.numbers("**Why it works.** In step 3, press *scaled to 7 Å* and put the wavel
 **Now your own grain.** Your tomography cannot do it: its camera (a scintillator seen by a sensor) counts every neutron
 without the time it arrived, so each of its images is one gray picture, all the colors mixed. To see the colors you need
 the **Timepix3 camera in histogram mode**, which times every neutron and sorts it by wavelength; and to tell the
-suspects apart, about **1 h per image**. A whole tomography in colors, 30 angles of 1 h, would take more than a day of
+suspects apart, about **1 h per image**. A whole tomography in colors, 90 angles of 1 h, would take almost four days of
 beam: here you take a **radiograph** instead, two images (the rock, then the open beam). **No dark image** this time:
 the dark of your camera of module 1 measured the signal its sensor gives with no neutron, to subtract it. The Timepix3
 counts the neutrons one by one and gives almost none (shutter closed: about 4 counts per pixel and band of wavelength in

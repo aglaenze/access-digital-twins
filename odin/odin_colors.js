@@ -22,6 +22,25 @@ function sv(tag, attrs, parent) {
   if (parent) parent.appendChild(e);
   return e;
 }
+// an image with its axes: the bounds and the middle in mm, a title on each axis (her request of 2026-12-16: see what
+// we look at, and where in the meteorite). xb, yb: [left, right], [bottom, top]
+function axedImg(src, size, xb, yb, xt, yt) {
+  const L = 46, B = 34, T = 6, R = 14, W = L + size + R, H = T + size + B, f = (v) => v.toFixed(2);
+  let s = `<svg width="${W}" height="${H}" style="display:block;overflow:visible;flex:none">`
+    + `<image href="${src}" x="${L}" y="${T}" width="${size}" height="${size}" preserveAspectRatio="none" style="image-rendering:pixelated"/>`
+    + `<rect x="${L}" y="${T}" width="${size}" height="${size}" fill="none" stroke="var(--w-line2)"/>`;
+  [0, 0.5, 1].forEach((q) => {
+    const x = L + size * q, y = T + size * (1 - q);
+    s += `<line x1="${x}" x2="${x}" y1="${T + size}" y2="${T + size + 4}" stroke="var(--w-muted)"/>`
+      + `<text x="${x}" y="${T + size + 15}" text-anchor="middle" font-size="10" fill="var(--w-muted)">${f(xb[0] + q * (xb[1] - xb[0]))}</text>`
+      + `<line x1="${L - 4}" x2="${L}" y1="${y}" y2="${y}" stroke="var(--w-muted)"/>`
+      + `<text x="${L - 6}" y="${y + 3}" text-anchor="end" font-size="10" fill="var(--w-muted)">${f(yb[0] + q * (yb[1] - yb[0]))}</text>`;
+  });
+  s += `<text x="${L + size / 2}" y="${H - 2}" text-anchor="middle" font-size="10.5" fill="var(--w-text2)">${xt}</text>`
+    + `<text transform="translate(10 ${T + size / 2}) rotate(-90)" text-anchor="middle" font-size="10.5" fill="var(--w-text2)">${yt}</text></svg>`;
+  return s;
+}
+
 function f32(b64) {
   const s = atob(b64), b = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
@@ -72,9 +91,9 @@ function render({ model, el: root }) {
     // the grain chosen, in its slice of the tomography (her request of 2026-12-16: beside the cards, or below)
     const cd = cs[pick == null ? 0 : pick];
     if (cd && cd.slice) {
-      const pv = el("div", { class: "cr-pv" }, box);
-      el("img", { src: "data:image/png;base64," + cd.slice }, pv);
-      el("div", { class: "cr-pvc", html: `<b>Card ${(pick == null ? 0 : pick) + 1}</b> in its slice of the tomography (1 mm across): your grain is the bright spot in the middle.` }, pv);
+      const pv = el("div", { class: "cr-pv" }, box), h = cd.half || 0.5;
+      pv.insertAdjacentHTML("beforeend", axedImg("data:image/png;base64," + cd.slice, 120, [cd.x - h, cd.x + h], [(cd.z || 0) - h, (cd.z || 0) + h], "x (mm)", "z, depth (mm)"));
+      el("div", { class: "cr-pvc", html: `<b>Card ${(pick == null ? 0 : pick) + 1}</b> in its slice of the tomography, seen from above at the height y = ${cd.y.toFixed(2)} mm: your grain is the bright spot in the middle. The image is Σ, what each point <b>stops</b>: your grain stops more, so it is <b>bright</b>.` }, pv);
     }
   }
   drawCards();
@@ -101,7 +120,13 @@ function render({ model, el: root }) {
   };
   let px = 128, t = 3600;
   row("Pixels", segs([[128, "128 (110 µm)"], [64, "64 (220 µm)"]], px, (v) => { px = v; advise(); }), "", false);
-  row("Exposure", segs([[1800, "30 min"], [3600, "1 h"], [7200, "2 h"]], t, (v) => { t = v; advise(); }), "for the rock, and as long for the open beam (two images: the transmission is their ratio; no dark: the Timepix3 counts neutrons one by one and adds no signal of its own)", false);
+  // the exposure: a slider in whole minutes, 10 min to 2 h (her request of 2026-12-16)
+  const fmtMin = (sec) => { const m = Math.round(sec / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? " " + String(m % 60).padStart(2, "0") : ""}`; };
+  const tBox = el("div", { class: "cr-seg cr-ang" });
+  const tIn = el("input", { type: "range", min: "10", max: "120", step: "1", value: String(t / 60) }, tBox);
+  const tOut = el("b", { class: "cr-angv", text: fmtMin(t) }, tBox);
+  tIn.addEventListener("input", () => { t = 60 * +tIn.value; tOut.textContent = fmtMin(t); advise(); });
+  row("Exposure", tBox, "for the rock, and as long for the open beam (two images: the transmission is their ratio; no dark: the Timepix3 counts neutrons one by one and adds no signal of its own)", false);
   // the angle of the rock (her request of 2026-12-16: a radiograph adds everything on the line of the beam; the
   // student chooses, with the tomography, an angle where the grain is alone)
   let ang = c.angle || 0;
@@ -175,11 +200,18 @@ function render({ model, el: root }) {
   const stat = el("span", { class: "cr-stat" }, goRow);
   function advise() {
     const pmm = 14.08 / px, across = 0.3 / pmm;
-    const noise = 100 * Math.sqrt(2 / (420 * (t / 3600) * (px === 64 ? 4 : 1) * Math.max(1, Math.round(across) ** 2)));
+    // the error on one point: the counts in the pixels of the grain (a disk of 0.3 mm), rock and open beam, in the
+    // band with the fewest neutrons (the red one); the rate of the open beam measured by Python (counts per pixel
+    // and second, 128 pixels), the rock letting through about 88 %
+    const R = c.rate, area = Math.max(1, Math.PI / 4 * across * across);
+    const errOf = (tt) => R ? 100 * Math.sqrt((1 / 0.88 + 1) / (Math.min(...R) * (px === 64 ? 4 : 1) * area * tt)) : null;
+    const e = errOf(t);
+    const said = e == null ? "" : ` about <b>± ${e.toFixed(1)} %</b> on each point (in the red, where the beam has the fewest neutrons), against a grain only a few % darker than the rock.`;
     say((px === 128 ?
       `<b>128 pixels</b> of 110 µm: your grain of 0.3 mm covers about <b>${across.toFixed(1)} pixels</b> across, and the rock around it many more. Good.` :
       `<b>64 pixels</b> of 220 µm: four times more neutrons per pixel, but your grain of 0.3 mm is only <b>${across.toFixed(1)} pixel</b> across: mixed with the rock, its contrast melts. I would keep 128.`) +
-      ` ${t === 1800 ? "<b>30 min</b>: quick, but the points of the long wavelengths will be noisy." : t === 3600 ? "<b>1 h</b> each: the error on each color is about " + noise.toFixed(1) + " %, enough to tell the suspects apart." : "<b>2 h</b> each: smaller error bars (" + noise.toFixed(1) + " %), for twice the beam time."}` +
+      ` <b>${fmtMin(t)}</b> each:${said}` + (e == null ? "" : e < 0.3 ? " The suspects are told apart with room to spare." : e < 0.5 ? " Enough for a clear grain; a faint one would drown." : " Short: the points will scatter, and a faint grain would drown.") +
+      ` Beam: ${fmtMin(2 * t)} for the two images.` +
       ` The open beam is counted as long as the rock: its noise counts as much.` +
       ((c.cards || []).length ? " And test the card with the <b>largest ratio</b>: if any grain holds hydrogen, it is that one, and its colors are the clearest." : ""));
   }
@@ -202,10 +234,13 @@ function render({ model, el: root }) {
   // RADIOGRAPHS (what passes through the whole thickness: the same grain a shadow, and a faint one)
   const why = el("div", { class: "bp-p cr-whyp" }, ana); el("div", { class: "bp-h", text: "What you are looking at: your card, seen in a radiograph" }, why);
   const whyBody = el("div", {}, why);
-  const a1 = el("div", { class: "bp-p" }, ana); el("div", { class: "bp-h", text: "A · Your rock in colors" }, a1);
-  const wC = el("div", { class: "cr-img cr-color" }, a1), cvC = el("canvas", {}, wC), ovC = sv("svg", { class: "cr-ovs", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, wC);
-  el("div", { class: "st-note", html: "Each color is one band of wavelength (blue: 1–2 Å … red: 6–8 Å), scaled to the rock. A grain that stops the slow neutrons more turns <b>blue</b>. <b style='color:var(--w-hl)'>Yellow</b>: the pixels of your grain (the darkest ones inside the small white circle). <b style='color:var(--w-cyan)'>Cyan band</b>: the rock around it, the reference the grain is compared with." }, a1);
-  const a2 = el("div", { class: "bp-p" }, ana); el("div", { class: "bp-h", text: "B · Your grain, color by color" }, a2);
+  const a1 = el("div", { class: "bp-p cr-apanel" }, ana); el("div", { class: "bp-h", text: "A · Your rock in colors" }, a1);
+  // her request of 2026-12-16: the cut through the grain under the image of the grain, the same horizontal axis, so
+  // that each dip of the curves sits under its spot; axes in mm (where in the piece); one svg for both
+  const cvC = document.createElement("canvas");
+  const svA = sv("svg", { viewBox: "0 0 600 820", class: "cr-svg cr-asvg" }, a1);
+  el("div", { class: "st-note", html: "Each color is one band of wavelength (blue: 1–2 Å … red: 6–8 Å), scaled to the rock. A grain that stops the slow neutrons more turns <b>blue</b>. <b style='color:var(--w-hl)'>Yellow</b>: the pixels of your grain (the darkest ones inside the small white circle). <b style='color:var(--w-cyan)'>Cyan band</b>: the rock around it, the reference the grain is compared with.<br><br><b>Under the image</b>, the same pixels along the <b>dotted row</b> through the center of your grain, one curve per color, at the same scale across the beam: each dip of the curves sits under a dark spot of the image." }, a1);
+  const a2 = el("div", { class: "bp-p cr-bpanel" }, ana); el("div", { class: "bp-h", text: "B · Your grain, color by color" }, a2);
   // her request of 2026-12-14 (the images per color were not clear: the grain covers 3 pixels, 1-3 % darker, and each
   // pixel is noisy by 1-1.5 %): the images averaged over the size of the grain, as the measurement does, by default;
   // the raw pixels one click away; and a cut through the grain, one curve per color
@@ -218,7 +253,6 @@ function render({ model, el: root }) {
   });
   mb[0][1].classList.add("on");
   const strip = el("div", { class: "cr-strip" }, a2);
-  const svP = sv("svg", { viewBox: "0 0 600 210", class: "cr-svg cr-prof" }, a2);
   const noteB = el("div", { class: "st-note" }, a2);
   const a3 = el("div", { class: "bp-p cr-fitp" }, ana); el("div", { class: "bp-h", text: "C · The contrast against the wavelength, and the two suspects" }, a3);
   const svF = sv("svg", { viewBox: "0 0 1000 330", class: "cr-svg" }, a3);
@@ -299,23 +333,26 @@ function render({ model, el: root }) {
     Tv.forEach((v, k) => { const q = isFinite(v) ? Math.max(0, Math.min(255, 255 * (v - lo) / (hi - lo || 1))) : 0; im.data.set([q, q, q, 255], 4 * k); });
     g.putImageData(im, 0, 0);
     const W = 360, H = 150, x0 = 70, x1 = 290, sy = 30, sh = 90, gx = 180, gw = Math.max(5, 220 * d / L);
+    const ang = Math.round(D.angle || 0), at = ` (at ${ang}°)`;
+    // the radiograph crop in mm: across the beam (the camera's x) and the height y, pixel centers to edges
+    const px = D.px, u0 = (D.ix - zr - (n - 1) / 2 - 0.5) * px, u1 = (D.ix + zr - (n - 1) / 2 + 0.5) * px;
+    const y0 = (D.iy - zr - (n - 1) / 2 - 0.5) * px, y1 = (D.iy + zr - (n - 1) / 2 + 0.5) * px;
     whyBody.innerHTML = `
-      <div class="cr-whyrow">
-        <div>${c.png ? `<img src="data:image/png;base64,${c.png}">` : ""}<div class="cap"><b>Your card</b> (${c.label || "a spot"}): a <b>slice</b> of the tomography. The image is Σ, what each point <b>stops</b>: your grain stops more, so it is <b>bright</b>.</div></div>
-        <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:460px;justify-self:center">
+      <div class="cr-whyrow2">
+        <svg viewBox="0 0 ${W} ${H}" style="width:340px;max-width:100%;flex:none">
           <rect x="${x0}" y="${sy}" width="${x1 - x0}" height="${sh}" fill="var(--w-grid)" stroke="var(--w-line2)"/>
           <rect x="${gx - gw / 2}" y="${sy + sh / 2 - 9}" width="${gw}" height="18" rx="3" fill="var(--w-hl)"/>
           <text x="${gx}" y="${sy + sh / 2 - 14}" text-anchor="middle" font-size="11" fill="var(--w-hl)">your grain, ≈ ${d} mm</text>
-          <text x="${(x0 + x1) / 2}" y="${sy + sh + 16}" text-anchor="middle" font-size="11" fill="var(--w-muted)">the rock along the beam: ${L} mm</text>
+          <text x="${(x0 + x1) / 2}" y="${sy + sh + 16}" text-anchor="middle" font-size="11" fill="var(--w-muted)">the rock along the beam: ${L} mm${at}</text>
           ${[sy + 14, sy + sh / 2, sy + sh - 14].map((y) => `<line x1="8" x2="${W - 40}" y1="${y}" y2="${y}" stroke="var(--w-blue, #2E7BC4)" stroke-width="1.6" marker-end="url(#cr-ar)"/>`).join("")}
           <defs><marker id="cr-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--w-blue, #2E7BC4)"/></marker></defs>
           <text x="8" y="${sy - 8}" font-size="11" fill="var(--w-blue, #2E7BC4)">neutrons</text>
           <rect x="${W - 30}" y="${sy - 6}" width="8" height="${sh + 12}" fill="var(--w-text2)"/>
           <text x="${W - 26}" y="${sy - 12}" text-anchor="middle" font-size="11" fill="var(--w-text2)">camera</text>
         </svg>
-        <div><img src="${cv.toDataURL()}"><div class="cap"><b>Here</b>: a <b>radiograph</b>, all colors together (3 × 3 pixels), your grain in the middle. The image is what <b>passes through</b> the whole piece: the same grain is a <b>shadow</b>, darker, and a faint one.</div></div>
+        <div class="cr-whyimg">${axedImg(cv.toDataURL(), 150, [u0, u1], [y0, y1], "across the beam (mm)", "height y (mm)")}<div class="cap"><b>Here</b>: a <b>radiograph</b> at ${ang}°, all colors together (3 × 3 pixels), your grain in the middle. The image is what <b>passes through</b> the whole piece: the same grain is a <b>shadow</b>, darker, and a faint one.</div></div>
       </div>
-      <div class="st-note" style="margin-top:8px">The tomography separates the points of the piece; a radiograph adds them along the beam. The neutrons through your grain cross ${L} mm of rock, of which only about ${d} mm of grain, so they are only a little fewer:
+      <div style="margin-top:10px;font-size:14px;line-height:1.55;color:var(--w-text)">The tomography separates the points of the piece; a radiograph adds them along the beam. The neutrons through your grain cross ${L} mm of rock${at}, of which only about ${d} mm of grain, so they are only a little fewer:
       T<sub>grain</sub> / T<sub>rock</sub> = e<sup>−(Σ<sub>grain</sub> − Σ<sub>matrix</sub>) d</sup> ≈ 1 − (Σ<sub>grain</sub> − Σ<sub>matrix</sub>) d${sg > sm ? ` = 1 − (${sg.toFixed(2)} − ${sm.toFixed(2)}) cm⁻¹ × ${(d / 10).toFixed(2)} cm ≈ 1 − ${dc.toFixed(1)} %` : ""}.
       So your grain is only <b>1 to 3 % darker</b> than the rock: the dark pixels below are your bright card, seen through the whole piece. Then <b>the colors</b>: how this small shadow changes with the wavelength tells hydrogen from a dry mineral.</div>`;
   }
@@ -326,6 +363,16 @@ function render({ model, el: root }) {
     // the transmission in each band, divided by that of the rock around the grain (Python)
     const Tb = [], ref = [];
     for (let b = 0; b < nb; b++) { Tb.push(TT.subarray(b * N, (b + 1) * N)); ref.push(1); }
+    // how much one pixel differs from its neighbor in the rock around the grain (blue band, red band): for the text
+    const scat = [0, nb - 1].map((b) => {
+      let s2 = 0, m = 0;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n - 1; x++) {
+        const r = Math.hypot(x - D.ix, y - D.iy);
+        if (r < D.r1 || r > D.r2) continue;
+        const dv = (Tb[b][y * n + x + 1] - Tb[b][y * n + x]) / Math.SQRT2; s2 += dv * dv; m++;
+      }
+      return m ? 100 * Math.sqrt(s2 / m) : 0;
+    });
     cvC.width = n; cvC.height = n;
     const g = cvC.getContext("2d"), im = g.createImageData(n, n), gain = 18;
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
@@ -335,24 +382,35 @@ function render({ model, el: root }) {
       im.data[k] = R / W * 1.25; im.data[k + 1] = G / W * 1.25; im.data[k + 2] = B / W * 1.25; im.data[k + 3] = 255;
     }
     g.putImageData(im, 0, 0);
-    // zoom on the grain: the view shows ±(hr+4) pixels around it
+    // zoom on the grain: the view shows ±(hr+4) pixels around it, in the svg of panel A: pixel size q (svg units),
+    // the box from AL to AR; positions in mm in the piece: across the beam u (the camera's x) and the height y
     const zr = D.hr + 4, x0 = D.ix - zr, y0 = D.iy - zr, span = 2 * zr + 1;
-    cvC.style.width = `${100 * n / span}%`; cvC.style.height = `${100 * n / span}%`;
-    cvC.style.left = `${-100 * x0 / span}%`; cvC.style.top = `${-100 * (n - 1 - (D.iy + zr)) / span}%`;
-    ovC.innerHTML = "";
-    const P = (x, y) => [100 * (x - x0) / span, 100 * (1 - (y - y0 + 1) / span)];
-    for (const i of D.mask) { const [X, Y] = P(i % n, Math.floor(i / n)); sv("rect", { x: X, y: Y, width: 100 / span, height: 100 / span, fill: "none", stroke: "var(--w-hl)", "stroke-width": 0.6, "vector-effect": "non-scaling-stroke" }, ovC); }
-    // round regions since 2026-12-15 (her request: as the cards of the tomography): the ring is the rock taken as
-    // reference (a cyan band, 0.45 to 0.85 mm), the small circle only bounds where the darkest pixels of the grain are
-    // looked for (thin white line, 0.4 mm)
+    const AL = 70, AR = 585, AT = 10, q = (AR - AL) / span, AB = AT + span * q;
+    const uOf = (col) => (col - (n - 1) / 2) * D.px, colX = (col) => AL + (col - x0 + 0.5) * q;   // pixel center
+    const rowY = (row) => AT + (D.iy + zr - row + 0.5) * q;
+    svA.innerHTML = "";
+    const cl = sv("clipPath", { id: "cr-aclip" }, sv("defs", {}, svA)); sv("rect", { x: AL, y: AT, width: AR - AL, height: AB - AT }, cl);
+    const gI = sv("g", { "clip-path": "url(#cr-aclip)" }, svA);
+    sv("image", { href: cvC.toDataURL(), x: AL - x0 * q, y: AT - (n - 1 - (D.iy + zr)) * q, width: n * q, height: n * q, preserveAspectRatio: "none", style: "image-rendering:pixelated" }, gI);
+    for (const i of D.mask) { const c0 = i % n, r0 = Math.floor(i / n); sv("rect", { x: colX(c0) - q / 2, y: rowY(r0) - q / 2, width: q, height: q, fill: "none", stroke: "var(--w-hl)", "stroke-width": 1.4 }, gI); }
     {
-      const cx = 100 * (D.ix + 0.5 - x0) / span, cy = 100 * (1 - (D.iy + 0.5 - y0) / span), u = 100 / span;
+      const cx = colX(D.ix), cy = rowY(D.iy);
       const ring = (r) => `M${cx - r},${cy} a${r},${r} 0 1,0 ${2 * r},0 a${r},${r} 0 1,0 ${-2 * r},0 Z`;
-      const r1 = (D.r1 || D.hb + 0.5) * u, r2 = (D.r2 || D.hr + 0.5) * u, rg = (D.rg || D.hb + 0.5) * u;
-      sv("path", { d: ring(r2) + " " + ring(r1), "fill-rule": "evenodd", fill: "rgba(79,209,197,.22)", stroke: "var(--w-cyan)",
-                   "stroke-width": 1.6, "vector-effect": "non-scaling-stroke" }, ovC);
-      sv("circle", { cx, cy, r: rg, fill: "none", stroke: "var(--w-card)", "stroke-width": 0.8, "stroke-dasharray": "2 2", "vector-effect": "non-scaling-stroke" }, ovC);
+      const r1 = (D.r1 || D.hb + 0.5) * q, r2 = (D.r2 || D.hr + 0.5) * q, rg = (D.rg || D.hb + 0.5) * q;
+      sv("path", { d: ring(r2) + " " + ring(r1), "fill-rule": "evenodd", fill: "rgba(79,209,197,.22)", stroke: "var(--w-cyan)", "stroke-width": 1.6 }, gI);
+      sv("circle", { cx, cy, r: rg, fill: "none", stroke: "#fff", "stroke-width": 1, "stroke-dasharray": "4 4" }, gI);
+      // the row of the cut drawn below: a dashed line through the center
+      sv("line", { x1: AL, x2: AR, y1: cy, y2: cy, stroke: "#fff", "stroke-width": 1, "stroke-dasharray": "2 5", opacity: 0.8 }, gI);
     }
+    sv("rect", { x: AL, y: AT, width: AR - AL, height: AB - AT, fill: "none", stroke: "var(--w-line2)" }, svA);
+    // axes of the image: the height y on the left (bounds and middle), across the beam below the profile (shared)
+    for (const r of [D.iy - zr, D.iy, D.iy + zr]) {
+      const yy = rowY(r);
+      sv("line", { x1: AL - 5, x2: AL, y1: yy, y2: yy, stroke: "var(--w-muted)" }, svA);
+      sv("text", { x: AL - 8, y: yy + 4, "text-anchor": "end", class: "cr-tk", text: uOf(r).toFixed(2) }, svA);
+    }
+    sv("text", { x: 16, y: (AT + AB) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 16 ${(AT + AB) / 2})`, text: "height y (mm)" }, svA);
+    const gP = sv("g", {}, svA);
     // B: the grain in each band, gray, the same scale; averaged over 3 x 3 pixels (the measurement) or raw
     const at = (b, x, y) => {
       if (!avg) return Tb[b][y * n + x];
@@ -378,32 +436,40 @@ function render({ model, el: root }) {
         gg.putImageData(ii, 0, 0);
         el("div", { class: "cr-thv", html: `<b>${D.c[b].toFixed(1)} %</b> ± ${D.err[b].toFixed(1)}` }, cardb);
       }
-      // the cut through the grain: the row of its center, left to right, one curve per color
-      svP.innerHTML = "";
-      const L = 62, R = 585, T = 14, B = 172, xs = [], ys = [];
-      for (let xx = 0; xx < span; xx++) xs.push((xx - zr) * D.px);
-      for (let b = 0; b < nb; b++) ys.push(xs.map((_, xx) => { const x = x0 + xx; return x >= 0 && x < n ? 100 * (at(b, x, D.iy) - 1) : NaN; }));
+      // the cut through the grain (panel A, under the image): the row of its center, one curve per color; x is the
+      // column of the image above (the same pixels, the same scale)
+      gP.innerHTML = "";
+      const T = AB + 34, B = T + 210, L = AL, R = AR, cols = [];
+      for (let xx = 0; xx < span; xx++) cols.push(x0 + xx);
+      const ys = [];
+      for (let b = 0; b < nb; b++) ys.push(cols.map((x) => x >= 0 && x < n ? 100 * (at(b, x, D.iy) - 1) : NaN));
       const all = ys.flat().filter((v) => isFinite(v));
       const lo = Math.min(-4, Math.floor(Math.min(...all))), hi = Math.max(2, Math.ceil(Math.max(...all)));
-      const X = (v) => L + (R - L) * (v - xs[0]) / (xs[xs.length - 1] - xs[0]), Y = (v) => T + (B - T) * (hi - v) / (hi - lo);
-      const g0 = D.rg ? D.rg * D.px : (D.hb + 0.5) * D.px;
-      sv("rect", { x: X(-g0), y: T, width: X(g0) - X(-g0), height: B - T, fill: "rgba(242,194,48,.10)" }, svP);
-      sv("text", { x: X(0), y: T + 12, "text-anchor": "middle", class: "bb-l", fill: "var(--w-hl)", text: "your grain" }, svP);
+      const Y = (v) => T + (B - T) * (hi - v) / (hi - lo);
+      const g0 = D.rg ? D.rg * q : (D.hb + 0.5) * q, cx = colX(D.ix);
+      sv("rect", { x: cx - g0, y: T, width: 2 * g0, height: B - T, fill: "rgba(242,194,48,.10)" }, gP);
+      sv("text", { x: cx, y: T + 13, "text-anchor": "middle", class: "bb-l", fill: "var(--w-hl)", text: "your grain" }, gP);
       for (let v = Math.ceil(lo); v <= hi; v++) {
-        sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--w-muted)" : "var(--w-line2)", "stroke-width": v === 0 ? 1.2 : 1 }, svP);
-        if (v % (hi - lo > 8 ? 2 : 1) === 0) sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: `${v > 0 ? "+" : ""}${v}` }, svP);
+        sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--w-muted)" : "var(--w-line2)", "stroke-width": v === 0 ? 1.2 : 1 }, gP);
+        if (v % (hi - lo > 8 ? 2 : 1) === 0) sv("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: `${v > 0 ? "+" : ""}${v}` }, gP);
       }
-      sv("text", { x: X(0.0) + 4, y: Y(0) - 4, class: "cr-tk", fill: "var(--w-muted)", text: "the rock" }, svP);
-      for (const v of [-0.8, -0.4, 0, 0.4, 0.8]) if (v >= xs[0] && v <= xs[xs.length - 1]) sv("text", { x: X(v), y: B + 16, "text-anchor": "middle", class: "cr-tk", text: v.toFixed(1) }, svP);
-      sv("text", { x: (L + R) / 2, y: B + 33, "text-anchor": "middle", class: "cr-ax", text: "across your grain (mm)" }, svP);
-      sv("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 14 ${(T + B) / 2})`, text: "T / T of the rock − 1 (%)" }, svP);
+      // the axis across the beam, shared with the image above: ticks at the bounds and the middle, the grain's column
+      for (const c0 of [x0, D.ix, x0 + span - 1]) {
+        const xx = colX(c0);
+        sv("line", { x1: xx, x2: xx, y1: B, y2: B + 5, stroke: "var(--w-muted)" }, gP);
+        sv("line", { x1: xx, x2: xx, y1: AB, y2: AB + 5, stroke: "var(--w-muted)" }, gP);
+        sv("text", { x: xx, y: B + 18, "text-anchor": "middle", class: "cr-tk", text: uOf(c0).toFixed(2) }, gP);
+      }
+      sv("text", { x: (L + R) / 2, y: B + 38, "text-anchor": "middle", class: "cr-ax", text: `across the beam (mm), along the dotted row of the image, at y = ${uOf(D.iy).toFixed(2)} mm` }, gP);
+      sv("text", { x: 16, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 16 ${(T + B) / 2})`, text: "T / T of the rock − 1 (%)" }, gP);
       for (let b = 0; b < nb; b++) {
-        const d = ys[b].map((v, i) => isFinite(v) ? `${i && isFinite(ys[b][i - 1]) ? "L" : "M"}${X(xs[i]).toFixed(1)},${Y(Math.max(lo, Math.min(hi, v))).toFixed(1)}` : "").join("");
-        sv("path", { d, fill: "none", stroke: `rgb(${BAND_COL[b].join(",")})`, "stroke-width": 2, "stroke-linejoin": "round" }, svP);
+        const d = ys[b].map((v, i) => isFinite(v) ? `${i && isFinite(ys[b][i - 1]) ? "L" : "M"}${colX(cols[i]).toFixed(1)},${Y(Math.max(lo, Math.min(hi, v))).toFixed(1)}` : "").join("");
+        sv("path", { d, fill: "none", stroke: `rgb(${BAND_COL[b].join(",")})`, "stroke-width": 2, "stroke-linejoin": "round" }, gP);
       }
+      svA.setAttribute("viewBox", `0 0 600 ${B + 46}`);
       noteB.innerHTML = avg
-        ? "Each image is your grain and the rock around it in one band of wavelength (same gray scale for all), each pixel <b>averaged with its 8 neighbors</b>: a patch of the size of your grain, as the measurement does. Below, the row through the center of the grain, one curve per color: the dip is your grain. <b>Follow it from blue to red</b>: it deepens with the wavelength. Under each image: how much darker the grain is than the rock around it."
-        : "The <b>raw pixels</b>: each one counted alone, with its own noise (about ± 1 % here, more at long wavelengths, where the beam has fewer neutrons). The grain is barely darker than that noise: this is why the measurement never reads one pixel, but adds all the pixels of the grain.";
+        ? "Each image is your grain and the rock around it in one band of wavelength (same gray scale for all), each pixel <b>averaged with its 8 neighbors</b>: a patch of the size of your grain, as the measurement does. In panel A, under the image, the same pixels along the dotted row through the center of the grain, one curve per color: the dip is your grain. <b>Follow it from blue to red</b>: it deepens with the wavelength. Under each image here: how much darker the grain is than the rock around it."
+        : `The <b>raw pixels</b>: each one counted alone, with its own noise (± ${scat[0].toFixed(1)} % from one pixel to the next in the blue, ± ${scat[1].toFixed(1)} % in the red, where the beam has fewer neutrons; part of it is the rock itself, its tiny grains). The grain is barely darker than that: this is why the measurement never reads one pixel, but adds all the pixels of the grain.`;
     };
     redrawStrip();
     // C: the fit

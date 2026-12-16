@@ -47,7 +47,7 @@ html[data-theme="dark"] {
 
 /* The control room of ODIN's camera (odin_console.js): three panels under the beamline. */
 .oc { background: var(--w-bg); color: var(--w-text); border: 1px solid var(--w-line); border-radius: 8px;
-  padding: 14px; font-family: var(--w-font); font-size: 13.5px; max-width: 1180px; }
+  padding: 14px; font-family: var(--w-font); font-size: 13.5px; }   /* the whole width of the page (her request of 2026-12-16) */
 .oc * { box-sizing: border-box; }
 .oc-pn { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 12px; padding: 10px 12px; }
 .oc-h { font-family: var(--w-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--w-muted); margin-bottom: 8px; }
@@ -145,7 +145,7 @@ html[data-theme="dark"] {
 .oc-busy .oc-sb, .oc-busy .oc-hole, .oc-busy .oc-switch, .oc-busy .oc-range { opacity: .55; pointer-events: none; }
 
 /* the transmission explorer (odin_texplorer.js) */
-.tx { background: var(--w-bg); color: var(--w-text); border: 1px solid var(--w-line); border-radius: 8px; padding: 12px; max-width: 900px;
+.tx { background: var(--w-bg); color: var(--w-text); border: 1px solid var(--w-line); border-radius: 8px; padding: 12px;
   font-family: var(--w-font); font-size: 13.5px; }
 .tx-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
 .tx-h { font-family: var(--w-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--w-muted); margin-bottom: 6px; }
@@ -160,7 +160,7 @@ html[data-theme="dark"] {
 
 /* where are the grains? (odin_shadow.js) */
 .sg { background: var(--w-bg); color: var(--w-text); border: 1px solid var(--w-line); border-radius: 8px;
-  padding: 12px; font-family: var(--w-font); font-size: 13px; max-width: 1180px; }
+  padding: 12px; font-family: var(--w-font); font-size: 13px; }   /* the whole width of the page (her request of 2026-12-16) */
 .sg-bar, .sg-turn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--w-card);
   border: 1px solid var(--w-line); border-radius: 12px; padding: 8px 12px; }
 .sg-turn { margin-top: 10px; }
@@ -190,7 +190,7 @@ html[data-theme="dark"] {
 
 /* rebuild the slice (odin_backproj.js) */
 .bp { background: var(--w-bg); color: var(--w-text); border: 1px solid var(--w-line); border-radius: 8px;
-  padding: 12px; font-family: var(--w-font); font-size: 13px; max-width: 1180px; }
+  padding: 12px; font-family: var(--w-font); font-size: 13px; }   /* the whole width of the page (her request of 2026-12-16) */
 .bp button { font-family: inherit; cursor: pointer; border-radius: 6px; border: 1px solid var(--w-line2); background: var(--w-btn);
   color: var(--w-text); padding: 6px 10px; font-weight: 600; white-space: nowrap; }
 .bp-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -226,7 +226,7 @@ html[data-theme="dark"] {
 
 /* the bench of the slabs (odin_slabs.js) */
 .sb { background: var(--w-bg); color: var(--w-text); border: 1px solid var(--w-line); border-radius: 8px;
-  padding: 12px; font-family: var(--w-font); font-size: 13px; max-width: 1180px; }
+  padding: 12px; font-family: var(--w-font); font-size: 13px; }   /* the whole width of the page (her request of 2026-12-16) */
 .sb-p { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 12px; padding: 8px 12px; }
 .sb-h { font-family: var(--w-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--w-muted); margin-bottom: 6px; }
 .sb-svg { width: 100%; height: auto; display: block; }
@@ -293,7 +293,7 @@ html[data-theme="dark"] {
 .st-axl { margin-left: 50px; text-align: center; font-size: 11.5px; color: var(--w-muted); }
 .st-read { margin-top: 6px; font-size: 13px; color: var(--w-text); }
 .st-read b { color: var(--w-hl); font-family: var(--w-mono); }
-.st-note { font-size: 11.5px; color: var(--w-muted); line-height: 1.35; margin-top: 4px; }
+.st-note { font-size: 13px; color: var(--w-text2); line-height: 1.45; margin-top: 4px; }   /* 11.5 px was too small (her remark of 2026-12-16) */
 .st-grid > .bp-p > .st-note:last-child { margin-top: auto; padding-top: 6px; }
 .st-grid > .bp-p:first-child, .st-grid > .bp-p:last-child { max-width: calc(var(--sh) * 1.12 + 22px); }
 .st-tg { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
@@ -477,7 +477,14 @@ html[data-theme="dark"] {
 .cr-ax { font: 14px var(--w-font); fill: var(--w-muted); }
 .cr-clock { margin-top: 8px; font-size: 13px; color: var(--w-text2); }
 .cr-clock b { color: var(--w-hl); font-family: var(--w-mono); }
-.cr-ana { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(300px, 1.2fr); gap: 10px; }
+.cr-ana { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr); gap: 10px; }
+.cr-asvg { width: 100%; max-width: 600px; display: block; }
+/* her request of 2026-12-16: B across the whole width first, then A: the grain and its cut under it, the legend beside */
+.cr-ana { grid-template-columns: minmax(0, 1fr); }
+.cr-ana > .cr-whyp { order: 0; } .cr-ana > .cr-bpanel { order: 1; } .cr-ana > .cr-apanel { order: 2; } .cr-ana > .cr-fitp { order: 3; }
+.cr-ana > .bp-p.cr-apanel { display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 1fr); column-gap: 24px; align-items: center; }
+.cr-apanel > .bp-h { grid-column: 1 / -1; } .cr-apanel > .st-note { font-size: 14px; color: var(--w-text); }
+@media (max-width: 1000px) { .cr-ana > .bp-p.cr-apanel { grid-template-columns: 1fr; } }
 .cr-ana > .bp-p { display: flex; flex-direction: column; }
 .cr-fitp { grid-column: 1 / -1; }
 .cr-whyp { grid-column: 1 / -1; }
@@ -519,7 +526,9 @@ html[data-theme="dark"] {
 .cr-lost { font-size: 13.5px; line-height: 1.5; }
 .cr-losl { position: absolute; transform: translate(-50%, -50%); background: rgba(0, 0, 0, .72); color: #22D3EE; font: 600 11.5px var(--w-sans, sans-serif); padding: 1px 6px; border-radius: 4px; white-space: nowrap; pointer-events: none; }
 .cr-losn { font-size: 12.5px; color: var(--w-muted); margin-top: 2px; }
-.cr-pv { display: flex; gap: 10px; align-items: center; max-width: 330px; }
+.cr-pv { display: flex; gap: 10px; align-items: center; max-width: 470px; }
+.cr-whyrow2 { display: flex; gap: 36px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.cr-whyimg { display: flex; gap: 12px; align-items: center; max-width: 470px; } .cr-whyimg .cap { font-size: 13px; color: var(--w-text2); line-height: 1.45; }
 .cr-pv img { width: 120px; height: 120px; border-radius: 8px; image-rendering: pixelated; flex: none; }
 .cr-pvc { font-size: 12.5px; color: var(--w-text2); line-height: 1.4; }
 .cr-pickb { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }      /* the image beside the cards, or below */

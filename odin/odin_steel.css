@@ -1,7 +1,7 @@
 /* The benches of the steel modules (odin_steel_*.js, experiments/steel_strain): the colors are the variables of
    odin_console.css (loaded with it, kit.py), light by default and dark under html[data-theme="dark"]. */
 .stl { background: var(--w-bg); color: var(--w-text); border: 1px solid var(--w-line); border-radius: 12px; padding: 12px 14px;
-  font-family: var(--w-font); font-size: 13.5px; line-height: 1.5; max-width: 1080px; box-sizing: border-box; }
+  font-family: var(--w-font); font-size: 13.5px; line-height: 1.5; box-sizing: border-box; }
 .stl * { box-sizing: border-box; }
 .stl-k { font-family: var(--w-head); font-weight: 700; font-size: 15px; margin: 0 0 10px; color: var(--w-text); }
 .stl-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
