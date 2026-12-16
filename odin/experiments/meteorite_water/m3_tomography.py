@@ -16,7 +16,7 @@ M.kit.maja("One radiograph adds up the whole rock along the beam: it cannot say 
 ## 1. Your tomography
 
 The setup is [[m1: the one you chose in module 1 || Maja's, the one of the first radiograph]] (the same camera, pinhole, distance and exposure through the whole
-series: the images of one experiment must be comparable). Maja's advice: **30 angles over 180°** (one every 6°). The
+series: the images of one experiment must be comparable). Maja's advice: **90 angles over 180°** (one every 2°). The
 twin computes them in a few minutes, and shows each image as it comes, beside the rock seen from above as it turns
 in the beam: watch the pink grain, and where its shadow falls on the scintillator. Try another number of angles if you
 want: the rest of the page uses your last tomography (at least 10 images).
@@ -24,12 +24,13 @@ want: the rest of the page uses your last tomography (at least 10 images).
     P.code("M.kit.tomography_room(M)")
     P.code(r"""
 ts = M.kit.the_setup(M)["t"]
-q.number(f"**The price.** 30 images of {ts:g} s: how many **hours** of beam on ODIN, not counting the time the "
+na = len(M.kit.ANGLES)
+q.number(f"**The price.** {na} images of {ts:g} s: how many **hours** of beam on ODIN, not counting the time the "
          "stage takes to turn between the images?",
-         value=30 * ts / 3600, tol=0.05, rel=True, unit="h",
-         mistakes=[(30 * ts / 60, "that is in minutes; divide by 60 again")],
+         value=na * ts / 3600, tol=0.05, rel=True, unit="h",
+         mistakes=[(na * ts / 60, "that is in minutes; divide by 60 again")],
          hints=["Images × seconds per image, then 3600 s in an hour."],
-         explanation=f"{30 * ts / 3600:.2g} h of the {M.exp['proposal'].get('hours', 16)} h of your proposal. Naver et "
+         explanation=f"$t = N \\times t_\\text{{image}} = {na} \\times {ts:g}\\ \\text{{s}} = {na * ts:g}\\ \\text{{s}}$ = {na * ts / 3600:.2g} h of the {M.exp['proposal'].get('hours', 24)} h of your proposal. Naver et "
                      "al. took 1125 images of 4 min at ICON: 75 hours.", title="Q1. The price")
 """)
     P.md(r"""
@@ -101,9 +102,9 @@ q.choice("What do the **ramp** and the **window** do?",
                         2: "Compare the values of Σ printed."},
          explanation="With the ramp the edges are sharp and the values are Σ in cm⁻¹. The ramp |k| gives back to the fine details the weight back-projection takes from them; the "
                      "finest details are mostly noise, which the window rolls off.", title="Q4. The filters")
-q.choice("With **1 in 4** (about 8 angles over 180°), what happens?",
+q.choice("With **1 in 9** (10 angles over 180°), what happens?",
          ["Streaks cross the slice: too few directions to cancel each other.",
-          "Nothing changes: 8 directions are enough to rebuild the slice.",
+          "Nothing changes: 10 directions are enough to rebuild the slice.",
           "The slice gets sharper: fewer images add up fewer blurs."],
          answer=0, why={1: "Look at the straight lines across the slice.",
                         2: "Sharpness comes from the pixels and the pinhole, not from the angles."},

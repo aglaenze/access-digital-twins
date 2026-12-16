@@ -44,7 +44,7 @@ exposure used.
 4. Analysis (step 5 of the page, no code): the transmission and the blur of the radiographs, Σ in the clasts of the
    tomography against the matrix, the shape of Σ(λ); the attenuation of the richest clast, compared with the
    minerals of Table S1, gives its water content.
-Beam time awarded: 16 hours (counting time with the shutter open), the references and the choice of the setup
+Beam time awarded: 24 hours (counting time with the shutter open), the references and the choice of the setup
 included.
 
 ## 6. Additional information

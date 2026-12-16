@@ -24,12 +24,10 @@ T_HR = {"dark": 600.0, "open beam": 3000.0, "sample": 600.0}          # s: the h
 ICON = dict(matrix=0.45, clast_no_h=0.57, h_rich=1.9)
 RHO_REGION = 3.0                    # g/cm³, the density of an H-rich region taken by the page (part "How much water")
 WATER = "stdlib::LiquidWaterH2O_T293.6K.ncmat"
-# the tomography: 30 images, one every 6°, of 1200 s (2026-12-03: 60 images of 600 s before). The same beam (10 h),
-# so the same noise in the slices (it depends on the neutrons counted in all: measured 0.33 against 0.32 cm⁻¹ in the
-# matrix), the same ratio of the largest H-rich region (3.56 against 3.52), and half the images to compute: the
-# students waited 5 min. Fewer angles only add streaks near the edges of the slices (rule (π/2)·N).
-ANGLES = np.arange(0, 180, 6.0)
-T_TOMO = 1200.0                     # s per image of the tomography
+# the tomography: 90 images, one every 2°, each with the exposure of the setup of the series (her decision of
+# 2026-12-16: 30 angles were too few, the rule (π/2)·N asks for hundreds; streaks and rings around the grains). The
+# twin computes one image in about 1.6 s (512 pixels): 90 images in a few minutes.
+ANGLES = np.arange(0, 180, 2.0)
 TOMOGRAPHY_MODULES = ("m3_tomography",)   # the modules whose panel offers the tomography
 # ONE setup through the whole series (her decision of 2026-12-09: "the same parameters in every module, those found in
 # module 1"): the setup with which the student found the transmission in module 1 (saved then), else Maja's, which
@@ -155,7 +153,8 @@ NEEDS = {
     "radio": dict(text="the images of module 1 with the setup of the series: a dark, an open beam and a radiograph of "
                        "the rock"),
     "tomography": dict(text=f"the tomography (module 3): {len(ANGLES)} images over 180°, one every "
-                            f"{180 / len(ANGLES):g}°, with the setup of the series"),
+                            f"{180 / len(ANGLES):g}°, with the setup of the series (a dark and an open beam first, if "
+                            f"missing)"),
 }
 
 
@@ -282,8 +281,18 @@ def make(M, key, say):
             _show(say, odin, kind, f"{_KIND_SAID[kind]} ({setup_text(s)})")
     elif key == "tomography":
         s = the_setup(M)
-        if not all(images_of(M, setup_key(s))[1:2]):
-            make(M, "radio", say)
+        # the dark and the open beam of the setup, those missing only (her remarks of 2026-12-16: a tomography with
+        # an open beam but no dark was reconstructed without it; and no radiograph of the meteorite: the projection
+        # at 0° of the tomography is that image)
+        _, have_o, have_d = images_of(M, setup_key(s))
+        for kind, have in (("dark", have_d), ("open beam", have_o)):
+            if have:
+                continue
+            _starting(say, kind, setup_text(s))
+            odin.move(choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="closed" if kind == "dark" else "open",
+                      stage_x=0.5, stage_rot=0.0, detector_distance=s["l_mm"] / 1000)
+            odin.camera(s["t"], title=f"{kind} (Maja)", pixels=s["px"])
+            _show(say, odin, kind, f"{_KIND_SAID[kind]} ({setup_text(s)})")
         odin.move(choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="open", stage_x=0.0,
                   detector_distance=s["l_mm"] / 1000)
         say(f"Maja is measuring the tomography: 0 of {len(ANGLES)} projections done...")
@@ -2675,7 +2684,7 @@ def backprojection_lab(M):
                 ramp = np.abs(k) * ((0.54 + 0.46 * np.cos(2 * np.pi * k)) if "Hamming" in f else 1.0)
                 q = np.real(np.fft.ifft(np.fft.fft(p, 2 * n, axis=1) * ramp, axis=1))[:, :n]
             filt[f] = base64.b64encode(np.ascontiguousarray(q, dtype=np.float32).tobytes()).decode()
-        ctx = dict(n=int(n), px=float(tomo.pixel_mm(n)), angles=[float(x) for x in a], filt=filt, t_image=T_TOMO,
+        ctx = dict(n=int(n), px=float(tomo.pixel_mm(n)), angles=[float(x) for x in a], filt=filt, t_image=float(the_setup(M)["t"]),
                    y=float(y0), vmax=2.0, sigma_part1=float(M.truth["sigma_matrix"]), grain=_grain_answer(M))
         g = odin_console.BackProjection(ctx=ctx, step=int(st.get("step", 0)), mark=st.get("mark"))
         g.observe(lambda _=None: M._save_state(backprojection=dict(step=g.step, mark=g.mark)), ["step", "mark"])
@@ -2838,15 +2847,15 @@ def tomography_room(M):
         + M.renumber("<small>Your setup of module 1, locked: the whole series uses it.</small>" if own else
                      "<small>You have not found the transmission in module 1: Maja's setup, which meets her limits."
                      "</small>"))
-    n = w.ToggleButtons(options=[("10", 10), ("15", 15), ("30", 30), ("60", 60)], value=30,
+    n = w.ToggleButtons(options=[("10", 10), ("30", 30), ("45", 45), ("90", 90)], value=len(ANGLES),
                         description="Angles", style={"button_width": "60px"})
     cost = w.HTML()
     go = w.Button(description="Run the tomography", button_style="success", icon="play", layout=w.Layout(width="auto"))
-    bar = w.IntProgress(min=0, max=30, layout=w.Layout(width="320px"))
+    bar = w.IntProgress(min=0, max=len(ANGLES), layout=w.Layout(width="320px"))
     line = w.HTML()
     hw, hd, grain, others = _tomo_scene(M)
     # the rock turning in the beam beside each image (her request of 2026-12-11)
-    pic = w.HTML(_tomo_scheme(0, [], list(np.arange(0, 180, 6)), hw, hd, grain, others))
+    pic = w.HTML(_tomo_scheme(0, [], list(ANGLES), hw, hd, grain, others))
 
     def show_cost(_=None):
         bar.max = n.value          # (no cost written here: Q1 asks it, her remark of 2026-12-10)
@@ -3002,10 +3011,13 @@ def suspects_ruler(M):
     # the cards come on the ruler only when the student lays them (her remark of 2026-12-15: Maja's cards were
     # already there when the page opened at module 4); once laid, they stay laid (state "ruler_laid")
     def draw(laid=False):
-        X = lambda r: 40 + r / 9.0 * 900
-        svg = ["<svg viewBox='0 0 980 250' style='width:100%;max-width:980px;background:var(--w-bg);border:1px solid var(--w-line);border-radius:14px'>",
-               "<rect x='40' y='118' width='900' height='10' rx='5' fill='var(--w-grid)'/>",
-               f"<rect x='{X(0)}' y='118' width='{X(1.85) - X(0)}' height='10' rx='5' fill='#5C6E5C'/>",
+        # across the whole width (her request of 2026-12-16): the positions in % of the width, the texts at their own
+        # size (no viewBox: nothing is scaled); what sits beside a point is in a small svg placed at that point
+        X = lambda r: f"{3 + r / 9.0 * 94:.3f}%"
+        at = lambda r, inner: f"<svg x='{X(r)}' y='0' overflow='visible'>{inner}</svg>"
+        svg = ["<svg width='100%' height='250' style='display:block;background:var(--w-bg);border:1px solid var(--w-line);border-radius:14px'>",
+               "<rect x='3%' y='118' width='94%' height='10' rx='5' fill='var(--w-grid)'/>",
+               f"<rect x='3%' y='118' width='{1.85 / 9.0 * 94:.3f}%' height='10' rx='5' fill='#5C6E5C'/>",
                f"<text x='{X(0.95)}' y='150' fill='var(--w-text2)' font-size='12' text-anchor='middle'>no hydrogen: up to 1.8"
                "</text>"]
         for v in range(10):
@@ -3013,17 +3025,17 @@ def suspects_ruler(M):
                        f"<text x='{X(v)}' y='170' fill='var(--w-muted)' font-size='11' text-anchor='middle'>{v}</text>")
         for k, (name, r, col) in enumerate(SUSPECTS):
             yy = 22 + (k % 4) * 22
-            svg.append(f"<line x1='{X(r)}' x2='{X(r)}' y1='{yy + 6}' y2='116' stroke='{col}' stroke-dasharray='3 3'/>"
-                       f"<circle cx='{X(r)}' cy='{yy}' r='6' fill='{col}' stroke='var(--w-plot)'/>"
-                       f"<text x='{X(r) + 10}' y='{yy + 4}' fill='var(--w-text)' font-size='12'>{name} {r:g}</text>")
+            svg.append(at(r, f"<line x1='0' x2='0' y1='{yy + 6}' y2='116' stroke='{col}' stroke-dasharray='3 3'/>"
+                             f"<circle cx='0' cy='{yy}' r='6' fill='{col}' stroke='var(--w-plot)'/>"
+                             f"<text x='10' y='{yy + 4}' fill='var(--w-text)' font-size='12'>{name} {r:g}</text>"))
         for k, c in enumerate(_cards(M) if laid else []):
             r = c["sigma"] / c["matrix"]
             yy = 192 + (k % 3) * 18
-            svg.append(f"<line x1='{X(r)}' x2='{X(r)}' y1='130' y2='{yy - 6}' stroke='var(--w-hl)'/>"
-                       f"<rect x='{X(r) - 9}' y='{yy - 7}' width='18' height='14' rx='3' fill='var(--w-acc)'/>"
-                       f"<text x='{X(r)}' y='{yy + 4}' font-size='10' font-weight='700' text-anchor='middle' fill='var(--w-on-acc)'>{k + 1}</text>"
-                       f"<text x='{X(r) + 13}' y='{yy + 4}' fill='var(--w-hl)' font-size='11'>{r:.2f}</text>")
-        svg.append("<text x='490' y='246' fill='var(--w-text2)' font-size='12' text-anchor='middle'>Σ / Σ(matrix): above, the "
+            svg.append(at(r, f"<line x1='0' x2='0' y1='130' y2='{yy - 6}' stroke='var(--w-hl)'/>"
+                             f"<rect x='-9' y='{yy - 7}' width='18' height='14' rx='3' fill='var(--w-acc)'/>"
+                             f"<text x='0' y='{yy + 4}' font-size='10' font-weight='700' text-anchor='middle' fill='var(--w-on-acc)'>{k + 1}</text>"
+                             f"<text x='13' y='{yy + 4}' fill='var(--w-hl)' font-size='11'>{r:.2f}</text>"))
+        svg.append("<text x='50%' y='246' fill='var(--w-text2)' font-size='12' text-anchor='middle'>Σ / Σ(matrix): above, the "
                    "suspects (Naver et al., Table S1); below, your cards</text></svg>")
         return "".join(svg) + ("" if _cards(M) else "<br><i>Keep cards above first.</i>")
 
@@ -3152,9 +3164,11 @@ def size_compare(M):
 
     vmax = np.ceil(true + 0.5)
     from scipy.ndimage import gaussian_filter
-    fig = plt.figure(figsize=(9.0, 7.4))
-    gs = fig.add_gridspec(2, 5, height_ratios=[1.35, 0.8], width_ratios=[1, 1, 1, 1, 0.09], wspace=0.9, hspace=0.42)
-    top = [fig.add_subplot(gs[0, 0:2]), fig.add_subplot(gs[0, 2:4])]
+    # one row, across the whole page (her request of 2026-12-16): each grain in the tomography, then beside it the
+    # true grain above the same grain blurred; the color bar at the end
+    fig = plt.figure(figsize=(13.5, 4.9))
+    gs = fig.add_gridspec(2, 7, width_ratios=[2.3, 1, 0.42, 2.3, 1, 0.16, 0.1], wspace=0.25, hspace=0.45)
+    top = [fig.add_subplot(gs[:, 0]), fig.add_subplot(gs[:, 3])]
     for k, g in enumerate(grains):
         ax = top[k]
         im = ax.imshow(g["img"], origin="lower", cmap="gray", vmin=0, vmax=vmax, extent=g["ext"], interpolation="nearest")
@@ -3177,13 +3191,13 @@ def size_compare(M):
         blurred = gaussian_filter(sharp, b_spot / 2.3548 / step, mode="nearest")
         for j, (arr, t) in enumerate(((sharp, f"the true grain\n{true:.1f}"),
                                       (blurred, f"blurred: its center\n{blurred[len(u) // 2, len(u) // 2]:.1f}"))):
-            sk = fig.add_subplot(gs[1, 2 * k + j])
+            sk = fig.add_subplot(gs[j, 3 * k + 1])
             sk.imshow(arr, origin="lower", cmap="gray", vmin=0, vmax=vmax, extent=(-half, half, -half, half))
-            sk.plot([-0.22, -0.12], [-0.21, -0.21], color="#FB923C", lw=2)
-            sk.text(-0.17, -0.195, "0.1 mm", ha="center", va="bottom", fontsize=7.5, color="#FB923C")
+            sk.plot([-0.05, 0.05], [-0.215, -0.215], color="#FB923C", lw=2)
+            sk.text(0, -0.2, "0.1 mm", ha="center", va="bottom", fontsize=7.5, color="#FB923C")
             sk.set_title(t, fontsize=9)
             sk.axis("off")
-    cax = fig.add_subplot(gs[:, 4])
+    cax = fig.add_subplot(gs[:, 6])
     fig.colorbar(im, cax=cax).set_label("Σ / Σ(matrix)", fontsize=9.5)
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=115, bbox_inches="tight", facecolor="white")
@@ -3196,7 +3210,7 @@ def size_compare(M):
                  f"<div style='font-size:14px;line-height:1.5;margin-bottom:8px'>Two grains of the same hydrogen-rich material: "
                  f"on the real piece both are <b>{true:.1f} times</b> the matrix. In your tomography, on the same color "
                  "scale, the small one is <b>fainter</b>.</div>"
-                 f"<img src='data:image/png;base64,{png}' style='width:100%;max-width:760px;border-radius:8px;display:block'>"
+                 f"<img src='data:image/png;base64,{png}' style='width:100%;max-width:1400px;border-radius:8px;display:block;margin:0 auto'>"
                  "<div style='font-size:13px;line-height:1.7;margin-top:6px;color:var(--w-text2)'>"
                  + leg("#22D3EE", "where the card reads Σ of the grain (a ball of 0.06 mm)")
                  + leg("#FB923C", "the 24 points where it reads the matrix: 12 on each ring (0.4 and 0.6 mm), one every 30°; "
@@ -3512,12 +3526,17 @@ def color_lab(M):
     s = the_setup(M)
     char = CHARACTERS.get("Maja") or {}
     los = _line_of_sight(M, where())
+    try:
+        rate = _color_rate(M, s)
+    except Exception:                              # noqa: BLE001 (Maja then gives no number)
+        rate = None
     wd = ColorRoom(ctx=dict(maja=dict(face=char.get("face", ""), color=char.get("color", "#C97A3A")), los=los,
                             angle=float(st.get("angle", 0.0)),
-                            px_setup=int(s["px"]), grain_mm=0.3, flux_hint=1.0,
+                            px_setup=int(s["px"]), grain_mm=0.3, rate=rate,
                             cards=[dict(x=c["x"], y=c["y"], z=c.get("z", 0), ratio=round(c["sigma"] / c["matrix"], 2),
                                         png=c.get("png", ""), label=c.get("label", ""), who=c.get("who", ""),
-                                        slice=c.get("png", "") or _slice_png(M, c))    # shown beside the cards
+                                        slice=c.get("png", "") or _slice_png(M, c),    # shown beside the cards
+                                        half=0.4 if c.get("png") else 0.5)             # its half width (mm)
                                    for c in cards],
                             pick=st.get("pick")))
     files = st.get("files")
@@ -3566,6 +3585,30 @@ def color_lab(M):
     display(wd)
 
 
+_RATE = {}
+
+
+def _color_rate(M, s):
+    """Counts of the open beam per pixel (128 pixels) and second in each band of COLOR_BANDS, at the power of the
+    source now (her request of 2026-12-16: Maja's error was computed with 420 neutrons per pixel and hour, 150 times
+    too few). Counted by a probe of 60 s, no file written, kept while the page is open."""
+    from odin_virtual import VirtualOdin
+    p = float(M.instrument.power_mw)
+    key = (round(p, 3), round(float(s["D"]), 3), round(float(s["l_mm"]), 1))
+    if key not in _RATE:
+        probe = VirtualOdin(session="color rate")
+        probe.power_mw = p
+        probe.move(sample=M.sample, choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="open", stage_x=0.5,
+                   stage_rot=0.0, detector_distance=s["l_mm"] / 1000)
+        probe.tof_image(60.0, write=False, pixels=128, lam_range=(float(COLOR_EDGES[0]), float(COLOR_EDGES[-1])),
+                        lam_bin=0.5)
+        cube = probe.last_cube.astype(float)
+        c = cube.shape[1] // 2
+        mid = cube[:, c - 16:c + 16, c - 16:c + 16].mean(axis=(1, 2)) / 60.0
+        _RATE[key] = [float(mid[a:b].sum()) for a, b in COLOR_BANDS]
+    return _RATE[key]
+
+
 LOS_ANGLES = list(range(0, 180, 15))
 
 
@@ -3577,10 +3620,11 @@ def _line_of_sight(M, sp):
     """What the beam crosses on its way through the grain, for each angle of the rock (her request of 2026-12-16: a
     radiograph adds everything on the line; with the tomography, choose an angle where the grain is alone). From the
     student's tomography: the slice at the height of the grain, and for each angle the line through the grain, the
-    other grains on it (Σ of the slice, averaged over 3 rows and smoothed over 1.5 voxel, more than 1.4 or less than 0.4
-    times the matrix, beyond 0.15 mm of the grain) and the length of rock crossed. None without a tomography.
-    Checked against the true grains of the piece (2026-12-16, 5 cards x 12 angles): the right verdict 46 times in 60,
-    4 hydrogen-bearing grains missed (smaller than the pixel), 10 false alarms; one row and 2 voxels: 4 misses more."""
+    other grains on it (Σ of the slice, averaged over 3 rows and smoothed over 2 voxels, more than 1.3 or less than 0.4
+    times the matrix over at least 0.08 mm, beyond 0.15 mm of the grain) and the length of rock crossed. None without
+    a tomography. Tuned against the true grains of the piece on a tomography of 90 angles (2026-12-16, 5 cards x 12
+    angles): the right verdict 46 times in 60, 6 hydrogen-bearing grains missed (smaller than the pixel), 8 false
+    alarms, every card alone at some angle."""
     import base64
     from scipy.ndimage import gaussian_filter, map_coordinates
     try:
@@ -3589,7 +3633,7 @@ def _line_of_sight(M, sp):
         return None
     x, y, z = float(sp["x"]), float(sp["y"]), float(sp.get("z", 0.0))
     h = rec.horizontal(y)
-    hs = gaussian_filter(np.mean([h] + [rec.horizontal(y + dy) for dy in (-rec.pixel, rec.pixel)], axis=0), 1.5)
+    hs = gaussian_filter(np.mean([h] + [rec.horizontal(y + dy) for dy in (-rec.pixel, rec.pixel)], axis=0), 2.0)
     ext = _ext()
     nz, nx = h.shape
     w, _, th = (float(v) for v in M.spec["scene"]["bodies"][0]["shape"]["size"])
@@ -3606,14 +3650,14 @@ def _line_of_sight(M, sp):
         ci = (lx - ext[0]) / (ext[1] - ext[0]) * (nx - 1)
         cj = (lz - ext[2]) / (ext[3] - ext[2]) * (nz - 1)
         v = map_coordinates(hs, [cj, ci], order=1, mode="nearest") / mat
-        odd = ok & (np.abs(t) > 0.15) & ((v > 1.4) | (v < 0.4))
+        odd = ok & (np.abs(t) > 0.15) & ((v > 1.3) | (v < 0.4))
         segs, k = [], 0
         while k < len(t):
             if odd[k]:
                 j = k
                 while j + 1 < len(t) and odd[j + 1]:
                     j += 1
-                if (j - k + 1) * step >= 0.04:                 # a grain, not one noisy voxel
+                if (j - k + 1) * step >= 0.08:                 # a grain, not one noisy voxel
                     segs.append([round(float(lx[k]), 3), round(float(lz[k]), 3), round(float(lx[j]), 3), round(float(lz[j]), 3),
                                  "bright" if v[k:j + 1].mean() > 1 else "dark"])
                 k = j + 1
@@ -4102,8 +4146,8 @@ def matrix_by_color(M):
 
 
 def blur_bench(M):
-    """Objection 1, the blur, and the comparison with the published values: odin_console.BlurBench, five tabs (her
-    request of 2026-12-15, see odin_blur.js): the voxels of the grain (grain_voxels), its fit with a blurred ball, the
+    """Objection 1, the blur, and the comparison with the published values: odin_console.BlurBench, four tabs (her
+    request of 2026-12-15, see odin_blur.js): the voxels of the grain (grain_voxels), its fit with a blurred ball and the
     same fit for other b, the sum of the excess that the blur cannot change, and Naver et al. like with like (their
     Σ are at 25 meV, 1.8 Å; the ratio grain / matrix of ODIN's whole pulse is another number)."""
     import ipywidgets as w

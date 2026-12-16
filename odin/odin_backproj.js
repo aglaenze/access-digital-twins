@@ -194,7 +194,7 @@ function render({ model, el: root }) {
   const fBtns = Object.keys(FNAME).map(f => { const b = el("button", { class: "bp-seg", text: FNAME[f] }, c2); b.onclick = () => { filter = f; draw(); }; return [f, b]; });
   const c3 = el("div", { class: "bp-row" }, ctl);
   el("span", { class: "bp-l", text: "Angles:" }, c3);
-  const eBtns = [1, 2, 4].map(e => { const b = el("button", { class: "bp-seg" }, c3); b.onclick = () => { every = e; draw(); }; return [e, b]; });
+  const eBtns = [1, 3, 9].map(e => { const b = el("button", { class: "bp-seg" }, c3); b.onclick = () => { every = e; draw(); }; return [e, b]; });
 
   function preset(i) {                                       // what a step starts from
     step = i;
@@ -216,7 +216,7 @@ function render({ model, el: root }) {
       k += 1;
       if (k >= A) { k = A; clearInterval(playing); playing = null; }
       draw();
-    }, 380);
+    }, Math.max(80, 11400 / A));      // about 11 s whatever the number of angles (380 ms for 30)
   };
   kIn.oninput = () => { k = +kIn.value; draw(); };
 

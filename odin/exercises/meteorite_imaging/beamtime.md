@@ -39,9 +39,9 @@ should confirm them, with its own resolution and statistics.
   No sample environment.
 
 ### 5. Experimental plan and beam time (yours to complete)
-Awarded: **16 hours of beam**. Before you start, write down: the camera and pixel size, chopper mode and pinhole, the
+Awarded: **24 hours of beam**. Before you start, write down: the camera and pixel size, chopper mode and pinhole, the
 references (dark, open beam), the exposure per image, the number of projections and the angular step, and how this
-fits in 16 hours.
+fits in 24 hours.
 
 ### 6. Additional information
 - Safety: a unique and valuable sample, handled only by the instrument team; it is not cut. As for every sample, its
@@ -68,7 +68,7 @@ readable with their captions; others' data and values are cited. Be brief and cl
 
 ## Your beamtime
 
-- Instrument: **ODIN** (the digital twin). Budget: **16 hours of beam** (counting time with the shutter open).
+- Instrument: **ODIN** (the digital twin). Budget: **24 hours of beam** (counting time with the shutter open).
 - Two cameras: the standard one (`radiograph(t, title)`: 128 pixels of 110 µm) and the high-resolution one
   (`radiograph(t, title, 512)`: 512 pixels of 27.5 µm); `tomography(t, step, title, pixels)`; and the event camera
   Timepix3 for time of flight (`count(t=...)` in a `nexusfile_open` block).
