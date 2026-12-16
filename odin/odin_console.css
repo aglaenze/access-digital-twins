@@ -477,14 +477,9 @@ html[data-theme="dark"] {
 .cr-ax { font: 14px var(--w-font); fill: var(--w-muted); }
 .cr-clock { margin-top: 8px; font-size: 13px; color: var(--w-text2); }
 .cr-clock b { color: var(--w-hl); font-family: var(--w-mono); }
-.cr-ana { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr); gap: 10px; }
-.cr-asvg { width: 100%; max-width: 600px; display: block; }
-/* her request of 2026-12-16: B across the whole width first, then A: the grain and its cut under it, the legend beside */
-.cr-ana { grid-template-columns: minmax(0, 1fr); }
-.cr-ana > .cr-whyp { order: 0; } .cr-ana > .cr-bpanel { order: 1; } .cr-ana > .cr-apanel { order: 2; } .cr-ana > .cr-fitp { order: 3; }
-.cr-ana > .bp-p.cr-apanel { display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 1fr); column-gap: 24px; align-items: center; }
-.cr-apanel > .bp-h { grid-column: 1 / -1; } .cr-apanel > .st-note { font-size: 14px; color: var(--w-text); }
-@media (max-width: 1000px) { .cr-ana > .bp-p.cr-apanel { grid-template-columns: 1fr; } }
+.cr-ana { display: grid; grid-template-columns: minmax(300px, .8fr) minmax(300px, 1.2fr); gap: 10px; }
+/* A: the image of the grain with its axes, not larger than 440 px (her remark of 2026-12-16: far too large) */
+.cr-asvg { width: 100%; max-width: 440px; display: block; margin: 0 auto; }
 .cr-ana > .bp-p { display: flex; flex-direction: column; }
 .cr-fitp { grid-column: 1 / -1; }
 .cr-whyp { grid-column: 1 / -1; }

@@ -237,11 +237,11 @@ function render({ model, el: root }) {
   const why = el("div", { class: "bp-p cr-whyp" }, ana); el("div", { class: "bp-h", text: "What you are looking at: your card, seen in a radiograph" }, why);
   const whyBody = el("div", {}, why);
   const a1 = el("div", { class: "bp-p cr-apanel" }, ana); el("div", { class: "bp-h", text: "A · Your rock in colors" }, a1);
-  // her request of 2026-12-16: the cut through the grain under the image of the grain, the same horizontal axis, so
-  // that each dip of the curves sits under its spot; axes in mm (where in the piece); one svg for both
+  // the image of the grain with its axes in mm (where in the piece); the cut through it is in panel B (her request of
+  // 2026-12-16: the image and the cut one above the other made the image far too large; back to two panels)
   const cvC = document.createElement("canvas");
-  const svA = sv("svg", { viewBox: "0 0 600 820", class: "cr-svg cr-asvg" }, a1);
-  el("div", { class: "st-note", html: "Each color is one band of wavelength (blue: 1–2 Å … red: 6–8 Å), scaled to the rock. A grain that stops the slow neutrons more turns <b>blue</b>. <b style='color:var(--w-hl)'>Yellow</b>: the pixels of your grain (the darkest ones inside the small white circle). <b style='color:var(--w-cyan)'>Cyan band</b>: the rock around it, the reference the grain is compared with.<br><br><b>Under the image</b>, the same pixels along the <b>dotted row</b> through the center of your grain, one curve per color, at the same scale across the beam: each dip of the curves sits under a dark spot of the image." }, a1);
+  const svA = sv("svg", { viewBox: "0 0 440 420", class: "cr-svg cr-asvg" }, a1);
+  el("div", { class: "st-note", html: "Each color is one band of wavelength (blue: 1–2 Å … red: 6–8 Å), scaled to the rock. A grain that stops the slow neutrons more turns <b>blue</b>. <b style='color:var(--w-hl)'>Yellow</b>: the pixels of your grain (the darkest ones inside the small white circle). <b style='color:var(--w-cyan)'>Cyan band</b>: the rock around it, the reference the grain is compared with. <b>Dotted row</b>: the pixels of the cut in panel B." }, a1);
   const a2 = el("div", { class: "bp-p cr-bpanel" }, ana); el("div", { class: "bp-h", text: "B · Your grain, color by color" }, a2);
   // her request of 2026-12-14 (the images per color were not clear: the grain covers 3 pixels, 1-3 % darker, and each
   // pixel is noisy by 1-1.5 %): the images averaged over the size of the grain, as the measurement does, by default;
@@ -255,6 +255,7 @@ function render({ model, el: root }) {
   });
   mb[0][1].classList.add("on");
   const strip = el("div", { class: "cr-strip" }, a2);
+  const svP = sv("svg", { viewBox: "0 0 600 230", class: "cr-svg cr-prof" }, a2);
   const noteB = el("div", { class: "st-note" }, a2);
   const a3 = el("div", { class: "bp-p cr-fitp" }, ana); el("div", { class: "bp-h", text: "C · The contrast against the wavelength, and the two suspects" }, a3);
   const svF = sv("svg", { viewBox: "0 0 1000 330", class: "cr-svg" }, a3);
@@ -387,7 +388,7 @@ function render({ model, el: root }) {
     // zoom on the grain: the view shows ±(hr+4) pixels around it, in the svg of panel A: pixel size q (svg units),
     // the box from AL to AR; positions in mm in the piece: across the beam u (the camera's x) and the height y
     const zr = D.hr + 4, x0 = D.ix - zr, y0 = D.iy - zr, span = 2 * zr + 1;
-    const AL = 70, AR = 585, AT = 10, q = (AR - AL) / span, AB = AT + span * q;
+    const AL = 70, AR = 425, AT = 10, q = (AR - AL) / span, AB = AT + span * q;
     const uOf = (col) => (col - (n - 1) / 2) * D.px, colX = (col) => AL + (col - x0 + 0.5) * q;   // pixel center
     const rowY = (row) => AT + (D.iy + zr - row + 0.5) * q;
     svA.innerHTML = "";
@@ -405,14 +406,21 @@ function render({ model, el: root }) {
       sv("line", { x1: AL, x2: AR, y1: cy, y2: cy, stroke: "#fff", "stroke-width": 1, "stroke-dasharray": "2 5", opacity: 0.8 }, gI);
     }
     sv("rect", { x: AL, y: AT, width: AR - AL, height: AB - AT, fill: "none", stroke: "var(--w-line2)" }, svA);
-    // axes of the image: the height y on the left (bounds and middle), across the beam below the profile (shared)
+    // axes of the image: the height y on the left, x across the beam below (bounds and middle)
     for (const r of [D.iy - zr, D.iy, D.iy + zr]) {
       const yy = rowY(r);
       sv("line", { x1: AL - 5, x2: AL, y1: yy, y2: yy, stroke: "var(--w-muted)" }, svA);
       sv("text", { x: AL - 8, y: yy + 4, "text-anchor": "end", class: "cr-tk", text: uOf(r).toFixed(2) }, svA);
     }
+    for (const c0 of [x0, D.ix, x0 + span - 1]) {
+      const xx = colX(c0);
+      sv("line", { x1: xx, x2: xx, y1: AB, y2: AB + 5, stroke: "var(--w-muted)" }, svA);
+      sv("text", { x: xx, y: AB + 19, "text-anchor": "middle", class: "cr-tk", text: uOf(c0).toFixed(2) }, svA);
+    }
+    sv("text", { x: (AL + AR) / 2, y: AB + 42, "text-anchor": "middle", class: "cr-ax", text: "x, across the beam (mm)" }, svA);
     sv("text", { x: 16, y: (AT + AB) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 16 ${(AT + AB) / 2})`, text: "height y (mm)" }, svA);
-    const gP = sv("g", {}, svA);
+    svA.setAttribute("viewBox", `0 0 440 ${AB + 52}`);
+    const gP = svP;
     // B: the grain in each band, gray, the same scale; averaged over 3 x 3 pixels (the measurement) or raw
     const at = (b, x, y) => {
       if (!avg) return Tb[b][y * n + x];
@@ -438,39 +446,37 @@ function render({ model, el: root }) {
         gg.putImageData(ii, 0, 0);
         el("div", { class: "cr-thv", html: `<b>${D.c[b].toFixed(1)} %</b> ± ${D.err[b].toFixed(1)}` }, cardb);
       }
-      // the cut through the grain (panel A, under the image): the row of its center, one curve per color; x is the
-      // column of the image above (the same pixels, the same scale)
+      // the cut through the grain: the row of its center (the dotted row of panel A), one curve per color
       gP.innerHTML = "";
-      const T = AB + 34, B = T + 210, L = AL, R = AR, cols = [];
+      const T = 12, B = 176, L = 70, R = 585, cols = [], qp = (R - L) / span;
+      const colP = (col) => L + (col - x0 + 0.5) * qp;
       for (let xx = 0; xx < span; xx++) cols.push(x0 + xx);
       const ys = [];
       for (let b = 0; b < nb; b++) ys.push(cols.map((x) => x >= 0 && x < n ? 100 * (at(b, x, D.iy) - 1) : NaN));
       const all = ys.flat().filter((v) => isFinite(v));
       const lo = Math.min(-4, Math.floor(Math.min(...all))), hi = Math.max(2, Math.ceil(Math.max(...all)));
       const Y = (v) => T + (B - T) * (hi - v) / (hi - lo);
-      const g0 = D.rg ? D.rg * q : (D.hb + 0.5) * q, cx = colX(D.ix);
+      const g0 = D.rg ? D.rg * qp : (D.hb + 0.5) * qp, cx = colP(D.ix);
       sv("rect", { x: cx - g0, y: T, width: 2 * g0, height: B - T, fill: "rgba(242,194,48,.10)" }, gP);
       sv("text", { x: cx, y: T + 13, "text-anchor": "middle", class: "bb-l", fill: "var(--w-hl)", text: "your grain" }, gP);
       for (let v = Math.ceil(lo); v <= hi; v++) {
         sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--w-muted)" : "var(--w-line2)", "stroke-width": v === 0 ? 1.2 : 1 }, gP);
         if (v % (hi - lo > 8 ? 2 : 1) === 0) sv("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: `${v > 0 ? "+" : ""}${v}` }, gP);
       }
-      // the axis across the beam, shared with the image above: ticks at the bounds and the middle, the grain's column
+      // x across the beam: ticks at the bounds and the middle (the grain's column), as under the image of panel A
       for (const c0 of [x0, D.ix, x0 + span - 1]) {
-        const xx = colX(c0);
+        const xx = colP(c0);
         sv("line", { x1: xx, x2: xx, y1: B, y2: B + 5, stroke: "var(--w-muted)" }, gP);
-        sv("line", { x1: xx, x2: xx, y1: AB, y2: AB + 5, stroke: "var(--w-muted)" }, gP);
         sv("text", { x: xx, y: B + 18, "text-anchor": "middle", class: "cr-tk", text: uOf(c0).toFixed(2) }, gP);
       }
-      sv("text", { x: (L + R) / 2, y: B + 38, "text-anchor": "middle", class: "cr-ax", text: `x, across the beam (mm), along the dotted row of the image, at y = ${uOf(D.iy).toFixed(2)} mm` }, gP);
+      sv("text", { x: (L + R) / 2, y: B + 38, "text-anchor": "middle", class: "cr-ax", text: `x, across the beam (mm), along the dotted row of panel A, at y = ${uOf(D.iy).toFixed(2)} mm` }, gP);
       sv("text", { x: 16, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 16 ${(T + B) / 2})`, text: "T / T of the rock − 1 (%)" }, gP);
       for (let b = 0; b < nb; b++) {
-        const d = ys[b].map((v, i) => isFinite(v) ? `${i && isFinite(ys[b][i - 1]) ? "L" : "M"}${colX(cols[i]).toFixed(1)},${Y(Math.max(lo, Math.min(hi, v))).toFixed(1)}` : "").join("");
+        const d = ys[b].map((v, i) => isFinite(v) ? `${i && isFinite(ys[b][i - 1]) ? "L" : "M"}${colP(cols[i]).toFixed(1)},${Y(Math.max(lo, Math.min(hi, v))).toFixed(1)}` : "").join("");
         sv("path", { d, fill: "none", stroke: `rgb(${BAND_COL[b].join(",")})`, "stroke-width": 2, "stroke-linejoin": "round" }, gP);
       }
-      svA.setAttribute("viewBox", `0 0 600 ${B + 46}`);
       noteB.innerHTML = avg
-        ? "Each image is your grain and the rock around it in one band of wavelength (same gray scale for all), each pixel <b>averaged with its 8 neighbors</b>: a patch of the size of your grain, as the measurement does. In panel A, under the image, the same pixels along the dotted row through the center of the grain, one curve per color: the dip is your grain. <b>Follow it from blue to red</b>: it deepens with the wavelength. Under each image here: how much darker the grain is than the rock around it."
+        ? "Each image is your grain and the rock around it in one band of wavelength (same gray scale for all), each pixel <b>averaged with its 8 neighbors</b>: a patch of the size of your grain, as the measurement does. Under each image: how much darker the grain is than the rock around it. Below, the row through the center of the grain (the dotted row of panel A), one curve per color: the dip is your grain. <b>Follow it from blue to red</b>: it deepens with the wavelength."
         : `The <b>raw pixels</b>: each one counted alone, with its own noise (± ${scat[0].toFixed(1)} % from one pixel to the next in the blue, ± ${scat[1].toFixed(1)} % in the red, where the beam has fewer neutrons; part of it is the rock itself, its tiny grains). The grain is barely darker than that: this is why the measurement never reads one pixel, but adds all the pixels of the grain.`;
     };
     redrawStrip();
