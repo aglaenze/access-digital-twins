@@ -57,7 +57,7 @@ function render({ model, el: root }) {
   el("div", { class: "st-note", text: "Drag the water level up or down, or use the slider." }, pBlock);
   const pG = el("div", { class: "bp-p" }, mix);
   el("div", { class: "bp-h", text: "B · Its Σ in ODIN's beam: the parts add up" }, pG);
-  const svG = sv("svg", { viewBox: "0 0 620 190", class: "cr-svg" }, pG);
+  const svG = sv("svg", { viewBox: "0 0 620 190", class: "cr-svg wm-gauge" }, pG);
   const sl = el("input", { type: "range", min: 0, max: 0.6, step: 0.002, value: st.f, class: "wm-sl" }, pG);
   const eq = el("div", { class: "wm-eq" }, pG);
   const mass = el("div", { class: "fx-txt wm-mass" }, root);
