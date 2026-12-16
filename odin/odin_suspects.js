@@ -77,7 +77,9 @@ function render({ model, el: root }) {
       goal.innerHTML = now; gw = w;
     }
     goal.style.boxSizing = "border-box";
-    goal.style.minHeight = "";            // (no fixed height: her decision of 2026-12-16)
+    // the goal box as tall as the longest goal: the wavelength bar stays at the same height in every tab (her request,
+    // kept when the frames lost their fixed height on 2026-12-16: she wants this one)
+    goal.style.minHeight = gh ? gh + "px" : "";
   }
   new ResizeObserver(() => fitGoal()).observe(goal);              // (measured again only when the width changes)
   const body = el("div", { class: "su-body" }, root);
