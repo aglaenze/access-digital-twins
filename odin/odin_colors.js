@@ -364,7 +364,15 @@ function render({ model, el: root }) {
       </div>
       <div style="margin-top:10px;font-size:14px;line-height:1.55;color:var(--w-text)">The tomography separates the points of the piece; a radiograph adds them along the beam. The neutrons through your grain cross ${L} mm of rock${at}, of which only about ${d} mm of grain, so they are only a little fewer:
       T<sub>grain</sub> / T<sub>rock</sub> = e<sup>−(Σ<sub>grain</sub> − Σ<sub>matrix</sub>) d</sup> ≈ 1 − (Σ<sub>grain</sub> − Σ<sub>matrix</sub>) d${sg > sm ? ` = 1 − (${sg.toFixed(2)} − ${sm.toFixed(2)}) cm⁻¹ × ${(d / 10).toFixed(2)} cm ≈ 1 − ${dc.toFixed(1)} %` : ""}.
-      So your grain is only <b>1 to 3 % darker</b> than the rock: the dark pixels below are your bright card, seen through the whole piece. Then <b>the colors</b>: how this small shadow changes with the wavelength tells hydrogen from a dry mineral.</div>`;
+      So your grain is only <b>1 to 3 % darker</b> than the rock: a faint shadow in the middle of the radiograph. Then <b>the colors</b>: how this small shadow changes with the wavelength tells hydrogen from a dry mineral.</div>
+      <div class="cr-whynot"><b>Why this radiograph is not the slice "from the front" of your card in negative</b> (her question of 2026-12-16):
+        <ul>
+          <li><b>A slice against a sum.</b> The slice shows Σ in one plane of the piece only, one pixel thick: your grain alone is bright there. The radiograph adds up everything the beam crosses, ${L} mm of rock: every grain in front of yours and behind it casts its shadow too. <b>The darkest spots of the radiograph are mostly other grains on the same line</b>, not yours.</li>
+          ${ang ? `<li><b>Not the same direction.</b> The slice is seen at 0°; the radiograph is taken at ${ang}°. Its x across the beam is x′ = x cos ${ang}° + z sin ${ang}°: a mix of x and of the depth z, not the x of the slice.</li>` : ""}
+          <li><b>Not the same frame.</b> The slice shows ±0.5 mm around the grain, the radiograph a wider field, with its pixels averaged 3 × 3: a detail has neither the same size nor the same place in both.</li>
+          <li><b>Not the same gray scale.</b> Each image is stretched between its own darkest and brightest values: the white of one is not the black of the other.</li>
+        </ul>
+        The tomography separates the points of the piece; the radiograph adds them along the beam.</div>`;
   }
   function analysis() {
     show(2);
