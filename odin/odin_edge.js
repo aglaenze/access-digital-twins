@@ -217,11 +217,22 @@ function render({ model, el: root }) {
     const brk = sv("g", {}, g2);
     const hL = sv("circle", { r: 7, class: "eb-h" }, g2), hR = sv("circle", { r: 7, class: "eb-h" }, g2);
     el("div", { class: "eb-leg", html: "<span><i style='background:var(--w-red);border-radius:50%'></i>median of Σ over the depths taken</span><span><i style='border-top:2px dashed var(--w-muted)'></i>a perfectly sharp face</span><span><i style='background:var(--w-cyan)'></i>the sharp face, blurred by b</span>" }, p2);
+    // her request of 2026-12-16: where the points come from. The end of the piece in your slice; the rows (depths)
+    // taken by the slider light up, from the middle of the piece outward: at each x, a point is the median of the
+    // lit rows. The last stop adds 15 slices at other heights (drawn as a stack)
+    el("div", { class: "bp-h", text: "Which part of your slice makes the points", style: "margin-top:12px" }, p2);
+    const wD = el("div", { class: "bp-wrap eb-im eb-dimg" }, p2);
+    paintImg(el("canvas", { class: "bp-cv" }, wD), im);
+    wD.style.aspectRatio = String((im.x1 - im.x0) / (im.z1 - im.z0));
+    const ovD = sv("svg", { class: "bp-ov", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, wD);
+    const capD = el("div", { class: "eb-cap" }, p2);
     todo(right, "<b>1.</b> One depth of your slice is noisy. <b>Drag the slider</b>: at each x, the median of Σ over more and more depths. The noise goes; does the face become a jump, or stay a slope?<br><b>2.</b> <b>Drag a yellow handle</b> until the blue curve follows your points <b>on the slope</b>, not only their two levels.");
     const row = el("div", { class: "eb-drow" }, right);
     el("span", { class: "eb-gt", text: "depths" }, row);
     const nIn = el("input", { type: "range", min: "1", max: String(nR + 1), step: "1", value: nR ? "1" : "1", class: "eb-range" }, row);
-    const nOut = el("b", { class: "eb-dval" }, row);
+    // the readout under the slider (her remark of 2026-12-16: beside it, its longer text at the last stop made the
+    // slider jump)
+    const nOut = el("div", { class: "eb-dval eb-dval-under" }, right);
     const noise = el("div", { class: "eb-big" }, right);
     const bRead = el("div", { class: "eb-big" }, right);
     el("div", { class: "eb-cap", html: "b is the width over which the slope rises from 12 % to 88 % of the step: the full width at half maximum of the blur. The last stop of the slider also takes 15 slices around this one (even less noise): fit there." }, right);
@@ -236,8 +247,28 @@ function render({ model, el: root }) {
         sv("circle", { cx: PX(x), cy: PY(clamp(v, ymin, ymax)), r: 3.2, fill: "var(--w-red)", stroke: "var(--w-on-acc)", "stroke-width": 0.8 }, dots);
       });
       const sd = Math.sqrt(air.reduce((a, v) => a + v * v, 0) / Math.max(1, air.length));
-      nOut.textContent = n > nR ? `all ${nR}, and 15 slices around` : `${n} of ${nR}`;
+      nOut.textContent = n > nR ? `all ${nR} depths, and 15 slices around` : `${n} depth${n > 1 ? "s" : ""} of ${nR}`;
+      drawDepths(n);
       noise.innerHTML = `Scatter in the air: <b>± ${sd.toFixed(2)} cm⁻¹</b> <span>(Σ = 0 there)</span>`;
+    }
+    function drawDepths(n) {
+      ovD.innerHTML = "";
+      if (!br) return;
+      const fx = (x) => 100 * (x - im.x0) / (im.x1 - im.x0), fz = (z) => 100 * (1 - (z - im.z0) / (im.z1 - im.z0));
+      const dz = br.z.length > 1 ? Math.abs(br.z[1] - br.z[0]) || 0.0275 : 0.0275;
+      const xa = fx(br.x[0]), xb = fx(br.x[br.x.length - 1]), all = n > nR;
+      const zt = Math.max(...br.z) + dz / 2, zb = Math.min(...br.z) - dz / 2;
+      if (all) for (let k = 3; k >= 1; k--)        // the slices at other heights, as a stack behind
+        sv("rect", { x: xa + 1.2 * k, y: fz(zt) - 1.6 * k, width: xb - xa, height: fz(zb) - fz(zt),
+                     fill: "rgba(242,194,48,.10)", stroke: "var(--w-hl)", "stroke-width": 0.8, "stroke-dasharray": "2 2", "vector-effect": "non-scaling-stroke" }, ovD);
+      sv("rect", { x: xa, y: fz(zt), width: xb - xa, height: fz(zb) - fz(zt), fill: "none",
+                   stroke: "var(--w-hl)", "stroke-width": 1.4, "vector-effect": "non-scaling-stroke" }, ovD);
+      for (const z of br.z.slice(0, Math.min(n, nR)))
+        sv("rect", { x: xa, y: fz(z + dz / 2), width: xb - xa, height: fz(z - dz / 2) - fz(z + dz / 2), fill: "rgba(242,194,48,.55)" }, ovD);
+      sv("line", { x1: fx(c.z0), x2: fx(c.z0), y1: 0, y2: 100, stroke: "var(--w-cyan)", "stroke-width": 1.2, "stroke-dasharray": "3 2", "vector-effect": "non-scaling-stroke" }, ovD);
+      capD.innerHTML = all
+        ? `<b style="color:var(--w-hl)">Yellow</b>: all ${nR} depths of your slice (a row each), and <b>15 slices</b> at other heights of the piece (up to 0.4 mm above and below: the stack behind). At each x, a red point is the median over all of them. <span style="color:var(--w-cyan)">Dashed</span>: the face.`
+        : `<b style="color:var(--w-hl)">Yellow</b>: the ${n} depth${n > 1 ? "s" : ""} taken (${n > 1 ? "rows" : "a row"} of your slice, from the middle of the piece outward). At each x, the red point is the median of Σ over ${n > 1 ? "these rows" : "this row"}. <span style="color:var(--w-cyan)">Dashed</span>: the face.`;
     }
     function drawFit() {
       const b = model.get("b") / 1000, s = b / 2.3548;

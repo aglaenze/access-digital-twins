@@ -390,7 +390,8 @@ html[data-theme="dark"] {
 .eb-grid { display: grid; grid-template-columns: 0.75fr 1.15fr 1.1fr; gap: 12px; align-items: stretch; }
 .eb-whole { margin-bottom: 4px; border-radius: 6px; overflow: hidden; }
 .eb-drow { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .eb-drow .eb-gt { margin: 0; }
-.eb-range { flex: 1; accent-color: var(--w-hl); } .eb-dval { color: var(--w-hl); font: 700 13px var(--w-mono); min-width: 64px; }
+.eb-range { flex: 1; accent-color: var(--w-hl); }
+.eb-dval-under { margin: -2px 0 10px; } .eb-pane .eb-dimg { max-width: 340px; } .eb-dval { color: var(--w-hl); font: 700 13px var(--w-mono); min-width: 64px; }
 .eb-knob { fill: var(--w-hl); font-size: 9px; font-weight: 700; pointer-events: none; }
 .eb-p3 .eb-row { gap: 8px; } .eb-p3 .eb-gb { width: calc(50% - 4px); } .eb-p3 .eb-pf { width: 58%; } .eb-p3 .eb-gauge { width: calc(42% - 8px); }
 .eb-lab { position: absolute; top: 6px; transform: translateX(-50%); pointer-events: none; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #fff; background: rgba(14, 22, 32, .65);

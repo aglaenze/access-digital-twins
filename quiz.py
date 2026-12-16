@@ -112,6 +112,80 @@ def _box(kind, text):
     return f'<div class="twq-fb twq-{kind}">{_md(text)}</div>'
 
 
+_REVEAL = None
+
+
+def _reveal_button():
+    """The button "Show the answer", the click handled in the browser (her remark of 2026-12-16: a delay in the
+    teacher view): the answer, computed in advance (`answer`, _ready), is shown under the question at once; Python
+    then writes it in the feedback as before (on_click), and the copy of the browser goes (`done`, _shown). A plain
+    button waited behind whatever the page was computing. A plain button where anywidget is missing."""
+    global _REVEAL
+    if _REVEAL is None:
+        try:
+            import anywidget
+            import traitlets as t
+        except ImportError:
+            _REVEAL = False
+        else:
+            class Reveal(anywidget.AnyWidget):
+                _esm = """
+                function render({ model, el }) {
+                  const b = document.createElement("button");
+                  b.className = "jupyter-widgets jupyter-button widget-button";
+                  const label = () => { b.innerHTML = '<i class="fa fa-eye"></i> ' + model.get("description"); };
+                  label(); model.on("change:description", label);
+                  let tmp = null;
+                  b.onclick = () => {
+                    const ans = model.get("answer"), q = el.closest(".twq");
+                    if (ans && q && !tmp) {
+                      tmp = document.createElement("div");
+                      tmp.className = "twq-tmp"; tmp.style.cssText = "display:inline-block;max-width:100%";
+                      tmp.innerHTML = ans;
+                      q.appendChild(tmp);
+                      const mj = window.MathJax;
+                      try { if (mj && mj.typesetPromise) mj.typesetPromise([tmp]); else if (mj && mj.Hub) mj.Hub.Queue(["Typeset", mj.Hub, tmp]); } catch (e) { /* plain text */ }
+                      el.style.display = "none";
+                    }
+                    model.set("n", model.get("n") + 1); model.save_changes();
+                  };
+                  model.on("change:done", () => { if (tmp) { tmp.remove(); tmp = null; } });
+                  el.appendChild(b);
+                }
+                export default { render };"""
+                description = t.Unicode("Show the answer").tag(sync=True)
+                answer = t.Unicode("").tag(sync=True)
+                n = t.Int(0).tag(sync=True)
+                done = t.Int(0).tag(sync=True)
+
+                def on_click(self, fn):
+                    self.observe(lambda ch: fn(self), "n")
+            _REVEAL = Reveal
+    if _REVEAL is False:
+        return w.Button(description="Show the answer", icon="eye", layout=w.Layout(display="none"))
+    r = _REVEAL()
+    r.layout.display = "none"
+    return r
+
+
+def _ready(reveal, fb, show_answer):
+    """The answer of a question, computed in advance for the browser (the feedback and the button left as they were)."""
+    if not hasattr(reveal, "answer"):
+        return
+    before, disp = fb.value, reveal.layout.display
+    try:
+        show_answer()
+        reveal.answer = fb.value
+    except Exception:                                # noqa: BLE001 (then Python shows it, as before)
+        reveal.answer = ""
+    fb.value, reveal.layout.display = before, disp
+
+
+def _shown(reveal):
+    if hasattr(reveal, "done"):
+        reveal.done += 1
+
+
 REVEAL_AFTER = 3          # "Show the answer" is offered only after this many wrong tries (her choice, 2026-11-26)
 
 
@@ -609,7 +683,7 @@ class Quiz:
             picker = w.RadioButtons(options=list(options), value=None, layout=w.Layout(width="auto"))
             chosen = lambda: set() if picker.index is None else {picker.index}
         check = w.Button(description="Check", button_style="primary", icon="check")
-        reveal = w.Button(description="Show the answer", icon="eye", layout=w.Layout(display="none"))
+        reveal = _reveal_button()
         fb = w.HTMLMath()
 
         def on_check(_):
@@ -641,6 +715,7 @@ class Quiz:
             if not teacher_view():           # (the teacher's look at an answer is not the student's "answer shown")
                 self._revealed(item)
             show_answer()
+            _shown(reveal)
 
         check.on_click(on_check)
         reveal.on_click(on_reveal)
@@ -664,6 +739,7 @@ class Quiz:
             reveal.layout.display = ""
         elif b and b["tries"] >= REVEAL_AFTER:
             reveal.layout.display = ""
+        _ready(reveal, fb, show_answer)
         display(w.VBox([head, picker, w.HBox([check, reveal]), fb]).add_class("twq"))
 
     def number(self, text, value, tol=None, unit="", mistakes=(), hints=(), explanation="", rel=False, title=None,
@@ -716,7 +792,7 @@ class Quiz:
         head = w.HTMLMath(f'<div class="twq-q">{html.escape(title or item["id"])}</div>{_md(text)}{rule}')
         box = w.Text(placeholder="your value", layout=w.Layout(width="140px"))     # empty at first; 4,05 = 4.05
         check = w.Button(description="Check", button_style="primary", icon="check")
-        reveal = w.Button(description="Show the answer", icon="eye", layout=w.Layout(display="none"))
+        reveal = _reveal_button()
         fb = w.HTMLMath()
         close = lambda x, v: abs(x - v) <= (tol * abs(v) if rel else tol)
         good = (lambda x: lo - 1e-12 <= x <= hi + 1e-12) if accept is not None else (lambda x: close(x, V()))
@@ -764,6 +840,7 @@ class Quiz:
             if not teacher_view():           # (the teacher's look at an answer is not the student's "answer shown")
                 self._revealed(item)
             show_answer()
+            _shown(reveal)
 
         check.on_click(on_check)
         reveal.on_click(on_reveal)
@@ -789,6 +866,8 @@ class Quiz:
             reveal.layout.display = ""
         kids = [head, w.HBox([box, w.Label(unit)] + ([_calculator([("", box)], title or item["id"])] if calc else [])),
                 w.HBox([check, reveal]), fb]
+        if not dyn:                          # (an answer known only at the check: Python shows it)
+            _ready(reveal, fb, show_answer)
         display(w.VBox(kids).add_class("twq"))
 
     def numbers(self, text, parts, hints=(), explanation="", title=None, calc=True):
@@ -819,7 +898,7 @@ class Quiz:
         row = w.HBox([w.HBox([w.Label(p["label"]), b_, w.Label(p["unit"])], layout=w.Layout(margin="0 18px 0 0"))
                       for p, b_ in zip(P, boxes)])
         check = w.Button(description="Check", button_style="primary", icon="check")
-        reveal = w.Button(description="Show the answer", icon="eye", layout=w.Layout(display="none"))
+        reveal = _reveal_button()
         fb = w.HTMLMath()
         ans = lambda vals=None: ", ".join(
             f"{p['label']} = **{_round(v, p['sig'])}{' ' + p['unit'] if p['unit'] else ''}**"
@@ -867,6 +946,7 @@ class Quiz:
             if not teacher_view():
                 self._revealed(item)
             show_answer()
+            _shown(reveal)
 
         check.on_click(on_check)
         reveal.on_click(on_reveal)
@@ -889,6 +969,7 @@ class Quiz:
             row = w.HBox([row, _calculator([(p["label"], b_) for p, b_ in zip(P, boxes)], title or item["id"])],
                          layout=w.Layout(align_items="center", flex_flow="row wrap"))
         kids = [head, row, w.HBox([check, reveal]), fb]
+        _ready(reveal, fb, show_answer)
         display(w.VBox(kids).add_class("twq"))
 
     def solution(self, title, code="", explanation=""):
