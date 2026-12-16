@@ -54,6 +54,30 @@ function paintImg(cv, im) {
   }
   g.putImageData(id, 0, 0);
 }
+// axes around an image (her demand of 2026-12-16: an axis on every figure, and say from where we look): the image
+// (a .bp-wrap of a set aspect ratio) goes into a frame with its ticks in mm on the left and below, a title on each
+// axis; [x0, x1] left to right, [y0, y1] bottom to top
+function niceStep(span) {
+  const raw = span / 5, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  return [1, 2, 5, 10].map((m) => m * p).find((s) => s >= raw) || 10 * p;
+}
+function axes(w, x0, x1, y0, y1, xt, yt) {
+  // the axes hang on the image itself (left of it, under it): they follow its size whatever limits it
+  const fr = el("div", { class: "eb-axf" });
+  w.parentNode.insertBefore(fr, w);
+  fr.appendChild(w);
+  const yl = el("div", { class: "eb-axy" }, w), xl = el("div", { class: "eb-axx" }, w);
+  el("span", { class: "eb-axt eb-axt-y", text: yt }, yl);
+  el("span", { class: "eb-axt eb-axt-x", text: xt }, xl);
+  const dec = (s) => Math.max(0, -Math.floor(Math.log10(s) + 1e-9));
+  const sx = niceStep(x1 - x0), sy = niceStep(y1 - y0);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx)
+    el("span", { class: "eb-tkx", text: v.toFixed(dec(sx)), style: `left:${100 * (v - x0) / (x1 - x0)}%` }, xl);
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy)
+    el("span", { class: "eb-tky", text: v.toFixed(dec(sy)), style: `top:${100 * (1 - (v - y0) / (y1 - y0))}%` }, yl);
+  return fr;
+}
+const SEEN = "Seen from above: a horizontal slice of your tomography (x across the piece, z its depth along the beam at 0°).";
 const median = (a) => { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 // "module N" with the numbers of the page (her remark of 2026-12-15: a page without the first modules numbers them
@@ -124,6 +148,8 @@ function render({ model, el: root }) {
     const w1 = el("div", { class: "bp-wrap eb-im eb-click" }, left);
     paintImg(el("canvas", { class: "bp-cv" }, w1), im);
     w1.style.aspectRatio = String((im.x1 - im.x0) / (im.z1 - im.z0));
+    axes(w1, im.x0, im.x1, im.z0, im.z1, "x (mm)", "z, depth (mm)");
+    el("div", { class: "eb-seen", text: SEEN }, left);
     const ov = sv("svg", { class: "bp-ov", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, w1);
     const fx = (x) => 100 * (x - im.x0) / (im.x1 - im.x0);
     const mark = sv("line", { y1: 0, y2: 100, stroke: "var(--w-hl)", "stroke-width": 2, "vector-effect": "non-scaling-stroke", visibility: "hidden" }, ov);
@@ -138,12 +164,13 @@ function render({ model, el: root }) {
       const wh = c.whole, ww = el("div", { class: "bp-wrap eb-whole" }, ov0);
       paintImg(el("canvas", { class: "bp-cv" }, ww), wh);
       ww.style.aspectRatio = String((wh.x1 - wh.x0) / (wh.z1 - wh.z0));
+      axes(ww, wh.x0, wh.x1, wh.z0, wh.z1, "x (mm)", "z, depth (mm)");
       const ow = sv("svg", { class: "bp-ov", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, ww);
       const X = (x) => 100 * (x - wh.x0) / (wh.x1 - wh.x0), Z = (z) => 100 * (1 - (z - wh.z0) / (wh.z1 - wh.z0));
       sv("rect", { x: X(im.x0), width: X(im.x1) - X(im.x0), y: Z(im.z1), height: Z(im.z0) - Z(im.z1), fill: "none",
                    stroke: "var(--w-hl)", "stroke-width": 1.6, "vector-effect": "non-scaling-stroke" }, ow);
     }
-    el("div", { class: "eb-cap", html: "The <span style='color:var(--w-hl)'>yellow frame</span> is the part enlarged on the left." }, ov0);
+    el("div", { class: "eb-cap", html: "The <span style='color:var(--w-hl)'>yellow frame</span> is the part enlarged on the left. The same slice, seen from above." }, ov0);
     const more = el("details", { class: "eb-more" }, right);
     el("summary", { text: "Spots in the air, and two bright lines?" }, more);
     el("div", { html: `<b>Spots</b>: the noise of the reconstruction, raised by its filter (${modRef(c, 3)}): ± ${(c.air_sd || 0).toFixed(2)} cm⁻¹ around 0 in the air. Step 2 removes it.<br>`
@@ -225,6 +252,7 @@ function render({ model, el: root }) {
     const wD = el("div", { class: "bp-wrap eb-im eb-dimg" }, dFig);
     paintImg(el("canvas", { class: "bp-cv" }, wD), im);
     wD.style.aspectRatio = String((im.x1 - im.x0) / (im.z1 - im.z0));
+    axes(wD, im.x0, im.x1, im.z0, im.z1, "x (mm)", "z, depth (mm)");
     const ovD = sv("svg", { class: "bp-ov", viewBox: "0 0 100 100", preserveAspectRatio: "none" }, wD);
     const capD = el("div", { class: "eb-cap" }, dBox);
     const noise = el("div", { class: "eb-big" }, right);
@@ -261,8 +289,8 @@ function render({ model, el: root }) {
         sv("rect", { x: xa, y: fz(z + dz / 2), width: xb - xa, height: fz(z - dz / 2) - fz(z + dz / 2), fill: "rgba(242,194,48,.55)" }, ovD);
       sv("line", { x1: fx(c.z0), x2: fx(c.z0), y1: 0, y2: 100, stroke: "var(--w-cyan)", "stroke-width": 1.2, "stroke-dasharray": "3 2", "vector-effect": "non-scaling-stroke" }, ovD);
       capD.innerHTML = all
-        ? `<b style="color:var(--w-hl)">Yellow</b>: all ${nR} depths of your slice (a row each), and <b>15 slices</b> at other heights of the piece (up to 0.4 mm above and below: the stack behind). At each x, a red point is the median over all of them. <span style="color:var(--w-cyan)">Dashed</span>: the face.`
-        : `<b style="color:var(--w-hl)">Yellow</b>: the ${n} depth${n > 1 ? "s" : ""} taken (${n > 1 ? "rows" : "a row"} of your slice, from the middle of the piece outward). At each x, the red point is the median of Σ over ${n > 1 ? "these rows" : "this row"}. <span style="color:var(--w-cyan)">Dashed</span>: the face.`;
+        ? `<b style="color:var(--w-hl)">Yellow</b>: all ${nR} depths of your slice (a row each), and <b>15 slices</b> at other heights of the piece (up to 0.4 mm above and below: the stack behind). At each x, a red point is the median over all of them. <span style="color:var(--w-cyan)">Dashed</span>: the face. The slice is seen from above.`
+        : `<b style="color:var(--w-hl)">Yellow</b>: the ${n} depth${n > 1 ? "s" : ""} taken (${n > 1 ? "rows" : "a row"} of your slice, from the middle of the piece outward). At each x, the red point is the median of Σ over ${n > 1 ? "these rows" : "this row"}. <span style="color:var(--w-cyan)">Dashed</span>: the face. The slice is seen from above: a row is one depth z.`;
     }
     function drawFit() {
       const b = model.get("b") / 1000, s = b / 2.3548;
@@ -316,7 +344,7 @@ function render({ model, el: root }) {
     bIn.addEventListener("change", () => { model.save_changes(); finish(2); });
     const row = el("div", { class: "eb-row" }, p3);
     const N = 120, F = 1.2;
-    const mk = (t) => { const b = el("div", { class: "eb-gb" }, row); el("div", { class: "eb-gt", text: t }, b); const w = el("div", { class: "bp-wrap eb-sq" }, b); const cv = el("canvas", { class: "bp-cv", width: N, height: N }, w); return [cv, w]; };
+    const mk = (t) => { const b = el("div", { class: "eb-gb" }, row); el("div", { class: "eb-gt", text: t }, b); const w = el("div", { class: "bp-wrap eb-sq" }, b); const cv = el("canvas", { class: "bp-cv", width: N, height: N }, w); axes(w, -F / 2, F / 2, -F / 2, F / 2, "x (mm)", "z (mm)"); return [cv, w]; };
     // the size by the slider only (her remark of 2026-12-15: the handle on the true grain was confusing)
     const [cvT] = mk("the true grain"), [cvB] = mk("in your tomogram");
     const pf = el("div", { class: "eb-gb eb-pf" }, row);
@@ -352,11 +380,12 @@ function render({ model, el: root }) {
       dIn.value = String(d); dOut.textContent = `${d.toFixed(2)} mm`;
       bIn.value = String(model.get("b")); bOut.textContent = `${model.get("b").toFixed(0)} µm`;
       g3.innerHTML = "";
-      const X = (i) => 30 + (PW - 40) * i / (N - 1), Y = (v) => 14 + (PH - 44) * (1 - v);
-      sv("line", { x1: 30, x2: PW - 10, y1: Y(0), y2: Y(0), stroke: "var(--w-faint)" }, g3);
-      sv("line", { x1: 30, x2: PW - 10, y1: Y(1), y2: Y(1), stroke: "var(--w-line)" }, g3);
-      sv("text", { x: 26, y: Y(1) + 4, "text-anchor": "end", class: "eb-tk", text: "grain" }, g3);
-      sv("text", { x: 26, y: Y(0) + 4, "text-anchor": "end", class: "eb-tk", text: "matrix" }, g3);
+      const X = (i) => 62 + (PW - 72) * i / (N - 1), Y = (v) => 14 + (PH - 44) * (1 - v);
+      sv("line", { x1: 62, x2: PW - 10, y1: Y(0), y2: Y(0), stroke: "var(--w-faint)" }, g3);
+      sv("line", { x1: 62, x2: PW - 10, y1: Y(1), y2: Y(1), stroke: "var(--w-line)" }, g3);
+      sv("text", { x: 58, y: Y(1) + 4, "text-anchor": "end", class: "eb-tk", text: "grain" }, g3);
+      sv("text", { x: 58, y: Y(0) + 4, "text-anchor": "end", class: "eb-tk", text: "matrix" }, g3);
+      sv("text", { x: 11, y: (Y(0) + Y(1)) / 2, "text-anchor": "middle", class: "eb-ax", transform: `rotate(-90 11 ${(Y(0) + Y(1)) / 2})`, text: "Σ" }, g3);
       let pa = "", po = "";
       for (let i = 0; i < N; i++) { pa += (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(a[(N / 2) * N + i]).toFixed(1); po += (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(o[(N / 2) * N + i]).toFixed(1); }
       sv("path", { d: pa, fill: "none", stroke: "var(--w-muted)", "stroke-dasharray": "4 3" }, g3);
@@ -366,7 +395,12 @@ function render({ model, el: root }) {
       sv("line", { x1: xc, x2: xc, y1: Y(0), y2: Y(keep), stroke: "var(--w-hl)", "stroke-width": 3 }, g3);
       sv("line", { x1: xc - 10, x2: xc + 10, y1: Y(1), y2: Y(1), stroke: "var(--w-hl)", "stroke-dasharray": "2 2" }, g3);
       sv("circle", { cx: xc, cy: Y(keep), r: 4.5, fill: "var(--w-hl)", stroke: "var(--w-on-acc)" }, g3);
-      sv("text", { x: PW / 2, y: PH - 6, "text-anchor": "middle", class: "eb-ax", text: "1.2 mm across the grain" }, g3);
+      for (const v of [-0.6, -0.3, 0, 0.3, 0.6]) {
+        const xx = X((v / F + 0.5) * (N - 1));
+        sv("line", { x1: xx, x2: xx, y1: Y(0), y2: Y(0) + 4, stroke: "var(--w-muted)" }, g3);
+        sv("text", { x: xx, y: Y(0) + 15, "text-anchor": "middle", class: "eb-tk", text: v.toFixed(1) }, g3);
+      }
+      sv("text", { x: PW / 2, y: PH - 4, "text-anchor": "middle", class: "eb-ax", text: "x across the grain, from its center (mm)" }, g3);
       const col = keep > 0.8 ? "var(--w-cyan)" : keep > 0.5 ? "var(--w-hl)" : "var(--w-red)";
       gauge.innerHTML = `<div class="eb-gt">its center keeps</div>
         <div class="eb-ring" style="background:conic-gradient(${col} ${360 * keep}deg,var(--w-line) 0)"><div><b>${Math.round(100 * keep)}</b>%</div></div>

@@ -391,7 +391,7 @@ html[data-theme="dark"] {
 .eb-whole { margin-bottom: 4px; border-radius: 6px; overflow: hidden; }
 .eb-drow { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .eb-drow .eb-gt { margin: 0; }
 .eb-range { flex: 1; accent-color: var(--w-hl); }
-.eb-dval-under { margin: -2px 0 4px; } .eb-pane .eb-dimg { max-width: 170px; }
+.eb-dval-under { margin: -2px 0 4px; }
 .eb-dbox { display: flex; gap: 12px; align-items: flex-end; } .eb-dbox > div:first-child { flex: none; width: 170px; }
 .eb-dbox .eb-gt { margin: 0 0 4px; } .eb-dbox .eb-cap { margin: 0; flex: 1; }
 .eb-pane > .eb-todo { margin-bottom: 10px; }
@@ -728,3 +728,20 @@ html[data-theme="dark"] {
 .eb-hd { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--w-hl); z-index: 2; touch-action: none; cursor: ew-resize; }
 .eb-hd::before { content: ""; position: absolute; top: 0; bottom: 0; left: -10px; width: 20px; }
 .eb-hd-k { position: absolute; top: 50%; left: 0; transform: translate(-50%, -50%); background: var(--w-hl); color: var(--w-on-acc); font-size: 14px; font-weight: 700; padding: 7px 10px; border-radius: 16px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.35); letter-spacing: 2px; }
+/* axes around the images of the edge bench (odin_edge.js, axes(); her demand of 2026-12-16): ticks in mm on the left
+   and below, a title on each axis */
+.eb-axf { padding: 0 0 40px 64px; }
+.eb-axf > .bp-wrap { overflow: visible !important; }
+.eb-pane .eb-axf:has(> .eb-im) { max-width: 524px; } .eb-pane .eb-axf > .eb-im { max-width: none; }
+.eb-pane .eb-axf:has(> .eb-dimg) { max-width: 304px; }
+.eb-axy { position: absolute; left: -64px; top: 0; bottom: 0; width: 60px; }
+.eb-axx { position: absolute; left: 0; right: 0; top: 100%; height: 38px; }
+.eb-axy, .eb-axx { font: 11.5px var(--w-mono); color: var(--w-muted); }
+.eb-tky { position: absolute; right: 4px; transform: translateY(-50%); white-space: nowrap; }
+.eb-tky::after { content: ""; display: inline-block; width: 4px; height: 1px; background: var(--w-muted); margin-left: 3px; vertical-align: middle; }
+.eb-tkx { position: absolute; top: 3px; transform: translateX(-50%); white-space: nowrap; padding-top: 4px; }
+.eb-tkx::before { content: ""; position: absolute; top: 0; left: 50%; width: 1px; height: 4px; background: var(--w-muted); }
+.eb-axt { position: absolute; font: 12.5px var(--w-font); color: var(--w-text2); white-space: nowrap; }
+.eb-axt-x { left: 50%; bottom: 0; transform: translateX(-50%); }
+.eb-axt-y { left: 1px; top: 50%; writing-mode: vertical-rl; transform: translateY(-50%) rotate(180deg); }
+.eb-seen { font-size: 12.5px; color: var(--w-text2); margin-top: 4px; line-height: 1.4; }
