@@ -272,7 +272,31 @@ def _chopper_mode(ins):
     return mode, delta
 
 
+_MEAS = {}
+
+
 def measurements(folder):
+    """measurements_read, kept while the kernel runs as long as no file of the folder changes (names, sizes, times):
+    a page asked for it tens of times on opening, each time reading every file again (her question of 2026-12-16:
+    reopening a module took more than a minute)."""
+    import copy
+    import os
+    sig = []
+    for path in data_files(folder):
+        try:
+            st = os.stat(path)
+            sig.append((path, st.st_size, st.st_mtime_ns))
+        except OSError:
+            sig.append((path, None, None))
+    key = (os.path.abspath(folder), tuple(sig))
+    if key not in _MEAS:
+        if len(_MEAS) > 8:
+            _MEAS.clear()
+        _MEAS[key] = measurements_read(folder)
+    return copy.deepcopy(_MEAS[key])
+
+
+def measurements_read(folder):
     """The logbook of a folder, read from the data files themselves (as a user of ESS does: everything is in the
     file): one row per file, with its kind (dark: shutter closed; open beam: shutter open, sample stage far from 0;
     sample), title, duration, number of neutrons and the settings of the instrument during the measurement."""
