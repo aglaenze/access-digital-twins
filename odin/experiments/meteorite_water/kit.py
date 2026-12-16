@@ -3230,6 +3230,26 @@ def size_compare(M):
     return [(g["label"], g["d"], g["ratio"], g["kept"]) for g in grains]
 
 
+def _vslice_png(M, sp, half=0.5):
+    """The vertical slice of the tomography through a spot, at its depth z (±half mm in x and in the height y), seen
+    from the front: y against x (her request of 2026-12-16: beside the view from above, z against x). '' without a
+    tomography."""
+    import base64
+    try:
+        rec = reconstruction(M)
+    except ValueError:
+        return ""
+    try:                                   # (a picture missing never stops the bench)
+        v = rec.vertical(float(sp.get("z", 0.0)))                   # rows: y (bottom to top), columns: x
+        cx = np.abs(rec.mm - float(sp["x"])) <= half
+        cy = np.abs(rec.mm - float(sp["y"])) <= half
+        crop = v[np.ix_(cy, cx)]
+        lo, hi = np.percentile(crop, [2, 99.5])
+        return base64.b64encode(_png(crop, "gray", float(lo), float(hi))).decode()
+    except Exception:                      # noqa: BLE001
+        return ""
+
+
 def _slice_png(M, sp, half=0.5):
     """The slice of the tomography around a spot (±half mm), as a card shows it (Maja's cards have no picture): ''
     when there is no tomography."""
@@ -3552,7 +3572,8 @@ def color_lab(M):
                             cards=[dict(x=c["x"], y=c["y"], z=c.get("z", 0), ratio=round(c["sigma"] / c["matrix"], 2),
                                         png=c.get("png", ""), label=c.get("label", ""), who=c.get("who", ""),
                                         slice=c.get("png", "") or _slice_png(M, c),    # shown beside the cards
-                                        half=0.4 if c.get("png") else 0.5)             # its half width (mm)
+                                        half=0.4 if c.get("png") else 0.5,             # its half width (mm)
+                                        vslice=_vslice_png(M, c, 0.4 if c.get("png") else 0.5))   # seen from the front
                                    for c in cards],
                             pick=st.get("pick")))
     files = st.get("files")

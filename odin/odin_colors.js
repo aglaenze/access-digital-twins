@@ -92,8 +92,12 @@ function render({ model, el: root }) {
     const cd = cs[pick == null ? 0 : pick];
     if (cd && cd.slice) {
       const pv = el("div", { class: "cr-pv" }, box), h = cd.half || 0.5;
-      pv.insertAdjacentHTML("beforeend", axedImg("data:image/png;base64," + cd.slice, 120, [cd.x - h, cd.x + h], [(cd.z || 0) - h, (cd.z || 0) + h], "x (mm)", "z, depth (mm)"));
-      el("div", { class: "cr-pvc", html: `<b>Card ${(pick == null ? 0 : pick) + 1}</b> in its slice of the tomography, seen from above at the height y = ${cd.y.toFixed(2)} mm: your grain is the bright spot in the middle. The image is Σ, what each point <b>stops</b>: your grain stops more, so it is <b>bright</b>.` }, pv);
+      // seen from above (z against x) and, her request of 2026-12-16, seen from the front (y against x), the same point
+      const two = el("div", { class: "cr-pv2" }, pv);
+      const fig = (src, yb, yt, t) => { const f = el("div", { class: "cr-pvf" }, two); el("div", { class: "cr-pvt", text: t }, f); f.insertAdjacentHTML("beforeend", axedImg("data:image/png;base64," + src, 120, [cd.x - h, cd.x + h], yb, "x (mm)", yt)); };
+      fig(cd.slice, [(cd.z || 0) - h, (cd.z || 0) + h], "z, depth (mm)", `from above, at y = ${cd.y.toFixed(2)} mm`);
+      if (cd.vslice) fig(cd.vslice, [cd.y - h, cd.y + h], "y, height (mm)", `from the front, at z = ${(cd.z || 0).toFixed(2)} mm`);
+      el("div", { class: "cr-pvc", html: `<b>Card ${(pick == null ? 0 : pick) + 1}</b> in two slices of the tomography through the same point: seen <b>from above</b> (a horizontal slice, z against x) and <b>from the front</b> (a vertical slice, y against x, as the beam sees it at 0°). Your grain is the bright spot in the middle of both. The images are Σ, what each point <b>stops</b>: your grain stops more, so it is <b>bright</b>.` }, pv);
     }
   }
   drawCards();
