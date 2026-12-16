@@ -2987,11 +2987,7 @@ def grain_cards(M):
 
 def suspects_ruler(M):
     """The ruler of the ratios Σ / Σ(matrix): the suspects of Naver et al. above it, the student's cards below it."""
-    import ipywidgets as w
     from IPython.display import display
-    out = w.HTML()
-    btn = w.Button(description="Lay my cards on the ruler", icon="arrows-h", button_style="primary",
-                   layout=w.Layout(width="auto"))
 
     # the cards come on the ruler only when the student lays them (her remark of 2026-12-15: Maja's cards were
     # already there when the page opened at module 4); once laid, they stay laid (state "ruler_laid")
@@ -3019,16 +3015,51 @@ def suspects_ruler(M):
                        f"<text x='{X(r) + 13}' y='{yy + 4}' fill='var(--w-hl)' font-size='11'>{r:.2f}</text>")
         svg.append("<text x='490' y='246' fill='var(--w-text2)' font-size='12' text-anchor='middle'>Σ / Σ(matrix): above, the "
                    "suspects (Naver et al., Table S1); below, your cards</text></svg>")
-        out.value = "".join(svg) + ("" if _cards(M) else "<br><i>Keep cards above first.</i>")
+        return "".join(svg) + ("" if _cards(M) else "<br><i>Keep cards above first.</i>")
 
-    def lay(_=None):
-        if _cards(M):
+    # the click is handled in the browser (her remark of 2026-12-16: a long wait after the click): the ruler with the
+    # cards is drawn in advance and shown at once; Python saves the state afterwards, when the page has finished its
+    # work (a Python button waited behind the parts of the page still computing, as "Fold this module" did)
+    wd = _ruler_widget()(off=draw(False), on=draw(True), laid=bool(M._state().get("ruler_laid")) and bool(_cards(M)))
+
+    def laid(ch):
+        if ch["new"] and _cards(M):
             M._save_state(ruler_laid=True)
-        draw(True)
+            wd.on = draw(True)                       # the cards kept since the page opened
 
-    btn.on_click(lay)
-    display(w.VBox([btn, out]))
-    draw(bool(M._state().get("ruler_laid")) and bool(_cards(M)))
+    wd.observe(laid, "laid")
+    display(wd)
+
+
+_RULER = None
+
+
+def _ruler_widget():
+    """The button "Lay my cards on the ruler" and the ruler, the click handled in the browser."""
+    global _RULER
+    if _RULER is None:
+        import anywidget
+        import traitlets as t
+
+        class Ruler(anywidget.AnyWidget):
+            _esm = """
+            function render({ model, el }) {
+              const b = document.createElement("button");
+              b.className = "jupyter-widgets jupyter-button widget-button mod-primary";
+              b.style.cssText = "width:100%;margin:0 0 8px 0";
+              b.innerHTML = "<i class='fa fa-arrows-h'></i> Lay my cards on the ruler";
+              const out = document.createElement("div");
+              const draw = () => { out.innerHTML = model.get(model.get("laid") ? "on" : "off"); };
+              b.onclick = () => { model.set("laid", true); model.save_changes(); draw(); };
+              model.on("change:on", draw); model.on("change:laid", draw);
+              el.append(b, out); draw();
+            }
+            export default { render };"""
+            off = t.Unicode("").tag(sync=True)
+            on = t.Unicode("").tag(sync=True)
+            laid = t.Bool(False).tag(sync=True)
+        _RULER = Ruler
+    return _RULER
 
 
 def _grain_size(shape, n=20000):
