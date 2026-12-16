@@ -782,6 +782,9 @@ function modSync(block) {
   const all = block.querySelector("input[data-tickall]");      // (her request of 2026-12-08: tick or untick all)
   if (all) { all.checked = on.length === ticks.length; all.indeterminate = on.length > 0 && on.length < ticks.length; }
   modOff[block.dataset.exp] = new Set(ticks.filter((i) => !i.checked).map((i) => i.dataset.tick));
+  // a tile unticked is grayed at once, not only when the window is drawn again (her question of 2026-12-16: tiles
+  // unticked earlier turned gray on "Start again")
+  ticks.forEach((i) => { const t = i.closest(".mw-tile"); if (t) t.classList.toggle("off", !i.checked); });
   b.dataset.mods = on.map((i) => i.dataset.tick).join(",");
   b.dataset.label = `${b.dataset.base} · ${on.length === ticks.length ? (ticks.length > 1 ? "all modules" : "M" + on[0].dataset.n) : on.map((i) => "M" + i.dataset.n).join(" ")}`;
   b.disabled = !on.length;
