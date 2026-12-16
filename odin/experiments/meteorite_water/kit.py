@@ -2307,7 +2307,7 @@ CHARACTERS = {
                         face=_FACE.format(bg="#EDE7F6", shirt="#5B4B8A", hair="#4A4A4A"), color="#5B4B8A"),
 }
 CHAR_CSS = """<style>
-.ch {display:flex; gap:12px; align-items:flex-start; margin:10px 0; max-width:980px}
+.ch {display:flex; gap:12px; align-items:flex-start; margin:10px 0}   /* no width cap: the whole page on a large screen (2026-12-16) */
 .ch-av {flex:0 0 58px; filter:drop-shadow(0 2px 4px rgba(0,0,0,.18))}
 .ch-b {position:relative; background:#fff; border:1px solid #D5D9D1; border-radius:14px; padding:9px 14px;
   line-height:1.55; box-shadow:0 2px 8px rgba(0,0,0,.06)}
