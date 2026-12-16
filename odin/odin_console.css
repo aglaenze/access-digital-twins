@@ -754,3 +754,14 @@ html[data-theme="dark"] {
 /* the card in two slices: from above and from the front (her request of 2026-12-16) */
 .cr-pv2 { display: flex; gap: 14px; flex: none; }
 .cr-pvt { font-size: 12px; color: var(--w-text2); margin-bottom: 2px; text-align: center; padding-left: 40px; }
+/* panel C of the color room: the plot, then the cursor and the scales on its right (her remark of 2026-12-16) */
+.cr-fitg { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: center; }
+.cr-fitg > svg { max-width: 820px; width: 100%; justify-self: center; }
+.cr-fitside .cr-cur { margin-top: 0; flex-direction: column; align-items: flex-start; gap: 4px; }
+.cr-fitside .cr-hint { margin-left: 0; }
+.cr-fitside .cr-fitctl { gap: 12px; margin-top: 12px; }
+.cr-fitside .cr-krow { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
+.cr-fitside .cr-krow > input { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+.cr-fitside .cr-krow > .cr-kv { grid-column: 1 / -1; grid-row: 3; }
+.cr-fitside .cr-krow > button { grid-column: 2; grid-row: 1; }
+@media (max-width: 1000px) { .cr-fitg { grid-template-columns: 1fr; } }

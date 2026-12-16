@@ -262,9 +262,12 @@ function render({ model, el: root }) {
   const svP = sv("svg", { viewBox: "0 0 600 230", class: "cr-svg cr-prof" }, a2);
   const noteB = el("div", { class: "st-note" }, a2);
   const a3 = el("div", { class: "bp-p cr-fitp" }, ana); el("div", { class: "bp-h", text: "C · The contrast against the wavelength, and the two suspects" }, a3);
-  const svF = sv("svg", { viewBox: "0 0 1000 330", class: "cr-svg" }, a3);
-  const curTxt = el("div", { class: "cr-cur" }, a3);
-  const fitCtl = el("div", { class: "cr-fitctl" }, a3);
+  // the plot on the left, the cursor and the two scales in a column on its right (her remark of 2026-12-16: too wide)
+  const fitG = el("div", { class: "cr-fitg" }, a3);
+  const svF = sv("svg", { viewBox: "0 0 1000 330", class: "cr-svg" }, fitG);
+  const fitSide = el("div", { class: "cr-fitside" }, fitG);
+  const curTxt = el("div", { class: "cr-cur" }, fitSide);
+  const fitCtl = el("div", { class: "cr-fitctl" }, fitSide);
   let curL = 5.0;                                   // the cursor: drag it on the plot to read the curves at any λ
   const fromX = (ev) => { const r = svF.getBoundingClientRect(); return Math.max(1, Math.min(8, Math.round(20 * (1 + 7 * ((ev.clientX - r.left) * 1000 / r.width - 70) / 915)) / 20)); };
   let dragging = false;
