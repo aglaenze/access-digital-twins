@@ -101,7 +101,7 @@ function render({ model, el: root }) {
   };
   let px = 128, t = 3600;
   row("Pixels", segs([[128, "128 (110 µm)"], [64, "64 (220 µm)"]], px, (v) => { px = v; advise(); }), "", false);
-  row("Exposure", segs([[1800, "30 min"], [3600, "1 h"], [7200, "2 h"]], t, (v) => { t = v; advise(); }), "for the rock, and as long for the open beam (two images: the transmission is their ratio)", false);
+  row("Exposure", segs([[1800, "30 min"], [3600, "1 h"], [7200, "2 h"]], t, (v) => { t = v; advise(); }), "for the rock, and as long for the open beam (two images: the transmission is their ratio; no dark: the Timepix3 counts neutrons one by one and adds no signal of its own)", false);
   // the angle of the rock (her request of 2026-12-16: a radiograph adds everything on the line of the beam; the
   // student chooses, with the tomography, an angle where the grain is alone)
   let ang = c.angle || 0;
