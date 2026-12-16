@@ -8,6 +8,7 @@
   * so_far_figure(M, module): the figure of the "So far" box of a module.
 """
 import base64
+import time
 import json
 import os
 import re
@@ -190,6 +191,10 @@ def _show(say, odin, kind, caption):
         fn(base64.b64encode(_png(img, "gray", 0.0, _SHOWN["hi"])).decode(), caption)
     except Exception:                                    # noqa: BLE001 (an image not shown never stops the catch-up)
         pass
+    if kind in ("dark", "open beam"):
+        # the dark takes no computing time: its line and image were replaced at once by those of the open beam (her
+        # remark of 2026-12-16: "the message of Maja taking the dark never appears"); each stays 2 s on screen
+        time.sleep(2.0)
 
 
 _KIND_SAID = {"dark": "the dark: shutter closed, only the noise of the camera",
@@ -287,6 +292,9 @@ def make(M, key, say):
         _, have_o, have_d = images_of(M, setup_key(s))
         for kind, have in (("dark", have_d), ("open beam", have_o)):
             if have:
+                # said, not skipped in silence (her question of 2026-12-16: "does Maja not take the dark?")
+                say(f"Maja already has {_KIND_NOW[kind]} of this setup in your folder: she reuses it.")
+                time.sleep(2.0)
                 continue
             _starting(say, kind, setup_text(s))
             odin.move(choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="closed" if kind == "dark" else "open",
@@ -3530,7 +3538,7 @@ def color_lab(M):
         rate = _color_rate(M, s)
     except Exception:                              # noqa: BLE001 (Maja then gives no number)
         rate = None
-    wd = ColorRoom(ctx=dict(maja=dict(face=char.get("face", ""), color=char.get("color", "#C97A3A")), los=los,
+    wd = ColorRoom(ctx=dict(maja=dict(face=char.get("face", ""), color=char.get("color", "#C97A3A")), los=los, los_angles=LOS_ANGLES,
                             angle=float(st.get("angle", 0.0)),
                             px_setup=int(s["px"]), grain_mm=0.3, rate=rate,
                             cards=[dict(x=c["x"], y=c["y"], z=c.get("z", 0), ratio=round(c["sigma"] / c["matrix"], 2),
@@ -3609,7 +3617,7 @@ def _color_rate(M, s):
     return _RATE[key]
 
 
-LOS_ANGLES = list(range(0, 180, 15))
+LOS_ANGLES = [int(a) for a in ANGLES]      # every angle of the tomography (her request of 2026-12-16), not every 15°
 
 
 def _angle_index(los, angle):

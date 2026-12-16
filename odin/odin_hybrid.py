@@ -529,13 +529,15 @@ class HybridModel:
         Tm = np.ones(X.size)
         if transmission is not None and hasattr(transmission, "thickness"):     # a sample on thickness maps
             L = transmission.thickness(X, Y)
-            Tm = np.zeros(X.size)
-            for lk, wk in zip(lc, wl):
-                mu = np.zeros(X.size)
-                for key, Lm in L.items():
-                    mu += float(transmission.sigma(key, lk)) * Lm
-                Tm += wk * np.exp(-mu)
-            Tm /= wl.sum()
+            # only the pixels the sample crosses (T = 1 elsewhere): the rays outside the piece were most of the time
+            # of a tomography of 90 projections (2026-12-16); (pixels x materials) @ (materials x λ) for the others
+            Tm = np.ones(X.size)
+            keys = [k for k in L if np.any(L[k])]
+            if keys:
+                Lm = np.array([L[k] for k in keys]).T
+                hit = np.flatnonzero(Lm.any(axis=1))
+                Sm = np.array([[float(transmission.sigma(k, lk)) for lk in lc] for k in keys])
+                Tm[hit] = np.exp(-(Lm[hit] @ Sm)) @ wl / wl.sum()
         elif transmission is not None:
             Tm = sum(wk * transmission(X, Y, np.full(X.size, lk)) for lk, wk in zip(lc, wl)) / wl.sum()
         mean = (wl.sum() * t_exp * beam_factor * f * Tm).reshape(bins, bins)

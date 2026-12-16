@@ -175,4 +175,22 @@ function render({ model, el: root }) {
   if (st.sigma != null) { inp.value = String(st.sigma); if (typedOk()) sigMsg.innerHTML = "<span class='wm-ok'>✓ that is the Σ of the card</span>"; }
   update();
 }
+// the figures never grow past 1.3 times their drawing (her remark of 2026-12-16: on a large screen, with the frames on
+// the whole width, the plots and their text were huge); the frame keeps the width, the figure is centered in it. Once
+// per page, whichever widget loads first (the same lines in every odin_*.js with figures).
+if (typeof window !== "undefined" && !window.__twinSvgCap) {
+  window.__twinSvgCap = true;
+  const capSvg = (s) => {
+    if (s.dataset.capped || s.getAttribute("preserveAspectRatio") === "none" || s.getAttribute("width")) return;
+    const w = parseFloat((s.getAttribute("viewBox") || "").split(/[ ,]+/)[2]);
+    if (!w || getComputedStyle(s).maxWidth !== "none") return;
+    s.dataset.capped = "1";
+    s.style.maxWidth = Math.round(1.3 * w) + "px";
+    s.style.marginLeft = s.style.marginRight = "auto";
+  };
+  const scan = (n) => { if (n.nodeType !== 1) return; if (n.matches("svg[viewBox]")) capSvg(n); n.querySelectorAll("svg[viewBox]").forEach(capSvg); };
+  const start = () => { scan(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(scan))).observe(document.body, { childList: true, subtree: true }); };
+  if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+}
+
 export default { render };

@@ -131,7 +131,9 @@ function render({ model, el: root }) {
   // student chooses, with the tomography, an angle where the grain is alone)
   let ang = c.angle || 0;
   const aBox = el("div", { class: "cr-seg cr-ang" });
-  const aIn = el("input", { type: "range", min: "0", max: "165", step: "15", value: String(ang) }, aBox);
+  // the angles of the tomography (her request of 2026-12-16: any of the 90, not every 15°)
+  const AS = ((model.get("ctx") || {}).los_angles) || [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165];
+  const aIn = el("input", { type: "range", min: String(AS[0]), max: String(AS[AS.length - 1]), step: String(AS[1] - AS[0]), value: String(ang) }, aBox);
   const aOut = el("b", { class: "cr-angv" }, aBox);
   row("Angle of the rock", aBox, "choose it below, with your tomography", false);
   const losP = el("div", { class: "cr-los" }, set);
@@ -350,7 +352,7 @@ function render({ model, el: root }) {
           <rect x="${W - 30}" y="${sy - 6}" width="8" height="${sh + 12}" fill="var(--w-text2)"/>
           <text x="${W - 26}" y="${sy - 12}" text-anchor="middle" font-size="11" fill="var(--w-text2)">camera</text>
         </svg>
-        <div class="cr-whyimg">${axedImg(cv.toDataURL(), 150, [u0, u1], [y0, y1], "across the beam (mm)", "height y (mm)")}<div class="cap"><b>Here</b>: a <b>radiograph</b> at ${ang}°, all colors together (3 × 3 pixels), your grain in the middle. The image is what <b>passes through</b> the whole piece: the same grain is a <b>shadow</b>, darker, and a faint one.</div></div>
+        <div class="cr-whyimg">${axedImg(cv.toDataURL(), 150, [u0, u1], [y0, y1], "x, across the beam (mm)", "height y (mm)")}<div class="cap"><b>Here</b>: a <b>radiograph</b> at ${ang}°, all colors together (3 × 3 pixels), your grain in the middle. The image is what <b>passes through</b> the whole piece: the same grain is a <b>shadow</b>, darker, and a faint one.</div></div>
       </div>
       <div style="margin-top:10px;font-size:14px;line-height:1.55;color:var(--w-text)">The tomography separates the points of the piece; a radiograph adds them along the beam. The neutrons through your grain cross ${L} mm of rock${at}, of which only about ${d} mm of grain, so they are only a little fewer:
       T<sub>grain</sub> / T<sub>rock</sub> = e<sup>−(Σ<sub>grain</sub> − Σ<sub>matrix</sub>) d</sup> ≈ 1 − (Σ<sub>grain</sub> − Σ<sub>matrix</sub>) d${sg > sm ? ` = 1 − (${sg.toFixed(2)} − ${sm.toFixed(2)}) cm⁻¹ × ${(d / 10).toFixed(2)} cm ≈ 1 − ${dc.toFixed(1)} %` : ""}.
@@ -460,7 +462,7 @@ function render({ model, el: root }) {
         sv("line", { x1: xx, x2: xx, y1: AB, y2: AB + 5, stroke: "var(--w-muted)" }, gP);
         sv("text", { x: xx, y: B + 18, "text-anchor": "middle", class: "cr-tk", text: uOf(c0).toFixed(2) }, gP);
       }
-      sv("text", { x: (L + R) / 2, y: B + 38, "text-anchor": "middle", class: "cr-ax", text: `across the beam (mm), along the dotted row of the image, at y = ${uOf(D.iy).toFixed(2)} mm` }, gP);
+      sv("text", { x: (L + R) / 2, y: B + 38, "text-anchor": "middle", class: "cr-ax", text: `x, across the beam (mm), along the dotted row of the image, at y = ${uOf(D.iy).toFixed(2)} mm` }, gP);
       sv("text", { x: 16, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 16 ${(T + B) / 2})`, text: "T / T of the rock − 1 (%)" }, gP);
       for (let b = 0; b < nb; b++) {
         const d = ys[b].map((v, i) => isFinite(v) ? `${i && isFinite(ys[b][i - 1]) ? "L" : "M"}${colX(cols[i]).toFixed(1)},${Y(Math.max(lo, Math.min(hi, v))).toFixed(1)}` : "").join("");
@@ -548,4 +550,22 @@ function render({ model, el: root }) {
   model.on("change:status", () => { stat.textContent = model.get("status") || ""; });
   fromData();
 }
+// the figures never grow past 1.3 times their drawing (her remark of 2026-12-16: on a large screen, with the frames on
+// the whole width, the plots and their text were huge); the frame keeps the width, the figure is centered in it. Once
+// per page, whichever widget loads first (the same lines in every odin_*.js with figures).
+if (typeof window !== "undefined" && !window.__twinSvgCap) {
+  window.__twinSvgCap = true;
+  const capSvg = (s) => {
+    if (s.dataset.capped || s.getAttribute("preserveAspectRatio") === "none" || s.getAttribute("width")) return;
+    const w = parseFloat((s.getAttribute("viewBox") || "").split(/[ ,]+/)[2]);
+    if (!w || getComputedStyle(s).maxWidth !== "none") return;
+    s.dataset.capped = "1";
+    s.style.maxWidth = Math.round(1.3 * w) + "px";
+    s.style.marginLeft = s.style.marginRight = "auto";
+  };
+  const scan = (n) => { if (n.nodeType !== 1) return; if (n.matches("svg[viewBox]")) capSvg(n); n.querySelectorAll("svg[viewBox]").forEach(capSvg); };
+  const start = () => { scan(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(scan))).observe(document.body, { childList: true, subtree: true }); };
+  if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+}
+
 export default { render };
