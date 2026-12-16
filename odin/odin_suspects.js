@@ -73,6 +73,24 @@ function render({ model, el: root }) {
   const titles = ["What stops the neutrons", "The thickness trap", "Change the color"];
   const tb = titles.map((t, k) => { const b = el("button", { class: "su-step", html: `<i>${k + 1}</i>${t}` }, tabs); b.onclick = () => { step = k + 1; draw(); }; return b; });
   const goal = el("div", { class: "su-goal" }, root);
+  // the goal of each step, the box as tall as the tallest (her remark of 2026-12-16: the bar of the wavelength below
+  // it moved from one tab to the next): each text is put in once and measured, before the browser paints
+  const GOALS = ["<b>Your goal:</b> see <i>how</i> each material stops neutrons. Move the wavelength and watch the bars.",
+    "<b>Your goal:</b> in the image at 7 Å, make the grain of salt <b>exactly as dark</b> as the grain of hydrogen, by choosing its thickness.<div class='su-why'><i>Why 7 Å?</i> The choice is <b>arbitrary</b>: any wavelength would do, and 4 Å or 1.8 Å would lead to the same conclusion. 7 Å, in the red band, is where both grains are darkest, so the trap shows best.</div>",
+    "<b>Your goal:</b> the two grains are equally dark at 7 Å. Move to <b>short wavelengths</b>: do they stay alike?"];
+  let gw = 0, gh = 0;
+  function fitGoal() {
+    const w = goal.clientWidth;
+    if (w && Math.abs(w - gw) >= 4) {
+      const now = goal.innerHTML;
+      goal.style.minHeight = ""; gh = 0;
+      for (const g of GOALS) { goal.innerHTML = g; gh = Math.max(gh, goal.offsetHeight); }
+      goal.innerHTML = now; gw = w;
+    }
+    goal.style.boxSizing = "border-box";
+    goal.style.minHeight = gh ? `${gh}px` : "";
+  }
+  new ResizeObserver(() => fitGoal()).observe(goal);              // (measured again only when the width changes)
   const body = el("div", { class: "su-body" }, root);
   const nav = el("div", { class: "su-nav" }, root);
 
@@ -108,7 +126,7 @@ function render({ model, el: root }) {
     tb.forEach((b, k) => { b.classList.toggle("on", k + 1 === step); b.classList.toggle("done", k + 1 < step || (k === 1 && matched)); });
     body.innerHTML = ""; nav.innerHTML = "";
     if (step === 1) {
-      goal.innerHTML = "<b>Your goal:</b> see <i>how</i> each material stops neutrons. Move the wavelength and watch the bars.";
+      goal.innerHTML = GOALS[0]; fitGoal();
       slider(body, false);
       const g = el("div", { class: "su-g2" }, body);
       const p1 = el("div", { class: "bp-p" }, g); el("div", { class: "bp-h", text: `At ${L.toFixed(1)} Å: how much each removes (Σ, cm⁻¹)` }, p1);
@@ -134,7 +152,7 @@ function render({ model, el: root }) {
       const b = el("button", { class: "su-next", text: "Next: can one image tell them apart? →" }, nav); b.onclick = () => { step = 2; draw(); };
     } else if (step === 2) {
       // the reference wavelength said to be arbitrary (her request of 2026-12-15)
-      goal.innerHTML = "<b>Your goal:</b> in the image at 7 Å, make the grain of salt <b>exactly as dark</b> as the grain of hydrogen, by choosing its thickness.<div class='su-why'><i>Why 7 Å?</i> The choice is <b>arbitrary</b>: any wavelength would do, and 4 Å or 1.8 Å would lead to the same conclusion. 7 Å, in the red band, is where both grains are darkest, so the trap shows best.</div>";
+      goal.innerHTML = GOALS[1]; fitGoal();
       slider(body, true);
       const g = el("div", { class: "su-g2" }, body);
       const p1 = el("div", { class: "bp-p" }, g); el("div", { class: "bp-h", text: "Two grains in the rock, seen at 7 Å" }, p1);
@@ -153,7 +171,7 @@ function render({ model, el: root }) {
       else { const h = el("button", { class: "bp-seg", text: "Do it for me" }, nav); h.onclick = () => { dSalt = dMatch; matched = true; draw(); }; }
     } else {
       const dB = matched ? dSalt : dMatch;
-      goal.innerHTML = "<b>Your goal:</b> the two grains are equally dark at 7 Å. Move to <b>short wavelengths</b>: do they stay alike?";
+      goal.innerHTML = GOALS[2]; fitGoal();
       slider(body, false);
       const g = el("div", { class: "su-g2" }, body);
       const p1 = el("div", { class: "bp-p" }, g); el("div", { class: "bp-h", text: `The same two grains, at ${L.toFixed(1)} Å` }, p1);
