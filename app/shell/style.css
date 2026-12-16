@@ -396,3 +396,52 @@ dialog { background: var(--card); color: var(--text); }
   background: transparent; color: var(--on-ink2); font-size: 13.5px; white-space: nowrap; }
 .tour-btn:hover { background: var(--ink2); }
 .tour-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+
+/* ---- the window of a request, or of the introduction (her request of 2026-12-16): everything about it, its modules
+   as tiles, the options of their page, then its other way in under a separator */
+dialog.mw-dlg { width: min(1280px, 94vw); max-width: none; max-height: 92vh; padding: 0; border: 0; border-radius: 16px; background: var(--card); color: var(--text); overflow-y: auto; }
+dialog.mw-dlg::backdrop { background: rgba(27, 31, 36, .55); }
+.mw-dc { padding: 26px 30px; }
+.mw-x { position: sticky; top: 12px; float: right; margin: 12px 14px 0 0; width: 38px; height: 38px; border-radius: 19px; border: 1px solid var(--line2); background: var(--card); color: var(--text); font-size: 17px; cursor: pointer; z-index: 2; }
+.mw-who { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
+.mw-who b { color: var(--text); }
+.mw-ref { font: 600 13px var(--mono); }
+.mw-title { font-size: 26px; margin: 8px 0 2px; }
+.mw-tech { font-size: 14px; color: var(--muted); }
+.mw-body .b-mission { background: var(--mission-bg); border-left: 4px solid var(--amber); border-radius: 8px; padding: 10px 14px; margin: 14px 0 0; font-size: 14.5px; }
+.mw-body .t-lines { margin-top: 14px; }
+.mw-sec { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 18px 0 10px; font-size: 16px; }
+.mw-note { font-size: 13.5px; color: var(--muted); }
+.mw-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.mw-tile { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px 11px; display: flex; flex-direction: column; gap: 7px; }
+.mw-tile.off { opacity: .55; }
+.mw-th { display: flex; gap: 10px; align-items: flex-start; }
+.mw-n { width: 28px; height: 28px; border-radius: 14px; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
+.mw-tt { font-weight: 700; font-size: 15.5px; line-height: 1.25; }
+.mw-meta { font-size: 13px; color: var(--muted); }
+.mw-state { margin-left: 6px; font-size: 12.5px; font-weight: 600; padding: 1px 8px; border-radius: 20px; background: var(--mission-bg); color: var(--mission); white-space: nowrap; }
+.mw-state.dn { background: var(--teal-l); color: var(--teal); }
+.mw-goal { font-size: 14px; line-height: 1.45; }
+.mw-bar { height: 5px; border-radius: 3px; background: var(--soft); overflow: hidden; } .mw-bar i { display: block; height: 100%; background: var(--amber); }
+.mw-foot { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; flex-wrap: wrap; }
+.mw-pick { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.mw-pick input { width: 16px; height: 16px; accent-color: var(--ink); }
+.mw-dlg .btn.sm { height: 30px; font-size: 13px; padding: 0 10px; }
+.mw-go { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+.mw-go .btn.go { height: 42px; font-size: 15px; padding: 0 18px; }
+.mw-other { margin-top: 18px; border-top: 1px solid var(--line); }      /* the separator: under the button of the page */
+/* the options of the page: cards of the same width, each choice a row of equal buttons on the whole card */
+.mw-opts { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 0 0 14px; font-size: 14px; color: var(--text); font-family: inherit; }
+.mw-oh { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.mw-oh b { font-size: 15px; } .mw-oh span { color: var(--muted); font-size: 13px; }
+.mw-ocards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.mw-oc { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.mw-ot { font-weight: 700; font-size: 14px; }
+.mw-oi { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.mw-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; }
+.mw-seg label { margin: 0; cursor: pointer; display: flex; } .mw-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.mw-seg span { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px 8px; font-size: 13px; border-left: 1px solid var(--line2); background: var(--card); color: var(--text); }
+.mw-seg label:first-child span { border-left: 0; }
+.mw-seg input:checked + span { background: var(--text); color: var(--card); font-weight: 600; }
+.mw-seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
+#intro:has(.ib-badge) { cursor: pointer; }

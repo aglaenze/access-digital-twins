@@ -365,6 +365,8 @@ function pref(k, v) {               // a choice of this student, kept on this co
 function currentLevel() {
   const l = pref("level");
   if (l === "all" && !(user && user.teacher)) return null;
+  // a teacher is never asked for a grade: every level at once (her remark of 2026-12-16)
+  if (!ROLES[l] && user && user.teacher) return "all";
   return ROLES[l] ? l : null;
 }
 
@@ -452,7 +454,6 @@ function requestCards(ex, lvl) {
 }
 
 let cards = [];          // the requests of the table now shown
-let wideRequests = false;      // the teacher's Full width, never remembered from one opening to the next
 function renderCatalogue() {
   if (!catalogue) return;
   const c = catalogue;
@@ -461,24 +462,10 @@ function renderCatalogue() {
   if (instr && !count(instr)) instr = null;
   $("#pane-cat").classList.toggle("noinst", !instr);
   $("#req-filter").innerHTML = "";
-  // Teacher, All levels: the table of the requests can take the whole width (the hall, the beam and the clients folded
-  // away; her request of 2026-11-30); never without an instrument (the hall is where it is chosen)
-  const wide = !!instr && lvl === "all" && wideRequests;     // (for this session only: Two columns at each opening, 2026-12-08)
+  // (no "Full width" any more: the details of a request open in a window, her request of 2026-12-16)
   const catMain = $("#pane-cat").querySelector("main.cat");
-  if (catMain) catMain.classList.toggle("wide", wide);
-  // the head of the table sticks just under the bar of the requests (style.css, Full width): its height, measured
-  if (catMain && wide) requestAnimationFrame(() => { const t = catMain.querySelector(".req-top"); if (t) catMain.style.setProperty("--reqtop-h", t.offsetHeight + "px"); });
-  let wb = $("#req-wide");
-  if (instr && lvl === "all") {
-    if (!wb) {
-      wb = document.createElement("button");
-      wb.id = "req-wide"; wb.type = "button"; wb.className = "req-wide";
-      $("#req-count").after(wb);
-    }
-    wb.textContent = wide ? "⇤ Two columns" : "⇔ Full width";
-    wb.title = wide ? "Show the hall, the beam and the clients again" : "The table of the requests on the whole width";
-    wb.onclick = () => { wideRequests = !wide; renderCatalogue(); };
-  } else if (wb) wb.remove();
+  if (catMain) catMain.classList.remove("wide");
+  if ($("#req-wide")) $("#req-wide").remove();
   if (!instr) {            // nothing chosen yet: the hall, the beam and the clients; on the right, how to choose
     cards = [];
     renderHall(count, lvl);
@@ -509,13 +496,18 @@ function renderCatalogue() {
   renderMentor(intro, lvl);
   $("#intro").innerHTML = intro ? introBar(intro) : "";
   const live = cards.filter((x) => x.live);
-  $("#req-title").textContent = lvl === "all" ? `Every request on ${I.name}` : `Requests for ${I.name}`;
+  $("#req-title").textContent = lvl === "all" ? "" : `Requests for ${I.name}`;     // (teacher: no title, no filter; 2026-12-16)
   $("#req-count").textContent = lvl && lvl !== "all" ? `${live.filter((x) => x.p.submitted || x.p.status === "done").length} / ${live.length} answered` : "";
   if (!lvl) gradePicker();
   else if (lvl === "all") renderTeacher(rest);
   else renderTable(lvl);
   renderFree(lvl);
-  $("#intro").querySelectorAll("[data-act]").forEach((b) => b.onclick = () => act(b.dataset));
+  // the introduction in modules: a click anywhere on its bar opens its window (its modules, their details); her
+  // request of 2026-12-16: the window, not the page at once
+  $("#intro").onclick = null;
+  if (intro && intro.modular) $("#intro").onclick = (ev) => { ev.preventDefault(); const k = intro.instrument;
+    openWindow(() => introHtml(catalogue.exercises.find((x) => x.instrument === k && x.kind === "introduction") || intro)); };
+  else $("#intro").querySelectorAll("[data-act]").forEach((b) => b.onclick = () => act(b.dataset));
 }
 
 // the hall: the target, the beamlines in their real directions; the instruments of the twin are buttons at the end
@@ -565,7 +557,7 @@ function renderMentor(intro, lvl) {
     : (((intro.modes || {}).all || {}).progress || { status: "new" });
   const next = cards.find((x) => x.next), live = cards.filter((x) => x.live);
   let msg;
-  if (lvl === "all") msg = `Teacher view: every request on ${I.name}, at every level. Click a row for its ways in; the chips above the table choose the levels shown.`;
+  if (lvl === "all") msg = `Teacher view: every request on ${I.name}, at every level. Click a request, or the introduction, to open everything about it: its modules, its options, its other ways in.`;
   else if (ip.status === "new") msg = `Welcome on ${I.name}! Start with the introduction just below: it shows how the instrument works. Then the requests are yours.`;
   else if (!lvl) msg = "Choose your grade in the team: the requests, and the way you work on them, follow from it.";
   else if (next) msg = `${next.s.client || "A client"} is waiting for your answer: “${next.e.title}” ` +
@@ -592,7 +584,7 @@ function introBar(e) {
       instrument: e.instrument, duration: fmtMinutes(total), data,
       badge: !started ? ["start", "START HERE ›"] : ["cont", done ? "OPEN AGAIN ›" : "CONTINUE ›"], again: false,
       state: done ? "done ✓" : started ? `started · ${pct} %` : "",
-    }).replace(/data-act="open"/g, 'data-act="module"') + modularBlock(e, "intro");
+    }).replace(/data-act="open"/g, 'data-act="module"');
   }
   const p = m.progress || { status: "new", text: "Not started", pct: 0 };
   return CV.introBar({
@@ -723,6 +715,7 @@ function modOptions(X, lvl) {          // the options of the pages: the grade's,
 function modularBlock(e, lvl) {
   const X = e.modular;
   if (!X || !lvl) return "";
+  if (lvl === "all" || lvl === "intro") return moduleTiles(e, lvl);
   const teacher = lvl === "all", sel = modOptions(X, lvl), mods = X.modules.filter((m) => sel.modules.includes(m.id));
   const total = mods.reduce((a, m) => a + modMin(m, sel.options), 0);
   const off = modOff[X.id] || new Set();             // the modules unticked (all ticked by default)
@@ -774,7 +767,7 @@ function beamtimeBlock(X, lvl) {
   return `<div class="bt-block"><span class="new-tag">New: beamtime</span><span class="bt-txt"><b>Beamtime, proposal ${esc(B.proposal)}</b>
       <small>As a free beamtime, on the accepted proposal of this request: read it, the sample is mounted, the rest is yours.</small></span>
     <button class="btn go" data-act="file" data-file="${esc(B.page)}" data-kind="page" data-proposal="${esc(B.proposal)}"
-      data-label="${esc(label)}">Open the beamtime ›</button></div>`;
+      data-label="${esc(label)}">Open ›</button></div>`;
 }
 // the goal of a module, its texts "[[m3: if module 3 is in the page || if not]]" (module_page.py) read as when every
 // module is in the page, the default (they showed raw in the catalogue, her screenshot of 2026-12-16)
@@ -819,20 +812,16 @@ document.addEventListener("toggle", (e) => {           // (toggle does not bubbl
 // ---- the teacher view ("All levels", mockup C of 2026-11-26): the students' table, each request with the chips of
 // its levels (and their durations); a click opens one line per level with its ways in. Above the table, the levels
 // shown (chips and lines): all, BSc, MSc or beamtime.
-const T_LEVELS = [["all", "All levels"], ["bsc", "BSc"], ["msc", "MSc"], ["beamtime", "Beamtime"], ["modules", "Modules"]];
 const CHIP = { bsc: "BSC", msc: "MSC", beamtime: "BT" };
 const GRADE_OF = { bsc: "Trainee", msc: "Method scientist", beamtime: "Lead scientist" };
 function durShort(d) {            // "2 hours" -> "2H", "1 day" -> "1D", "about 45 min" -> "45MIN"
   const m = /(\d+(?:[.,]\d+)?)\s*(hour|hr|h|day|d|min)/i.exec(d || "");
   return m ? m[1] + ({ hour: "H", hr: "H", h: "H", day: "D", d: "D", min: "MIN" })[m[2].toLowerCase()] : "";
 }
-function teacherFilter() { const f = pref("tfilter"); return T_LEVELS.some(([k]) => k === f) ? f : "all"; }
 function renderTeacher(rest) {
-  const c = catalogue, f = teacherFilter();
-  const shown = (k) => k !== "all" && (f === "all" || f === k);
-  $("#req-filter").innerHTML = `<span class="tf" role="group" aria-label="Levels shown">${T_LEVELS.map(([k, l]) =>
-    `<button type="button" data-tf="${k}" class="${k === f ? "on" : ""}" aria-pressed="${k === f}">${l}</button>`).join("")}</span>`;
-  $("#req-filter").querySelectorAll("[data-tf]").forEach((b) => b.onclick = () => { pref("tfilter", b.dataset.tf); renderCatalogue(); });
+  const c = catalogue;
+  const shown = (k) => k !== "all";       // every level (no filter of the levels: her remark of 2026-12-16)
+  $("#req-filter").innerHTML = "";
   // one row per exercise, numbered along the thread of its first client (as the students' table)
   const rows = rest.map((e) => {
     const all = Array.isArray(e.story) ? e.story : e.story ? [e.story] : [];
@@ -840,8 +829,6 @@ function renderTeacher(rest) {
     return { e, t: (st && st.thread) || "instrument", client: st && st.client, froms: fromsOf(all), key: e.dir || "planned:" + e.title };
   });
   for (const t of Object.keys(PREFIX)) rows.filter((r) => r.t === t).forEach((r, i) => { r.num = i + 1; });
-  const sel = openReq[`${instr}:all`];
-  const openKey = rows.some((r) => r.key === sel) ? sel : null;
   const chip = (k, m) => {
     const p = m.progress || {};
     const done = p.submitted || p.status === "done";
@@ -850,7 +837,7 @@ function renderTeacher(rest) {
   const html = rows.map((r) => {
     const { e } = r, planned = e.status === "planned";
     const modes = Object.entries(e.modes || {}).filter(([k, m]) => shown(k) && !m.modular);   // (modules only: the chip below)
-    const X = shown("modules") && e.modular;          // the modular version (modules.py): one chip, its modules
+    const X = e.modular;          // the modular version (modules.py): one chip, its modules
     const modChip = X ? (() => {
       const ps = X.modules.map((m) => m.progress || {}), done = ps.filter((p) => p.submitted || p.status === "done").length;
       const mins = X.modules.reduce((a, m) => a + modMin(m, modOptions(X, "all").options), 0);
@@ -858,30 +845,125 @@ function renderTeacher(rest) {
     })() : "";
     const last = planned ? `<span class="r-st">${e.later ? "LATER" : "IN PREPARATION"}</span>`
       : `<span class="lv-chips">${modes.map(([k, m]) => chip(k, m)).join("") + modChip || '<span class="lv-none">not at this level</span>'}</span>`;
-    const open = r.key === openKey;
     return CV.row({ key: r.key, thread: r.t, num: r.num, refSub: e.number !== undefined ? `Ex. ${e.number}` : "", froms: r.froms,
       client: (c.threads[r.t] || {}).client || String(r.client || "").split(" · ")[0], title: e.title, sub: e.technique,
-      statusHtml: last, open, dim: planned || (!modes.length && !X), detail: open ? teacherDetail(e, modes, !!X) : "" });
+      statusHtml: last, open: false, dim: planned || (!modes.length && !X), detail: "" });
   }).join("");
   const prev = $("#r-scroll") ? $("#r-scroll").scrollTop : 0;
   $("#requests").className = "requests teacher";
   $("#requests").innerHTML = CV.head(["REF", "FROM", "REQUEST", "LEVELS"]) + `<div class="r-scroll" id="r-scroll">${html}</div>`;
   $("#r-scroll").scrollTop = prev;
+  // a click on a request opens its window: everything about it (her request of 2026-12-16)
   $("#requests").querySelectorAll(".r-row").forEach((b) => b.onclick = () => {
-    openReq[`${instr}:all`] = b.dataset.key === openKey ? null : b.dataset.key;
-    renderCatalogue();
+    const r = rows.find((x) => x.key === b.dataset.key);
+    // (built again from the catalogue of the moment: a module started again, the window shows it)
+    if (r) openWindow(() => requestHtml({ ...r, e: catalogue.exercises.find((x) => (x.dir || "planned:" + x.title) === r.key) || r.e }, shown));
   });
-  $("#requests").querySelectorAll(".r-detail [data-act]").forEach((b) => b.onclick = () => {
-    const pick = b.closest(".t-line") && b.closest(".t-line").querySelector(".variant-pick");
-    act(pick ? { ...b.dataset, variant: pick.value } : b.dataset);
-  });
-  // the options of the modules of a request (teacher view): kept on this computer, the buttons follow them
-  $("#requests").querySelectorAll(".mod-opts [data-o]").forEach((i) => i.onchange = () => {
-    const box = i.closest(".mod-opts"), o = {};
-    box.querySelectorAll("[data-o]").forEach((x) => { o[x.dataset.o] = x.type === "checkbox" ? x.checked : x.value; });
-    pref(`mod:${box.dataset.exp}`, JSON.stringify(o));
-    renderCatalogue();
-  });
+}
+
+// ---- the window of a request, or of the introduction (her request of 2026-12-16): everything about it over the
+// catalogue, its modules as tiles, the options of their page, its other ways in
+function requestHtml(r, shown) {
+  const e = r.e, c = catalogue, t = PREFIX[r.t] ? r.t : "instrument";
+  const modes = Object.entries(e.modes || {}).filter(([k, m]) => shown(k) && !m.modular);
+  const client = (c.threads[r.t] || {}).client || String(r.client || "").split(" · ")[0];
+  return `<div class="mw-who">${vig(t, true)}<b>${esc(client)}</b><span class="mw-ref ${t}-fg">${PREFIX[t]}-${String(r.num).padStart(2, "0")}</span>${e.number !== undefined ? `<span>Ex. ${e.number}</span>` : ""}</div>
+    <h2 class="mw-title">${esc(e.title)}</h2><div class="mw-tech">${esc(e.technique || "")}</div>
+    <div class="mw-body">${teacherDetail(e, modes, !!e.modular)}</div>`;
+}
+function introHtml(e) {
+  return `<div class="mw-who"><b>${esc(catalogue.instruments[e.instrument].name)}</b><span>Introduction</span></div>
+    <h2 class="mw-title">${esc(e.title || "How the instrument works")}</h2>
+    <div class="mw-body">${modularBlock(e, "intro")}</div>`;
+}
+let mwDlg = null, mwDraw = null;
+function openWindow(build) {
+  if (!mwDlg) {
+    mwDlg = document.createElement("dialog");
+    mwDlg.className = "mw-dlg";
+    document.body.append(mwDlg);
+    mwDlg.addEventListener("click", (ev) => { if (ev.target === mwDlg) mwDlg.close(); });     // a click beside it
+    mwDlg.addEventListener("close", () => { mwDraw = null; });
+  }
+  mwDraw = () => {
+    const top = mwDlg.scrollTop;
+    mwDlg.innerHTML = `<button type="button" class="mw-x" aria-label="Close">✕</button><div class="mw-dc">${build()}</div>`;
+    mwDlg.scrollTop = top;
+    mwDlg.querySelector(".mw-x").onclick = () => mwDlg.close();
+    mwDlg.querySelectorAll("[data-act]").forEach((b) => b.onclick = () => {
+      const pick = b.closest(".t-line") && b.closest(".t-line").querySelector(".variant-pick");
+      const stay = /reset|sheet/.test(b.dataset.act);
+      if (!stay) mwDlg.close();
+      Promise.resolve(act(pick ? { ...b.dataset, variant: pick.value } : b.dataset)).then(() => { if (stay && mwDraw && mwDlg.open) mwDraw(); });
+    });
+    // the options of the page of the modules: kept on this computer, the window follows them
+    mwDlg.querySelectorAll(".mod-opts [data-o]").forEach((i) => i.onchange = () => {
+      const box = i.closest(".mod-opts"), o = {};
+      box.querySelectorAll("[data-o]").forEach((x) => {
+        if (x.type === "radio" && !x.checked) return;
+        o[x.dataset.o] = x.type === "checkbox" ? x.checked : x.dataset.o === "further" ? x.value === "on" : x.value;
+      });
+      pref(`mod:${box.dataset.exp}`, JSON.stringify(o));
+      mwDraw();
+      renderCatalogue();
+    });
+  };
+  mwDraw();
+  if (!mwDlg.open) { mwDlg.showModal(); mwDlg.scrollTop = 0; }
+}
+// the modules of an experiment in its window: a tile each (number, title, difficulty and minutes, state, goal, "in
+// the page", Open/Continue), the options of the page above them (teacher), the button of the page under them, then
+// its other way in (the beamtime), under a separator
+function moduleTiles(e, lvl) {
+  const X = e.modular;
+  const teacher = lvl === "all", sel = modOptions(X, lvl), mods = X.modules.filter((m) => sel.modules.includes(m.id));
+  const total = mods.reduce((a, m) => a + modMin(m, sel.options), 0);
+  const off = modOff[X.id] || new Set();
+  const base = `${catalogue.instruments[X.instrument].name} · ${short(X.title)}`;
+  const opts = esc(JSON.stringify(sel.options));
+  const tiles = mods.map((m) => {
+    const n = X.modules.indexOf(m) + 1, p = m.progress || { status: "new" };
+    const done = p.submitted || p.status === "done", started = p.status && p.status !== "new";
+    const pct = done ? 100 : p.pct || 0;
+    const state = done ? `<span class="mw-state dn">Done ✓</span>` : started ? `<span class="mw-state st">Started${pct ? " · " + pct + " %" : ""}</span>` : "";
+    const d = `data-exp="${esc(X.id)}" data-mod="${esc(m.id)}" data-label="${esc(`${base} · M${n}`)}"`;
+    return `<div class="mw-tile${off.has(m.id) ? " off" : ""}">
+      <div class="mw-th"><span class="mw-n">${n}</span><div><div class="mw-tt">${esc(m.title)}</div>
+        <div class="mw-meta">${esc(m.level_name || "")} · ${modMin(m, sel.options)} min ${state}</div></div></div>
+      <div class="mw-goal">${esc(goalOf(m))}</div>${started ? `<div class="mw-bar"><i style="width:${pct}%"></i></div>` : ""}
+      <div class="mw-foot"><label class="mw-pick" title="Open this module with the others ticked, in one page"><input type="checkbox" data-tick="${esc(m.id)}" data-n="${n}" data-min="${modMin(m, sel.options)}"${off.has(m.id) ? "" : " checked"}> in the page</label>
+        <span style="margin-left:auto"></span>${started ? `<button class="btn sm" data-act="modreset" ${d} title="Your answers to this module and its state are put aside (kept, not deleted), and the sample is taken off: you mount it again. You choose whether your measurements stay.">Start again</button>` : ""}
+        <button class="btn go sm" data-act="module" ${d} data-mods="${esc(m.id)}" data-opts="${opts}">${started ? "Continue" : "Open"} ›</button></div></div>`;
+  }).join("");
+  const started = mods.some((m) => (m.progress || {}).status && m.progress.status !== "new");
+  const goBtn = `<div class="mod-go mw-go"><button class="btn go" data-act="module" data-exp="${esc(X.id)}" data-base="${esc(base)}"
+      data-opts="${opts}" data-all="${mods.length}" data-verb="${started ? "Continue" : teacher ? "Open" : "Start"}"></button>
+    <span class="mod-sum"></span>${started ? `<button class="btn" style="margin-left:auto" data-act="modresetall" data-exp="${esc(X.id)}" data-label="${esc(base)}"
+      title="Every module of this experiment from the beginning: your answers and their state are put aside (kept, not deleted), the sample is taken off. Your measurements stay.">Start all again</button>` : ""}</div>`;
+  let optsHtml = "";
+  if (teacher) {
+    const o = sel.options;
+    // every choice a row of equal buttons, every card the same width (her remarks of 2026-12-16)
+    const seg = (key, items, cur) => `<div class="mw-seg">${items.map(([v, t]) => `<label><input type="radio" name="${esc(X.id)}-${key}" data-o="${key}" value="${v}"${cur === v ? " checked" : ""}><span>${t}</span></label>`).join("")}</div>`;
+    const one = o.samples && o.samples.length === 1 ? o.samples[0] : "";
+    optsHtml = `<div class="mod-opts mw-opts" data-exp="${esc(X.id)}">
+      <div class="mw-oh"><b>Options for this page</b><span>A class sets its own, in the tab Classes.</span></div>
+      <div class="mw-ocards">
+        <div class="mw-oc"><div class="mw-ot">Students measure with</div>${seg("measure", [["panel", "The panel of the page"], ["nicos", "NICOS"]], o.measure)}
+          <div class="mw-oi">The panel in each module, or the control software of ESS.</div></div>
+        <div class="mw-oc"><div class="mw-ot">Durations for</div>${seg("audience", [["hs", "High school"], ["bsc", "Bachelor"], ["msc", "Master"], ["beamtime", "PhD"]], o.audience)}
+          <div class="mw-oi">Only the times shown change; the content stays the same.</div></div>
+        <div class="mw-oc"><div class="mw-ot">Going further</div>${seg("further", [["off", "Off"], ["on", "On"]], o.further ? "on" : "off")}
+          <div class="mw-oi">Extra questions at the end of each module, 5 min each.</div></div>
+        ${X.samples.length > 1 ? `<div class="mw-oc"><div class="mw-ot">Sample</div>${seg("sample", [["", "The student chooses"]].concat(X.samples.map((x) => [x.id, x.label])), one)}
+          <div class="mw-oi">One for everyone, or chosen at the start of the page.</div></div>` : ""}
+      </div></div>`;
+  }
+  const bt = beamtimeBlock(X, lvl);
+  return `<div class="mod-block mw-mods" data-exp="${esc(X.id)}">
+    <div class="mw-sec"><b>${mods.length} modules · ${fmtMinutes(total)}</b><span class="mw-note">one page, a section per module; each can be done alone: a <b>So far</b> box recalls the ones before it</span></div>
+    ${optsHtml}<div class="mw-tiles">${tiles}</div>${goBtn}</div>
+    ${bt ? `<div class="mw-other"><div class="mw-sec"><b>Other way in</b></div>${bt}</div>` : ""}`;
 }
 // the lines of one request in the teacher view: one per level shown, its format, progress, sample and buttons
 function teacherDetail(e, modes, withModules) {
