@@ -264,12 +264,12 @@ function render({ model, el: root }) {
   const a3 = el("div", { class: "bp-p cr-fitp" }, ana); el("div", { class: "bp-h", text: "C · The contrast against the wavelength, and the two suspects" }, a3);
   // the plot on the left, the cursor and the two scales in a column on its right (her remark of 2026-12-16: too wide)
   const fitG = el("div", { class: "cr-fitg" }, a3);
-  const svF = sv("svg", { viewBox: "0 0 1000 330", class: "cr-svg" }, fitG);
+  const svF = sv("svg", { viewBox: "0 0 640 330", class: "cr-svg" }, fitG);   // (narrower, her remark of 2026-12-16)
   const fitSide = el("div", { class: "cr-fitside" }, fitG);
   const curTxt = el("div", { class: "cr-cur" }, fitSide);
   const fitCtl = el("div", { class: "cr-fitctl" }, fitSide);
   let curL = 5.0;                                   // the cursor: drag it on the plot to read the curves at any λ
-  const fromX = (ev) => { const r = svF.getBoundingClientRect(); return Math.max(1, Math.min(8, Math.round(20 * (1 + 7 * ((ev.clientX - r.left) * 1000 / r.width - 70) / 915)) / 20)); };
+  const fromX = (ev) => { const r = svF.getBoundingClientRect(); return Math.max(1, Math.min(8, Math.round(20 * (1 + 7 * ((ev.clientX - r.left) * 640 / r.width - 70) / 555)) / 20)); };
   let dragging = false;
   svF.addEventListener("pointerdown", (ev) => { dragging = true; svF.setPointerCapture(ev.pointerId); curL = fromX(ev); drawFit(); });
   svF.addEventListener("pointermove", (ev) => { if (dragging) { curL = fromX(ev); drawFit(); } });
@@ -512,7 +512,7 @@ function render({ model, el: root }) {
   }
   function drawFit() {
     svF.innerHTML = "";
-    const L = 70, R = 985, T = 16, B = 280, lo = 1, hi = 8;
+    const L = 70, R = 625, T = 16, B = 280, lo = 1, hi = 8;
     const all = D.c.map((v, i) => v + D.err[i]).concat(...Object.values(D.fits).map((f) => f.d_f.map((d) => d * kk[Object.keys(D.fits).find((k) => D.fits[k] === f)])));
     const ymax = Math.max(1, ...all) * 1.15, ymin = Math.min(0, ...D.c.map((v, i) => v - D.err[i])) * 1.1;
     const X = (l) => L + (R - L) * (l - lo) / (hi - lo), Y = (v) => B - (B - T) * (v - ymin) / (ymax - ymin);
