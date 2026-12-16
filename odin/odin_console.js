@@ -196,13 +196,13 @@ function render({ model, el: root }) {
                           Object.keys(c.scint).map(px => [`${px} px`, +px, `${(1000 * c.field_mm / px).toFixed(1)} µm`]),
                           "px");
   // exposure: a stepper with a digital display
-  const eV = ctlRow("Exposure", "How long the camera counts.");
-  const e1 = el("button", { class: "oc-sb oc-small", text: "◀" }, eV);
+  // exposure: a slider in whole minutes (her request of 2026-12-16: 7, 8 or 9 min may suit better than 5 or 10);
+  // the picture and the gauges follow while it moves, the setting is saved when it is let go
+  const eV = ctlRow("Exposure", "How long the camera counts, in whole minutes.");
+  const eIn = el("input", { type: "range", min: "1", max: String(Math.max(1, Math.round(Math.max(...c.exposures) / 60))), step: "1", class: "oc-range" }, eV);
   const eLab = el("span", { class: "oc-digit oc-wide" }, eV);
-  const e2 = el("button", { class: "oc-sb oc-small", text: "▶" }, eV);
-  const ei = () => Math.max(0, c.exposures.indexOf(s.t));
-  e1.onclick = () => set({ t: c.exposures[Math.max(0, ei() - 1)] });
-  e2.onclick = () => set({ t: c.exposures[Math.min(c.exposures.length - 1, ei() + 1)] });
+  eIn.oninput = () => { if (model.get("busy")) return; s = Object.assign({}, s, { t: 60 * +eIn.value }); model.set("settings", s); update(); };
+  eIn.onchange = () => { if (!model.get("busy")) model.save_changes(); };
   const fileV = ctlRow("File title", "Written by the instrument from its settings, as at ESS.");
   const fileLab = el("span", { class: "oc-file" }, fileV);
   const go = el("button", { class: "oc-count" }, pc);
@@ -314,6 +314,7 @@ function render({ model, el: root }) {
     dLab.textContent = `${s.l_mm} mm`;
     upCam();
     eLab.textContent = fmtT(s.t);
+    eIn.value = String(Math.max(1, Math.round(s.t / 60))); eIn.disabled = !!model.get("busy");
     fileLab.textContent = titleOf(s);
     // gauges
     gBlur(1000 * p.blur, p.ok.blur, "the blur of the pinhole and that of the scintillator together, √(a² + b²)");

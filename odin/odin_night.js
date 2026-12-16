@@ -69,7 +69,17 @@ function render({ model, el: root }) {
   row("px", "Camera", [128, 256, 512], (v) => `${v} px`);
   row("D", "Pinhole D", c.pinholes.map((q) => q.D), (v) => `${Math.round(v * 1000)} mm`);
   row("n", "Angles", c.angles, (v) => `${v}`);
-  row("t", "Each image", c.exposures, fmtT);
+  // each image: a slider in whole minutes (her request of 2026-12-16); the plan follows while it moves, saved when let go
+  let tSync = () => {};
+  {
+    const r = el("div", { class: "nt-row" }, pS);
+    el("div", { class: "nt-k", text: "Each image" }, r);
+    const tIn = el("input", { type: "range", min: "1", max: String(Math.max(1, Math.round(Math.max(...c.exposures) / 60))), step: "1", class: "nt-range" }, r);
+    const tOut = el("b", { class: "nt-tv" }, r);
+    tIn.oninput = () => { if (locked()) return; const p = Object.assign({}, model.get("plan")); p.t = 60 * +tIn.value; model.set("plan", p); };
+    tIn.onchange = () => { if (!locked()) model.save_changes(); };
+    tSync = () => { const p = model.get("plan"); tIn.value = String(Math.max(1, Math.round(p.t / 60))); tOut.textContent = fmtT(60 * Math.max(1, Math.round(p.t / 60))); tIn.disabled = locked(); };
+  }
   const fixed = el("div", { class: "st-note", html: `Fixed by Maja: the distance rock–scintillator <b>l = ${c.l_mm} mm</b> (the piece must turn), a dark of the same exposure as each image, and an <b>open beam of ${fmtT(c.t_open)}</b>.` }, pS);
   const camNote = el("div", { class: "st-note nt-cam" }, pS);
   const majaBox = el("div", { class: "nt-maja" }, pS);
@@ -230,6 +240,7 @@ function render({ model, el: root }) {
   function draw() {
     const p = model.get("plan"), N = numbers(c, p);
     for (const k of Object.keys(rows)) for (const [v, b] of rows[k]) { b.classList.toggle("on", v === p[k]); b.disabled = locked(); }
+    tSync();
     camNote.innerHTML = `${c.cams[p.px].label}.`;
     drawTimeline(N); drawRuler(N); drawGauges(N); drawSketch(N); say(N);
     go.disabled = locked() || !N.fits;
