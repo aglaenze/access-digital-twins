@@ -201,6 +201,14 @@ _KIND_SAID = {"dark": "the dark: shutter closed, only the noise of the camera",
 _KIND_NOW = {"dark": "the dark", "open beam": "the open beam", "sample": "the radiograph of the piece"}
 
 
+def _starting(say, kind, where):
+    """A measurement of Maja starts: the line and the image box both say which one (module_page: say.measuring)."""
+    say(f"Maja is measuring {_KIND_NOW[kind]}, {where}...")
+    fn = getattr(say, "measuring", None)
+    if fn is not None:
+        fn(f"{_KIND_SAID[kind]} ({where})")
+
+
 def _shoot(odin, setup, kind, t, title, say=None):
     px, d = SETUPS[setup]
     odin.move(choppers=CHOPPERS, pinhole=d, diffuser="in", shutter="closed" if kind == "dark" else "open",
@@ -256,18 +264,18 @@ def make(M, key, say):
     odin.move(sample=M.sample)
     if key == "radio_standard":
         for kind, t in (("dark", T_STD), ("open beam", T_STD), ("sample", T_STD)):
-            say(f"Maja is measuring {_KIND_NOW[kind]}, standard setup, {t:g} s...")
+            _starting(say, kind, f"standard, {t:g} s")
             _shoot(odin, "standard", kind, t, f"{'meteorite 0 deg' if kind == 'sample' else kind} (standard, Maja)",
                    say)
     elif key == "radio_hr":
         for kind, t in T_HR.items():
-            say(f"Maja is measuring {_KIND_NOW[kind]}, high resolution, {t:g} s...")
+            _starting(say, kind, f"high resolution, {t:g} s")
             _shoot(odin, "high resolution", kind, t,
                    f"{'meteorite 0 deg' if kind == 'sample' else kind} (high resolution, Maja)", say)
     elif key == "radio":
         s = the_setup(M)
         for kind in ("dark", "open beam", "sample"):
-            say(f"Maja is measuring {_KIND_NOW[kind]}, {setup_text(s)}...")
+            _starting(say, kind, setup_text(s))
             odin.move(choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="closed" if kind == "dark" else "open",
                       stage_x=0.5 if kind == "open beam" else 0.0, stage_rot=0.0, detector_distance=s["l_mm"] / 1000)
             odin.camera(s["t"], title=f"{'meteorite' if kind == 'sample' else kind} (Maja)", pixels=s["px"])
@@ -279,6 +287,8 @@ def make(M, key, say):
         odin.move(choppers=CHOPPERS, pinhole=s["D"], diffuser="in", shutter="open", stage_x=0.0,
                   detector_distance=s["l_mm"] / 1000)
         say(f"Maja is measuring the tomography: 0 of {len(ANGLES)} projections done...")
+        if getattr(say, "measuring", None) is not None:
+            say.measuring(f"projection 1 of {len(ANGLES)}, the piece turned to {ANGLES[0]:.0f}°")
         try:
             def prog(k, n, f):
                 say(f"Maja is measuring the tomography: {k} of {n} projections done...")

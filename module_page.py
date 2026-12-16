@@ -82,6 +82,8 @@ html[data-theme="dark"] .mp-mount .mp-h {color: #E3E8EF}
 .mp-toc td {padding: 5px 8px; border-top: 1px solid #E6E9E2; vertical-align: top}
 .mp-toc .st, .mp-sec-h .st {font-size: 12.5px; color: #566057; white-space: nowrap}
 .mp-toc .st.done, .mp-sec-h .st.done {color: #1E8A4A}
+.mp-spin {width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid #BFC5BC; border-top-color: #1B1F24; animation: mp-spin .9s linear infinite}
+@keyframes mp-spin {to {transform: rotate(360deg)}}
 .mp-sec {border: 1px solid #D5D9D1; border-radius: 12px; margin: 18px 0 8px 0; padding: 0 16px; background: #fff}
 .mp-sec-h {display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; padding: 12px 0; line-height: 1.35;
   scroll-margin-top: 12px}
@@ -509,6 +511,17 @@ class Module:
                           f"image-rendering:pixelated;display:block'><div style='color:#E3E8EF;font-size:13px;"
                           f"margin-top:6px;max-width:300px'><b>Just taken:</b> {html.escape(caption)}</div></div>")
         say.image = image
+
+        def measuring(caption):
+            # her remark of 2026-12-16: the line said "measuring the open beam" above the image of the dark; while a
+            # measurement runs, the box says which one, in place of the image before
+            shot.value = (f"<div style='display:inline-block;background:#0B0F14;border-radius:10px;padding:8px;margin:6px 0'>"
+                          f"<div style='width:300px;height:300px;display:grid;place-items:center;color:#9AA7B4;"
+                          f"font-size:14px;text-align:center'><div><div class='mp-spin' style='margin:0 auto 10px;"
+                          f"border-color:#3A4656;border-top-color:#E3E8EF'></div>measuring…</div></div>"
+                          f"<div style='color:#E3E8EF;font-size:13px;margin-top:6px;max-width:300px'><b>Measuring:</b> "
+                          f"{html.escape(caption)}</div></div>")
+        say.measuring = measuring
 
         def work():
             try:
