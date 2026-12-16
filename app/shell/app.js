@@ -953,7 +953,7 @@ function moduleTiles(e, lvl) {
           <div class="mw-oi">The panel in each module, or the control software of ESS.</div></div>
         <div class="mw-oc"><div class="mw-ot">Durations for</div>${seg("audience", [["hs", "High school"], ["bsc", "Bachelor"], ["msc", "Master"], ["beamtime", "PhD"]], o.audience)}
           <div class="mw-oi">Only the times shown change; the content stays the same.</div></div>
-        <div class="mw-oc"><div class="mw-ot">Going further</div>${seg("further", [["off", "Off"], ["on", "On"]], o.further ? "on" : "off")}
+        <div class="mw-oc"><div class="mw-ot">Going further</div><label class="mw-sw"><input type="checkbox" data-o="further"${o.further ? " checked" : ""}><span class="mw-swk"></span><span>${o.further ? "On" : "Off"}</span></label>
           <div class="mw-oi">Extra questions at the end of each module, 5 min each.</div></div>
         ${X.samples.length > 1 ? `<div class="mw-oc"><div class="mw-ot">Sample</div>${seg("sample", [["", "The student chooses"]].concat(X.samples.map((x) => [x.id, x.label])), one)}
           <div class="mw-oi">One for everyone, or chosen at the start of the page.</div></div>` : ""}
