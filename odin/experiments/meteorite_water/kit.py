@@ -3329,8 +3329,16 @@ def edge_lab(M):
     bz, bx = np.abs(zc) <= 0.7, (xc >= 3.3) & (xc <= 4.7)
     rows = h[np.ix_(bz, bx)]
     order = np.argsort(np.abs(zc[bz]), kind="stable")          # the rows from the middle of the piece outward
+    # and the same band in the 15 slices around this height (as _edge_profile: y ± 0.4 mm), the nearest first: the
+    # slider takes more depths and more heights at each stop (her request of 2026-12-16: progressive, said at each step)
+    offs = sorted(np.linspace(-0.4, 0.4, 15), key=lambda v: (abs(v), v))
+    stack = []
+    for dy in offs:
+        hh = h if abs(dy) < 1e-9 else rec.horizontal(yy + dy)
+        stack.append([[round(float(v), 3) for v in r] for r in hh[np.ix_(bz, bx)][order]])
     band_rows = dict(x=[round(float(v), 4) for v in xc[bx]], z=[round(float(v), 4) for v in zc[bz][order]],
-                     rows=[[round(float(v), 3) for v in r] for r in rows[order]])
+                     rows=[[round(float(v), 3) for v in r] for r in rows[order]], stack=stack,
+                     dy=[round(float(v), 3) for v in offs], y=round(float(yy), 3))
     wd = EdgeBench(ctx=dict(mods=mod_refs(M), z=[float(v) for v in z], p=[float(v) for v in p], a=float(a), c=float(c0), z0=float(z0), img=img,
                             band=[3.3, 4.7, -0.7, 0.7], whole=whole, air_sd=float(np.std(air)), band_rows=band_rows,
                             half_width=float(M.spec["scene"]["bodies"][0]["shape"]["size"][0]) / 2),

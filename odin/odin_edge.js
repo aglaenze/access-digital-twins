@@ -233,16 +233,20 @@ function render({ model, el: root }) {
     const curve = sv("path", { fill: "none", stroke: "var(--w-cyan)", "stroke-width": 2.6 }, g2);
     const brk = sv("g", {}, g2);
     const hL = sv("circle", { r: 7, class: "eb-h" }, g2), hR = sv("circle", { r: 7, class: "eb-h" }, g2);
-    el("div", { class: "eb-leg", html: "<span><i style='background:var(--w-red);border-radius:50%'></i>median of Σ over the depths taken</span><span><i style='border-top:2px dashed var(--w-muted)'></i>a perfectly sharp face</span><span><i style='background:var(--w-cyan)'></i>the sharp face, blurred by b</span>" }, p2);
+    el("div", { class: "eb-leg", html: "<span><i style='background:var(--w-red);border-radius:50%'></i>median of Σ over the rows taken</span><span><i style='border-top:2px dashed var(--w-muted)'></i>a perfectly sharp face</span><span><i style='background:var(--w-cyan)'></i>the sharp face, blurred by b</span>" }, p2);
     // her request of 2026-12-16: where the points come from. The end of the piece in your slice; the rows (depths)
     // taken by the slider light up, from the middle of the piece outward: at each x, a point is the median of the
     // lit rows. The last stop adds 15 slices at other heights (drawn as a stack)
     // the To do across the whole width, as in step 3; the picture of the depths small, under the slider, its caption
     // beside it (her request of 2026-12-16: a lower, better arranged frame)
-    p.insertBefore(todo(p, "<b>1.</b> One depth of your slice is noisy. <b>Drag the slider</b>: at each x, the median of Σ over more and more depths. The noise goes; does the face become a jump, or stay a slope?<br><b>2.</b> <b>Drag a yellow handle</b> until the blue curve follows your points <b>on the slope</b>, not only their two levels."), grid);
+    p.insertBefore(todo(p, "<b>1.</b> One row of your slice is noisy. <b>Drag the slider</b>: at each x, the median of Σ over more and more rows, at more depths and more heights. The noise goes; does the face become a jump, or stay a slope?<br><b>2.</b> <b>Drag a yellow handle</b> until the blue curve follows your points <b>on the slope</b>, not only their two levels."), grid);
     const row = el("div", { class: "eb-drow" }, right);
-    el("span", { class: "eb-gt", text: "depths" }, row);
-    const nIn = el("input", { type: "range", min: "1", max: String(nR + 1), step: "1", value: nR ? "1" : "1", class: "eb-range" }, row);
+    el("span", { class: "eb-gt", text: "rows taken" }, row);
+    // progressive (her request of 2026-12-16: the last stop added 15 slices at once): at stop k, the k nearest heights
+    // (slices at y ± up to 0.4 mm) and more and more depths of each, the readout says how many of each
+    const H = br && br.stack ? br.stack : br ? [br.rows] : [], nH = H.length, S = Math.max(nH, 2);
+    const nDep = (k) => Math.max(1, Math.round(1 + (nR - 1) * (k - 1) / (S - 1))), nHei = (k) => Math.min(nH, k);
+    const nIn = el("input", { type: "range", min: "1", max: String(S), step: "1", value: "1", class: "eb-range" }, row);
     // the readout under the slider (her remark of 2026-12-16: beside it, its longer text at the last stop made the
     // slider jump)
     const nOut = el("div", { class: "eb-dval eb-dval-under" }, right);
@@ -257,11 +261,12 @@ function render({ model, el: root }) {
     const capD = el("div", { class: "eb-cap" }, dBox);
     const noise = el("div", { class: "eb-big" }, right);
     const bRead = el("div", { class: "eb-big" }, right);
-    el("div", { class: "eb-cap", html: "b is the width over which the slope rises from 12 % to 88 % of the step: the full width at half maximum of the blur. The last stop of the slider also takes 15 slices around this one (even less noise): fit there." }, right);
+    el("div", { class: "eb-cap", html: "b is the width over which the slope rises from 12 % to 88 % of the step: the full width at half maximum of the blur. Fit at the last stop of the slider: the most rows, the least noise." }, right);
     next(right, 1);
     function drawPts() {
-      const n = +nIn.value;
-      const pts = n > nR ? zs.map((x, i) => [x, ps[i]]) : xsB.map((x, i) => [x, median(br.rows.slice(0, n).map((r) => r[i]))]);
+      const k = +nIn.value, n = nDep(k), m = nHei(k);
+      const pts = !nR ? zs.map((x, i) => [x, ps[i]])
+        : xsB.map((x, i) => [x, median(H.slice(0, m).flatMap((rs) => rs.slice(0, n).map((r) => r[i])))]);
       dots.innerHTML = "";
       const air = [];
       pts.forEach(([x, v]) => {
@@ -269,28 +274,29 @@ function render({ model, el: root }) {
         sv("circle", { cx: PX(x), cy: PY(clamp(v, ymin, ymax)), r: 3.2, fill: "var(--w-red)", stroke: "var(--w-on-acc)", "stroke-width": 0.8 }, dots);
       });
       const sd = Math.sqrt(air.reduce((a, v) => a + v * v, 0) / Math.max(1, air.length));
-      nOut.textContent = n > nR ? `all ${nR} depths, and 15 slices around` : `${n} depth${n > 1 ? "s" : ""} of ${nR}`;
-      drawDepths(n);
+      nOut.textContent = `${n} depth${n > 1 ? "s" : ""} × ${m} height${m > 1 ? "s" : ""} = ${n * m} row${n * m > 1 ? "s" : ""}`;
+      drawDepths(n, m);
       noise.innerHTML = `Scatter in the air: <b>± ${sd.toFixed(2)} cm⁻¹</b> <span>(Σ = 0 there)</span>`;
     }
-    function drawDepths(n) {
+    function drawDepths(n, m) {
       ovD.innerHTML = "";
       if (!br) return;
       const fx = (x) => 100 * (x - im.x0) / (im.x1 - im.x0), fz = (z) => 100 * (1 - (z - im.z0) / (im.z1 - im.z0));
       const dz = br.z.length > 1 ? Math.abs(br.z[1] - br.z[0]) || 0.0275 : 0.0275;
-      const xa = fx(br.x[0]), xb = fx(br.x[br.x.length - 1]), all = n > nR;
+      const xa = fx(br.x[0]), xb = fx(br.x[br.x.length - 1]), all = m > 1;
       const zt = Math.max(...br.z) + dz / 2, zb = Math.min(...br.z) - dz / 2;
-      if (all) for (let k = 3; k >= 1; k--)        // the slices at other heights, as a stack behind
+      if (all) for (let k = Math.min(3, m - 1); k >= 1; k--)        // the slices at other heights, as a stack behind
         sv("rect", { x: xa + 1.2 * k, y: fz(zt) - 1.6 * k, width: xb - xa, height: fz(zb) - fz(zt),
                      fill: "rgba(242,194,48,.10)", stroke: "var(--w-hl)", "stroke-width": 0.8, "stroke-dasharray": "2 2", "vector-effect": "non-scaling-stroke" }, ovD);
       sv("rect", { x: xa, y: fz(zt), width: xb - xa, height: fz(zb) - fz(zt), fill: "none",
                    stroke: "var(--w-hl)", "stroke-width": 1.4, "vector-effect": "non-scaling-stroke" }, ovD);
-      for (const z of br.z.slice(0, Math.min(n, nR)))
+      for (const z of br.z.slice(0, n))
         sv("rect", { x: xa, y: fz(z + dz / 2), width: xb - xa, height: fz(z - dz / 2) - fz(z + dz / 2), fill: "rgba(242,194,48,.55)" }, ovD);
       sv("line", { x1: fx(c.z0), x2: fx(c.z0), y1: 0, y2: 100, stroke: "var(--w-cyan)", "stroke-width": 1.2, "stroke-dasharray": "3 2", "vector-effect": "non-scaling-stroke" }, ovD);
-      capD.innerHTML = all
-        ? `<b style="color:var(--w-hl)">Yellow</b>: all ${nR} depths of your slice (a row each), and <b>15 slices</b> at other heights of the piece (up to 0.4 mm above and below: the stack behind). At each x, a red point is the median over all of them. <span style="color:var(--w-cyan)">Dashed</span>: the face. The slice is seen from above.`
-        : `<b style="color:var(--w-hl)">Yellow</b>: the ${n} depth${n > 1 ? "s" : ""} taken (${n > 1 ? "rows" : "a row"} of your slice, from the middle of the piece outward). At each x, the red point is the median of Σ over ${n > 1 ? "these rows" : "this row"}. <span style="color:var(--w-cyan)">Dashed</span>: the face. The slice is seen from above: a row is one depth z.`;
+      const span = br.dy ? Math.max(...br.dy.slice(0, m).map(Math.abs)) : 0;
+      capD.innerHTML = `<b style="color:var(--w-hl)">Yellow</b>: the ${n} depth${n > 1 ? "s" : ""} z taken (rows of the slice, from the middle of the piece outward)` +
+        (all ? `, in <b>${m} slices</b> at different heights y (this one and ${m - 1} more, up to ${span.toFixed(2)} mm above and below: the stack behind)` : ", in this slice only") +
+        `: ${n * m} rows in all. At each x, the red point is the median of Σ over them. <span style="color:var(--w-cyan)">Dashed</span>: the face. The slice is seen from above: a row is one depth z.`;
     }
     function drawFit() {
       const b = model.get("b") / 1000, s = b / 2.3548;
