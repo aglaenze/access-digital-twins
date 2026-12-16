@@ -734,7 +734,7 @@ function modularBlock(e, lvl) {
     return `<div class="t-line mod-line${p.submitted || p.status === "done" ? " done" : ""}" data-k="module">
       <label class="mod-tick" title="Open this module in the page"><input type="checkbox" data-tick="${esc(m.id)}" data-n="${X.modules.indexOf(m) + 1}" data-min="${modMin(m, sel.options)}"${off.has(m.id) ? "" : " checked"}>
       <span class="lv-chip mod${p.status === "started" ? " started" : ""}${p.submitted || p.status === "done" ? " done" : ""}" title="${esc(m.level_name || "")}, about ${modMin(m, sel.options)} min">M${X.modules.indexOf(m) + 1}${user && user.teacher ? " " + modMin(m, sel.options) + "MIN" : ""}</span></label>
-      <span class="t-what"><b>${esc(m.title)}</b><small title="${esc(m.goal)}">${esc(m.level_name)}${teacher ? "" : ` · module ${k + 1} of ${mods.length}`} · ${esc(m.goal)}</small>
+      <span class="t-what"><b>${esc(m.title)}</b><small title="${esc(goalOf(m))}">${esc(m.level_name)}${teacher ? "" : ` · module ${k + 1} of ${mods.length}`} · ${esc(goalOf(m))}</small>
         ${prog ? `<small class="t-prog">${esc(prog)}</small>` : ""}</span>
       <span class="t-acts">${p.status === "new" ? "" :
         `<button class="btn" data-act="modreset" ${d(m)} title="Your answers to this module and its state are put aside (kept, not deleted), and the sample is taken off: you mount it again. You choose whether your measurements stay.">Start again</button>`}</span></div>`;
@@ -776,6 +776,9 @@ function beamtimeBlock(X, lvl) {
     <button class="btn go" data-act="file" data-file="${esc(B.page)}" data-kind="page" data-proposal="${esc(B.proposal)}"
       data-label="${esc(label)}">Open the beamtime ›</button></div>`;
 }
+// the goal of a module, its texts "[[m3: if module 3 is in the page || if not]]" (module_page.py) read as when every
+// module is in the page, the default (they showed raw in the catalogue, her screenshot of 2026-12-16)
+const goalOf = (m) => String(m.goal || "").replace(/\[\[m\d+: ?([\s\S]*?) ?\|\| ?([\s\S]*?)\]\]/g, "$1");
 const modOpen = new Set();
 const modOff = {};          // experiment -> the modules unticked (while the app runs)
 // the Open button of a modular request follows the modules ticked: their list, the label of the tab, the minutes
