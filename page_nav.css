@@ -6,7 +6,7 @@ body.mp-has-nav { margin-left: max(264px, calc((100vw - 1176px) / 2)) !important
 @media (min-width: 1600px) {
   body.mp-has-nav { margin-left: calc(256px + max(8px, (100vw - 256px - 1496px) / 2)) !important;
     max-width: min(1496px, calc(100vw - 272px)) !important; }
-  body.mp-has-nav.mp-nav-hidden { margin-left: auto !important; max-width: 1496px !important; }
+  body.mp-has-nav.mp-nav-hidden { margin-left: max(0px, (100vw - 1496px) / 2) !important; max-width: 1496px !important; }
 }
 /* two colors only (her remark of 2026-12-15): the bar, and the main window, white from the bar to the right edge (the
    gray of the page between them would be a third) */
@@ -40,15 +40,24 @@ html[data-theme="dark"] body.mp-has-nav #main { background: #11161D !important; 
 #mp-nav .mp-nav-hide { border: 1px solid var(--tw-line2, #BFC5BC); background: #fff; color: var(--tw-text, #1B1F24); border-radius: 7px;
   padding: 2px 8px; font: 600 11.5px "IBM Plex Sans", "Segoe UI", sans-serif; letter-spacing: 0; text-transform: none; cursor: pointer; }
 #mp-nav .mp-nav-hide:hover { background: var(--tw-soft, #ECEEE8); }
-#mp-nav-open { display: none; position: fixed; left: 0; top: 96px; z-index: 900; border: 1px solid var(--tw-line2, #BFC5BC); border-left: 0;
+#mp-nav-open { position: fixed; left: 0; top: 96px; z-index: 900; border: 1px solid var(--tw-line2, #BFC5BC); border-left: 0;
   border-radius: 0 10px 10px 0; background: var(--tw-soft, #ECEEE8); color: var(--tw-text, #1B1F24); padding: 10px 7px; cursor: pointer;
   font: 600 13px "IBM Plex Sans", "Segoe UI", sans-serif; flex-direction: column; align-items: center; gap: 6px;
   box-shadow: 0 1px 4px rgba(11, 22, 38, .12); }
 #mp-nav-open .l { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 12.5px; }
 #mp-nav-open:hover { background: #fff; }
-body.mp-nav-hidden #mp-nav { display: none; }
-body.mp-nav-hidden #mp-nav-open { display: flex; }
-body.mp-has-nav.mp-nav-hidden { margin-left: auto !important; max-width: 1176px !important; }
+body.mp-nav-hidden #mp-nav { transform: translateX(-100%); visibility: hidden; }
+#mp-nav-open { display: flex; transform: translateX(-110%); }
+body.mp-nav-hidden #mp-nav-open { transform: none; }
+body.mp-has-nav.mp-nav-hidden { margin-left: max(0px, (100vw - 1176px) / 2) !important; max-width: 1176px !important; }
+/* hide and show slide (her request of 2026-12-16), only on a click (not when the page opens with the bar hidden): the
+   bar slides out to the left and the page follows; the tab "Parts" comes in once the bar is gone */
+body.mp-anim { transition: margin-left .32s ease, max-width .32s ease; }
+body.mp-anim #mp-nav { transition: transform .32s ease, visibility 0s linear .32s; }
+body.mp-anim:not(.mp-nav-hidden) #mp-nav { transition: transform .32s ease, visibility 0s; }
+body.mp-anim #mp-nav-open { transition: transform .2s ease; }
+body.mp-anim.mp-nav-hidden #mp-nav-open { transition: transform .22s ease .26s; }
+@media (prefers-reduced-motion: reduce) { body.mp-anim, body.mp-anim #mp-nav, body.mp-anim #mp-nav-open { transition: none !important; } }
 /* the button at the end of a module (page_nav: "Next") */
 .mp-next { display: flex; justify-content: flex-end; }
 .mp-next button { border: 0; border-radius: 8px; background: #1B1F24; color: #fff; padding: 8px 16px; font: 600 14px "IBM Plex Sans", "Segoe UI", sans-serif; cursor: pointer; }

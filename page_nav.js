@@ -44,6 +44,7 @@ function render({ model, el }) {
   document.body.appendChild(opener);
   const KEY = "twin-nav-hidden";
   function hide(h) {
+    document.body.classList.add("mp-anim");                 // slide (page_nav.css), only after a click
     document.body.classList.toggle("mp-nav-hidden", h);
     try { localStorage.setItem(KEY, h ? "1" : "0"); } catch (e) { /* private mode */ }
   }
