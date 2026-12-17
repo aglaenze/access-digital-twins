@@ -73,6 +73,7 @@ function render({ model, el: root }) {
   const meas = c.measure ? el("button", { class: "bp-play vx-go", text: "◎ Measure Σ here" }, btns) : null;
   const noise = c.cards === "noise";        // module 5, the error bar: points of matrix, one voxel each (2026-12-11)
   const keepB = c.cards ? el("button", { class: "vx-keep", text: noise ? "＋ Add this point of matrix" : "＋ Keep as a card" }, btns) : null;
+  const dupNote = c.cards ? el("span", { class: "vx-dup" }, btns) : null;   // (already kept: her request of 2026-12-17)
   const res = el("div", { class: "vx-res" }, left);
   // the cards (module 4: her request of 2026-12-10, the same look as the explorer): each kept measure, a click on a card
   // brings the cross back to it, × removes it
@@ -199,7 +200,23 @@ function render({ model, el: root }) {
   }, () => model.save_changes());               // y changed: the horizontal slice
   if (meas) meas.onclick = () => { model.set("request", model.get("request") + 1); model.save_changes(); };
   const act = (a) => { model.set("action", Object.assign({ n: Date.now() }, a)); model.save_changes(); };
-  if (keepB) keepB.onclick = () => act({ kind: "keep" });
+  // a card already kept at the same place (within 5 µm in x, y and z) is not kept twice: say which one it is
+  const SAME = 0.005;
+  if (keepB) keepB.onclick = () => {
+    const x = model.get("x"), y = model.get("y"), z = model.get("z");
+    const cs = model.get("cards") || [];
+    const i = cs.findIndex((k) => Math.abs(k.x - x) <= SAME && Math.abs(k.y - y) <= SAME && Math.abs(k.z - z) <= SAME);
+    if (i >= 0) {
+      dupNote.innerHTML = noise ? `Already in your list: point ${i + 1} is at this place. Move the cross to another voxel of plain matrix.`
+                                : `Already kept: card ${i + 1} is at this place. Move the cross to another spot.`;
+      const el_ = shelf && shelf.querySelectorAll(".vx-card")[i];
+      if (el_) { el_.classList.remove("vx-flash"); void el_.offsetWidth; el_.classList.add("vx-flash"); }
+      return;
+    }
+    dupNote.innerHTML = "";
+    act({ kind: "keep" });
+  };
+  for (const k of ["x", "y", "z"]) model.on("change:" + k, () => { if (dupNote) dupNote.innerHTML = ""; });
   function drawCards() {
     if (!shelf) return;
     const cs = model.get("cards") || [];

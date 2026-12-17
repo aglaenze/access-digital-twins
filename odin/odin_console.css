@@ -806,3 +806,7 @@ html[data-theme="dark"] {
 .lm-read { margin-top: 6px; }
 .lm-sw { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
 .vx-btns { display: flex; flex-wrap: nowrap; gap: 10px; align-items: center; }
+/* a card already kept (her request of 2026-12-17) */
+.vx-dup { font-size: 13px; color: var(--w-red); max-width: 360px; }
+@keyframes vxflash { 0%, 60% { box-shadow: 0 0 0 3px var(--w-red); } 100% { box-shadow: none; } }
+.vx-card.vx-flash { animation: vxflash 1.6s ease-out; }

@@ -399,7 +399,12 @@ function render({ model, el: root }) {
           <tr><td>ratio Σ / Σ<sub>matrix</sub></td><td><b>${fmt(b.ratio, 3)}</b></td></tr>
           <tr><td>excess summed ∫(Σ − Σ<sub>matrix</sub>) dV</td><td>${fmt(b.excess, 3)} mm³·cm⁻¹</td></tr></table>` }, out);
         const k = el("button", { class: "ab-btn", type: "button", text: "＋ Keep as a card" }, out);
-        k.onclick = () => { keep({ what: "Σ in a ball", text: txt, card: b }); k.textContent = "Kept"; k.disabled = true; };
+        k.onclick = () => {
+          // a ball already kept at the same place (within 5 µm) is not kept twice (her request of 2026-12-17)
+          const old = (model.get("kept") || []).findIndex((it) => it.card && ["x", "y", "z"].every((a) => Math.abs(it.card[a] - b[a]) <= 0.005));
+          if (old >= 0) { k.textContent = `Already kept (item ${old + 1})`; k.disabled = true; return; }
+          keep({ what: "Σ in a ball", text: txt, card: b }); k.textContent = "Kept"; k.disabled = true;
+        };
       });
     };
     slice("h", 0, VH, hb); slice("v", 0, VV, vb);

@@ -868,6 +868,10 @@ def explorer(M, measure=True, start=None, rec=None, keep=True, extra=(), mark=No
     def act(change):
         # the cards (module 4): keep = measure here and keep it, with a thumbnail of the slice around it
         a = change["new"] or {}
+        # never the same place twice (her request of 2026-12-17; the page says which card it is)
+        same = lambda k, x, y, z: abs(k["x"] - x) <= 0.005 and abs(k["y"] - y) <= 0.005 and abs(k["z"] - z) <= 0.005
+        if a.get("kind") == "keep" and any(same(k, wd.x, wd.y, wd.z) for k in stored()):
+            return
         if a.get("kind") == "keep" and cards == "noise":
             h = rec.horizontal(wd.y)
             ext = _ext()
