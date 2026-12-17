@@ -4217,13 +4217,13 @@ def blur_bench(M):
     display(wd)
 
 
-def whole_stone(M):
-    """Objection 3: the water the H-rich grains bring to the whole stone. The volume fraction is the student's count
-    (phase_lab, above) or the slider; the bar sets it against Naver et al. (635 ppm in these regions, about 6000 ppm
-    in the whole meteorite)."""
+def whole_stone(M, q=None, qid=None):
+    """Objection 3: the water the H-rich grains bring to the whole stone, set against Naver et al. (635 ppm in these
+    regions, about 6000 ppm in the whole meteorite). Her remark of 2026-12-17 ("the student must compute it"): shown
+    after the question qid of q, the grains' bar and number only once it is answered; the slider then lets the student
+    try other counts."""
     import ipywidgets as w
     from IPython.display import display
-    t = M.truth
     wc = water_pct(M, corrected_sigma(M)) / 100
     ph = M._state().get("phase") or {}
     f = w.FloatSlider(value=round(float(ph.get("excess", 0.4)), 2), min=0.0, max=2.0, step=0.01,
@@ -4231,25 +4231,31 @@ def whole_stone(M):
                       layout=w.Layout(width="460px"))
     use = w.Button(description="Take my count", icon="arrow-down", layout=w.Layout(width="auto"))
     out = w.HTML()
+    done = [q is None]
 
     def draw(_=None):
         ph = M._state().get("phase") or {}
         ppm = 1e6 * f.value / 100 * wc
         X = lambda v: 20 + v / 8000 * 840
         mine = ph.get("excess")
+        f.disabled = use.disabled = not done[0]
         out.value = (f"<svg viewBox='0 0 880 110' style='width:100%;max-width:880px;background:var(--w-bg);border:1px solid var(--w-line);border-radius:12px'>"
                      f"<rect x='{X(0)}' y='34' width='{X(6000) - X(0)}' height='26' fill='var(--w-grid)'/>"
-                     f"<rect x='{X(0)}' y='34' width='{X(ppm) - X(0)}' height='26' fill='var(--w-blue)'/>"
-                     f"<line x1='{X(635)}' x2='{X(635)}' y1='26' y2='68' stroke='var(--w-hl)' stroke-width='2'/>"
+                     + (f"<rect x='{X(0)}' y='34' width='{X(ppm) - X(0)}' height='26' fill='var(--w-blue)'/>" if done[0] else "")
+                     + f"<line x1='{X(635)}' x2='{X(635)}' y1='26' y2='68' stroke='var(--w-hl)' stroke-width='2'/>"
                      f"<text x='{X(635) + 4}' y='22' fill='var(--w-hl)' font-size='12'>Naver et al.: 635 ppm in these "
                      f"regions</text>"
                      f"<text x='{X(6000)}' y='84' fill='var(--w-text2)' font-size='12' text-anchor='end'>the whole meteorite: "
-                     f"about 6000 ppm</text><text x='{X(0)}' y='84' fill='var(--w-blue2)' font-size='13'>these grains: "
-                     f"<tspan font-weight='700'>{ppm:.0f} ppm</tspan></text>"
-                     + (f"<text x='{X(0)}' y='102' fill='var(--w-muted)' font-size='11.5'>your count above: "
-                        f"{mine:.2f} % of the volume</text>" if mine is not None else "")
-                     + f"</svg><br>{100 * wc:.1f} % of water by mass (your corrected value) × {f.value:.2f} % of the "
-                     f"volume = <b>{ppm:.0f} ppm</b> of the stone (the grains taken as dense as the rock).")
+                     f"about 6000 ppm</text><text x='{X(0)}' y='84' fill='var(--w-blue2)' font-size='13'>"
+                     + (f"your grains: <tspan font-weight='700'>{ppm:.0f} ppm</tspan>" if done[0] else
+                        "your grains: answer the question above first")
+                     + "</text>"
+                     + (f"<text x='{X(0)}' y='102' fill='var(--w-muted)' font-size='11.5'>your count: "
+                        f"{mine:.2f} % of the volume</text>" if mine is not None and done[0] else "")
+                     + "</svg>"
+                     + (f"<br>Water of the stone = share of the volume × water by mass in the grains = {f.value:.2f} % × "
+                        f"{100 * wc:.1f} % = <b>{ppm:.0f} ppm</b> (the grains taken as dense as the rock). Move the "
+                        "slider: what count would reach Naver et al.?" if done[0] else ""))
 
     def take(_=None):
         ph = M._state().get("phase") or {}
@@ -4257,11 +4263,27 @@ def whole_stone(M):
             f.value = round(float(ph["excess"]), 2)
         draw()
 
+    def reveal():
+        done[0] = True
+        take()
+
     f.observe(draw, "value")
     use.on_click(take)
     _AFTER_PHASE[:] = [draw]
     display(w.VBox([w.HBox([f, use]), out]))
     draw()
+    if q is not None:
+        q.when_done(qid, reveal)
+
+
+def stone_ppm(M):
+    """Q8 of module 5: the water the student's count brings to the whole stone (ppm by mass), from the excess counted in
+    part 4 and the corrected water by mass (part 2)."""
+    ph = M._state().get("phase") or {}
+    if ph.get("excess") is None:
+        raise ValueError("First count the H-rich voxels in part 4 (the threshold of the histogram): Q8 starts from "
+                         "your count.")
+    return 1e4 * float(ph["excess"]) * water_pct(M, corrected_sigma(M)) / 100
 
 
 # --------------------------------------------------------------------------- module 5, part 4: how much is H-rich

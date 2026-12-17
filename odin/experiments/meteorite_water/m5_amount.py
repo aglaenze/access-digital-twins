@@ -286,23 +286,34 @@ q.choice("**Too high a threshold.** " + _q7,
          hints=["Part 2: what did the blur do to the Σ of a small grain?"], title="Q7. Too high a threshold")
 """)
     P.md(r"""
-Now what such grains bring to the whole stone, with your corrected water (part 2). Start from your count (*Take my
-count*) or move the slider.
+Now what such grains bring to the whole stone: your count (part 4) and your corrected water (part 2) are enough.
 """)
-    P.code("M.kit.whole_stone(M)")
     P.code(r"""
-t = M.truth
-ppm = 1e6 * 0.004 * t["water_mass_true"]
-q.number(f"**A reservoir in the whole stone.** Regions filling 0.4 % of the volume, holding "
-         f"{100 * t['water_mass_true']:.1f} % of water by mass (the model of the twin), with the same density as the "
-         "rock: how much water do they bring to the whole stone, in **ppm** by mass?",
-         value=ppm, tol=0.05, rel=True, unit="ppm",
-         mistakes=[(ppm / 1e6 * 100, "that is in %; 1 % = 10 000 ppm"),
-                   (1e6 * t["water_mass_true"], "times 0.4 % of the volume")],
-         hints=["Volume fraction × water by mass in them, then × 10⁶ for ppm."],
-         explanation=f"Water of the stone = share of the volume × water by mass in the regions = 0.004 × "
-                     f"{t['water_mass_true']:.3f} = {ppm / 1e6:.6f}, × 10⁶ = {ppm:.0f} ppm. Naver et al. estimate 635 ppm, with the "
-                     "smaller H-bearing grains counted too.", title="Q8. A reservoir")
+# (her remark of 2026-12-17: the bench gave the number; the student computes it first, from his own count and water)
+_w8 = M.kit.water_pct(M, M.kit.corrected_sigma(M))
+def _ex8():
+    ph = M._state().get("phase") or {}
+    if ph.get("excess") is None:
+        raise ValueError("First count the H-rich voxels in part 4.")
+    return float(ph["excess"])
+q.number("**A reservoir in the whole stone.** Your H-rich grains fill the share of the volume you counted in part 4 "
+         "(the blue **excess** under the slices), and hold the water by mass you corrected in part 2 "
+         f"(**{_w8:.1f} %**), with about the density of the rock. How much water do they bring to the whole stone, "
+         "in **ppm** by mass (1 ppm = one millionth)?",
+         value=lambda: M.kit.stone_ppm(M), tol=0.05, rel=True, unit="ppm",
+         mistakes=lambda: [(M.kit.stone_ppm(M) / 1e4, "that is in %; 1 % = 10 000 ppm"),
+                           (1e4 * _w8, "that is the water of the grains themselves; only a small share of the "
+                                       "stone is grains"),
+                           (100 * M.kit.stone_ppm(M), "the two shares are in %: each one / 100 before multiplying")],
+         hints=["Water of the stone = share of the volume × water by mass in the grains (both as fractions, not %), "
+                "then × 10⁶ for ppm."],
+         explanation=lambda: (f"Water of the stone = share of the volume × water by mass in the grains = "
+                              f"{_ex8():.2f} % × {_w8:.1f} % = {_ex8() / 100:.4f} × {_w8 / 100:.3f} = "
+                              f"{M.kit.stone_ppm(M) / 1e6:.6f}, × 10⁶ = **{M.kit.stone_ppm(M):.0f} ppm**. The bar below "
+                              "sets it against Naver et al. (635 ppm in these regions, with the smaller H-bearing "
+                              "grains counted too)."),
+         title="Q8. A reservoir")
+M.kit.whole_stone(M, q, q.items[-1]["id"])
 q.number("Naver et al. estimate that these regions hold 635 ppm of water, of the about 6000 ppm of the whole "
          "meteorite. What share is that (%)?", value=100 * 635 / 6000, tol=1.0, unit="%",
          hints=["Share = part / whole, × 100 for %."],

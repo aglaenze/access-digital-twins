@@ -561,6 +561,22 @@ class Quiz:
         _LOG["quizzes"].append(self)
 
     # ------------------------------------------------------------------ bookkeeping
+    def when_done(self, qid, fn):
+        """Call fn() once question qid is answered right or its answer shown, now if it already is (her request of
+        2026-12-17: a bench that would give the answer waits until the student has computed it)."""
+        item = next((i for i in self.items if i["id"] == qid), None)
+        if item is not None and item["state"] != "open":
+            fn()
+        else:
+            self.__dict__.setdefault("_done_fns", {}).setdefault(qid, []).append(fn)
+
+    def _fire(self, item):
+        for fn in self.__dict__.get("_done_fns", {}).pop(item["id"], []):
+            try:
+                fn()
+            except Exception:                    # noqa: BLE001 (a bench never breaks the question)
+                pass
+
     def _record(self, item, answer, right):
         item["tries"] += 1
         item["answers"].append(answer)
@@ -569,6 +585,7 @@ class Quiz:
             item["state"] = "right"
             item["time"], item["given"] = time.strftime("%Y-%m-%d %H:%M:%S"), answer
             _log_changed()
+            self._fire(item)
         rec = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "question": item["id"], "key": item.get("key"),
                "answer": answer, "right": right}
         if right and item.get("log"):          # (the logbook: the answer as written, read without the page)
@@ -586,6 +603,7 @@ class Quiz:
             item.setdefault("times", []).append(datetime.datetime.now().isoformat(timespec="seconds"))
             item["time"] = time.strftime("%Y-%m-%d %H:%M:%S")
             _log_changed()
+            self._fire(item)
             try:
                 os.makedirs(os.path.dirname(self.log), exist_ok=True)
                 with open(self.log, "a", encoding="utf-8") as f:
