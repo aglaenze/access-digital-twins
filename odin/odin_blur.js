@@ -549,101 +549,148 @@ function render({ model, el: root }) {
     next(right, 2);
   }
 
-  // ======================================================================== 4. the amount is sure, the concentration is not
-  // (her request of 2026-12-17: its own tab; the student moves d and sees for himself what stays and what falls)
+  // ======================================================================== 4. from S to water: the amount is sure, the concentration is not
+  // (her remarks of 2026-12-17: "the best fit of what?"; "let the student do the calculation rather than hand him his
+  // answer to the referee"): the formulas with symbols only; the student computes for the d of his fit, then for a
+  // grain 20 % larger, compares, then computes the concentration at the two ends of his b ± 10 µm and chooses what to
+  // write to the referee. Each box is checked; the page never shows a result he has not typed.
   {
     const p = panes[3];
     const RW = 1.0, RM = 3.0;                                  // g/cm³: ρ_water, ρ_matrix (as module 5)
-    const nz = (r) => sd * Math.sqrt(4 / 3 * Math.PI * (r / c.pixel) ** 3) * c.pixel ** 3;   // the noise of S
+    const bY = Math.round(c.b), dFit = (b) => fitTable(b / 1000).best.d;
+    const calc = (S, d) => {
+      const V = Math.PI / 6 * d ** 3, sig = bg + S / V, f = (sig - c.sigma_clast) / c.sigma_water;
+      return { V, sig, f, w: 100 * f * RW / RM, ug: 1000 * f * V * RW };      // f V: mm³ of water, 1 mg each
+    };
+    st.n4 = st.n4 || {};
     const td = todo(p, "");
+    const def = el("div", { class: "bb-def" }, p);
     const two = el("div", { class: "eb-two" }, p);
     const left = el("div", {}, two), right = el("div", { class: "eb-side" }, two);
-    const gP = sv("svg", { viewBox: "0 0 520 250", class: "cr-svg" }, left);
-    const capP = el("div", { class: "eb-cap" }, left);
-    const gG = sv("svg", { viewBox: "0 0 250 210", class: "cr-svg", width: 250, height: 210 }, right);
-    el("div", { class: "eb-cap", html: "The same S in a ball of diameter d: the bluer, the more concentrated. Dashed: the best fit with your b." }, right);
-    const ar = el("div", { class: "eb-drow" }, right);
-    el("span", { class: "eb-gt", text: "d, the diameter of the grain" }, ar);
-    const dBest = fitTable(b0).best.d;                    // the best fit with your b (step 2): the reference of this step
-    const dI = el("input", { type: "range", min: 0.10, max: 0.22, step: 0.005, value: dBest, class: "eb-range" }, ar);
-    const dV = el("span", { class: "eb-dval" }, ar);
-    const aOut = el("div", { class: "wm-eq" }, right);
-    const q5 = el("div", { class: "eb-side" }, right);
-    const verdict = el("div", { class: "eb-fb ok", style: "display:none" }, right);
-    const seen = new Set();
-    let q5made = false;
-    const calc = (S, d) => {
-      const Vg = Math.PI / 6 * d ** 3, sig = bg + S / Vg, f = (sig - c.sigma_clast) / c.sigma_water;
-      return { Vg, sig, w: 100 * f * RW / RM, ug: 1000 * (S - (c.sigma_clast - bg) * Vg) / c.sigma_water };
-    };
-    function draw4() {
-      const S = st.S;
-      if (S == null) {
-        td.lastChild.innerHTML = "Read S in step 3 first: this step starts from it.";
-        two.style.display = "none"; return;
-      }
-      two.style.display = "";
-      const d = +dI.value, d0 = dBest, a = calc(S, d), a0 = calc(S, d0);
-      seen.add(d.toFixed(3));
-      const tried = Math.max(...[...seen].map((x) => Math.abs(+x - d0))) >= 0.015;
-      td.lastChild.innerHTML = `Step 3 gave you <b>S = sum over the voxels i of [ (Σ<sub>i</sub> − Σ<sub>matrix</sub>) × V<sub>voxel</sub> ] = ${(1000 * S).toFixed(2)} × 10⁻³ mm³·cm⁻¹</b> (the excess of every voxel in the ball, times its volume, added up), whatever the blur. But the blur hides <b>d</b>, the diameter of the grain. <b>What does S fix, and what does it leave open?</b>` +
-        `<div>${tried ? "✓" : "○"} <b>1. Try:</b> move <b>d</b> by at least 0.015 mm away from the best fit with your b (${d0.toFixed(3)} mm, step 2). Watch the two curves and the grain.</div>` +
-        `<div>${st.q5 != null ? "✓" : "○"} <b>2. Answer</b> the question, then read what to tell the referee.</div>`;
-      dV.textContent = `${d.toFixed(3)} mm`;
-      // the plot: water amount and concentration against d, each relative to its value at your fit
-      gP.innerHTML = "";
-      const A = axes(gP, { L: 60, R: 505, T: 14, B: 196, x0: 0.10, x1: 0.22, y0: 0, y1: 3, xt: ticks(0.10, 0.22, 0.02), yt: [0, 0.5, 1, 1.5, 2, 2.5, 3],
-        xl: "d, the diameter of the grain (mm)", yl: "relative to the best fit" });
-      const path = (fn, col, w, dash) => { let s_ = ""; for (let k = 0; k <= 60; k++) { const x = 0.10 + 0.12 * k / 60, y = Math.min(3, fn(x)); s_ += (k ? "L" : "M") + A.X(x).toFixed(1) + " " + A.Y(y).toFixed(1); } sv("path", { d: s_, fill: "none", stroke: col, "stroke-width": w, "stroke-dasharray": dash || "" }, gP); };
-      path((x) => calc(S, x).ug / a0.ug, "var(--w-blue)", 2.6);
-      path((x) => calc(S, x).w / a0.w, "#E8590C", 2.6);
-      sv("line", { x1: A.X(d0), x2: A.X(d0), y1: 14, y2: 196, stroke: "var(--w-muted)", "stroke-dasharray": "4 4" }, gP);
-      sv("text", { x: A.X(d0) - 4, y: 26, "text-anchor": "end", class: "cr-tk", text: "best fit, your b" }, gP);
-      sv("line", { x1: A.X(d), x2: A.X(d), y1: 14, y2: 196, stroke: "var(--w-hl)", "stroke-width": 2 }, gP);
-      sv("circle", { cx: A.X(d), cy: A.Y(Math.min(3, a.ug / a0.ug)), r: 5, fill: "var(--w-blue)" }, gP);
-      sv("circle", { cx: A.X(d), cy: A.Y(Math.min(3, a.w / a0.w)), r: 5, fill: "#E8590C" }, gP);
-      sv("text", { x: A.X(0.215), y: A.Y(calc(S, 0.215).ug / a0.ug) - 8, "text-anchor": "end", class: "bb-l", fill: "var(--w-blue2)", text: "water in the grain (µg)" }, gP);
-      sv("text", { x: A.X(0.215), y: A.Y(calc(S, 0.215).w / a0.w) + 16, "text-anchor": "end", class: "bb-l", fill: "#E8590C", text: "water by mass (%)" }, gP);
-      capP.innerHTML = `At d = <b>${d.toFixed(3)} mm</b>: water <b style="color:var(--w-blue2)">${a.ug.toFixed(2)} µg</b> (${(100 * (a.ug / a0.ug - 1)).toFixed(0)} % from the best fit) · <b style="color:#E8590C">${a.w.toFixed(1)} %</b> by mass (${(100 * (a.w / a0.w - 1)).toFixed(0)} %).`;
-      // the grain: the same S in a ball of diameter d, its color as dark as its concentration
+    const gG = sv("svg", { viewBox: "0 0 420 200", class: "cr-svg" }, left);
+    el("div", { class: "eb-cap", html: "The same S in two grains: the one of your fit, and one 20 % larger. Each turns blue once you have computed its concentration: the bluer, the more water per gram." }, left);
+    const mine = el("div", { class: "sb-tbl" }, left);
+    const boxes = el("div", { class: "eb-side" }, right);
+    let S = null, dA = null, dB = null, built = false, q5made = false, q7made = false;
+    // a box for a number: checked against the value computed from what is on the page (3 % for the rounding)
+    function numBox(parent, key, label, unit, want, hint, then) {
+      const r = el("div", { class: "bb-num" }, parent);
+      el("span", { class: "bb-num-l", html: label }, r);
+      const i = el("input", { type: "text", inputmode: "decimal", value: st.n4[key] != null ? String(st.n4[key]) : "" }, r);
+      el("span", { class: "bb-num-u", html: unit }, r);
+      const b = el("button", { class: "bp-seg", type: "button", text: "Check" }, r);
+      const fb = el("div", { class: "eb-fb" }, parent);
+      const ok = () => st.n4[key + "_ok"];
+      const check = (silent) => {
+        const v = parseFloat(String(i.value).replace(",", "."));
+        if (!isFinite(v)) { if (!silent) { fb.className = "eb-fb no"; fb.innerHTML = "Type a number."; } return; }
+        st.n4[key] = v;
+        if (Math.abs(v - want()) <= 0.03 * Math.abs(want()) + 1e-9) {
+          st.n4[key + "_ok"] = true; fb.className = "eb-fb ok"; fb.innerHTML = "✓"; i.disabled = true; b.style.display = "none";
+          save(); if (then) then();
+        } else if (!silent) { st.n4[key + "_ok"] = false; save(); fb.className = "eb-fb no"; fb.innerHTML = "Not yet. " + hint(); }
+      };
+      b.onclick = () => check(false);
+      i.onkeydown = (ev) => { if (ev.key === "Enter") check(false); };
+      if (ok()) check(true);
+      return r;
+    }
+    const sec = (head) => { const s_ = el("div", { class: "eb-side bb-sec" }, boxes); el("div", { class: "bb-sec-h", html: head }, s_); return s_; };
+    function drawGrains() {
       gG.innerHTML = "";
-      const k = 66 / 0.11, cx = 135, cy = 92;
-      sv("rect", { x: 30, y: 8, width: 210, height: 196, fill: "#5A534C", rx: 4 }, gG);
-      const t = Math.max(0.08, Math.min(1, a.w / (2 * a0.w)));
-      sv("circle", { cx, cy, r: k * d / 2, fill: `rgba(70,140,230,${t.toFixed(2)})`, stroke: "#fff", "stroke-width": 1.5 }, gG);
-      sv("circle", { cx, cy, r: k * d0 / 2, fill: "none", stroke: "#fff", "stroke-dasharray": "4 3", opacity: 0.7 }, gG);
-      sv("line", { x1: cx - k * d / 2, x2: cx + k * d / 2, y1: 180, y2: 180, stroke: "#fff" }, gG);
-      for (const x of [cx - k * d / 2, cx + k * d / 2]) sv("line", { x1: x, x2: x, y1: 175, y2: 185, stroke: "#fff" }, gG);
-      sv("text", { x: cx, y: 197, "text-anchor": "middle", style: "fill:#fff;font-size:12px", text: `d = ${d.toFixed(3)} mm` }, gG);
-      aOut.innerHTML = `Σ<sub>grain</sub> = Σ<sub>matrix</sub> + S / (πd³/6) = ${bg.toFixed(2)} + ${(1000 * S).toFixed(2)} / ${(1000 * a.Vg).toFixed(2)} = <b>${a.sig.toFixed(2)}</b> cm⁻¹<br>` +
-        `water by mass = (Σ<sub>grain</sub> − Σ<sub>clast</sub>) / Σ<sub>water</sub> × ρ<sub>water</sub> / ρ<sub>matrix</sub> = (${a.sig.toFixed(2)} − ${c.sigma_clast.toFixed(2)}) / ${c.sigma_water.toFixed(2)} × ${RW.toFixed(1)} / ${RM.toFixed(1)} = <b>${a.w.toFixed(1)} %</b><br>` +
-        `water in the grain = (S − (Σ<sub>clast</sub> − Σ<sub>matrix</sub>) × πd³/6) / Σ<sub>water</sub> = <b>${a.ug.toFixed(2)} µg</b>`;
-      if (tried && !q5made) {
+      const k = 60 / 0.11, ref = calc(S, dA);
+      [[dA, "A", "a"], [dB, "B", "b"]].forEach(([d, name, kk], j) => {
+        const cx = 105 + 210 * j, cy = 88, done = st.n4["w" + kk + "_ok"];
+        sv("rect", { x: cx - 100, y: 6, width: 200, height: 188, fill: "#5A534C", rx: 4 }, gG);
+        const a = calc(S, d), t = done ? Math.max(0.08, Math.min(1, a.w / (1.6 * ref.w))) : 0;
+        sv("circle", { cx, cy, r: k * d / 2, fill: done ? `rgba(70,140,230,${t.toFixed(2)})` : "#8A847C", stroke: "#fff", "stroke-width": 1.5 }, gG);
+        sv("text", { x: cx, y: cy + 5, "text-anchor": "middle", style: "fill:#fff;font-size:14px;font-weight:600", text: name }, gG);
+        sv("line", { x1: cx - k * d / 2, x2: cx + k * d / 2, y1: 166, y2: 166, stroke: "#fff" }, gG);
+        for (const x of [cx - k * d / 2, cx + k * d / 2]) sv("line", { x1: x, x2: x, y1: 161, y2: 171, stroke: "#fff" }, gG);
+        sv("text", { x: cx, y: 186, "text-anchor": "middle", style: "fill:#fff;font-size:12px", text: `d = ${d.toFixed(3)} mm` }, gG);
+      });
+    }
+    function drawMine() {
+      const v = (k) => st.n4[k + "_ok"] ? `<b>${st.n4[k]}</b>` : "…";
+      mine.innerHTML = `<table><tr><th>grain</th><th>d (mm)</th><th>V (10⁻³ mm³)</th><th>Σ<sub>grain</sub> (cm⁻¹)</th><th>water, % by mass</th><th>water, mass (µg)</th></tr>` +
+        `<tr><td>A</td><td>${dA.toFixed(3)}</td><td>${v("Va")}</td><td>${v("sa")}</td><td style="color:#E8590C">${v("wa")}</td><td style="color:var(--w-blue2)">${v("ma")}</td></tr>` +
+        `<tr><td>B</td><td>${dB.toFixed(3)}</td><td>${v("Vb")}</td><td>${v("sb")}</td><td style="color:#E8590C">${v("wb")}</td><td style="color:var(--w-blue2)">${v("mb")}</td></tr></table>` +
+        `<div class="st-note">Your numbers: only what you computed is written here.</div>`;
+    }
+    const refresh = () => { drawGrains(); drawMine(); drawTodo(); };
+    function drawTodo() {
+      const a = ["Va", "sa", "wa", "ma"].every((k) => st.n4[k + "_ok"]), b = ["Vb", "sb", "wb", "mb"].every((k) => st.n4[k + "_ok"]);
+      const e = st.n4.wlo_ok && st.n4.whi_ok;
+      td.lastChild.innerHTML = `Step 3: you measured <b>S = ${(1000 * S).toFixed(2)} × 10⁻³ mm³·cm⁻¹</b>, and the blur does not change it. <b>Turn it into water</b>: the <b>mass of water</b> in the grain, and its <b>concentration</b> (% of the mass). Both need the size d of the grain, which the blur hides. Compute with the formulas below (the <b>Calculator</b> tab on the edge of the page helps).` +
+        `<div>${a ? "✓" : "○"} <b>1. Grain A</b>, the d of your fit in step 2: compute V, Σ<sub>grain</sub>, the % by mass and the mass of water.</div>` +
+        `<div>${b ? "✓" : "○"} <b>2. Grain B</b>, 20 % larger: the same four numbers.</div>` +
+        `<div>${st.q5 != null ? "✓" : "○"} <b>3. Compare</b> A and B in your table, and answer.</div>` +
+        `<div>${e && st.q7 != null ? "✓" : "○"} <b>4. Your error bar:</b> your b is known to ± 10 µm; compute the concentration at both ends, then choose what to write to the referee.</div>`;
+    }
+    function build() {
+      S = Math.round(1e5 * st.S) / 1e5;                            // the S shown, to the digit shown
+      dA = dFit(bY); dB = Math.round(1.2 * dA / 0.005) * 0.005;
+      def.innerHTML = `<div class="bb-def-h">From S to water: the formulas</div>` +
+        `<div><b>Volume</b> of a ball of diameter d: <span class="wm-eq" style="display:inline">V = πd³/6</span>.</div>` +
+        `<div><b>Σ of the grain.</b> S is what the grain adds above the rock, times its volume: S = (Σ<sub>grain</sub> − Σ<sub>matrix</sub>) × V, so <span class="wm-eq" style="display:inline">Σ<sub>grain</sub> = Σ<sub>matrix</sub> + S / V</span>.</div>` +
+        `<div><b>Concentration</b> (module 5): the share of water in its volume <span class="wm-eq" style="display:inline">f = (Σ<sub>grain</sub> − Σ<sub>clast</sub>) / Σ<sub>water</sub></span>; by mass <span class="wm-eq" style="display:inline">f × ρ<sub>water</sub> / ρ<sub>matrix</sub></span>, × 100 for a %.</div>` +
+        `<div><b>Mass of water:</b> its volume f × V, times ρ<sub>water</sub> = 1 mg per mm³: <span class="wm-eq" style="display:inline">m = f × V × ρ<sub>water</sub></span>.</div>` +
+        `<div class="su-why">Your numbers: S = ${(1000 * S).toFixed(2)} × 10⁻³ mm³·cm⁻¹ (step 3) · Σ<sub>matrix</sub> = ${bg.toFixed(2)} cm⁻¹ (the rock around, step 3) · Σ<sub>clast</sub> = ${c.sigma_clast.toFixed(2)} cm⁻¹ (a dry grain) · Σ<sub>water</sub> = ${c.sigma_water.toFixed(2)} cm⁻¹ · ρ<sub>water</sub> = ${RW.toFixed(1)} g/cm³, ρ<sub>matrix</sub> = ${RM.toFixed(1)} g/cm³ (module 5).</div>`;
+      const four = (kk, d, s_) => {
+        const a = () => calc(S, d);
+        numBox(s_, "V" + kk, "V = πd³/6 =", "× 10⁻³ mm³", () => 1000 * a().V, () => `V = π × ${d.toFixed(3)}³ / 6, in mm³; then × 1000 to write it in 10⁻³ mm³.`, refresh);
+        numBox(s_, "s" + kk, "Σ<sub>grain</sub> =", "cm⁻¹", () => a().sig, () => `Σ<sub>grain</sub> = Σ<sub>matrix</sub> + S / V: both S and V in units of 10⁻³, so they divide directly.`, refresh);
+        numBox(s_, "w" + kk, "water by mass =", "%", () => a().w, () => `First f = (Σ<sub>grain</sub> − Σ<sub>clast</sub>) / Σ<sub>water</sub>, then × ρ<sub>water</sub> / ρ<sub>matrix</sub>, then × 100.`, refresh);
+        numBox(s_, "m" + kk, "mass of water m =", "µg", () => a().ug, () => `m = f × V × ρ<sub>water</sub>: f (not in %), V in mm³ (not 10⁻³ mm³), 1 mg per mm³; then 1 mg = 1000 µg.`, () => { refresh(); ask5(); });
+      };
+      four("a", dA, sec(`1. Grain A: d = ${dA.toFixed(3)} mm, the d your fit of step 2 found with your b = ${bY} µm`));
+      four("b", dB, sec(`2. Grain B: d = ${dB.toFixed(3)} mm, 20 % larger`));
+      const q5 = sec("3. Compare");
+      const e4 = sec(`4. Your error bar`);
+      e4.style.display = st.q5 != null ? "" : "none";
+      ask5 = () => {
+        if (q5made || !["ma", "mb"].every((k) => st.n4[k + "_ok"])) return;
         q5made = true;
-        question(q5, "You moved d. What does S fix, and what does it leave open?", [
-          ["It fixes the amount of water; the concentration still depends on d.", true,
-            "S counts all the hydrogen, wherever the blur put it. A concentration divides it by the volume πd³/6: 10 % on d is 1.1³ ≈ 1.33, a third on the concentration."],
-          ["It fixes both: S is all we need.", false, "Look at the orange curve while you move d: does it stay flat?"],
-          ["Neither: both change as much as d.", false, "Look at the blue curve while you move d: how far does it move?"],
-        ], "q5", () => { finish(3); drawVerdict(); draw4(); });
-      }
+        question(q5, "Grain B is 20 % larger than A. In your table, which number hardly changed?", [
+          ["The mass of water: the same water, spread in a larger grain. The concentration fell.", true,
+            "The same water diluted in more rock. In the formulas: m = f × V = (S − (Σ<sub>clast</sub> − Σ<sub>matrix</sub>) × V) / Σ<sub>water</sub> × ρ<sub>water</sub>: S does almost all of it. The concentration divides by V, which goes as d³: 1.2³ ≈ 1.7."],
+          ["The concentration.", false, "Read the % column of your table, A then B: by how much did it change?"],
+          ["Both changed by about 20 %, like d.", false, "Read the µg column of your table, A then B: by how much did it change?"],
+        ], "q5", () => { e4.style.display = ""; drawTodo(); });
+      };
+      // 4: b ± 10 µm gives d through the fit of step 2; the student computes the concentration at both ends
+      const lo = dFit(bY - 10), hi = dFit(bY + 10);
+      el("div", { class: "eb-cap", html: `Your b = ${bY} µm (module 4) is known to about ± 10 µm. The fit of step 2, redone with each end, finds:<br>` +
+        `b = ${bY - 10} µm → <b>d = ${lo.toFixed(3)} mm</b> · b = ${bY + 10} µm → <b>d = ${hi.toFixed(3)} mm</b>.` }, e4);
+      numBox(e4, "wlo", `water by mass for d = ${lo.toFixed(3)} mm:`, "%", () => calc(S, lo).w, () => "The same chain as for grain A, with this d: V, Σ<sub>grain</sub>, f, then × ρ<sub>water</sub> / ρ<sub>matrix</sub> × 100.", () => { drawTodo(); ask7(); });
+      numBox(e4, "whi", `water by mass for d = ${hi.toFixed(3)} mm:`, "%", () => calc(S, hi).w, () => "The same chain as for grain A, with this d: V, Σ<sub>grain</sub>, f, then × ρ<sub>water</sub> / ρ<sub>matrix</sub> × 100.", () => { drawTodo(); ask7(); });
+      const q7 = el("div", { class: "eb-side" }, e4);
+      ask7 = () => {
+        if (q7made || !st.n4.wlo_ok || !st.n4.whi_ok || !st.n4.ma_ok) return;
+        q7made = true;
+        const w1 = Math.min(st.n4.wlo, st.n4.whi), w2 = Math.max(st.n4.wlo, st.n4.whi);
+        question(q7, "What do you write to the referee?", [
+          [`"The grain holds ${st.n4.ma} µg of water, whatever the blur. Its concentration is ${st.n4.wa} %, between ${w1} and ${w2} % with the error on b."`, true,
+            "The amount rests on S alone, which the blur does not change; the concentration needs d, so it carries the error of b. That is your answer to the objection."],
+          [`"Its concentration is ${st.n4.wa} %, exact: S does not depend on the blur."`, false, "S does not, but the concentration divides S by V: which d did you use, and how sure is it?"],
+          [`"Nothing can be said: the blur hides the size of the grain."`, false, "Look at the mass column of your table: does it need d?"],
+        ], "q7", () => { finish(3); drawTodo(); });
+      };
+      built = true;
     }
-    function drawVerdict() {
-      if (st.q5 == null || st.S == null) return;
-      const bY = Math.round(c.b), d0 = fitTable(b0).best.d, a0 = calc(st.S, d0);
-      const dLo = fitTable((bY - 10) / 1000).best.d, dHi = fitTable((bY + 10) / 1000).best.d;
-      const wA = calc(st.S, dLo).w, wB = calc(st.S, dHi).w, n = 1000 * nz(st.rs || 0.2) / c.sigma_water;
-      verdict.style.display = "";
-      verdict.innerHTML = `<b>What you tell the referee.</b> The water in my grain is <b>${a0.ug.toFixed(2)} ± ${n.toFixed(2)} µg</b>: the blur does not change it (step 3). ` +
-        `Its concentration is <b>${a0.w.toFixed(1)} %</b> by mass for d = ${d0.toFixed(3)} mm, the best fit with my b; with my b ± 10 µm (${bY - 10} to ${bY + 10} µm), the fit of step 2 gives d from ${Math.min(dLo, dHi).toFixed(3)} to ${Math.max(dLo, dHi).toFixed(3)} mm, so <b>${Math.min(wA, wB).toFixed(1)} to ${Math.max(wA, wB).toFixed(1)} %</b>: that range is my error bar.`;
+    let ask5 = () => {}, ask7 = () => {};
+    function show4() {
+      if (st.S == null) { td.lastChild.innerHTML = "Read S in step 3 first: this step starts from it."; def.style.display = two.style.display = "none"; return; }
+      def.style.display = two.style.display = "";
+      if (!built) build();
+      refresh(); ask5(); ask7();
     }
-    dI.oninput = draw4;
-    onShow[3] = () => { draw4(); drawVerdict(); };
-    if (st.q5 != null) { finish(3); }
+    onShow[3] = show4;
+    if (st.q7 != null) finish(3);
     next(right, 3);
   }
 
-  // ======================================================================== 4. like with like
+  // ======================================================================== 5. like with like
   {
     const p = panes[4];
     recall(p, `Naver <i>et al.</i> measured this kind of grain at ICON, without blur: <b>1.9</b> against <b>0.45</b> cm⁻¹ for the matrix, a ratio of <b>${c.ratio_18.toFixed(2)}</b>, with neutrons of 25 meV, that is <b>λ = 1.8 Å</b>. ODIN's camera takes the whole pulse, mean wavelength ${c.lam_mean.toFixed(1)} Å. Your color test (${c.module_color}): Σ of hydrogen grows with λ faster than that of a dry rock.`, "What is known.");

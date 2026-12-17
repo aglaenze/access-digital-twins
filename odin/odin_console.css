@@ -828,3 +828,10 @@ html[data-theme="dark"] {
 .bb-def { margin: 0 0 10px; padding: 8px 12px; border: 1px solid #E8590C; border-left-width: 4px; border-radius: 8px; background: var(--w-card); font-size: 13.5px; line-height: 1.55; }
 .bb-def-h { font: 600 11.5px var(--w-mono); letter-spacing: .08em; text-transform: uppercase; color: #E8590C; margin-bottom: 2px; }
 .bb-def .wm-eq { margin: 4px 0; }
+/* a box for a number typed by the student (blur bench, step 4: 2026-12-17) */
+.bb-num { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13.5px; margin: 4px 0 2px; }
+.bb-num-l { min-width: 170px; } .bb-num-u { color: var(--w-text2); min-width: 70px; }
+.bb-num input { width: 90px; font: 13px var(--w-mono); padding: 3px 6px; border: 1px solid var(--w-line2); border-radius: 6px; background: var(--w-field); color: var(--w-text); }
+.bb-sec { border-top: 1px solid var(--w-line); padding-top: 8px; margin-top: 6px; }
+.sb-tbl table th, .sb-tbl table td { padding: 3px 8px; border-bottom: 1px solid var(--w-line); text-align: right; }
+.bb-sec-h { font-weight: 600; font-size: 13.5px; color: var(--w-text); margin-bottom: 2px; }
