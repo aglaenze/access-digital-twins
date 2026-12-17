@@ -384,7 +384,7 @@ modules:
         questions: [Q1]
         method: Turned the excess of Σ of your grain into a fraction of water.
         know:
-          - "A mixture attenuates as the sum of its parts: $\\Sigma = \\Sigma_\\text{clast} + f\\,\\Sigma_\\text{water}$, so $f = (\\Sigma - \\Sigma_\\text{clast}) / \\Sigma_\\text{water}$ by volume, about $f/3$ by mass."
+          - "A mixture attenuates as the sum of its parts: $\\Sigma = \\Sigma_\\text{clast} + f\\,\\Sigma_\\text{water}$, so $f = (\\Sigma - \\Sigma_\\text{clast}) / \\Sigma_\\text{water}$ by volume, and $w = f\\,\\rho_\\text{water} / \\rho_\\text{matrix}$ by mass ($\\rho_\\text{water} = 1.0$ g/cm³, $\\rho_\\text{matrix} = 3.0$ g/cm³: about $f/3$)."
       - title: "Objection 1: the blur"
         questions: [Q2, Q3]
         method: >-
@@ -414,7 +414,8 @@ modules:
     conclusion:
       known:
         - 'how much water your grain holds, $f = (\Sigma - \Sigma_\text{clast}) / \Sigma_\text{water}$ by volume
-          (about $f/3$ by mass), with its error bar $\sigma / \sqrt{N}$ (N voxels) and the direction of its bias;'
+          and $w = f\,\rho_\text{water} / \rho_\text{matrix}$ by mass ($\rho_\text{water} = 1.0$ g/cm³,
+          $\rho_\text{matrix} = 3.0$ g/cm³), with its error bar $\sigma / \sqrt{N}$ (N voxels) and the direction of its bias;'
         - how to answer the objections of a referee;
         - how your number compares with the whole stone.
       open:
