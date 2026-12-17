@@ -832,6 +832,8 @@ def show(fig=None):
 def draw(instrument, spec, hidden=(), fig=None):
     """Figure of the sample as the student would see it on the sample table (hidden properties not shown)."""
     import matplotlib.pyplot as plt
+    import plot_style
+    plot_style.use()                                   # the font of the app (her remark of 2026-12-17 on LoKI)
     from matplotlib.patches import Circle, Rectangle
     hidden = set(hidden or spec.get("hidden", []))
     if "materials" in hidden:                          # (the samples write "materials", the code tests "material")
@@ -949,10 +951,39 @@ def draw(instrument, spec, hidden=(), fig=None):
                             color=col, lw=max(2, 30 * rr), solid_capstyle="round")
                 else:
                     ax.add_patch(Circle(xy, rr, fc=col, ec="k", lw=0.5))
-        model = "particles" if pops else "none"
-        ax.text(4.1, 3.6, describe("loki", spec, hidden), fontsize=10, va="top", family="monospace", wrap=True)
-        if model != "none":
-            ax.text(4.1, 0.6, "(schematic: particles enlarged ~10⁷ times)", fontsize=9, color="#6B7280")
+        # the card of the sample beside the cell (her remark of 2026-12-17: the text in a typewriter font, cut
+        # anywhere, was not pretty): its name, what it is, then one line per property, in the font of the page
+        import textwrap
+        sub = lambda t: re.sub(r"\b([DH])2O\b", r"\1₂O", t.replace("100 % D2O / 0 % H2O", "pure D2O"))  # noqa: E731
+        lines = [sub(x) for x in describe("loki", spec, hidden).split("\n")]
+        title = re.sub(r"\s+\((built-in|student) sample\)$", "", lines[0].strip())
+        y = 3.75
+        ax.text(4.3, y, title, fontsize=12.5, fontweight="bold", va="top", color="#1F2A3C")
+        y -= 0.42
+        if len(lines) > 1 and not lines[1].startswith("  "):
+            ax.text(4.3, y, "\n".join(textwrap.wrap(lines[1], 78)), fontsize=9.5, va="top", color="#3A4556",
+                    linespacing=1.35)
+            y -= 0.27 * (len(textwrap.wrap(lines[1], 78)) + 0.6)
+            rest = lines[2:]
+        else:
+            rest = lines[1:]
+        for ln in rest:
+            ln = ln.strip()
+            if not ln:
+                continue
+            if ln.startswith("? ="):                   # the reminder of what is to be measured
+                ax.text(4.3, y, "? : not given, this is what you measure", fontsize=9.5, va="top", color="#B4562B",
+                        style="italic")
+                y -= 0.34
+                continue
+            head, _, tail = ln.partition(":")
+            wrapped = textwrap.wrap(ln, 80)
+            ax.text(4.3, y, "•", fontsize=10, va="top", color="#2A7D6F")
+            ax.text(4.55, y, "\n".join(wrapped), fontsize=9.5, va="top", color="#1F2A3C", linespacing=1.35)
+            y -= 0.27 * len(wrapped) + 0.12
+        if pops:
+            ax.text(4.3, 0.35, "A drawing: the particles, a few nanometers across, are drawn enormously enlarged.",
+                    fontsize=8.5, color="#6B7280", style="italic")
     fig.tight_layout()
     return fig
 
@@ -1114,12 +1145,14 @@ def draw_mounted(instrument, spec, fig=None):
     the neutrons behind it. A drawing, not to scale."""
     import matplotlib.pyplot as plt
     from matplotlib.patches import Circle, FancyBboxPatch, Polygon, Rectangle
+    import plot_style
+    plot_style.use()
     ink, mute, beam = "#1F2A3C", "#6B7689", "#E08A1E"
     fig = fig or plt.figure(figsize=(10, 4.1))
     fig.clf()
     ax = fig.add_axes([0.01, 0.02, 0.98, 0.9])
     ax.set_xlim(0, 20); ax.set_ylim(-0.4, 8.4); ax.set_aspect("equal"); ax.axis("off")
-    name = spec.get("name", spec.get("id", "the sample"))
+    name = re.sub(r"\b([DH])2O\b", r"\1₂O", spec.get("name", spec.get("id", "the sample")))
     col = "#8A94A6"
     for v in spec.get("volumes", []):                       # the color of the sample: its first material
         if not v.get("holder"):
@@ -1193,8 +1226,8 @@ def draw_mounted(instrument, spec, fig=None):
             ax.plot([sx + 0.3, 19.0], [4.0, 4.0 + t * 4.2], color=beam, lw=1.2, ls="--", alpha=0.8)
         ax.add_patch(Rectangle((18.9, 1.6), 0.4, 4.8, fc="#596273", lw=0))
         ax.add_patch(Circle((19.1, 4.0), 0.25, fc="#1F2A3C"))
-        ax.text(18.7, 6.6, "detectors", ha="right", fontsize=9, color=ink)
-        ax.text(11.0, 1.75, "the detector tank, in vacuum: meters long", ha="left", va="top", fontsize=9, color=ink)
+        ax.text(18.7, 1.25, "detectors", ha="right", va="center", fontsize=9, color=ink)
+        ax.text(10.1, 5.3, "the detector tank: in vacuum, meters long", ha="left", va="center", fontsize=8.5, color=ink)
         ax.text(18.8, 4.0, "beam stop", ha="right", va="center", fontsize=8.5, color=ink)
         ax.text(10, -0.3, "Seen from the side. A drawing, not to scale. Dashed: neutrons scattered at small angles by "
                 "the sample.", ha="center", va="bottom", fontsize=8.5, color=mute)
