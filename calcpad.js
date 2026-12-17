@@ -45,7 +45,7 @@ function render({ model, el: root }) {
   const title = el("div", { class: "cp-title" }, calc);
   const page = el("div", { class: "cp-page" }, calc);
   const foot = el("div", { class: "cp-foot" }, calc);
-  el("div", { class: "cp-help", html: "+ − × (*) ÷ (/) ^ ( ) · sqrt exp ln log10 sin cos tan · pi · <b>ans</b> = your last result. Enter to compute." }, foot);
+  el("div", { class: "cp-help", html: "+ − × (*) ÷ (/) ^ ( ) · sqrt exp ln log10 sin cos tan · pi · <b>ans</b> = your last result. Enter to compute; ↑ brings back the formulas written before." }, foot);
   const clear = el("button", { class: "cp-clear", text: "Tear off the page" }, foot);
 
   const ask = (r) => { model.set("request", Object.assign({ n: Date.now() }, r)); model.save_changes(); };
@@ -200,7 +200,22 @@ function render({ model, el: root }) {
     inp = el("input", { class: "cp-in", placeholder: L.length ? "next line…" : "e.g. (1.64 − 0.50) / 5.6", spellcheck: "false" }, row);
     const eq = el("button", { class: "cp-eq", text: "=" }, row);
     const write = () => { if (inp.value.trim()) ask({ kind: "eval", expr: inp.value }); };
-    inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") write(); });
+    // ↑ / ↓: the formulas written before, the last one first, as in a terminal (her request of 2026-12-17)
+    const past = L.map((l) => l.expr).filter(Boolean);
+    let h = past.length, draft = "";
+    inp.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") write();
+      else if (ev.key === "ArrowUp" && past.length) {
+        ev.preventDefault();
+        if (h === past.length) draft = inp.value;
+        h = Math.max(0, h - 1); inp.value = past[h];
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      } else if (ev.key === "ArrowDown" && h < past.length) {
+        ev.preventDefault();
+        h += 1; inp.value = h === past.length ? draft : past[h];
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      }
+    });
     eq.onclick = write;
     page.scrollTop = page.scrollHeight;
   }
