@@ -454,3 +454,4 @@ dialog.mw-dlg::backdrop { background: rgba(27, 31, 36, .55); }
 .mw-swk::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
 .mw-sw input:checked + .mw-swk { background: #2F9E44; } .mw-sw input:checked + .mw-swk::after { left: 19px; }
 .mw-sw input:focus-visible + .mw-swk { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mw-other.mw-only { margin-top: 0; border-top: none; }      /* a class with the beamtime alone (2026-12-17) */

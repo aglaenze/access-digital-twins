@@ -966,6 +966,8 @@ function moduleTiles(e, lvl) {
       </div></div>`;
   }
   const bt = beamtimeBlock(X, lvl);
+  // a class with the beamtime and no module (her remark of 2026-12-17): the beamtime alone, not "another way in"
+  if (!mods.length && bt) return `<div class="mw-other mw-only"><div class="mw-sec"><b>The beamtime</b></div>${bt}</div>`;
   return `<div class="mod-block mw-mods" data-exp="${esc(X.id)}">
     <div class="mw-sec"><b>${mods.length} modules · ${fmtMinutes(total)}</b><span class="mw-note">one page, a section per module; each can be done alone: a <b>So far</b> box recalls the ones before it</span></div>
     ${optsHtml}<div class="mw-tiles">${tiles}</div>${goBtn}</div>
