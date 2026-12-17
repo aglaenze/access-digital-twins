@@ -49,6 +49,10 @@ function axes(g, o) {
   for (const v of o.yt) { sv("line", { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: "var(--w-grid)" }, g); sv("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "cr-tk", text: o.yf ? o.yf(v) : v.toFixed(1) }, g); }
   for (const x of o.xt) sv("text", { x: X(x), y: B + 16, "text-anchor": "middle", class: "cr-tk", text: o.xf ? o.xf(x) : x.toFixed(2) }, g);
   sv("line", { x1: L, x2: R, y1: B, y2: B, stroke: "var(--w-muted)" }, g);
+  // the vertical axis too, with ticks on both (her remark of 2026-12-17: the two axes met oddly without it)
+  sv("line", { x1: L, x2: L, y1: T, y2: B, stroke: "var(--w-muted)" }, g);
+  for (const v of o.yt) sv("line", { x1: L - 4, x2: L, y1: Y(v), y2: Y(v), stroke: "var(--w-muted)" }, g);
+  for (const x of o.xt) sv("line", { x1: X(x), x2: X(x), y1: B, y2: B + 4, stroke: "var(--w-muted)" }, g);
   sv("text", { x: (L + R) / 2, y: B + 36, "text-anchor": "middle", class: "cr-ax", text: o.xl }, g);
   sv("text", { x: 14, y: (T + B) / 2, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 14 ${(T + B) / 2})`, text: o.yl }, g);
   return { X, Y };
