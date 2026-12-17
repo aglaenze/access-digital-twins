@@ -28,7 +28,7 @@ should confirm them, with its own resolution and statistics.
 
 ## 4. Samples
 meteorite_nwa7034: a sawn piece of 12 × 8 × 2 mm³ of NWA 7034; its minerals are listed in Table S1 of Naver et al.;
-density of the richest regions about 3.0 g/cm³.
+density of the rock about 3.0 g/cm³ (ρ_matrix), its H-rich regions about as dense; water 1.0 g/cm³ (ρ_water).
 Mounting: glued to a stick on the rotation stage of ODIN, its 2 mm thickness along the beam at 0°. No sample
 environment.
 

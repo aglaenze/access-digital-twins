@@ -68,9 +68,11 @@ function render({ model, el: root }) {
   const bar = el("div", { class: "bp-cbar" }, side);
   bar.innerHTML = `<span>0</span><div class="bp-grad"></div><span>${c.vmax.toFixed(1)} cm⁻¹</span><span class="bp-u">Σ</span>`;
   const pos = el("div", { class: "vx-pos" }, side);
-  const meas = c.measure ? el("button", { class: "bp-play vx-go", text: "◎ Measure Σ here" }, side) : null;
+  // the two buttons side by side, never one under the other (her request of 2026-12-17)
+  const btns = el("div", { class: "vx-btns" }, side);
+  const meas = c.measure ? el("button", { class: "bp-play vx-go", text: "◎ Measure Σ here" }, btns) : null;
   const noise = c.cards === "noise";        // module 5, the error bar: points of matrix, one voxel each (2026-12-11)
-  const keepB = c.cards ? el("button", { class: "vx-keep", text: noise ? "＋ Add this point of matrix" : "＋ Keep as a card" }, side) : null;
+  const keepB = c.cards ? el("button", { class: "vx-keep", text: noise ? "＋ Add this point of matrix" : "＋ Keep as a card" }, btns) : null;
   const res = el("div", { class: "vx-res" }, left);
   // the cards (module 4: her request of 2026-12-10, the same look as the explorer): each kept measure, a click on a card
   // brings the cross back to it, × removes it

@@ -34,7 +34,7 @@ should confirm them, with its own resolution and statistics.
 
 ### 4. Sample
 - `meteorite_nwa7034`: a sawn piece of 12 × 8 × 2 mm³; its minerals are listed in Table S1 of Naver *et al.*;
-  density of the richest regions about 3.0 g/cm³.
+  density of the rock about 3.0 g/cm³ (ρ_matrix), its H-rich regions about as dense; water 1.0 g/cm³ (ρ_water).
 - Mounting: glued on an aluminum pin on the rotation stage of ODIN, its 2 mm thickness along the beam at 0°.
   No sample environment.
 
@@ -56,11 +56,17 @@ fits in 24 hours.
 
 1. the regions rich in hydrogen: where they are (in mm, in the frame of the sample stage), their sizes, how they are
    distributed;
-2. the proof that their attenuation is due to hydrogen (compare with Table S1 of the paper: the minerals of NWA 7034;
-   and the shape of their Σ(λ), measured with the Timepix3);
-3. the water content (% by mass) of the richest region, with its uncertainty and its biases (density of the region
-   about 3.0 g/cm³);
-4. a short logbook: which measurements, why, with which settings, and how you compare with the paper (ICON, PSI).
+2. the proof that their attenuation is due to hydrogen: their Σ against the minerals of NWA 7034 (Table S1 of the
+   paper, measured at 1.8 Å: compare like with like, at the wavelengths of your own beam), and the shape of their
+   Σ(λ), measured with the Timepix3;
+3. the resolution of your tomography, measured on an edge of the piece: how much it blurs a grain of the size of
+   the regions;
+4. the water content (% by mass, from your Σ, ρ_water and ρ_matrix) of the richest region: the value measured, the
+   value corrected for the blur of point 3, and its error bar from the noise of your slices (say how you measured
+   that noise);
+5. the share of the volume the H-rich regions fill, and the water they bring to the whole stone (ppm by mass),
+   compared with Naver et al. (635 ppm in these regions, about 6000 ppm in the meteorite): explain the difference;
+6. a short logbook: which measurements, why, with which settings, and how you compare with the paper (ICON, PSI).
 
 **How your report is judged** (as a beamtime committee reads): the result answers the question, with its
 uncertainty; every choice is justified (why neutrons, why these settings); the time used matches your plan; figures are
