@@ -516,8 +516,10 @@ def _written(f):
         return ""
 
 
-def _previous(log):
-    """What the logbook says of each question: {id: {"right": bool, "revealed": bool, "answer": last, "tries": n}}."""
+def _previous(log, by="question"):
+    """What the logbook says of each question: {id: {"right": bool, "revealed": bool, "answer": last, "tries": n}}.
+    by="key": the same, for each text of question (its key), whatever its number was (her remark of 2026-12-17: a
+    question numbered Q11 in one session and Q1 in the next lost its answer)."""
     out = {}
     try:
         with open(log, encoding="utf-8") as f:
@@ -526,7 +528,9 @@ def _previous(log):
                     e = json.loads(line)
                 except ValueError:
                     continue
-                s = out.setdefault(e.get("question"), dict(right=False, revealed=False, answer=None, tries=0))
+                if by == "key" and not e.get("key"):
+                    continue
+                s = out.setdefault(e.get(by), dict(right=False, revealed=False, answer=None, tries=0))
                 if e.get("key") and s.get("key") and e["key"] != s["key"]:     # the question changed: start again
                     s.clear()
                     s.update(right=False, revealed=False, answer=None, tries=0)
@@ -557,6 +561,7 @@ class Quiz:
         self.items = []          # dicts: id, kind, text, state ("open", "right", "revealed"), tries, answers
         self.log = os.path.join(progress_dir(), f"{name}.jsonl")
         self.before = _previous(self.log)       # the answers of earlier sessions
+        self.before_key = _previous(self.log, by="key")     # the same, by the text of the question
         self.module_title = ""                  # (the logbook: the module of these questions, set by the page)
         _LOG["quizzes"].append(self)
 
@@ -621,10 +626,20 @@ class Quiz:
         # X2... Switching them on or off never renumbers the base questions, whose logbook (earlier answers, answers
         # shown) would otherwise land on the wrong question (2026-12-03)
         pre = getattr(self, "prefix", "Q")
-        n = 1 + sum(1 for i in self.items if (i["id"][:1] == "X") == (pre == "X"))
-        item = dict(id=f"{pre}{n}", kind=kind, text=text, state="open", tries=0, answers=[],
-                    key=hashlib.md5(str(text).encode("utf-8")).hexdigest()[:10])
+        key = hashlib.md5(str(text).encode("utf-8")).hexdigest()[:10]
+        # the same question shown again in this page (a section drawn again): it keeps its number, and replaces the
+        # first one (it was given the next number, Q11 for Q1, and lost its answer: her remark of 2026-12-17)
+        same = next((i for i in self.items if i["key"] == key and i["kind"] == kind != "solution"), None)
+        if same is not None:
+            qid = same["id"]
+            self.items.remove(same)
+        else:
+            qid = f"{pre}{1 + sum(1 for i in self.items if (i['id'][:1] == 'X') == (pre == 'X'))}"
+        item = dict(id=qid, kind=kind, text=text, state="open", tries=0, answers=[], key=key)
         self.items.append(item)
+        if same is not None and same["state"] != "open":          # answered in this session already: as it was left
+            item.update({k: same[k] for k in ("state", "tries", "time", "given") if k in same})
+            return item
         if kind != "solution":          # the number of questions, for the progress shown in the catalogue of the app
             n = sum(i["kind"] != "solution" for i in self.items)
             meta = self.log[:-len(".jsonl")] + ".meta.json"
@@ -651,6 +666,11 @@ class Quiz:
                            or (kind == "numbers" and not isinstance(b["answer"], list))))):
             self.before.pop(item["id"], None)
             b = None
+        if not b or not (b.get("right") or b.get("revealed")):
+            # not under its number: under its text, if it was answered under another number
+            bk = self.before_key.get(item["key"])
+            if bk and (bk.get("right") or bk.get("revealed")):
+                b = bk
         if b:
             item["tries"] = b["tries"]
             item["state"] = "right" if b["right"] else ("revealed" if b["revealed"] else "open")
