@@ -4331,6 +4331,8 @@ def phase_lab(M):
             sl_.append(dict(nx=int(q.shape[1]), ny=int(q.shape[0]), y=float(PHASE_YS[i]),
                             data=base64.b64encode(q.tobytes()).decode()))
         smooth[k] = dict(h=[int(x) for x in h], n=int(h.sum()), label=PHASE_SMOOTH[k][1], slices=sl_)
+    _PHASE_H.clear()
+    _PHASE_H.update(hists)
     st = dict(M._state().get("phase") or {})
     wd = odin_console.PhaseCounter(ctx=dict(bins=[float(b) for b in PHASE_BINS], smooth=smooth, vmax=vmax),
                                    thr=float(st.get("thr", 1.5)), smooth=str(st.get("smooth", "0")))
@@ -4347,3 +4349,19 @@ def phase_lab(M):
 
 
 _AFTER_PHASE = []         # what follows the threshold (the whole stone, below)
+_PHASE_H = {}             # the histograms of the last phase_lab, per smoothing
+
+
+def phase_numbers(k="0", thr=1.5):
+    """The student's own numbers for Q6 of module 5 (her remark of 2026-12-17: the question said "more than 10 %" where
+    her slices gave 3.98 %): above, false alarms, excess (% of the voxels) at this threshold and smoothing, and the
+    scatter of one voxel of matrix (the low side of the peak, in units of the matrix). None before phase_lab."""
+    h = _PHASE_H.get(k)
+    if h is None:
+        return None
+    a, m, ex = phase_stats(h, thr)
+    c = (PHASE_BINS[:-1] + PHASE_BINS[1:]) / 2
+    mode = c[int(np.argmax(h))]
+    lo = c < mode
+    sd = float(np.sqrt(np.sum(h[lo] * (c[lo] - mode) ** 2) / max(1, np.sum(h[lo]))))
+    return dict(above=a, noise=m, excess=ex, sd=sd, mode=float(mode))

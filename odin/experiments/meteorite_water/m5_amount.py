@@ -213,19 +213,39 @@ their true ratio (part 2), and smoothing fades them a little more.
 """)
     P.code("M.kit.phase_lab(M)")
     P.code(r"""
-q.choice("Without smoothing and with a threshold of 1.5, more than 10 % of the voxels are above it. Why is that not "
-         "the H-rich volume?",
-         ["Most of them are plain matrix pushed up by the noise: the red part is almost all of it.",
-          "Because the H-rich regions really fill 10 % of the piece: the count is right.",
-          "Because the threshold is above the matrix: it misses most of the H-rich voxels.",
-          "Because smoothing adds voxels."],
-         answer=0, why={1: "Look at the red and blue parts above the threshold: the blue is tiny.",
-                        2: "1.5 is close to the matrix (1) for a noise of 0.8 per voxel.",
-                        3: "There is no smoothing here."},
-         explanation="The red part is the folded low side: plain matrix. One voxel scatters by about 0.8 of the matrix: a threshold of 1.5 is less than one σ above the "
-                     "matrix, and the noise alone puts about a quarter of the voxels above it. Subtracting the folded "
-                     "low side removes them; smoothing (averaging neighbors) narrows the peak.",
-         hints=["Compare the red and the blue parts of A."], title="Q6. Noise or regions?")
+# (her remark of 2026-12-17: not clear, and "more than 10 %" where her slices gave 3.98 %: the student's own numbers,
+# the question asks where the difference between "above" and "excess" comes from)
+_pn = M.kit.phase_numbers("0", 1.5)
+if _pn:
+    _q6 = (f"Set panel A to **no smoothing** and the threshold to **1.5** (one and a half times the Σ of the "
+           f"matrix). The line under the slices reads: **{_pn['above']:.1f} %** of the voxels are above the threshold, "
+           f"but the excess is only **{_pn['excess']:.1f} %**. Where do the other **{_pn['noise']:.1f} %** come from?")
+    _ex6 = (f"They are the **false alarms of the noise**. One voxel of matrix scatters by σ ≈ {_pn['sd']:.2f} (in units "
+            f"of the matrix, read on the low side of the peak). The threshold is 1.5 − 1 = 0.5 above the matrix, that "
+            f"is 0.5 / σ = 0.5 / {_pn['sd']:.2f} ≈ {0.5 / _pn['sd']:.1f} σ: the noise alone pushes {_pn['noise']:.1f} % "
+            "of the voxels above it, with no H-rich region there. They cannot be picked one by one, but the noise goes "
+            "down as often as up: their number is the low side of the peak folded to the right (the red part of A). "
+            f"Excess = above − false alarms = {_pn['above']:.1f} − {_pn['noise']:.1f} = {_pn['excess']:.1f} %. "
+            "Smoothing (each voxel averaged with its neighbors) narrows the peak: fewer false alarms.")
+else:
+    _q6 = ("Set panel A to **no smoothing** and the threshold to **1.5**. The line under the slices gives the voxels "
+           "above the threshold, then the excess, much smaller. Where does the difference come from?")
+    _ex6 = ("They are the false alarms of the noise: voxels of plain matrix that the noise pushes above the threshold. "
+            "Their number is the low side of the peak folded to the right (the red part of A); excess = above − false "
+            "alarms.")
+q.choice("**Noise or regions?** " + _q6,
+         ["From plain matrix voxels that the noise pushes above 1.5, with no H-rich region there: the red part of A.",
+          "From H-rich regions too: every voxel above the threshold is H-rich, so the excess undercounts them.",
+          "From the threshold: it is too high and misses H-rich voxels.",
+          "From the smoothing, which adds voxels."],
+         answer=0, why={1: "Drag the threshold down to 1.1 in A: the count above climbs fast, far more than any "
+                           "H-rich region could fill. Those voxels sit on the side of the matrix peak.",
+                        2: "A threshold that misses H-rich voxels lowers the count above; here the question is why "
+                           "the count above is larger than the excess.",
+                        3: "There is no smoothing here (none is set)."},
+         explanation=_ex6,
+         hints=["Compare the red and the blue parts of A above the threshold: which one is the excess?"],
+         title="Q6. Noise or regions?")
 q.choice("With a smoothing of 2 voxels, the excess stays about flat (near 0.6 % with Maja's tomography) for thresholds "
          "from 1.5 to 1.8, then falls toward 0 above 2.5. Why does it fall?",
          ["The blur and the smoothing have spread the H-rich regions over the matrix: their voxels rarely read more "
