@@ -57,7 +57,7 @@ const ticks = (a, b, s) => { const out = []; for (let v = Math.ceil(a / s - 1e-9
 
 // "module N" with the numbers of the page (her remark of 2026-12-15: a page without the first modules numbers them
 // again; Python sends ctx.mods = {N: [its number in the page or "", its title]}, kit.mod_refs)
-const modRef = (c, n) => { const m = (c.mods || {})[n]; return !m ? `module ${n}` : m[0] ? `module ${m[0]}` : "an earlier step"; };
+const modRef = (c, n) => { const m = (c.mods || {})[n]; return !m ? `module ${n}` : m[0] ? `module ${m[0]}` : "a module before this page"; };   // (not "an earlier step": a page may start later, her remark of 2026-12-17)
 const modT = (c, n) => { const m = (c.mods || {})[n]; return m ? `${modRef(c, n)}, <i>${m[1]}</i>` : `module ${n}`; };
 
 function render({ model, el: root }) {
@@ -148,7 +148,10 @@ function render({ model, el: root }) {
     if (st[key] != null) answer(st[key]);
     return q;
   }
-  const recall = (pane, html) => el("div", { class: "su-why", html: "<b>Recall.</b> " + html }, pane);
+  // what a tab starts from (her remark of 2026-12-17: "Recall" was not understood, and a page may start at this
+  // module: then it is a discovery, not a reminder). src(): who measured it, said for both cases.
+  const recall = (pane, html, head = "Where your numbers come from.") => el("div", { class: "su-why", html: `<b>${head}</b> ` + html }, pane);
+  const src = (n) => { const m = (c.mods || {})[n]; return m && !m[0] ? `measured for you by Maja before this page (it is the subject of the module <i>${m[1]}</i>)` : `you measured it in ${modT(c, n)}`; };
 
   // the voxels against r (tabs 1 and 2)
   function scatter(g) {
@@ -166,7 +169,7 @@ function render({ model, el: root }) {
   // ======================================================================== 1. what your card reads
   {
     const p = panes[0];
-    recall(p, `your card is <i>Measure Σ</i> (${modRef(c, 3)}): the mean of the voxels in a ball of <b>0.06 mm</b> around your click. Your blur, measured on the face of the piece (${modRef(c, 4)}): <b>b = ${c.b.toFixed(0)} µm</b>.`);
+    recall(p, `<b>Your card</b> gives the Σ of your grain: the mean Σ of the voxels (the small cubes of your tomography) less than <b>0.06 mm</b> from the point clicked on the grain; ${src(3)}. <b>Your blur b = ${c.b.toFixed(0)} µm</b> is how much your tomography smears the details: a sharp face of the piece shows in it as a slope ${c.b.toFixed(0)} µm wide; ${src(4)}.`);
     todo(p, "Compare your card with the voxels at the very center, then answer.");
     const two = el("div", { class: "eb-two" }, p);
     const left = el("div", {}, two), right = el("div", { class: "eb-side" }, two);
@@ -198,7 +201,7 @@ function render({ model, el: root }) {
     const bs = [-20, -10, 0, 10, 20].map((x) => c.b + x).filter((x) => x >= 30);
     st.bseen = st.bseen || [];
     let bSel = c.b;
-    recall(p, `your blur, measured on the face of the piece (${modRef(c, 4)}): <b>b = ${c.b.toFixed(0)} µm</b>, from a fit with its own error bar: another face, another slice, and it would come out a little different.`);
+    recall(p, `<b>Your blur b = ${c.b.toFixed(0)} µm</b>: a sharp face of the piece shows in your tomography as a slope ${c.b.toFixed(0)} µm wide; ${src(4)}. It comes from a fit, with its own uncertainty: another face, another slice, and it would come out a little different.`);
     const td = todo(p, "");
     const tdTxt = td.lastChild;
     const two = el("div", { class: "eb-two" }, p);
@@ -431,7 +434,7 @@ function render({ model, el: root }) {
   // ======================================================================== 4. like with like
   {
     const p = panes[3];
-    recall(p, `Naver <i>et al.</i> measured this kind of grain at ICON, without blur: <b>1.9</b> against <b>0.45</b> cm⁻¹ for the matrix, a ratio of <b>${c.ratio_18.toFixed(2)}</b>, with neutrons of 25 meV, that is <b>λ = 1.8 Å</b>. ODIN's camera takes the whole pulse, mean wavelength ${c.lam_mean.toFixed(1)} Å. Your color test (${c.module_color}): Σ of hydrogen grows with λ faster than that of a dry rock.`);
+    recall(p, `Naver <i>et al.</i> measured this kind of grain at ICON, without blur: <b>1.9</b> against <b>0.45</b> cm⁻¹ for the matrix, a ratio of <b>${c.ratio_18.toFixed(2)}</b>, with neutrons of 25 meV, that is <b>λ = 1.8 Å</b>. ODIN's camera takes the whole pulse, mean wavelength ${c.lam_mean.toFixed(1)} Å. Your color test (${c.module_color}): Σ of hydrogen grows with λ faster than that of a dry rock.`, "What is known.");
     todo(p, "Predict, then see.");
     const two = el("div", { class: "eb-two" }, p);
     const left = el("div", {}, two), right = el("div", { class: "eb-side" }, two);

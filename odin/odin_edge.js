@@ -82,7 +82,7 @@ const median = (a) => { const s = a.slice().sort((x, y) => x - y), m = s.length 
 
 // "module N" with the numbers of the page (her remark of 2026-12-15: a page without the first modules numbers them
 // again; Python sends ctx.mods = {N: [its number in the page or "", its title]}, kit.mod_refs)
-const modRef = (c, n) => { const m = (c.mods || {})[n]; return !m ? `module ${n}` : m[0] ? `module ${m[0]}` : "an earlier step"; };
+const modRef = (c, n) => { const m = (c.mods || {})[n]; return !m ? `module ${n}` : m[0] ? `module ${m[0]}` : "a module before this page"; };   // (not "an earlier step": a page may start later, her remark of 2026-12-17)
 const modT = (c, n) => { const m = (c.mods || {})[n]; return m ? `${modRef(c, n)}, <i>${m[1]}</i>` : `module ${n}`; };
 
 function render({ model, el: root }) {

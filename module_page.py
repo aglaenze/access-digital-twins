@@ -205,10 +205,10 @@ _REF = re.compile(r"\b([Mm])odule(s?) (\d+)((?:(?:, | and | or | to |-|–)\d+)*
 def renumber_text(text, ids, chosen, here=None):
     """A text written with the module numbers of experiment.yml (module 1 = the first module of the experiment), read
     with the numbers of a page that holds the modules chosen (her remark of 2026-12-11: a page without module 1 starts
-    at "module 1"). "module N" becomes "module k" (its number in the page); a module not in the page becomes "an
-    earlier step" (at the start of a sentence: "An earlier step, not in your page,"), or "a later step" when it comes
-    after the module of the text (here: its number in experiment.yml). "modules 1 and 2", "modules 3-4": the ones in
-    the page, numbered again; none: "earlier steps" (or "later steps")."""
+    at "module 1"). "module N" becomes "module k" (its number in the page); a module not in the page becomes "a
+    module before this page", or "a later module, not in this page" when it comes after the module of the text (here:
+    its number in experiment.yml). "modules 1 and 2", "modules 3-4": the ones in
+    the page, numbered again; none: "modules before this page" (or "later modules, ...")."""
     pos = {i + 1: (chosen.index(m) + 1 if m in chosen else None) for i, m in enumerate(ids)}
 
     def sub(m):
@@ -217,8 +217,10 @@ def renumber_text(text, ids, chosen, here=None):
             k = pos.get(first)
             if k:
                 return f"{'M' if cap else 'm'}odule {k}"
-            one = "a later step" if here and first > here else "an earlier step"
-            return one[0].upper() + one[1:] + ", not in your page," if cap else one
+            # (her remark of 2026-12-17: "an earlier step" was not understood, and a page may start later: say that
+            # the module is not in this page)
+            one = "a later module, not in this page" if here and first > here else "a module before this page"
+            return one[0].upper() + one[1:] if cap else one
         parts = re.split(r"(, | and | or | to |-|–)", rest)
         nums, seps = [first] + [int(x) for x in parts[2::2]], parts[1::2]
         if seps and all(x in (" to ", "-", "–") for x in seps) and len(nums) == 2:
@@ -228,9 +230,12 @@ def renumber_text(text, ids, chosen, here=None):
         w = ("later" if here and all(n > here for n in absent) else
              "earlier" if not here or all(n < here for n in absent) else "other")
         got = [k for k in ks if k]
-        miss = (f"a{'n' if w != 'later' else ''} {w} step" if len(absent) == 1 else f"{w} steps")
+        miss = ({"earlier": "a module before this page", "later": "a later module, not in this page",
+                 "other": "another module, not in this page"}[w] if len(absent) == 1 else
+                {"earlier": "modules before this page", "later": "later modules, not in this page",
+                 "other": "other modules, not in this page"}[w])
         if not got:
-            return miss[0].upper() + miss[1:] + ", not in your page," if cap else miss
+            return miss[0].upper() + miss[1:] if cap else miss
         more = f" and {miss}" if absent else ""
         if len(got) == 1:
             out = f"module {got[0]}" + more
@@ -650,8 +655,7 @@ class Module:
 
     def renumber(self, text):
         """The "module N" of a text written with the numbers of experiment.yml, read with the numbers of this page; a
-        module not in the page becomes "an earlier step" (at the start of a sentence: "An earlier step, not in your
-        page,")."""
+        module not in the page becomes "a module before this page" (or "a later module, not in this page")."""
         parent = getattr(self, "parent", None)
         chosen = list(getattr(parent, "chosen", None) or [self.mod["id"]])
         return renumber_text(text, [m["id"] for m in self.exp["modules"]], chosen, self.index + 1)
