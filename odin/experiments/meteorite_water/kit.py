@@ -4365,3 +4365,17 @@ def phase_numbers(k="0", thr=1.5):
     lo = c < mode
     sd = float(np.sqrt(np.sum(h[lo] * (c[lo] - mode) ** 2) / max(1, np.sum(h[lo]))))
     return dict(above=a, noise=m, excess=ex, sd=sd, mode=float(mode))
+
+
+def phase_fall(k="2"):
+    """For Q7 of module 5 (her remark of 2026-12-17: the numbers were Maja's, and the false alarms are gone well before
+    2.5): on the student's histogram with this smoothing, the threshold t0 above which the false alarms are gone
+    (< 0.01 % of the voxels), the excess there, at 2.5 and at 3. None before phase_lab or if never gone."""
+    h = _PHASE_H.get(k)
+    if h is None:
+        return None
+    for t in np.arange(1.1, 4.0, 0.05):
+        if phase_stats(h, t)[1] < 0.01:
+            t0 = float(np.round(t, 2))
+            return dict(t0=t0, ex0=phase_stats(h, t0)[2], ex25=phase_stats(h, 2.5)[2], ex3=phase_stats(h, 3.0)[2])
+    return None

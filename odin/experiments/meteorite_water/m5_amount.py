@@ -246,23 +246,44 @@ q.choice("**Noise or regions?** " + _q6,
          explanation=_ex6,
          hints=["Compare the red and the blue parts of A above the threshold: which one is the excess?"],
          title="Q6. Noise or regions?")
-q.choice("With a smoothing of 2 voxels, the excess stays about flat (near 0.6 % with Maja's tomography) for thresholds "
-         "from 1.5 to 1.8, then falls toward 0 above 2.5. Why does it fall?",
-         ["The blur and the smoothing have spread the H-rich regions over the matrix: their voxels rarely read more "
-          "than 2.5.",
-          "Because there is no H-rich region at all: the flat excess at lower thresholds was only noise.",
-          "Because the noise grows at high ratios: above 2.5 the fold removes the real voxels too.",
-          "Because the dry minerals are above 2.5."],
-         answer=0, why={1: "Your cards found ratios near 3 before smoothing: they are there.",
-                        2: "The noise is the same everywhere; only fewer voxels reach high values.",
-                        3: "Dry minerals read 1.8 at most, before any blur."},
-         explanation="A high threshold misses them, as Measure Σ read less than the true ratio (part 2). "
-                     "The count is a compromise, like the radius of the ball in part 3: too much noise and the fold "
-                     "cannot clean it, too high a threshold and the faded regions are missed. Where it is flat, the "
-                     "count reads about half a percent of the volume, near the 0.4 % of Naver et al.; with 1 voxel of "
-                     "smoothing it is never flat (0.8 % at 2, 0.15 % at 3): that spread is the honest error bar of such a "
-                     "count.",
-         hints=["Part 2: what did the blur do to a small grain?"], title="Q7. Too high a threshold")
+# (her remark of 2026-12-17: the numbers were those of Maja's test tomography, and the false alarms are gone well
+# before 2.5: the student's own curve, the question asks why the excess still falls once the noise is gone)
+_pf, _p1 = M.kit.phase_fall("2"), M.kit.phase_numbers("1", 2.0)
+_p13 = M.kit.phase_numbers("1", 3.0)
+if _pf and _pf["t0"] < 2.5:
+    _q7 = (f"Set the smoothing to **2 voxels** and drag the threshold up. Above **{_pf['t0']:.2f}**, the false alarms "
+           f"are gone (no red part above the threshold), yet the excess keeps falling: **{_pf['ex0']:.2f} %** at "
+           f"{_pf['t0']:.2f}, **{_pf['ex25']:.2f} %** at 2.5, **{_pf['ex3']:.2f} %** at 3. There is no noise left to "
+           "remove: why does it still fall?")
+    _gone = f"above {_pf['t0']:.2f}"
+    _ex7 = (f"Part 2: the blur lowers the Σ of a small grain, and the smoothing averages it with the matrix around: most "
+            "H-rich voxels read far less than their true ratio, and a higher threshold catches fewer and fewer of them. "
+            "So the count is a compromise, like the radius of the ball in part 3: too low a threshold and the false "
+            "alarms dominate, too high and the faded regions are missed. The count to defend is just where the false "
+            f"alarms are gone, threshold ≈ {_pf['t0']:.2f}: about **{_pf['ex0']:.2f} %** of the volume, a lower bound "
+            "since some regions are already missed (Naver et al. find about 0.4 %)."
+            + (f" With 1 voxel of smoothing the count moves more ({_p1['excess']:.2f} % at 2, {_p13['excess']:.2f} % at "
+               "3): that spread is the honest error bar of such a count." if _p1 and _p13 else ""))
+else:
+    _q7 = ("Set the smoothing to **2 voxels** and drag the threshold up: once the false alarms are gone (no red part "
+           "above the threshold), the excess still falls. With no noise left to remove, why does it fall?")
+    _gone = "once the red part is gone"
+    _ex7 = ("Part 2: the blur lowers the Σ of a small grain, and the smoothing averages it with the matrix around: most "
+            "H-rich voxels read far less than their true ratio, and a higher threshold catches fewer of them. The count "
+            "is a compromise: too low a threshold and the false alarms dominate, too high and the faded regions are "
+            "missed.")
+q.choice("**Too high a threshold.** " + _q7,
+         ["The blur and the smoothing have spread the H-rich regions over the matrix: few of their voxels read a high "
+          "ratio, and a higher threshold misses more of them.",
+          "There is no H-rich region at all: the excess was only noise.",
+          "The fold removes real voxels at high ratios.",
+          "The dry minerals are above the threshold."],
+         answer=0, why={1: f"There is no noise left {_gone}, and the excess is still there: something real stands "
+                           "above the matrix.",
+                        2: f"The fold removes the false alarms only, and there are none {_gone} (no red part).",
+                        3: "Dry minerals read 1.8 at most, before any blur, and they would make the excess rise, not fall."},
+         explanation=_ex7,
+         hints=["Part 2: what did the blur do to the Σ of a small grain?"], title="Q7. Too high a threshold")
 """)
     P.md(r"""
 Now what such grains bring to the whole stone, with your corrected water (part 2). Start from your count (*Take my
