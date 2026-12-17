@@ -9,10 +9,19 @@ def make(P):
     P.md(r"""
 ## A second piece, and one night of beam
 
-The Mars team is delighted, and in a hurry: they have booked a day on an **ion probe** for the day after tomorrow
-(SIMS: the instrument that measures the deuterium of a grain, see the introduction). They send **a second piece of the
-same stone**, of the same size, and ask where to drill it. ODIN is shared: Maja can give you
-**4 hours of beam tonight**, not the ten hours of your tomography of module 3.
+The Mars team is delighted with your report, and they want to go further. As explained in the introduction, the
+hydrogen of a clast keeps a record of **where its water came from**: its ratio of heavy hydrogen (deuterium) to ordinary
+hydrogen. Only an **ion probe** (SIMS) measures it: a fine beam of ions digs a few µm into a grain, and a mass
+spectrometer counts the deuterium and hydrogen atoms it knocks out. For that, a grain of an H-rich clast must be
+**drilled out** of the rock and put in the probe.
+
+They have booked a day on an ion probe for the day after tomorrow. They will not drill the piece you have studied; they
+send **a second piece of the same stone**, of the same size, that nobody has imaged yet. They ask you **where to drill
+it**: the drill takes out a small core at one position, and they get only one try.
+
+So you must find an H-rich clast in this new piece, tonight. ODIN is shared with other teams: Maja can give you
+**4 hours of beam**, not the ten hours of your tomography of module 3. With less time, the slices will be noisier or
+blurrier: you choose how to spend those 4 hours.
 
 **Your role.** You are the scientist on shift tonight. You plan the measurement, run it, search its slices for the H-rich clasts, and send
 one position to the Mars team in the morning.
