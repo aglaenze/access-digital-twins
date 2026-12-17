@@ -816,3 +816,11 @@ html[data-theme="dark"] {
 .dt-wside { display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; line-height: 1.5; }
 .dt-nav { display: flex; gap: 8px; flex-wrap: wrap; }
 .dt-verdict { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 4px; }
+/* the thread of the blur bench (2026-12-17): one question per step, its answer once the step is done */
+.bb-thread { margin: 8px 0 10px; padding: 8px 12px; border: 1px solid var(--w-line2); border-radius: 8px; background: var(--w-card); font-size: 13px; line-height: 1.45; }
+.bb-thread-h { font: 600 11px var(--w-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--w-muted); margin-bottom: 4px; }
+.bb-thread-r { display: flex; gap: 8px; align-items: baseline; padding: 2px 4px; border-radius: 6px; cursor: pointer; color: var(--w-faint); }
+.bb-thread-r.done { color: var(--w-text); } .bb-thread-r.on { background: var(--w-acc-bg); color: var(--w-text); }
+.bb-thread-n { flex: 0 0 18px; height: 18px; border-radius: 50%; background: var(--w-line2); color: var(--w-text); font-size: 11px; text-align: center; line-height: 18px; }
+.bb-thread-r.done .bb-thread-n { background: #2A7D6F; color: #fff; } .bb-thread-r.on .bb-thread-n { background: var(--w-hl); color: var(--w-on-acc); }
+.bb-thread-a { color: var(--w-text2); }

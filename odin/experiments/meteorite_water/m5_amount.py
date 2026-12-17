@@ -61,10 +61,10 @@ Your card was measured in a blurred tomography. In a grain barely larger than th
 matrix spreads into the surroundings, so the card reads **too low**. By how much? The referee wants a number, and how
 sure you are of it.
 
-**Your mission**: answer the referee with your own voxels, on the four tabs of the bench below. Read what your card
-really averages; fit your grain with a ball blurred by the $b$ you measured on the face of the piece (module 4); see
-how much the answer depends on $b$; find what the blur cannot change; and check whether the numbers of Naver *et al.*
-can correct yours (Q3).
+**Your mission**: answer the referee with your own voxels, on the five steps of the bench below. Its box *Where you
+are* asks one question per step, and writes the answer once you have shown it: what your card really averages; the
+true $\Sigma$ from a fit, and how much it depends on $b$; the one number the blur cannot change; what that number gives
+you, and what it leaves open; and whether the numbers of Naver *et al.* can correct yours (Q3).
 """)
     P.code("M.kit.blur_bench(M)")
     P.code(r"""
@@ -76,7 +76,7 @@ sc, sw = t["sigma_clast"], t["sigma_water"]
 f_corr = (s_corr - sc) / sw
 # three boxes, each checked with the values typed before it (her remark of 2026-12-14: Q2 was hard to answer, guide a
 # little more): the true Σ of panel A, then the mixer, then the mass
-q.numbers("**Corrected for the blur.** From your fit (tab 2 of the bench, with your b): the true Σ of your grain, "
+q.numbers("**Corrected for the blur.** From your fit (step 2 of the bench, with your b): the true Σ of your grain, "
           "the fraction f of its volume filled with water (in %), and its water by mass (in %).",
           [dict(label="Σ true", value=s_corr, tol=0.1, unit="cm⁻¹", sig=3,
                 hint="Tab 2: the Σ of the curve that runs through your voxels (Δχ² < 2.3), with your b."),
@@ -90,8 +90,8 @@ q.numbers("**Corrected for the blur.** From your fit (tab 2 of the bench, with y
           explanation=f"The ball that fits your voxels, blurred by your b = {b_um:.0f} µm, has Σ_true ≈ "
                       f"{s_corr:.2f} cm⁻¹ (your card: {(M.kit.best_card(M) or {}).get('sigma', float('nan')):.2f}); f = (Σ_true − Σ_clast) / Σ_water = ({s_corr:.2f} − {sc:.2f}) / {sw:.2f} = "
                       f"{f_corr:.3f} = **{100 * f_corr:.1f} %** of the volume; by mass, f × ρ_water / ρ_matrix = {100 * f_corr:.1f} % × 1.0 / 3.0 = "
-                      f"**{100 * f_corr / 3:.1f} %**. Its error bar comes mostly from b (tab 3) and from the shape assumed (a "
-                      "ball; the sum of tab 4 gives another value): more than from the noise.",
+                      f"**{100 * f_corr / 3:.1f} %**. Its error bar comes mostly from b and from the size of the grain (steps 2 "
+                      "and 4 of the bench: the sum S fixes the amount of water, not its concentration): more than from the noise.",
           title="Q2. Corrected for the blur")
 q.choice("**Like with like.** Naver *et al.* measured this grain without blur at ICON: 1.9 against 0.45 cm⁻¹ for the "
          "matrix, at 1.8 Å. Why not simply multiply that ratio by Σ of the matrix in ODIN's beam to correct your grain?",

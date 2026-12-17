@@ -112,13 +112,37 @@ function render({ model, el: root }) {
 
   // ---------------------------------------------------------------- the tabs
   const heads = el("div", { class: "eb-strip eb-tabs", role: "tablist" }, root);
-  const body = el("div", { class: "eb-body" }, root);
   const titles = [
     "What your <b>card</b> reads",
     "<b>Fit</b> your grain, and if your <b>b</b> were off?",
     "What the blur <b>cannot change</b>",
+    "The <b>amount</b> is sure, the <b>concentration</b> is not",
     "<b>Like with like</b>: Naver et al.",
   ];
+  // the thread of the objection (her remark of 2026-12-17: "from this step I am lost, what must I show?"): one
+  // question per tab, its answer written once the tab is done; the tab open is ringed
+  const THREAD = [
+    ["Is your card too low?", "Yes: its ball mixes the center of the grain with its blurred rim."],
+    ["What is the true Σ of your grain?", "A fit with your b gives it, but another b gives another Σ: the voxels alone cannot choose."],
+    ["Is there a number the blur cannot change?", "Yes: S, the excess added up over a ball large enough. The blur spreads it; it does not change it."],
+    ["What does S give you, and what not?", "The amount of water is sure. Its concentration needs the size of the grain, which the blur hides: it carries the error bar."],
+    ["Can the numbers of Naver et al. correct yours?", "No: their ratio is for neutrons of 1.8 Å, yours for ODIN's whole pulse."],
+  ];
+  const thread = el("div", { class: "bb-thread" }, root);
+  el("div", { class: "bb-thread-h", text: "Where you are: what this bench shows, step by step" }, thread);
+  const threadRows = THREAD.map(([q], k) => {
+    const r = el("div", { class: "bb-thread-r" }, thread);
+    el("span", { class: "bb-thread-n", text: String(k + 1) }, r);
+    const t = el("span", { html: `<b>${q}</b> <i class="bb-thread-a">…</i>` }, r);
+    r.onclick = () => show(k);
+    return { r, t };
+  });
+  const drawThread = () => threadRows.forEach(({ r, t }, k) => {
+    const done = tabs[k] && tabs[k].classList.contains("done");
+    r.classList.toggle("on", k === cur); r.classList.toggle("done", !!done);
+    t.innerHTML = `<b>${THREAD[k][0]}</b> ` + (done ? `<span class="bb-thread-a">${THREAD[k][1]}</span>` : k === cur ? `<i class="bb-thread-a">this step</i>` : "");
+  });
+  const body = el("div", { class: "eb-body" }, root);
   const tabs = [], panes = [];
   titles.forEach((t, k) => {
     const s = el("button", { class: "eb-step eb-tab", role: "tab", type: "button" }, heads);
@@ -133,8 +157,11 @@ function render({ model, el: root }) {
     cur = k;
     tabs.forEach((t, i) => { t.classList.toggle("on", i === k); t.setAttribute("aria-selected", i === k ? "true" : "false"); });
     panes.forEach((p, i) => { p.style.display = i === k ? "" : "none"; });
+    drawThread();
+    if (onShow[k]) onShow[k]();
   }
-  const finish = (k) => tabs[k].classList.add("done");
+  const onShow = {};
+  const finish = (k) => { tabs[k].classList.add("done"); drawThread(); };
   const todo = (pane, html) => { const t = el("div", { class: "eb-todo" }, pane); el("div", { class: "eb-todo-h", text: "To do" }, t); el("div", { html }, t); return t; };
   const next = (pane, k) => { const b = el("button", { class: "bp-go eb-next", type: "button", text: `Next: step ${k + 2} →` }, pane); b.onclick = () => show(k + 1); return b; };
   // a question with options [text, right, feedback]: the feedback of the option clicked; the right one is kept
@@ -314,7 +341,16 @@ function render({ model, el: root }) {
     const p = panes[2];
     // (her request of 2026-12-17: more to do, less to read: the sum built shell by shell, the blur on a slider, one
     // sentence per step, the explanations only after a wrong answer)
-    todo(p, "Build the sum shell by shell, predict, then add blur and watch what moves.");
+    // (her remark of 2026-12-17: lost from this step) the question first, then three actions ticked as they are done
+    const td3 = todo(p, "");
+    const td3T = td3.lastChild;
+    const tick3 = (s1, s2, s3) => {
+      const li = (ok, t) => `<div>${ok ? "✓" : "○"} ${t}</div>`;
+      td3T.innerHTML = `Step 2: the true Σ depends on b. <b>Is there a number the blur cannot change?</b> Test the excess added up over a ball, S.` +
+        li(s1, "<b>1. Build S:</b> press <b>＋ add the next shell</b> until the <span style='color:#E8590C'>orange curve</span> stops climbing.") +
+        li(s2, "<b>2. Predict</b> (on the right): with twice the blur, what does S do?") +
+        li(s3, "<b>3. Test:</b> move <b>blur added</b>; drag the yellow bar to where the orange curve is flat, and read S.");
+    };
     const two = el("div", { class: "eb-two" }, p);
     const left = el("div", {}, two), right = el("div", { class: "eb-side" }, two);
     // one plot, two vertical axes (her request of 2026-12-16): the mean Σ at the distance r (blue, left) and the excess
@@ -337,7 +373,7 @@ function render({ model, el: root }) {
     const bNext = el("button", { class: "bp-seg", type: "button", text: "＋ add the next shell" }, bld);
     const bAll = el("button", { class: "bp-seg", type: "button", text: "the whole ball, to 0.30 mm" }, bld);
     const bZero = el("button", { class: "bp-seg", type: "button", text: "empty it" }, bld);
-    el("div", { class: "eb-cap", html: `<b>Σ<sub>matrix</sub> = ${bg.toFixed(2)} cm⁻¹</b> (dashed blue line): the Σ of the rock around the grain, the median of the voxels more than 0.3 mm from its center (<span style="color:#2A7D6F"><b>teal</b></span> in the pictures). Σ − Σ<sub>matrix</sub> is what the grain adds to a voxel. Dashed: without the blur added. Shaded: ± the noise of the sum.` }, left);
+    el("div", { class: "eb-cap", html: `<b>Σ<sub>matrix</sub> = ${bg.toFixed(2)} cm⁻¹</b> (dashed blue line): the rock around, read on the <span style="color:#2A7D6F"><b>teal</b></span> voxels (more than 0.3 mm from the center). Dashed curves: without blur added. Shaded: ± the noise of S.` }, left);
     const EX = Object.keys(c.sums).map(Number).sort((a, b) => a - b);
     let ex = st.eb || 0, rs = st.rs != null ? st.rs : null, dragS = false, PX = null, ready = false;
     let cur = rs != null ? rs : 0.02;                 // the bar: moved at any time; after the question, it is the answer
@@ -363,10 +399,10 @@ function render({ model, el: root }) {
     const exV = el("span", { class: "eb-dval" }, row);
     exI.oninput = () => { ex = EX[+exI.value]; st.eb = ex; save(); draw(); };
     const fb = el("div", { class: "eb-fb" }, ctl);
-    const amount = el("div", { class: "eb-side", style: "display:none" }, right);
     const noise = (r) => sd * Math.sqrt(4 / 3 * Math.PI * (r / c.pixel) ** 3) * c.pixel ** 3;
     function draw() {
       if (!ready) return;
+      tick3(built >= nearest(rStart(0)), st.q4 != null, tabs[2].classList.contains("done"));
       exV.textContent = `+${ex} µm`;
       gS.innerHTML = "";
       const yM = Math.max(3, ...c.prof[0]) + 0.3;
@@ -429,7 +465,7 @@ function render({ model, el: root }) {
       fb.className = "eb-fb " + msg[0]; fb.innerHTML = msg[1];
       if (msg[0] === "ok") {
         st.rs = rs; st.S = c.sums[0][i]; save();
-        if (ex >= 60) { finish(2); amount.style.display = ""; drawAmount(); }
+        if (ex >= 60) { finish(2); tick3(true, true, true); }
       }
     }
     question(pre, "If your tomography were blurred <b>twice as much</b>, the sum ∫(Σ − Σ<sub>matrix</sub>) dV over a ball of 0.2 mm around the grain would…", [
@@ -498,55 +534,109 @@ function render({ model, el: root }) {
     gS.addEventListener("pointermove", (ev) => { if (dragS) setR(ev); });
     gS.addEventListener("pointerup", () => { dragS = false; });
 
-    // the amount is sure, the concentration is not
-    el("div", { class: "eb-todo-h", text: "The amount, and the concentration" }, amount);
-    // (her question of 2026-12-17: "what is D? what is S?") both named, with their values, before the formula
-    const aDef = el("div", { class: "eb-cap" }, amount);
-    const ar = el("div", { class: "eb-drow" }, amount);
-    el("span", { class: "eb-gt", text: "d, the diameter of the grain" }, ar);
-    const dI = el("input", { type: "range", min: 0.10, max: 0.20, step: 0.005, value: st.fit ? st.fit.d : 0.15, class: "eb-range" }, ar);
-    const dV = el("span", { class: "eb-dval" }, ar);
-    const aOut = el("div", { class: "wm-eq" }, amount);
-    const q5 = el("div", { class: "eb-side" }, amount);
-    let q5made = false;
-    function drawAmount() {
-      const S = st.S, d = +dI.value, Vg = Math.PI / 6 * d ** 3;
-      dV.textContent = `${d.toFixed(3)} mm`;
-      aDef.innerHTML = `Two numbers make your grain. <b>S</b>: the excess summed over the ball, read where the <span style="color:#E8590C">orange curve</span> stops climbing (r = ${(st.rs || 0).toFixed(2)} mm, without blur added): <b>S = ${(1000 * S).toFixed(2)} × 10⁻³ mm³·cm⁻¹</b>. The blur does not change it. <b>d</b>: the diameter of the grain (black dashed line on the plot, at d/2; not r, the ball of the sum). The blur hides it. Move d:`;
-      // d is the grain, r the ball of the sum: show the grain's radius on the plot, inside the ball (her question of
-      // 2026-12-16: the slider d and the line r did not match; they are not meant to)
-      gS.querySelectorAll(".bb-dg").forEach((n) => n.remove());
-      if (PX) {
-        sv("line", { x1: PX(d / 2), x2: PX(d / 2), y1: PT, y2: PB, stroke: "var(--w-text)", "stroke-width": 1.5, "stroke-dasharray": "3 3", class: "bb-dg" }, gS);
-        sv("text", { x: PX(d / 2) + 5, y: PT + 30, "text-anchor": "start", class: "bb-l bb-dg", fill: "var(--w-text)", text: "the grain: d/2" }, gS);
-      }
-      const RW = 1.0, RM = 3.0;                    // g/cm³: ρ_water, ρ_matrix (as module 5)
-      const sig = bg + S / Vg, f = (sig - c.sigma_clast) / c.sigma_water, w = 100 * f * RW / RM;
-      const Vw = (S - (c.sigma_clast - bg) * Vg) / c.sigma_water;           // mm³ of water: 1 mg per mm³
-      aOut.innerHTML = `Σ<sub>grain</sub> = Σ<sub>matrix</sub> + S / (πd³/6) = ${bg.toFixed(2)} + ${(1000 * S).toFixed(2)} / ${(1000 * Vg).toFixed(2)} = <b>${sig.toFixed(2)}</b> cm⁻¹<br>` +
-        `water by mass = (Σ<sub>grain</sub> − Σ<sub>clast</sub>) / Σ<sub>water</sub> × ρ<sub>water</sub> / ρ<sub>matrix</sub> = (${sig.toFixed(2)} − ${c.sigma_clast.toFixed(2)}) / ${c.sigma_water.toFixed(2)} × ${RW.toFixed(1)} / ${RM.toFixed(1)} = <b>${w.toFixed(1)} %</b><br>` +
-        `water in the grain = (S − (Σ<sub>clast</sub> − Σ<sub>matrix</sub>) πd³/6) / Σ<sub>water</sub> = <b>${(1000 * Vw).toFixed(2)} µg</b>` +
-        (st.fit ? `<br><span style="font-family:var(--w-font)">Your fit (step 2): Σ = ${st.fit.s.toFixed(2)} for d = ${st.fit.d.toFixed(3)} mm; the sum: ${(bg + S / (Math.PI / 6 * st.fit.d ** 3)).toFixed(2)}. The gap goes in the error bar.</span>` : "");
-      if (!q5made) {
-        q5made = true;
-        question(q5, "A grain 10 % larger than you think: what happens to its concentration of water, and to its amount? (Move d by 0.015 mm.)", [
-          ["The concentration falls by about a quarter, the amount hardly moves.", true,
-            "The volume goes as d³: 1.1³ ≈ 1.33."],
-          ["Both fall by about 10 %.", false, "Watch the amount (µg) while you move d: it hardly moves. And the volume goes as d³, not d."],
-          ["Neither: S fixes everything.", false, "S fixes the amount. A concentration divides it by the volume πd³/6: move d and watch Σ."],
-        ], "q5", () => {});
-      }
-    }
-    dI.oninput = drawAmount;
     if (st.q4 != null) ctl.style.display = "";
     ready = true;
     draw();
     next(right, 2);
   }
 
-  // ======================================================================== 4. like with like
+  // ======================================================================== 4. the amount is sure, the concentration is not
+  // (her request of 2026-12-17: its own tab; the student moves d and sees for himself what stays and what falls)
   {
     const p = panes[3];
+    const RW = 1.0, RM = 3.0;                                  // g/cm³: ρ_water, ρ_matrix (as module 5)
+    const nz = (r) => sd * Math.sqrt(4 / 3 * Math.PI * (r / c.pixel) ** 3) * c.pixel ** 3;   // the noise of S
+    const td = todo(p, "");
+    const two = el("div", { class: "eb-two" }, p);
+    const left = el("div", {}, two), right = el("div", { class: "eb-side" }, two);
+    const gP = sv("svg", { viewBox: "0 0 520 250", class: "cr-svg" }, left);
+    const capP = el("div", { class: "eb-cap" }, left);
+    const gG = sv("svg", { viewBox: "0 0 250 210", class: "cr-svg", width: 250, height: 210 }, right);
+    el("div", { class: "eb-cap", html: "The same S in a ball of diameter d: the bluer, the more concentrated. Dashed: the best fit with your b." }, right);
+    const ar = el("div", { class: "eb-drow" }, right);
+    el("span", { class: "eb-gt", text: "d, the diameter of the grain" }, ar);
+    const dBest = fitTable(b0).best.d;                    // the best fit with your b (step 2): the reference of this step
+    const dI = el("input", { type: "range", min: 0.10, max: 0.22, step: 0.005, value: dBest, class: "eb-range" }, ar);
+    const dV = el("span", { class: "eb-dval" }, ar);
+    const aOut = el("div", { class: "wm-eq" }, right);
+    const q5 = el("div", { class: "eb-side" }, right);
+    const verdict = el("div", { class: "eb-fb ok", style: "display:none" }, right);
+    const seen = new Set();
+    let q5made = false;
+    const calc = (S, d) => {
+      const Vg = Math.PI / 6 * d ** 3, sig = bg + S / Vg, f = (sig - c.sigma_clast) / c.sigma_water;
+      return { Vg, sig, w: 100 * f * RW / RM, ug: 1000 * (S - (c.sigma_clast - bg) * Vg) / c.sigma_water };
+    };
+    function draw4() {
+      const S = st.S;
+      if (S == null) {
+        td.lastChild.innerHTML = "Read S in step 3 first: this step starts from it.";
+        two.style.display = "none"; return;
+      }
+      two.style.display = "";
+      const d = +dI.value, d0 = dBest, a = calc(S, d), a0 = calc(S, d0);
+      seen.add(d.toFixed(3));
+      const tried = Math.max(...[...seen].map((x) => Math.abs(+x - d0))) >= 0.015;
+      td.lastChild.innerHTML = `Step 3 gave you <b>S = ${(1000 * S).toFixed(2)} × 10⁻³ mm³·cm⁻¹</b>, whatever the blur. But the blur hides <b>d</b>, the diameter of the grain. <b>What does S fix, and what does it leave open?</b>` +
+        `<div>${tried ? "✓" : "○"} <b>1. Try:</b> move <b>d</b> by at least 0.015 mm away from the best fit with your b (${d0.toFixed(3)} mm, step 2). Watch the two curves and the grain.</div>` +
+        `<div>${st.q5 != null ? "✓" : "○"} <b>2. Answer</b> the question, then read what to tell the referee.</div>`;
+      dV.textContent = `${d.toFixed(3)} mm`;
+      // the plot: water amount and concentration against d, each relative to its value at your fit
+      gP.innerHTML = "";
+      const A = axes(gP, { L: 60, R: 505, T: 14, B: 196, x0: 0.10, x1: 0.22, y0: 0, y1: 3, xt: ticks(0.10, 0.22, 0.02), yt: [0, 0.5, 1, 1.5, 2, 2.5, 3],
+        xl: "d, the diameter of the grain (mm)", yl: "relative to the best fit" });
+      const path = (fn, col, w, dash) => { let s_ = ""; for (let k = 0; k <= 60; k++) { const x = 0.10 + 0.12 * k / 60, y = Math.min(3, fn(x)); s_ += (k ? "L" : "M") + A.X(x).toFixed(1) + " " + A.Y(y).toFixed(1); } sv("path", { d: s_, fill: "none", stroke: col, "stroke-width": w, "stroke-dasharray": dash || "" }, gP); };
+      path((x) => calc(S, x).ug / a0.ug, "var(--w-blue)", 2.6);
+      path((x) => calc(S, x).w / a0.w, "#E8590C", 2.6);
+      sv("line", { x1: A.X(d0), x2: A.X(d0), y1: 14, y2: 196, stroke: "var(--w-muted)", "stroke-dasharray": "4 4" }, gP);
+      sv("text", { x: A.X(d0) - 4, y: 26, "text-anchor": "end", class: "cr-tk", text: "best fit, your b" }, gP);
+      sv("line", { x1: A.X(d), x2: A.X(d), y1: 14, y2: 196, stroke: "var(--w-hl)", "stroke-width": 2 }, gP);
+      sv("circle", { cx: A.X(d), cy: A.Y(Math.min(3, a.ug / a0.ug)), r: 5, fill: "var(--w-blue)" }, gP);
+      sv("circle", { cx: A.X(d), cy: A.Y(Math.min(3, a.w / a0.w)), r: 5, fill: "#E8590C" }, gP);
+      sv("text", { x: A.X(0.215), y: A.Y(calc(S, 0.215).ug / a0.ug) - 8, "text-anchor": "end", class: "bb-l", fill: "var(--w-blue2)", text: "water in the grain (µg)" }, gP);
+      sv("text", { x: A.X(0.215), y: A.Y(calc(S, 0.215).w / a0.w) + 16, "text-anchor": "end", class: "bb-l", fill: "#E8590C", text: "water by mass (%)" }, gP);
+      capP.innerHTML = `At d = <b>${d.toFixed(3)} mm</b>: water <b style="color:var(--w-blue2)">${a.ug.toFixed(2)} µg</b> (${(100 * (a.ug / a0.ug - 1)).toFixed(0)} % from the best fit) · <b style="color:#E8590C">${a.w.toFixed(1)} %</b> by mass (${(100 * (a.w / a0.w - 1)).toFixed(0)} %).`;
+      // the grain: the same S in a ball of diameter d, its color as dark as its concentration
+      gG.innerHTML = "";
+      const k = 66 / 0.11, cx = 135, cy = 92;
+      sv("rect", { x: 30, y: 8, width: 210, height: 196, fill: "#5A534C", rx: 4 }, gG);
+      const t = Math.max(0.08, Math.min(1, a.w / (2 * a0.w)));
+      sv("circle", { cx, cy, r: k * d / 2, fill: `rgba(70,140,230,${t.toFixed(2)})`, stroke: "#fff", "stroke-width": 1.5 }, gG);
+      sv("circle", { cx, cy, r: k * d0 / 2, fill: "none", stroke: "#fff", "stroke-dasharray": "4 3", opacity: 0.7 }, gG);
+      sv("line", { x1: cx - k * d / 2, x2: cx + k * d / 2, y1: 180, y2: 180, stroke: "#fff" }, gG);
+      for (const x of [cx - k * d / 2, cx + k * d / 2]) sv("line", { x1: x, x2: x, y1: 175, y2: 185, stroke: "#fff" }, gG);
+      sv("text", { x: cx, y: 197, "text-anchor": "middle", style: "fill:#fff;font-size:12px", text: `d = ${d.toFixed(3)} mm` }, gG);
+      aOut.innerHTML = `Σ<sub>grain</sub> = Σ<sub>matrix</sub> + S / (πd³/6) = ${bg.toFixed(2)} + ${(1000 * S).toFixed(2)} / ${(1000 * a.Vg).toFixed(2)} = <b>${a.sig.toFixed(2)}</b> cm⁻¹<br>` +
+        `water by mass = (Σ<sub>grain</sub> − Σ<sub>clast</sub>) / Σ<sub>water</sub> × ρ<sub>water</sub> / ρ<sub>matrix</sub> = (${a.sig.toFixed(2)} − ${c.sigma_clast.toFixed(2)}) / ${c.sigma_water.toFixed(2)} × ${RW.toFixed(1)} / ${RM.toFixed(1)} = <b>${a.w.toFixed(1)} %</b><br>` +
+        `water in the grain = (S − (Σ<sub>clast</sub> − Σ<sub>matrix</sub>) × πd³/6) / Σ<sub>water</sub> = <b>${a.ug.toFixed(2)} µg</b>`;
+      if (tried && !q5made) {
+        q5made = true;
+        question(q5, "You moved d. What does S fix, and what does it leave open?", [
+          ["It fixes the amount of water; the concentration still depends on d.", true,
+            "S counts all the hydrogen, wherever the blur put it. A concentration divides it by the volume πd³/6: 10 % on d is 1.1³ ≈ 1.33, a third on the concentration."],
+          ["It fixes both: S is all we need.", false, "Look at the orange curve while you move d: does it stay flat?"],
+          ["Neither: both change as much as d.", false, "Look at the blue curve while you move d: how far does it move?"],
+        ], "q5", () => { finish(3); drawVerdict(); draw4(); });
+      }
+    }
+    function drawVerdict() {
+      if (st.q5 == null || st.S == null) return;
+      const bY = Math.round(c.b), d0 = fitTable(b0).best.d, a0 = calc(st.S, d0);
+      const dLo = fitTable((bY - 10) / 1000).best.d, dHi = fitTable((bY + 10) / 1000).best.d;
+      const wA = calc(st.S, dLo).w, wB = calc(st.S, dHi).w, n = 1000 * nz(st.rs || 0.2) / c.sigma_water;
+      verdict.style.display = "";
+      verdict.innerHTML = `<b>What you tell the referee.</b> The water in my grain is <b>${a0.ug.toFixed(2)} ± ${n.toFixed(2)} µg</b>: the blur does not change it (step 3). ` +
+        `Its concentration is <b>${a0.w.toFixed(1)} %</b> by mass for d = ${d0.toFixed(3)} mm, the best fit with my b; with my b ± 10 µm (${bY - 10} to ${bY + 10} µm), the fit of step 2 gives d from ${Math.min(dLo, dHi).toFixed(3)} to ${Math.max(dLo, dHi).toFixed(3)} mm, so <b>${Math.min(wA, wB).toFixed(1)} to ${Math.max(wA, wB).toFixed(1)} %</b>: that range is my error bar.`;
+    }
+    dI.oninput = draw4;
+    onShow[3] = () => { draw4(); drawVerdict(); };
+    if (st.q5 != null) { finish(3); }
+    next(right, 3);
+  }
+
+  // ======================================================================== 4. like with like
+  {
+    const p = panes[4];
     recall(p, `Naver <i>et al.</i> measured this kind of grain at ICON, without blur: <b>1.9</b> against <b>0.45</b> cm⁻¹ for the matrix, a ratio of <b>${c.ratio_18.toFixed(2)}</b>, with neutrons of 25 meV, that is <b>λ = 1.8 Å</b>. ODIN's camera takes the whole pulse, mean wavelength ${c.lam_mean.toFixed(1)} Å. Your color test (${c.module_color}): Σ of hydrogen grows with λ faster than that of a dry rock.`, "What is known.");
     todo(p, "Predict, then see.");
     const two = el("div", { class: "eb-two" }, p);
@@ -571,7 +661,7 @@ function render({ model, el: root }) {
       [`higher than ${c.ratio_18.toFixed(2)}`, true, `${c.ratio_odin.toFixed(2)}: Σ of the hydrogen grain grows with λ faster than Σ of the matrix, and most of ODIN's pulse is longer than 1.8 Å. Correcting your grain with their ratio would make it ratio<sub>ICON</sub> / ratio<sub>ODIN</sub> − 1 = ${c.ratio_18.toFixed(2)} / ${c.ratio_odin.toFixed(2)} − 1 = <b>${(100 * (c.ratio_18 / c.ratio_odin - 1)).toFixed(0)} %</b> off: their numbers can check your color image at 1.8 Å, not correct your card.`],
       [`the same, ${c.ratio_18.toFixed(2)}: a ratio does not depend on the neutrons`, false, "A ratio changes much less than each Σ, but it still changes when the two materials do not grow at the same pace with λ. Your color test showed hydrogen growing faster."],
       [`lower than ${c.ratio_18.toFixed(2)}`, false, `Which grows faster with λ, hydrogen or the dry rock? Your color test of ${modRef(c, 4)}.`],
-    ], "q6", () => { drawR(true); finish(3); });
+    ], "q6", () => { drawR(true); finish(4); });
     drawR(st.q6 != null);
   }
 
@@ -579,9 +669,9 @@ function render({ model, el: root }) {
   if (st.q1 != null) finish(0);
   if (st.q3 != null) finish(1);
   if (st.rs != null && (st.eb || 0) >= 60) finish(2);
-  if (st.q6 != null) finish(3);
+  if (st.q6 != null) finish(4);
   show(0);
-  steadyTabs(body, 4, show, () => { const k = cur; return () => show(k); });
+  steadyTabs(body, 5, show, () => { const k = cur; return () => show(k); });
 }
 // the figures never grow past their drawing (her remark of 2026-12-16: on a large screen, with the frames on
 // the whole width, the plots and their text were huge); the frame keeps the width, the figure is centered in it. Once
