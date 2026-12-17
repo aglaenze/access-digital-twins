@@ -3852,41 +3852,32 @@ def water_pick(M):
 
 
 def limits_compare(M):
-    """Before Q5 of module 5 (her question of 2026-12-14: how is Q5 answered? The two numbers were never side by side,
-    and the text said "several points" for a blur that moves her grain by 0.6): a button that puts, in points of water
-    by mass, the shift of the blur correction (Q1 to Q2) beside the noise (Q4, ± σ/√N, and about twice that with the
-    voxels correlated)."""
-    import ipywidgets as w
+    """Before Q5 of module 5: what limits the result (her question of 2026-12-14; her request of 2026-12-17: a bench
+    where the student does things, in place of a Compare button, with the final error computed). odin_limits.js gets
+    the water by mass of the card (Q1) and corrected for the blur (Q2), and the noise of one measurement in points of
+    water (Q4, σ/√N, and × 2 for the voxels linked by the filter and the blur); it draws new measurements itself."""
     from IPython.display import display
+    import odin_console as oc
     import odin_radiography as tomo
     t = M.truth
-    btn = w.Button(description="Compare", icon="balance-scale", button_style="info")
-    out = w.HTML()
 
-    def go(_=None):
+    def ctx():
         c = best_card(M)
         sd = M._state().get("noise_sigma")
         if not c or not sd:
-            out.value = ("<div class='tw-note'>First your card (part 1) and at least 2 points of matrix on the bench "
-                         "above (Q4).</div>")
-            return
-        w_card, w_corr = water_pct(M, c["sigma"]), water_pct(M, corrected_sigma(M))
-        n_ = rec_n(M)
-        nvox = 4 / 3 * np.pi * (0.06 / tomo.pixel_mm(n_)) ** 3
+            return dict(ok=False, why="First your card (part 1) and at least 2 points of matrix on the bench above "
+                                      "(Q4): the bench starts from your numbers.")
+        nvox = 4 / 3 * np.pi * (0.06 / tomo.pixel_mm(rec_n(M))) ** 3
         nz = 100 * float(sd) / np.sqrt(nvox) / t["sigma_water"] / 3.0
-        shift = w_corr - w_card
-        top = max(shift, 2 * nz, 0.1)
-        bar = lambda v, col: (f"<span style='display:inline-block;height:12px;width:{max(2, 300 * v / top):.0f}px;"
-                              f"background:{col};border-radius:3px;vertical-align:middle'></span>")
-        out.value = (
-            "<div style='font-size:14px;line-height:1.9'>"
-            f"<div>{bar(shift, '#2A9FD6')} <b>the blur</b> had lowered your water: <b>{w_card:.1f} %</b> on your card "
-            f"(Q1), <b>{w_corr:.1f} %</b> corrected (Q2): <b>{shift:.1f}</b> points, always in the same direction"
-            "</div>"
-            f"<div>{bar(nz, '#F2C230')}{bar(nz, 'rgba(242,194,48,.35)')} <b>the noise</b>: ± <b>{nz:.1f}</b> points "
-            f"(Q4, σ/√N), about ± <b>{2 * nz:.1f}</b> with neighboring voxels correlated (pale), up or down</div></div>")
-    btn.on_click(go)
-    display(w.VBox([btn, out]))
+        return dict(ok=True, w_card=float(water_pct(M, c["sigma"])), w_corr=float(water_pct(M, corrected_sigma(M))),
+                    nz=float(nz), nz_real=float(2 * nz))
+
+    lb = oc.LimitsBench(ctx=ctx())
+
+    def on_req(_ch):
+        lb.ctx = ctx()
+    lb.observe(on_req, "request")
+    display(lb)
 
 
 def rec_n(M):

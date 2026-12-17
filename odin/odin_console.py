@@ -198,6 +198,14 @@ if anywidget is not None:
         sd = traitlets.Float(0.0, allow_none=True).tag(sync=True)
         pts = traitlets.List().tag(sync=True)
 
+    class LimitsBench(anywidget.AnyWidget):
+        """What limits the water of the grain (odin_limits.js): measure again, count longer, correct the blur; the
+        final result with its error bar (her request of 2026-12-17, in place of a Compare button)."""
+        _esm = HERE / "odin_limits.js"
+        _css = HERE / "odin_console.css"
+        ctx = traitlets.Dict().tag(sync=True)
+        request = traitlets.Dict().tag(sync=True)
+
     class PhaseCounter(anywidget.AnyWidget):
         """How much of the stone is H-rich (odin_phase.js): histogram of the voxels, threshold, noise folded."""
         _esm = HERE / "odin_phase.js"

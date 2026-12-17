@@ -170,14 +170,15 @@ q.number(f"**The noise.** Your Σ is a **mean** over the N voxels of the ball of
                               "promises more than it gives: the real noise is about twice larger."),
          title="Q4. The noise")
 M.kit.limits_compare(M)
-q.choice("**What limits you?** Press *Compare* above: your two numbers, in points of water. Which one limits your "
-         "result?",
+q.choice("**What limits you?** On the bench above, measure your grain again and again, count longer, correct the "
+         "blur: watch what moves the dots, and how. Which one limits your result?",
          ["The blur: it moves the value more than the noise scatters it, and always downward; counting longer would "
           "not change it.",
           "The noise: it scatters every voxel, and a longer count would fix everything.",
           "Neither: both are far below one point of water, so the number can be taken as exact."],
-         answer=0, why={1: "A longer count lowers the noise, not the blur. Compare the two bars above.",
-                        2: "Both are there, and they matter for a number of a few % of water: compare their bars."},
+         answer=0, why={1: "Count longer on the bench: the dots gather, but they stay far from the corrected value.",
+                        2: "Both are there, and they matter for a number of a few % of water: see how far the dots fall "
+                           "from the corrected value, and how wide they scatter."},
          explanation="The blur dominates and always lowers the value, while the noise moves it up or down: smaller "
                      "pixels, a smaller pinhole or a shorter distance would help more than longer counts. That is what "
                      "the referee wanted to read.",
