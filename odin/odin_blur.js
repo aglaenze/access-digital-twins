@@ -329,9 +329,9 @@ function render({ model, el: root }) {
     const sch = el("div", { class: "bb-sch" }, pr);
     const schA = el("div", { class: "bb-schf" }, sch), schB = el("div", { class: "bb-schf" }, sch);
     const tA = el("div", { class: "bb-scht", html: "<b style='color:var(--w-blue)'>Blue curve</b>: the mean Σ <b>on</b> the thin shell at the distance r" }, schA);
-    const gA = sv("svg", { viewBox: "0 0 212 206", class: "cr-svg" }, schA);
+    const gA = sv("svg", { viewBox: "0 0 212 216", class: "cr-svg" }, schA);
     const tB = el("div", { class: "bb-scht", html: "<b style='color:#E8590C'>Orange curve</b>: Σ − Σ<sub>matrix</sub> added up <b>over the whole ball</b> of radius r" }, schB);
-    const gB = sv("svg", { viewBox: "0 0 212 206", class: "cr-svg" }, schB);
+    const gB = sv("svg", { viewBox: "0 0 212 216", class: "cr-svg" }, schB);
     const capP = el("div", { class: "bb-schc" }, sch);
     const bld = el("div", { class: "bb-build" }, sch);
     const bNext = el("button", { class: "bp-seg", type: "button", text: "＋ add the next shell" }, bld);
@@ -442,7 +442,7 @@ function render({ model, el: root }) {
       const P = c.prof[ex], R = c.shells, dr = R.length > 1 ? R[1] - R[0] : 0.01;
       const one = (gP, id, which) => {
         gP.innerHTML = "";
-        const L0 = 48, T0 = 4, W0 = 150, cx = L0 + W0 / 2, cy = T0 + W0 / 2, k = (W0 / 2) / 0.3;
+        const L0 = 48, T0 = 12, W0 = 150, cx = L0 + W0 / 2, cy = T0 + W0 / 2, k = (W0 / 2) / 0.3;
         const cl = sv("clipPath", { id }, sv("defs", {}, gP)); sv("rect", { x: L0, y: T0, width: W0, height: W0 }, cl);
         const g = sv("g", { "clip-path": `url(#${id})` }, gP);
         // the grain as your tomography shows it: each ring gray as the mean Σ at its distance (blur added included)
