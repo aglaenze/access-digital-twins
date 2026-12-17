@@ -31,7 +31,7 @@ function render({ model, el: root }) {
 
   // ------------------------------------------------------------------ A: the specimen
   const pA = el("div", { class: "stl-p" }, grid);
-  el("div", { class: "stl-h", text: "A · The specimen, as the beam sees it" }, pA);
+  el("div", { class: "stl-h", text: "A · The specimen, as the beam sees it (x, y)" }, pA);
   const todo = el("div", { class: "stl-todo" }, pA);
   const gA = sv("svg", { viewBox: "0 0 560 278", class: "stl-svg", style: "max-width:560px" }, pA);
   const rowF = el("div", { class: "stl-row" }, pA);
@@ -91,9 +91,17 @@ function render({ model, el: root }) {
     // the scale bar and the beam
     sv("line", { x1: px(-11), x2: px(-6), y1: 258, y2: 258, stroke: "var(--w-text2)", "stroke-width": 2 }, gA);
     sv("text", { x: px(-8.5), y: 272, "text-anchor": "middle", class: "stl-tk", text: "5 mm" }, gA);
-    sv("circle", { cx: px(4), cy: 262, r: 7, fill: "none", stroke: "var(--w-beam)", "stroke-width": 2 }, gA);
-    sv("circle", { cx: px(4), cy: 262, r: 2, fill: "var(--w-beam)" }, gA);
-    sv("text", { x: px(4) + 12, y: 266, class: "stl-tk", text: "beam toward you" }, gA);
+    // the axes (her remark of 2026-12-17: which way are we looking?): x along the force, y up, z the beam, toward you
+    const ox = px(3.2), oy = 262;
+    sv("line", { x1: ox, x2: ox + 30, y1: oy, y2: oy, stroke: "var(--w-text)", "stroke-width": 1.6 }, gA);
+    sv("path", { d: `M${ox + 36} ${oy} l-8 -4 l0 8 Z`, fill: "var(--w-text)" }, gA);
+    sv("text", { x: ox + 40, y: oy + 4, class: "stl-tk", text: "x" }, gA);
+    sv("line", { x1: ox, x2: ox, y1: oy, y2: oy - 26, stroke: "var(--w-text)", "stroke-width": 1.6 }, gA);
+    sv("path", { d: `M${ox} ${oy - 32} l-4 8 l8 0 Z`, fill: "var(--w-text)" }, gA);
+    sv("text", { x: ox - 10, y: oy - 24, "text-anchor": "end", class: "stl-tk", text: "y" }, gA);
+    sv("circle", { cx: ox, cy: oy, r: 7, fill: "var(--w-card)", stroke: "var(--w-beam)", "stroke-width": 2 }, gA);
+    sv("circle", { cx: ox, cy: oy, r: 2, fill: "var(--w-beam)" }, gA);
+    sv("text", { x: ox + 52, y: oy + 4, class: "stl-tk", text: "z: the beam, toward you" }, gA);
     if (st.pred != null) {
       sv("line", { x1: px(st.pred), x2: px(st.pred), y1: py(5.6), y2: py(-5.6), stroke: "var(--w-blue)", "stroke-width": 2, "stroke-dasharray": "5 3" }, gA);
       sv("text", { x: px(st.pred), y: py(-6.3), "text-anchor": "middle", class: "stl-t", fill: "var(--w-blue)", text: "your guess" }, gA);

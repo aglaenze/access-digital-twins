@@ -40,10 +40,19 @@ context: >-
   position is 2d: measuring where the edge sits measures d, inside the whole thickness crossed by the beam.
 
 
+  {{figure steel_lattice.png}}
+
+
+  {{figure steel_strain.png}}
+
+
   **Why ODIN.** The strains of a steel part are a few 10⁻⁴: the edge moves by a few thousandths of an ångström. ODIN
   measures the wavelength of every neutron from its time of flight, and its choppers can cut the long pulse of ESS
   into short ones (wavelength frame multiplication, WFM) so that this time fixes λ to a fraction of a percent. Every
   pixel of the image has its own spectrum: a map of the strain.
+
+
+  {{figure odin_tof.png}}
 
 
   *What is real and what is a story.* The specimen, its steel, its load and the method are real: the specimen was

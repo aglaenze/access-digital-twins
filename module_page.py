@@ -386,12 +386,30 @@ class Module:
         return out
 
     def _mounted_note(self):
+        """The sample mounted: its note, its drawing kept (her remark of 2026-12-17: the drawing vanished at "Mount
+        this sample"), and the sample on the instrument, seen from the side (sample_library.draw_mounted)."""
         import ipywidgets as w
+        import matplotlib.pyplot as plt
+        import sample_library as sl
+        from page_output import into
         spec = self.spec
-        self.box.children = [w.HTML(CSS + f"<div class='mp-box mp-mount'><div class='mp-h'>Your sample</div>"
-                                    f"<b>{html.escape(spec.get('name', self.sample))}</b> is mounted on "
-                                    f"{self.exp['instrument_title']} (proposal {self.proposal})."
-                                    f"{self._presentation(self.sample)}</div>")]
+        info = self.exp["samples"].get("library", {}).get(self.sample, {})
+        hidden = self.exp["samples"].get("hidden", {})
+        hidden = hidden.get(info.get("as", self.sample), hidden.get(self.sample, []))
+        note = w.HTML(CSS + f"<div class='mp-box mp-mount'><div class='mp-h'>Your sample</div>"
+                      f"<b>{html.escape(spec.get('name', self.sample))}</b> is mounted on "
+                      f"{self.exp['instrument_title']} (proposal {self.proposal})."
+                      f"{self._presentation(self.sample)}</div>")
+        figs = w.Output()
+        self.box.children = [note, figs]
+        try:
+            with into(figs):
+                sl.draw(self.instrument_name, spec, hidden=hidden, fig=plt.figure(figsize=(10, 3.4)))
+                sl.show()
+                sl.draw_mounted(self.instrument_name, spec, fig=plt.figure(figsize=(10, 4.1)))
+                sl.show()
+        except Exception:                             # noqa: BLE001  (a drawing never stops the page)
+            pass
 
     def _mount_step(self):
         import ipywidgets as w

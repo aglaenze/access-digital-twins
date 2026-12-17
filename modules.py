@@ -163,6 +163,11 @@ def _page_head(P, chosen):
         # the scientific context of the request and its references (experiment.yml: context, references), once at the
         # top of the page, whatever the modules chosen (her rule of 2026-12-02)
         refs = "".join(f"\n{k + 1}. {r}" for k, r in enumerate(exp.get("references") or []))
+        # a figure inside the context: a paragraph {{figure name.png}} (her remark of 2026-12-17: the context of the
+        # steel had no figure)
+        from nbfig import figure_cell
+        context = re.sub(r"\{\{figure ([\w.\-]+)\}\}", lambda m: figure_cell(m[1], "", 820).source,
+                         str(exp["context"]).strip())
         if exp.get("summary"):
             # (2026-12-08, her remark "far too much reading"): a few lines and a figure, the full context folded
             P.md("## Why this request matters\n\n" + " ".join(str(exp["summary"]).split()))
@@ -170,10 +175,10 @@ def _page_head(P, chosen):
                 # a little smaller than the column (her remark of 2026-12-15: the figure of the question was very big)
                 P.figure(exp["context_figure"], max_width=880)
             P.md("<details><summary><b>Read more: the science behind the request, and the references</b></summary>"
-                 "\n\n" + str(exp["context"]).strip() + (f"\n\n**References**\n{refs}" if refs else "")
+                 "\n\n" + context + (f"\n\n**References**\n{refs}" if refs else "")
                  + "\n\n</details>")
         else:
-            P.md("## Why this request matters\n\n" + str(exp["context"]).strip()
+            P.md("## Why this request matters\n\n" + context
                  + (f"\n\n**References**\n{refs}" if refs else ""))
     quizzes = {m["id"]: quiz_of(exp, m["id"]) for m in mods}
     opts = dict(measure=P.opt["measure"], further=bool(P.opt["further"]), code=int(P.opt["code"]),

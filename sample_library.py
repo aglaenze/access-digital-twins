@@ -1106,3 +1106,97 @@ def _plot_phase_maps(spec, fig, gx, gy, gz, step, m1, m2, names, hold, lo, hi, n
                handlelength=1.6, bbox_to_anchor=(0.5, 0.02))
     fig.subplots_adjust(bottom=below, top=0.92, left=0.07, right=0.98)
     return fig
+
+
+def draw_mounted(instrument, spec, fig=None):
+    """The sample mounted on the instrument, seen from the side (her request of 2026-12-17: after "Mount this sample"
+    the drawing of the sample stays, and this one comes with it): the beam, the sample on its stage, and what records
+    the neutrons behind it. A drawing, not to scale."""
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Circle, FancyBboxPatch, Polygon, Rectangle
+    ink, mute, beam = "#1F2A3C", "#6B7689", "#E08A1E"
+    fig = fig or plt.figure(figsize=(10, 4.1))
+    fig.clf()
+    ax = fig.add_axes([0.01, 0.02, 0.98, 0.9])
+    ax.set_xlim(0, 20); ax.set_ylim(-0.4, 8.4); ax.set_aspect("equal"); ax.axis("off")
+    name = spec.get("name", spec.get("id", "the sample"))
+    col = "#8A94A6"
+    for v in spec.get("volumes", []):                       # the color of the sample: its first material
+        if not v.get("holder"):
+            cfg = (spec.get("materials") or {}).get(v["material"], v["material"])
+            col = ODIN_COLORS.get(_split_density(cfg)[0], _rock_color(v["material"]))
+            break
+    # the beam, from the left
+    ax.add_patch(Rectangle((0.3, 3.55), 9.6 if instrument == "odin" else 9.0, 0.9, fc=beam, alpha=0.35, lw=0))
+    ax.annotate("", xy=(4.6, 4.0), xytext=(0.4, 4.0), arrowprops=dict(arrowstyle="-|>", color=beam, lw=2.4))
+    ax.text(0.4, 5.3, "neutrons from the source", color=beam, fontsize=10, va="bottom")
+    ax.add_patch(Rectangle((2.4, 2.9), 0.35, 0.65, fc="#5B6472", lw=0)); ax.add_patch(Rectangle((2.4, 4.45), 0.35, 0.65, fc="#5B6472", lw=0))
+    ax.text(2.57, 2.7, "slits", ha="center", va="top", fontsize=8.5, color=mute)
+    # the sample on its stage
+    sx = 6.2
+    if instrument == "odin":
+        ax.add_patch(Rectangle((sx - 0.35, 3.25), 0.7, 1.5, fc=col, ec=ink, lw=1.2, zorder=3))
+        if "load frame" not in str(spec.get("description", "")).lower():
+            ax.add_patch(Rectangle((sx - 0.12, 2.15), 0.24, 1.1, fc="#EEF1F5", ec="#8A94A6", hatch="////", lw=0.8, zorder=2))
+        ax.add_patch(FancyBboxPatch((sx - 1.0, 1.55), 2.0, 0.6, boxstyle="round,pad=0.05", fc="#C9D1DB", ec=ink, lw=1))
+        ax.add_patch(Rectangle((sx - 1.3, 0.75), 2.6, 0.8, fc="#AEB8C4", ec=ink, lw=1))
+        ax.annotate("", xy=(sx + 1.25, 1.85), xytext=(sx - 1.25, 1.85),
+                    arrowprops=dict(arrowstyle="<|-|>", color=ink, lw=1, connectionstyle="arc3,rad=-0.35"))
+        ax.text(sx, 0.55, "rotation stage", ha="center", va="top", fontsize=9, color=ink)
+    else:                                                   # a cell of liquid in its holder
+        ax.add_patch(Rectangle((sx - 0.3, 3.2), 0.6, 1.6, fc="#E0F2FE", ec=ink, lw=1.2, zorder=3))
+        ax.add_patch(Rectangle((sx - 0.2, 3.3), 0.4, 1.3, fc=col if col != "#8A94A6" else "#9CC9E8", lw=0, zorder=4))
+        ax.add_patch(Rectangle((sx - 1.0, 1.0), 2.0, 2.2, fc="#C9D1DB", ec=ink, lw=1))
+        ax.text(sx, 0.85, "sample changer", ha="center", va="top", fontsize=9, color=ink)
+    import textwrap
+    frame = "load frame" in str(spec.get("description", "")).lower()
+    if instrument == "odin" and frame:                  # held by the grips of a load frame, not on a pin
+
+        ax.text(sx + 0.55, 3.35, "held by the grips of\na load frame, which pull\nalong x (into the page)",
+                ha="left", va="top", fontsize=8.5, color=mute)
+    ax.annotate("your sample:\n" + "\n".join(textwrap.wrap(name, 26)), xy=(sx, 4.8), xytext=(sx - 1.6, 6.2),
+                ha="center", va="bottom", fontsize=9.5, color=ink, fontweight="bold",
+                arrowprops=dict(arrowstyle="-", color=ink, lw=0.8))
+    # the axes of the twin: z along the beam, y up, x across the beam (here into the page: x × y = z)
+    ox, oy = 0.7, 1.0
+    ax.annotate("", xy=(ox + 1.3, oy), xytext=(ox, oy), arrowprops=dict(arrowstyle="-|>", color=ink, lw=1.3))
+    ax.annotate("", xy=(ox, oy + 1.3), xytext=(ox, oy), arrowprops=dict(arrowstyle="-|>", color=ink, lw=1.3))
+    ax.add_patch(Circle((ox, oy), 0.2, fc="white", ec=ink, lw=1.1, zorder=5))
+    ax.plot([ox - 0.13, ox + 0.13], [oy - 0.13, oy + 0.13], color=ink, lw=1, zorder=6)
+    ax.plot([ox - 0.13, ox + 0.13], [oy + 0.13, oy - 0.13], color=ink, lw=1, zorder=6)
+    ax.text(ox + 1.45, oy, "z, along the beam", va="center", fontsize=8.5, color=ink)
+    ax.text(ox, oy + 1.45, "y, up", ha="center", va="bottom", fontsize=8.5, color=ink)
+    ax.text(ox + 0.3, oy - 0.3, "x, into the page", va="top", fontsize=8.5, color=ink)
+    if instrument == "odin":
+        # the camera box: scintillator, mirror at 45°, lens and camera out of the beam
+        bx = 10.4
+        ax.add_patch(FancyBboxPatch((bx, 1.4), 6.2, 5.0, boxstyle="round,pad=0.1", fc="#1F2530", ec=ink, lw=1.2))
+        ax.add_patch(Rectangle((bx - 0.05, 3.3), 0.22, 1.4, fc="#7FE3A6", ec="none", zorder=3))
+        ax.add_patch(Rectangle((bx + 0.17, 3.55), 2.1, 0.9, fc="#7FE3A6", alpha=0.35, lw=0))
+        ax.add_patch(Polygon([(bx + 2.0, 3.1), (bx + 2.3, 3.1), (bx + 3.2, 4.9), (bx + 2.9, 4.9)], fc="#D7DEE7", ec="white", lw=0.8))
+        ax.add_patch(Rectangle((bx + 2.15, 4.4), 0.9, 0.9, fc="#7FE3A6", alpha=0.35, lw=0))
+        ax.add_patch(Rectangle((bx + 2.0, 5.3), 1.2, 0.35, fc="#9AA5B4", lw=0))
+        ax.add_patch(Rectangle((bx + 1.8, 5.65), 1.6, 0.6, fc="#596273", ec="#C9D1DB", lw=0.8))
+        ax.annotate("", xy=(bx + 6.0, 4.0), xytext=(bx + 3.3, 4.0), arrowprops=dict(arrowstyle="-|>", color=beam, lw=1.5, alpha=0.6))
+        ax.text(bx + 4.6, 3.7, "neutrons go on\nto the beam stop", ha="center", va="top", fontsize=8, color="#C9D1DB")
+        ax.text(bx + 0.06, 3.15, "scintillator:\nneutrons → light", ha="left", va="top", fontsize=8.5, color="#7FE3A6")
+        ax.text(bx + 3.4, 4.95, "mirror", ha="left", va="center", fontsize=8.5, color="#D7DEE7")
+        ax.text(bx + 3.55, 5.95, "camera (Timepix3),\nout of the beam", ha="left", va="center", fontsize=8.5, color="#E3E8EF")
+        ax.text(bx + 3.1, 6.75, "the camera box", ha="center", va="bottom", fontsize=10, color=ink, fontweight="bold")
+        ax.text(10, -0.3, "Seen from the side. A drawing, not to scale: the sample sits a few centimeters in front of "
+                "the scintillator, so that its shadow stays sharp.", ha="center", va="bottom", fontsize=8.5, color=mute)
+    else:
+        # the detector tank: the neutrons scattered at small angles reach the detectors meters behind the sample
+        bx = 9.6
+        ax.add_patch(Polygon([(bx, 2.3), (19.6, 0.6), (19.6, 7.0), (bx, 5.7)], fc="#EEF1F5", ec=ink, lw=1.2))
+        for t in (-0.6, 0.6):
+            ax.plot([sx + 0.3, 19.0], [4.0, 4.0 + t * 4.2], color=beam, lw=1.2, ls="--", alpha=0.8)
+        ax.add_patch(Rectangle((18.9, 1.6), 0.4, 4.8, fc="#596273", lw=0))
+        ax.add_patch(Circle((19.1, 4.0), 0.25, fc="#1F2A3C"))
+        ax.text(18.7, 6.6, "detectors", ha="right", fontsize=9, color=ink)
+        ax.text(11.0, 1.75, "the detector tank, in vacuum: meters long", ha="left", va="top", fontsize=9, color=ink)
+        ax.text(18.8, 4.0, "beam stop", ha="right", va="center", fontsize=8.5, color=ink)
+        ax.text(10, -0.3, "Seen from the side. A drawing, not to scale. Dashed: neutrons scattered at small angles by "
+                "the sample.", ha="center", va="bottom", fontsize=8.5, color=mute)
+    ax.set_title("Your sample, mounted", fontsize=11, color=ink, loc="left", fontweight="bold")
+    return fig
