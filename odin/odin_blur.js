@@ -337,7 +337,7 @@ function render({ model, el: root }) {
     const bNext = el("button", { class: "bp-seg", type: "button", text: "＋ add the next shell" }, bld);
     const bAll = el("button", { class: "bp-seg", type: "button", text: "the whole ball, to 0.30 mm" }, bld);
     const bZero = el("button", { class: "bp-seg", type: "button", text: "empty it" }, bld);
-    el("div", { class: "eb-cap", html: `<b>Σ<sub>matrix</sub> = ${bg.toFixed(2)} cm⁻¹</b>: the Σ of the rock around the grain, the median of the voxels more than 0.3 mm from its center (the flat end of the blue curve). Σ − Σ<sub>matrix</sub> is what the grain adds to a voxel. Dashed: without the blur added. Shaded: ± the noise of the sum.` }, left);
+    el("div", { class: "eb-cap", html: `<b>Σ<sub>matrix</sub> = ${bg.toFixed(2)} cm⁻¹</b> (dashed blue line): the Σ of the rock around the grain, the median of the voxels more than 0.3 mm from its center (<span style="color:#2A7D6F"><b>teal</b></span> in the pictures). Σ − Σ<sub>matrix</sub> is what the grain adds to a voxel. Dashed: without the blur added. Shaded: ± the noise of the sum.` }, left);
     const EX = Object.keys(c.sums).map(Number).sort((a, b) => a - b);
     let ex = st.eb || 0, rs = st.rs != null ? st.rs : null, dragS = false, PX = null, ready = false;
     let cur = rs != null ? rs : 0.02;                 // the bar: moved at any time; after the question, it is the answer
@@ -398,6 +398,10 @@ function render({ model, el: root }) {
         sv("text", { x: X(cur), y: PB + 4, "text-anchor": "middle", class: "eb-knob", fill: "var(--w-on-acc)", text: "↔" }, gS);
         drawSch(ip, is);
       }
+      // Σ_matrix on the plot: the level the blue curve reaches far from the grain (her request of 2026-12-17)
+      sv("line", { x1: PL, x2: PR, y1: YL(bg), y2: YL(bg), stroke: "var(--w-blue)", "stroke-width": 1.3, "stroke-dasharray": "6 4", opacity: 0.8 }, gS);
+      { const t = sv("text", { x: PR - 4, y: YL(bg) - 6, "text-anchor": "end", class: "bb-l", fill: "var(--w-blue2)" }, gS);
+        t.innerHTML = `Σ<tspan dy="3" font-size="75%">matrix</tspan><tspan dy="-3"> = ${bg.toFixed(2)}</tspan>`; }
       const line = (vals, col, w, dash) => sv("path", { d: c.shells.map((x, i) => `${i ? "L" : "M"}${X(x).toFixed(1)} ${YL(vals[i]).toFixed(1)}`).join(""), fill: "none", stroke: col, "stroke-width": w, "stroke-dasharray": dash || "" }, gS);
       if (ex) line(c.prof[0], "var(--w-blue)", 1.4, "4 3");
       line(c.prof[ex], "var(--w-blue)", 2.6);
@@ -442,7 +446,7 @@ function render({ model, el: root }) {
       const P = c.prof[ex], R = c.shells, dr = R.length > 1 ? R[1] - R[0] : 0.01;
       const one = (gP, id, which) => {
         gP.innerHTML = "";
-        const L0 = 48, T0 = 12, W0 = 150, cx = L0 + W0 / 2, cy = T0 + W0 / 2, k = (W0 / 2) / 0.3;
+        const L0 = 48, T0 = 12, W0 = 150, cx = L0 + W0 / 2, cy = T0 + W0 / 2, k = (W0 / 2) / 0.36;   // (to 0.36 mm: the voxels of Σ_matrix show)
         const cl = sv("clipPath", { id }, sv("defs", {}, gP)); sv("rect", { x: L0, y: T0, width: W0, height: W0 }, cl);
         const g = sv("g", { "clip-path": `url(#${id})` }, gP);
         // the grain as your tomography shows it: each ring gray as the mean Σ at its distance (blur added included)
@@ -467,6 +471,10 @@ function render({ model, el: root }) {
         sv("line", { x1: cx, x2: cx + k * cur, y1: cy, y2: cy, stroke: "var(--w-hl)", "stroke-width": 1.6 }, g);
         sv("circle", { cx, cy, r: 2.2, fill: "var(--w-hl)" }, g);
         sv("text", { x: cx + k * cur / 2, y: cy - 5, "text-anchor": "middle", class: "bb-l", fill: "var(--w-hl)", stroke: "var(--w-on-acc)", "stroke-width": 3, "paint-order": "stroke", text: "r" }, g);
+        // the voxels that give Σ_matrix (her request of 2026-12-17): beyond 0.3 mm from the center, in teal
+        const rm = k * 0.3;
+        sv("path", { d: `M${L0},${T0}h${W0}v${W0}h${-W0}Z M${cx - rm},${cy} a${rm},${rm} 0 1,0 ${2 * rm},0 a${rm},${rm} 0 1,0 ${-2 * rm},0 Z`, "fill-rule": "evenodd", fill: "rgba(42,125,111,.55)" }, g);
+        sv("circle", { cx, cy, r: rm, fill: "none", stroke: "#2A7D6F", "stroke-width": 1.2, "stroke-dasharray": "4 3" }, g);
         sv("rect", { x: L0, y: T0, width: W0, height: W0, fill: "none", stroke: "var(--w-line2)" }, gP);
         for (const v of [-0.3, 0, 0.3]) {
           const xx = cx + k * v, yy = cy - k * v;
