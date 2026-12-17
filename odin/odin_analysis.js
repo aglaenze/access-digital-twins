@@ -518,7 +518,8 @@ if (typeof window !== "undefined" && !window.__twinSvgCap) {
   const capSvg = (s) => {
     if (s.dataset.capped || s.getAttribute("preserveAspectRatio") === "none" || s.getAttribute("width")) return;
     const w = parseFloat((s.getAttribute("viewBox") || "").split(/[ ,]+/)[2]);
-    if (!w || getComputedStyle(s).maxWidth !== "none") return;
+    const cs = getComputedStyle(s);   // (an overlay on a picture, absolutely placed, keeps the size of the picture: 2026-12-17)
+    if (!w || cs.maxWidth !== "none" || cs.position === "absolute") return;
     s.dataset.capped = "1";
     s.style.maxWidth = Math.round(1.0 * w) + "px";   // (1.3 until 2026-12-16: the text still grew too big)
     s.style.marginLeft = s.style.marginRight = "auto";

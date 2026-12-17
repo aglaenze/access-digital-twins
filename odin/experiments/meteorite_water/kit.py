@@ -3917,8 +3917,12 @@ def noise_lab(M):
     sz = np.where(np.abs(mm - c["z"]) <= half)[0]
     Xc, Zc = np.meshgrid(mm[sx], mm[sz])
     crop = rec._bp([rec._row(c["y"])], Xc.ravel(), Zc.ravel()).reshape(len(sz), len(sx))
-    png = base64.b64encode(_png(crop, "magma", 0, 2.0)).decode()
-    rb = RadiusBench(ctx=dict(png=png, half=half, pixel=float(rec.pixel), radii=[float(v) for v in radii],
+    # the color scale up to the brightest voxels (her remark of 2026-12-17: at 2.0 the whole grain was saturated, every
+    # pixel of it looked the same Σ); sent with the picture for its color bar and its axes
+    vmax = float(np.ceil(2 * max(2.0, float(np.percentile(crop, 99.8)))) / 2)
+    png = base64.b64encode(_png(crop, "magma", 0, vmax)).decode()
+    rb = RadiusBench(ctx=dict(png=png, half=half, vmin=0.0, vmax=vmax, x0=float(c["x"]), z0=float(c.get("z", 0.0)),
+                              pixel=float(rec.pixel), radii=[float(v) for v in radii],
                               vals=[float(v) for v in vals], matrix=mat),
                      r=float(M._state().get("radius") or 0.06), sd=sd_now() or None,
                      pts=[float(k["sigma"]) for k in (M._state().get("noise_cards") or [])])

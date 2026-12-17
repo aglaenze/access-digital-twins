@@ -50,9 +50,26 @@ function render({ model, el: root }) {
   const grid = el("div", { class: "rb-grid" }, root);
   const pA = el("div", { class: "bp-p" }, grid);
   el("div", { class: "bp-h", text: "A · The ball on the slice" }, pA);
-  const wrap = el("div", { class: "rb-img" }, pA);
+  // the picture with its axes (x across, z the depth, in mm) and its color bar of Σ (her remark of 2026-12-17)
+  const fr = el("div", { class: "rb-fr" }, pA);
+  const wrap = el("div", { class: "rb-img" }, fr);
   el("img", { src: "data:image/png;base64," + c.png }, wrap);
   const ov = sv("svg", { viewBox: "0 0 100 100", class: "rb-ov" }, wrap);
+  {
+    const yl = el("div", { class: "rb-axy" }, fr), xl = el("div", { class: "rb-axx" }, fr), cb = el("div", { class: "rb-cb" }, fr);
+    const x0 = c.x0 != null ? c.x0 : 0, z0 = c.z0 != null ? c.z0 : 0, h = c.half;
+    for (const d of [-h, -h / 2, 0, h / 2, h]) {
+      const f = 50 + 50 * d / h;
+      el("span", { class: "rb-tkx", style: `left:${f}%`, text: (x0 + d).toFixed(2) }, xl);
+      el("span", { class: "rb-tky", style: `top:${100 - f}%`, text: (z0 + d).toFixed(2) }, yl);
+    }
+    el("span", { class: "rb-axt rb-axt-x", text: "x (mm)" }, xl);
+    el("span", { class: "rb-axt rb-axt-y", text: "z, depth (mm)" }, yl);
+    const vmax = c.vmax || 2.0, vmin = c.vmin || 0;
+    el("div", { class: "rb-cbar" }, cb);
+    for (let v = vmin; v <= vmax + 1e-9; v += 0.5) el("span", { class: "rb-tkc", style: `top:${100 * (1 - (v - vmin) / (vmax - vmin))}%`, text: v.toFixed(1) }, cb);
+    el("span", { class: "rb-axt rb-axt-c", text: "Σ (cm⁻¹)" }, cb);
+  }
   el("div", { class: "st-note", html: "Your grain, in the slice at its height (0.6 mm across). Drag the <b>rim of the ball</b> (yellow) in or out; the small squares are the voxels it holds." }, pA);
   const pB = el("div", { class: "bp-p" }, grid);
   el("div", { class: "bp-h", text: "B · What the ball reads" }, pB);
@@ -132,7 +149,8 @@ if (typeof window !== "undefined" && !window.__twinSvgCap) {
   const capSvg = (s) => {
     if (s.dataset.capped || s.getAttribute("preserveAspectRatio") === "none" || s.getAttribute("width")) return;
     const w = parseFloat((s.getAttribute("viewBox") || "").split(/[ ,]+/)[2]);
-    if (!w || getComputedStyle(s).maxWidth !== "none") return;
+    const cs = getComputedStyle(s);   // (an overlay on a picture, absolutely placed, keeps the size of the picture: 2026-12-17)
+    if (!w || cs.maxWidth !== "none" || cs.position === "absolute") return;
     s.dataset.capped = "1";
     s.style.maxWidth = Math.round(1.0 * w) + "px";   // (1.3 until 2026-12-16: the text still grew too big)
     s.style.marginLeft = s.style.marginRight = "auto";

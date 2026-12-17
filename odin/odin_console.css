@@ -784,3 +784,18 @@ html[data-theme="dark"] {
 .bb-sch svg { width: 212px; display: block; }
 .bb-schc { flex: 1 1 220px; font-size: 12.5px; line-height: 1.45; color: var(--w-text2); align-self: center; }
 .bb-build { flex: 1 1 100%; display: flex; gap: 8px; flex-wrap: wrap; }
+/* the radius bench: the picture with its axes and a color bar of Σ (her remark of 2026-12-17) */
+.rb-fr { position: relative; margin: 4px 70px 44px 58px; }
+.rb-axy { position: absolute; left: -58px; top: 0; bottom: 0; width: 54px; }
+.rb-axx { position: absolute; left: 0; right: 0; top: 100%; height: 40px; }
+.rb-tkx, .rb-tky, .rb-tkc { position: absolute; font: 11px var(--w-mono); color: var(--w-text2); white-space: nowrap; }
+.rb-tkx { top: 4px; transform: translateX(-50%); } .rb-tkx::before { content: ""; position: absolute; left: 50%; top: -5px; height: 4px; border-left: 1px solid var(--w-muted); }
+.rb-tky { right: 4px; transform: translateY(-50%); }
+.rb-cb { position: absolute; left: calc(100% + 10px); top: 0; bottom: 0; width: 58px; }
+.rb-cbar { position: absolute; left: 0; top: 0; bottom: 0; width: 12px; border-radius: 2px; box-shadow: 0 0 0 1px var(--w-line2);
+  background: linear-gradient(to top, #000004, #3b0f70 20%, #8c2981 40%, #de4968 60%, #fe9f6d 80%, #fcfdbf); }
+.rb-tkc { left: 17px; transform: translateY(-50%); }
+.rb-axt { position: absolute; font-size: 12px; color: var(--w-text2); white-space: nowrap; }
+.rb-axt-x { left: 50%; top: 20px; transform: translateX(-50%); }
+.rb-axt-y { left: 0; top: 50%; transform: translate(-2px, -50%) rotate(180deg); writing-mode: vertical-rl; }
+.rb-axt-c { left: 44px; top: 50%; transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl; }
