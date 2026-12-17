@@ -774,3 +774,12 @@ html[data-theme="dark"] {
 .wm-gauge { max-width: 640px; margin: 0 auto; }
 .cr-whynot { margin-top: 10px; font-size: 14px; line-height: 1.55; color: var(--w-text); background: var(--w-field); border-left: 3px solid var(--w-line2); border-radius: 6px; padding: 8px 12px; }
 .cr-whynot ul { margin: 6px 0; padding-left: 20px; } .cr-whynot li { margin: 3px 0; }
+/* the blur bench, step 3: the plot, then under it the two pictures of what each curve measures (her requests of
+   2026-12-17) */
+.bb-prow { display: flex; flex-direction: column; gap: 10px; }
+.bb-prow > svg { width: 100%; }
+.bb-sch { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-start; }
+.bb-schf { flex: 0 0 212px; }
+.bb-scht { font-size: 12.5px; line-height: 1.35; color: var(--w-text); min-height: 3.2em; margin-bottom: 2px; }
+.bb-sch svg { width: 212px; display: block; }
+.bb-schc { flex: 1 1 220px; font-size: 12.5px; line-height: 1.45; color: var(--w-text2); align-self: center; }

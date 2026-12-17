@@ -309,11 +309,24 @@ function render({ model, el: root }) {
     const left = el("div", {}, two), right = el("div", { class: "eb-side" }, two);
     // one plot, two vertical axes (her request of 2026-12-16): the mean Σ at the distance r (blue, left) and the excess
     // summed over the ball of radius r (orange, right), against the same r
-    const VW = 580, PL = 62, PR = 496, PT = 14, PB = 232, SC = "#E8590C";
-    const gS = sv("svg", { viewBox: `0 0 ${VW} 290`, class: "cr-svg bb-drag" }, left);
+    // (her remarks of 2026-12-17: the right axis title was cut, taller plot; a vertical bar to move at any time, and a
+    // small picture of the grain beside it with the shell at r (blue) and the ball of radius r (orange))
+    const VW = 580, PL = 62, PR = 496, PT = 14, PB = 262, SC = "#E8590C";
+    const pr = el("div", { class: "bb-prow" }, left);
+    const gS = sv("svg", { viewBox: `0 0 ${VW} 320`, class: "cr-svg bb-drag" }, pr);
+    // what each curve measures, on the grain cut through its center (her remark of 2026-12-17: the picture must explain
+    // the two quantities of the plot): left, the shell at r (blue curve); right, the ball of radius r (orange curve)
+    const sch = el("div", { class: "bb-sch" }, pr);
+    const schA = el("div", { class: "bb-schf" }, sch), schB = el("div", { class: "bb-schf" }, sch);
+    const tA = el("div", { class: "bb-scht", html: "<b style='color:var(--w-blue)'>Blue curve</b>: the mean Σ <b>on</b> the thin shell at the distance r" }, schA);
+    const gA = sv("svg", { viewBox: "0 0 212 206", class: "cr-svg" }, schA);
+    const tB = el("div", { class: "bb-scht", html: "<b style='color:#E8590C'>Orange curve</b>: Σ − Σ<sub>matrix</sub> added up <b>over the whole ball</b> of radius r" }, schB);
+    const gB = sv("svg", { viewBox: "0 0 212 206", class: "cr-svg" }, schB);
+    const capP = el("div", { class: "bb-schc" }, sch);
     el("div", { class: "eb-cap", html: "<b style='color:var(--w-blue)'>Blue</b> (left axis): the mean Σ at the distance r from the center. <b style='color:#E8590C'>Orange</b> (right axis): the sum of the excess of Σ over the matrix, ∫(Σ − Σ<sub>matrix</sub>) dV, over the ball of radius r around the grain; the shaded band is ± its noise. Dashed: without the blur added." }, left);
     const EX = Object.keys(c.sums).map(Number).sort((a, b) => a - b);
-    let ex = st.eb || 0, rs = st.rs != null ? st.rs : null, dragS = false, PX = null, ready = false;   // ready: the whole pane built (a saved answer redraws early)
+    let ex = st.eb || 0, rs = st.rs != null ? st.rs : null, dragS = false, PX = null, ready = false;
+    let cur = rs != null ? rs : 0.1;                  // the bar: moved at any time; after the question, it is the answer   // ready: the whole pane built (a saved answer redraws early)
     // where the sum stops climbing, for each blur (her question of 2026-12-16: at +120 µm, r = 0.15 mm was still on the
     // rise, yet the page said "flat"; the old fixed range 0.12-0.22 mm did not follow the blur added): flat at r when
     // the sum gains less than twice its noise over the next 0.03 mm; the neighbors come in beyond 0.22 mm, or just after the
@@ -351,6 +364,17 @@ function render({ model, el: root }) {
       sv("text", { x: (PL + PR) / 2, y: PB + 36, "text-anchor": "middle", class: "cr-ax", text: "distance r from the center of the grain (mm)" }, gS);
       sv("text", { x: 14, y: (PT + PB) / 2, "text-anchor": "middle", class: "cr-ax", fill: "var(--w-blue)", transform: `rotate(-90 14 ${(PT + PB) / 2})`, text: "mean Σ at the distance r (cm⁻¹)" }, gS);
       sv("text", { x: VW - 22, y: (PT + PB) / 2, "text-anchor": "middle", class: "cr-ax", fill: SC, transform: `rotate(90 ${VW - 22} ${(PT + PB) / 2})`, text: "excess summed within r (10⁻³ mm³·cm⁻¹)" }, gS);
+      // the bar at r, and the value of each curve there
+      {
+        const ip = c.shells.reduce((b, x, k) => Math.abs(x - cur) < Math.abs(c.shells[b] - cur) ? k : b, 0);
+        const is = c.rgrid.reduce((b, x, k) => Math.abs(x - cur) < Math.abs(c.rgrid[b] - cur) ? k : b, 0);
+        sv("line", { x1: X(cur), x2: X(cur), y1: PT, y2: PB, stroke: "var(--w-hl)", "stroke-width": 2, "stroke-dasharray": rs != null && st.q4 != null ? "" : "5 4" }, gS);
+        sv("circle", { cx: X(cur), cy: YL(c.prof[ex][ip]), r: 5, fill: "var(--w-blue)", stroke: "var(--w-on-acc)", "stroke-width": 1.2 }, gS);
+        sv("circle", { cx: X(cur), cy: YR(1000 * c.sums[ex][is]), r: 5, fill: SC, stroke: "var(--w-on-acc)", "stroke-width": 1.2 }, gS);
+        sv("rect", { x: X(cur) - 9, y: PB - 9, width: 18, height: 18, rx: 4, fill: "var(--w-hl)", style: "cursor:ew-resize" }, gS);
+        sv("text", { x: X(cur), y: PB + 4, "text-anchor": "middle", class: "eb-knob", fill: "var(--w-on-acc)", text: "↔" }, gS);
+        drawSch(ip, is);
+      }
       const line = (vals, col, w, dash) => sv("path", { d: c.shells.map((x, i) => `${i ? "L" : "M"}${X(x).toFixed(1)} ${YL(vals[i]).toFixed(1)}`).join(""), fill: "none", stroke: col, "stroke-width": w, "stroke-dasharray": dash || "" }, gS);
       if (ex) line(c.prof[0], "var(--w-blue)", 1.4, "4 3");
       line(c.prof[ex], "var(--w-blue)", 2.6);
@@ -370,9 +394,7 @@ function render({ model, el: root }) {
         return;
       }
       const i = c.rgrid.findIndex((r) => r >= rs - 1e-9), S = c.sums[ex][i], n = noise(rs);
-      sv("line", { x1: B.X(rs), x2: B.X(rs), y1: PT, y2: PB, stroke: "var(--w-hl)", "stroke-width": 2 }, gS);
       sv("text", { x: B.X(rs) + (rs > 0.15 ? -5 : 5), y: PT + 12, "text-anchor": rs > 0.15 ? "end" : "start", class: "bb-l", fill: "var(--w-hl)", text: `the ball of the sum: r = ${rs.toFixed(2)} mm` }, gS);
-      sv("circle", { cx: B.X(rs), cy: B.Y(1000 * S), r: 6, fill: "var(--w-hl)", stroke: "var(--w-on-acc)", "stroke-width": 1.5 }, gS);
       const r0 = rStart(ex), r1 = rEnd(ex), S0x = c.sums[0][i], fall = 100 * (1 - c.prof[ex][0] / c.prof[0][0]), sfall = 100 * (1 - S / S0x);
       const msg = rs < r0 - 1e-9 ? ["no", `Still climbing at r = ${rs.toFixed(2)} mm: part of the excess, spread by the blur, lies outside the ball.` + (ex ? ` The more blur, the farther out the sum flattens.` : "")]
         : rs > r1 + 1e-9 ? ["no", `Climbing again at r = ${rs.toFixed(2)} mm: the ball now takes in the clast around the grain and other grains, and its noise (± ${(1000 * n).toFixed(2)}) grows as r<sup>3/2</sup>.`]
@@ -388,9 +410,58 @@ function render({ model, el: root }) {
       ["fall, as the center of the grain falls", false, "The center falls, yes: but where does its excess go? Watch both curves as you add blur."],
       ["rise, as the grain looks larger", false, "It looks larger, but paler. Watch both curves as you add blur."],
     ], "q4", () => { ctl.style.display = ""; draw(); });
+    // the picture: the grain as your tomography shows it (each ring gray as the mean Σ at its distance, blur added
+    // included), the shell at r (blue) and the ball of radius r (orange, the volume of the sum)
+    function drawSch(ip, is) {
+      // gray from the matrix (dark) to the sharp center (white), the same for every blur
+      const vlo = Math.min(...c.prof[0].slice(-5)), vhi = c.prof[0][0];
+      const gray = (v) => { const q = Math.round(40 + 205 * Math.max(0, Math.min(1, (v - vlo) / (vhi - vlo || 1)))); return `rgb(${q},${q},${q})`; };
+      const P = c.prof[ex], R = c.shells, dr = R.length > 1 ? R[1] - R[0] : 0.01;
+      const one = (gP, id, which) => {
+        gP.innerHTML = "";
+        const L0 = 48, T0 = 4, W0 = 150, cx = L0 + W0 / 2, cy = T0 + W0 / 2, k = (W0 / 2) / 0.3;
+        const cl = sv("clipPath", { id }, sv("defs", {}, gP)); sv("rect", { x: L0, y: T0, width: W0, height: W0 }, cl);
+        const g = sv("g", { "clip-path": `url(#${id})` }, gP);
+        // the grain as your tomography shows it: each ring gray as the mean Σ at its distance (blur added included)
+        sv("rect", { x: L0, y: T0, width: W0, height: W0, fill: gray(P[P.length - 1]) }, g);
+        for (let j = R.length - 1; j >= 0; j--) {
+          const rr = j < R.length - 1 ? (R[j] + R[j + 1]) / 2 : R[j] + dr / 2;
+          sv("circle", { cx, cy, r: k * rr, fill: gray(P[j]) }, g);
+        }
+        // everything that does not count veiled; what counts outlined
+        if (which === "shell") {
+          const ro = k * (cur + dr / 2), ri = k * Math.max(0, cur - dr / 2);
+          sv("path", { d: `M${L0},${T0}h${W0}v${W0}h${-W0}Z M${cx - ro},${cy} a${ro},${ro} 0 1,0 ${2 * ro},0 a${ro},${ro} 0 1,0 ${-2 * ro},0 Z M${cx - ri},${cy} a${ri},${ri} 0 1,1 ${2 * ri},0 a${ri},${ri} 0 1,1 ${-2 * ri},0 Z`, "fill-rule": "evenodd", fill: "rgba(255,255,255,.62)" }, g);
+          for (const rr of [ri, ro]) sv("circle", { cx, cy, r: rr, fill: "none", stroke: "var(--w-blue)", "stroke-width": 1.8 }, g);
+        } else {
+          const ro = k * cur;
+          sv("path", { d: `M${L0},${T0}h${W0}v${W0}h${-W0}Z M${cx - ro},${cy} a${ro},${ro} 0 1,0 ${2 * ro},0 a${ro},${ro} 0 1,0 ${-2 * ro},0 Z`, "fill-rule": "evenodd", fill: "rgba(255,255,255,.62)" }, g);
+          sv("circle", { cx, cy, r: ro, fill: "none", stroke: SC, "stroke-width": 2.4 }, g);
+        }
+        sv("line", { x1: cx, x2: cx + k * cur, y1: cy, y2: cy, stroke: "var(--w-hl)", "stroke-width": 1.6 }, g);
+        sv("circle", { cx, cy, r: 2.2, fill: "var(--w-hl)" }, g);
+        sv("text", { x: cx + k * cur / 2, y: cy - 5, "text-anchor": "middle", class: "bb-l", fill: "var(--w-hl)", stroke: "var(--w-on-acc)", "stroke-width": 3, "paint-order": "stroke", text: "r" }, g);
+        sv("rect", { x: L0, y: T0, width: W0, height: W0, fill: "none", stroke: "var(--w-line2)" }, gP);
+        for (const v of [-0.3, 0, 0.3]) {
+          const xx = cx + k * v, yy = cy - k * v;
+          sv("line", { x1: xx, x2: xx, y1: T0 + W0, y2: T0 + W0 + 4, stroke: "var(--w-muted)" }, gP);
+          sv("text", { x: xx, y: T0 + W0 + 15, "text-anchor": "middle", class: "cr-tk", text: v.toFixed(1) }, gP);
+          sv("line", { x1: L0 - 4, x2: L0, y1: yy, y2: yy, stroke: "var(--w-muted)" }, gP);
+          sv("text", { x: L0 - 6, y: yy + 4, "text-anchor": "end", class: "cr-tk", text: v.toFixed(1) }, gP);
+        }
+        sv("text", { x: cx, y: T0 + W0 + 32, "text-anchor": "middle", class: "cr-ax", text: "x (mm)" }, gP);
+        sv("text", { x: 10, y: cy, "text-anchor": "middle", class: "cr-ax", transform: `rotate(-90 10 ${cy})`, text: "z (mm)" }, gP);
+      };
+      one(gA, "bb-schA", "shell"); one(gB, "bb-schB", "ball");
+      capP.innerHTML = `The grain cut through its center, gray as Σ in your tomography${ex ? ` with +${ex} µm of blur` : ""}; the bar of the plot sets <b>r = ${cur.toFixed(2)} mm</b>. ` +
+        `<b style="color:var(--w-blue)">Blue</b>: only the voxels at that distance, averaged: <b>${P[ip].toFixed(2)}</b> cm⁻¹, a <b>local</b> value, that the blur lowers at the center. ` +
+        `<b style="color:${SC}">Orange</b>: every voxel inside, each counted by how much it exceeds the matrix, and added up: <b>${(1000 * c.sums[ex][is]).toFixed(2)}</b> × 10⁻³ mm³·cm⁻¹, a <b>total</b>, that the blur only moves around.`;
+    }
     const toS = (ev) => { const r = gS.getBoundingClientRect(), x = (ev.clientX - r.left) * VW / r.width; return Math.max(0.02, Math.min(0.3, Math.round(100 * 0.3 * (x - PL) / (PR - PL)) / 100)); };
-    gS.addEventListener("pointerdown", (ev) => { if (st.q4 == null) return; dragS = true; gS.setPointerCapture(ev.pointerId); rs = toS(ev); draw(); });
-    gS.addEventListener("pointermove", (ev) => { if (dragS) { rs = toS(ev); draw(); } });
+    // the bar moves at any time; once the question is answered, where it stops is the radius of the sum
+    const setR = (ev) => { cur = toS(ev); if (st.q4 != null) rs = cur; draw(); };
+    gS.addEventListener("pointerdown", (ev) => { dragS = true; gS.setPointerCapture(ev.pointerId); setR(ev); });
+    gS.addEventListener("pointermove", (ev) => { if (dragS) setR(ev); });
     gS.addEventListener("pointerup", () => { dragS = false; });
 
     // the amount is sure, the concentration is not
