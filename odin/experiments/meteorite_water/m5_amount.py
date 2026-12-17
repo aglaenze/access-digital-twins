@@ -319,6 +319,33 @@ q.number("Naver et al. estimate that these regions hold 635 ppm of water, of the
          hints=["Share = part / whole, × 100 for %."],
          explanation=f"Share = their water / the water of the whole stone = 635 ppm / 6000 ppm = {100 * 635 / 6000:.1f} %: a macroscopic reservoir, while most of the water is spread "
                      "in the fine matrix.", title="Q9. Their share")
+# (her question of 2026-12-17: why are our ppm and those of the article not compared? Checked on her tomography:
+# of her 0.76 % counted, 0.37 % are H-rich voxels, 0.37 % the halo of the blur around them, the true share 0.48 %)
+try:
+    _ppm10, _ex10 = M.kit.stone_ppm(M), _ex8()
+    _q10 = (f"Your H-rich grains bring **{_ppm10:.0f} ppm** to the stone; Naver et al. find **635 ppm**. Water of the "
+            f"stone = share of the volume × water by mass: your water by mass ({_w8:.1f} %) is corrected for the blur "
+            f"and still rather a lower bound (Q2). So look at the other factor, your count ({_ex10:.2f} % of the "
+            "volume). What can make it too large?")
+except ValueError:
+    _q10 = ("Your H-rich grains bring some ppm to the stone; Naver et al. find 635 ppm. Water of the stone = share of "
+            "the volume × water by mass: your water by mass is corrected for the blur and still rather a lower bound "
+            "(Q2). So look at the other factor, your count. What can make it too large?")
+q.choice("**Your number and theirs.** " + _q10,
+         ["The blur spreads each H-rich region over its neighbors: the voxels just around it read above the threshold "
+          "too, and the regions look larger than they are.",
+          "The false alarms of the noise.",
+          "The rings around the axis of rotation.",
+          "The water by mass is too high."],
+         answer=0, why={1: "At your threshold the red part is about 0: the fold removed them (Q6, Q7).",
+                        2: "They are few: without the middle of the slices, your excess hardly changes (5 % less).",
+                        3: "It was corrected upward for the blur, and it is still rather low (Q2)."},
+         explanation=f"The blur that lowered the Σ of your grain (part 2) also spreads its brightness onto the voxels "
+                     "around it: with a threshold below halfway between the matrix and the region, these neighbors are "
+                     "counted too. The same blur pushes your two factors apart: the water down, the volume up. Open the "
+                     "box below to see by how much each one moved.",
+         hints=["Part 2: the blur spreads a small bright grain. What does that do to the number of voxels above a "
+                "threshold around it?"], title="Q10. Your number and theirs")
 """)
     P.md(r"""
 ## 5. The report, and open the box

@@ -4039,13 +4039,48 @@ def open_box(M):
                if raw is not None and err else "")
         out.value = ("".join(svg) + f"<div style='margin-top:6px'>{gap}The mixture rule itself (a dry clast plus "
                      f"water) gives {form:.1f} % on the true Σ, against {true:.1f} % put in the model: the rest is the "
-                     "rule (the clast is not exactly 1.27 times the matrix, the hydrogen is not exactly water).</div>")
+                     "rule (the clast is not exactly 1.27 times the matrix, the hydrogen is not exactly water).</div>"
+                     + stone_box(M, corr, true))
         M._save_state(box_opened=True)
 
     btn.on_click(show)
     display(w.VBox([btn, out], layout=w.Layout(width="100%", align_items="stretch")))
     if M._state().get("box_opened"):
         show()
+
+
+def stone_box(M, corr, true):
+    """Open the box, the water of the stone (her question of 2026-12-17: why our ppm and Naver's differ): water of the
+    stone = share of the volume × water by mass, the student's two factors against the twin's; what the voxels counted
+    truly are (H-rich, the halo of the blur around them, elsewhere). The truth of a count is kept in the state."""
+    ph = M._state().get("phase") or {}
+    if ph.get("excess") is None:
+        return ""
+    k, thr, ex = str(ph.get("smooth", "0")), float(ph.get("thr", 1.5)), float(ph["excess"])
+    key = f"{k}:{thr:.2f}"
+    tr = (M._state().get("phase_truth") or {}).get(key)
+    if not tr:
+        try:
+            tr = phase_truth(M, k, thr)
+        except Exception:                        # noqa: BLE001 (no scene: the box keeps its first part)
+            return ""
+        M._save_state(phase_truth={key: tr})
+    mine, theirs = 1e4 * ex * corr / 100, 1e4 * tr["true"] * true / 100
+    row = lambda lab, a, b, u: (f"<tr><td style='padding:3px 14px 3px 0'>{lab}</td><td style='padding:3px 14px'><b>{a}</b>"
+                                f"</td><td style='padding:3px 14px'>{b}</td><td style='padding:3px 0;color:var(--w-muted)'>{u}</td></tr>")
+    tab = ("<table style='border-collapse:collapse;margin:6px 0;font-size:14px'><tr style='color:var(--w-muted)'><td></td>"
+           "<td style='padding:3px 14px'>you</td><td style='padding:3px 14px'>the twin</td><td></td></tr>"
+           + row("share of the volume (your count)", f"{ex:.2f} %", f"{tr['true']:.2f} %", f"× {ex / tr['true']:.2f}")
+           + row("water by mass in the regions", f"{corr:.1f} %", f"{true:.1f} %", f"× {corr / true:.2f}")
+           + row("water of the stone = share × water", f"{mine:.0f} ppm", f"{theirs:.0f} ppm", f"× {mine / theirs:.2f}")
+           + "</table>")
+    return ("<div style='margin-top:14px'><b>The water of the stone.</b> Naver et al. find 635 ppm in these regions; the "
+            f"twin, built from their measurements, holds {theirs:.0f} ppm in the part of the piece you counted." + tab +
+            f"Of the {ex:.2f} % you counted (above {thr:.2f}, smoothing {PHASE_SMOOTH[k][1]}): <b>{tr['hit']:.2f} %</b> "
+            f"are truly H-rich voxels; <b>{tr['halo']:.2f} %</b> are voxels just around a region (within 2 voxels), lit "
+            f"by the blur; {tr['other']:.2f} % elsewhere (false alarms, rings); and {100 - tr['found']:.0f} % of the "
+            "H-rich voxels were missed, too faded. The same blur pushes your two factors apart: it lowers the water of "
+            "a region (part 2) and makes the region look larger than it is (its halo is counted).</div>")
 
 
 def blur_k(M):
@@ -4304,10 +4339,43 @@ PHASE_SMOOTH = {"0": (0.0, "none"), "1": (1.0, "1 voxel"), "2": (2.0, "2 voxels"
 PHASE_SHOW = (1, 5, 9, 14, 18, 22)           # the slices shown (indices in PHASE_YS)
 
 
+_PHASE_V = {}
+
+
 def _phase_volumes(M):
-    """The voxels of the slices counted, as ratios to the matrix (the median of all), for each smoothing."""
-    from scipy.ndimage import gaussian_filter
+    """The voxels of the slices counted, as ratios to the matrix (the median of all), for each smoothing (kept for the
+    reconstruction: the box opened below reads them again)."""
     rec = reconstruction(M)
+    if id(rec) not in _PHASE_V:
+        _PHASE_V.clear()
+        _PHASE_V[id(rec)] = _phase_volumes_make(rec)
+    return _PHASE_V[id(rec)]
+
+
+def phase_truth(M, k, thr):
+    """What the twin knows of the student's count (open the box; her question of 2026-12-17: why our ppm and theirs
+    differ): % of the voxels counted that are H-rich (true), around an H-rich region (within 2 voxels: the halo of the
+    blur), elsewhere; the true H-rich share of these voxels; the share of the H-rich voxels found."""
+    import sample_library as sl
+    from scipy.ndimage import distance_transform_edt
+    rec = reconstruction(M)
+    mm = rec.mm
+    kx = np.where(np.abs(mm) <= PHASE_BOX[0])[0]
+    kz = np.where(np.abs(mm) <= PHASE_BOX[1])[0]
+    X, Z = np.meshgrid(mm[kx], mm[kz])
+    scene = sl.SceneSample(M.spec).scene if getattr(M, "spec", None) else sl.SceneSample(sl.load("odin")[M.sample]).scene
+    P = np.array([(x, y, z) for y in PHASE_YS for z, x in zip(Z.ravel(), X.ravel())])
+    isH = np.array([str(m or "").startswith("H-rich") for m in scene.material_at(P)]).reshape(len(PHASE_YS), *X.shape)
+    V = _phase_volumes(M)[k]
+    above = V > thr
+    near = np.array([distance_transform_edt(~h) <= 2 for h in isH])
+    n = V.size
+    return dict(true=100 * isH.mean(), hit=100 * (above & isH).sum() / n, halo=100 * (above & ~isH & near).sum() / n,
+                other=100 * (above & ~isH & ~near).sum() / n, found=100 * (above & isH).sum() / max(1, isH.sum()))
+
+
+def _phase_volumes_make(rec):
+    from scipy.ndimage import gaussian_filter
     mm = rec.mm
     kx = np.where(np.abs(mm) <= PHASE_BOX[0])[0]
     kz = np.where(np.abs(mm) <= PHASE_BOX[1])[0]
