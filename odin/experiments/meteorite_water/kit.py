@@ -3775,8 +3775,8 @@ def mixer(M):
         out.value = LAB_CSS + "".join(svg) + (
             f"<div class='cl-say' style='margin-top:6px'>Matched: Σ = Σ_clast + f × Σ_water = {t['sigma_clast']:.2f} + {f.value:.3f} × "
             f"{t['sigma_water']:.2f} = {s_mix:.2f} cm⁻¹. The parts of a mixture add up, each weighted by its share of "
-            "the volume: <b>f = (Σ_grain − Σ_clast) / Σ_water</b>. By mass, water (1.0 g/cm³) in a region of about "
-            f"3.0 g/cm³: <b>f / 3 = {100 * f.value / 3:.1f} %</b>.</div>" if ok else "")
+            "the volume: <b>f = (Σ_grain − Σ_clast) / Σ_water</b>. By mass: <b>f × ρ_water / ρ_matrix</b> = "
+            f"{100 * f.value:.1f} % × 1.0 / 3.0 = <b>{100 * f.value / 3:.1f} %</b> (ρ_water = 1.0 g/cm³, ρ_matrix = 3.0 g/cm³).</div>" if ok else "")
 
     f.observe(draw, "value")
     display(w.VBox([f, out]))

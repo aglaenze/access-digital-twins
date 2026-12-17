@@ -40,9 +40,10 @@ def q1(c):
                        (100 * (c["sigma"] - t["sigma_matrix"]) / t["sigma_water"] / 3,
                         "you started from the matrix; the grain is a clast, 1.27 times the matrix when dry")],
              hints=["The mixer gives f when the gauge meets your Σ.",
-                    "In 1 mm³: f mm³ of water weigh f mg; the whole weighs about 3.0 mg. Water by mass = f / 3."],
+                    "In 1 mm³: f mm³ of water weigh f × ρ_water; the whole weighs about ρ_matrix × 1 mm³. Water by mass = "
+                    "f × ρ_water / ρ_matrix, with ρ_water = 1.0 g/cm³ and ρ_matrix = 3.0 g/cm³ (the grain weighs about as much as the matrix around it)."],
              explanation=f"f = (Σ − Σ_clast) / Σ_water = ({c['sigma']:.2f} − {t['sigma_clast']:.2f}) / "
-                         f"{t['sigma_water']:.2f} = {3 * w / 100:.3f}; by mass, f × ρ_water / ρ_grain = f × 1.0 / 3.0 = "
+                         f"{t['sigma_water']:.2f} = {3 * w / 100:.3f}; by mass, f × ρ_water / ρ_matrix = {3 * w / 100:.3f} × 1.0 / 3.0 = "
                          f"**{w:.1f} %**. "
                          f"The largest H-rich region of the model holds {100 * t['water_mass_formula']:.1f} %: yours is "
                          "lower, because the blur of the tomography lowers the Σ of a small grain (part 2 corrects it).",
@@ -84,11 +85,11 @@ q.numbers("**Corrected for the blur.** From your fit (tab 2 of the bench, with y
                 sig=2, hint=f"f = (Σ true − {sc:.2f}) / {sw:.2f}: the excess of your grain over a dry clast, divided by "
                      "what pure water would add; × 100 for a percentage."),
            dict(label="water by mass", value=100 * f_corr / 3, f=lambda xs: xs[1] / 3, tol=0.3, unit="% of the mass",
-                sig=2, hint="In 1 cm³ of grain, f cm³ of water weigh f g, the whole about 3.0 g: f / 3.")],
+                sig=2, hint="Water by mass = f × ρ_water / ρ_matrix, with ρ_water = 1.0 g/cm³ and ρ_matrix = 3.0 g/cm³ (the grain weighs about as much as the matrix around it).")],
           hints=["Each box is checked with the numbers you typed before it: a mistake in Σ does not count twice."],
           explanation=f"The ball that fits your voxels, blurred by your b = {b_um:.0f} µm, has Σ_true ≈ "
                       f"{s_corr:.2f} cm⁻¹ (your card: {(M.kit.best_card(M) or {}).get('sigma', float('nan')):.2f}); f = (Σ_true − Σ_clast) / Σ_water = ({s_corr:.2f} − {sc:.2f}) / {sw:.2f} = "
-                      f"{f_corr:.3f} = **{100 * f_corr:.1f} %** of the volume; by mass, f × ρ_water / ρ_grain = f / 3 = {100 * f_corr:.1f} % / 3 = "
+                      f"{f_corr:.3f} = **{100 * f_corr:.1f} %** of the volume; by mass, f × ρ_water / ρ_matrix = {100 * f_corr:.1f} % × 1.0 / 3.0 = "
                       f"**{100 * f_corr / 3:.1f} %**. Its error bar comes mostly from b (tab 3) and from the shape assumed (a "
                       "ball; the sum of tab 4 gives another value): more than from the noise.",
           title="Q2. Corrected for the blur")
@@ -148,14 +149,15 @@ q.number(f"**The noise.** On the bench above, put the ball at **0.06 mm** (about
          mistakes=lambda: [(100 * _sd() / t["sigma_water"] / 3.0, "that is the noise of one voxel; the ball averages "
                                                                    "many"),
                            (100 * _sd() / np.sqrt(nvox) / t["sigma_water"], "that is the uncertainty of f (by "
-                                                                             "volume); by mass divide by 3")],
+                                                                             "volume); by mass, × ρ_water / ρ_matrix")],
          hints=["Read the ± under the bench at r = 0.060 mm: that is σ/√N, in cm⁻¹.",
-                "Water by mass = (Σ − Σ_clast) / Σ_water / 3 (part 1): an uncertainty on Σ becomes ± / Σ_water / 3, "
+                "Water by mass = (Σ − Σ_clast) / Σ_water × ρ_water / ρ_matrix (part 1): an uncertainty δΣ on Σ becomes "
+                "δΣ / Σ_water × ρ_water / ρ_matrix, with ρ_water = 1.0 g/cm³, ρ_matrix = 3.0 g/cm³, "
                 f"with Σ_water = {t['sigma_water']:.2f} cm⁻¹."],
-         explanation=lambda: (f"Error bar of the water by mass = σ / √N / Σ_water / 3 × 100 (in points of %), with σ the scatter of one voxel "
+         explanation=lambda: (f"Error bar of the water by mass = σ / √N / Σ_water × ρ_water / ρ_matrix × 100 (in points of %), with σ the scatter of one voxel "
                               f"(your points: {_sd():.2f} cm⁻¹), N the voxels in the ball ({nvox:.0f}) and Σ_water = "
-                              f"{t['sigma_water']:.2f} cm⁻¹: {_sd():.2f} / √{nvox:.0f} / "
-                              f"{t['sigma_water']:.2f} / 3 × 100 ≈ {100 * _sd() / np.sqrt(nvox) / t['sigma_water'] / 3:.2f} "
+                              f"{t['sigma_water']:.2f} cm⁻¹, ρ_water = 1.0 g/cm³, ρ_matrix = 3.0 g/cm³: {_sd():.2f} / √{nvox:.0f} / "
+                              f"{t['sigma_water']:.2f} × 1.0 / 3.0 × 100 ≈ {100 * _sd() / np.sqrt(nvox) / t['sigma_water'] / 3:.2f} "
                               f"points (the matrix of the whole slice gives σ ≈ {noise:.2f}: five points give σ to "
                               "about ±30 %). Neighboring voxels are not independent (the filter and the blur correlate "
                               "them): the true uncertainty is about twice larger."),

@@ -107,7 +107,7 @@ function render({ model, el: root }) {
     sv("polygon", { points: `${x0 - 22},${lvl - 8} ${x0 - 8},${lvl} ${x0 - 22},${lvl + 8}`, fill: "var(--w-hl)" }, svB);
     sv("text", { x: x0 + w / 2, y: Math.min(y0 + h - 8, lvl + 20), "text-anchor": "middle", class: "wm-bt", text: st.f > 0.04 ? `water: f = ${(100 * st.f).toFixed(1)} % of the volume` : "" }, svB);
     sv("text", { x: x0 + w / 2, y: y0 + 22, "text-anchor": "middle", class: "wm-bt", text: "dry clast" }, svB);
-    sv("text", { x: 150, y: 292, "text-anchor": "middle", class: "cr-tk", text: "rock 3.0 g/cm³ · water 1.0 g/cm³" }, svB);
+    sv("text", { x: 150, y: 292, "text-anchor": "middle", class: "cr-tk", text: "ρ_matrix = 3.0 g/cm³ · ρ_water = 1.0 g/cm³" }, svB);
     svB._geo = { y0, h };
   }
 
@@ -136,7 +136,7 @@ function render({ model, el: root }) {
     eq.innerHTML = `Σ = Σ<sub>clast</sub> + f × Σ<sub>water</sub> = ${c.sigma_clast.toFixed(2)} + <b>${st.f.toFixed(3)}</b> × ${c.sigma_water.toFixed(2)} = <b>${s.toFixed(2)}</b> cm⁻¹` +
       (typedOk() ? (hit ? ` <span class="wm-ok">✓ matched: f = ${st.f.toFixed(3)}</span>` : ` <span class="wm-no">${s < st.sigma ? "more water" : "less water"}</span>`) : "");
     mass.innerHTML = hit ?
-      `<b>Now the mass.</b> f is a share of the <i>volume</i>. In this cubic millimeter, how many milligrams are water, and how many in all? The rock weighs about 3.0 mg per mm³ (3.0 g/cm³), water 1.0. Write down the water by mass in %: it is what Q1 asks.` :
+      `<b>Now the mass.</b> f is a share of the <i>volume</i>. In this cubic millimeter, how many milligrams are water, and how many in all? The matrix weighs about 3.0 mg per mm³ (ρ_matrix = 3.0 g/cm³), water 1.0 mg (ρ_water = 1.0 g/cm³). Write down the water by mass in %: it is what Q1 asks.` :
       `<b>Σ of a mixture.</b> Each part removes neutrons in proportion to its share of the volume: a mm³ that is 90 % rock and 10 % water has 0.9 of the Σ of the rock plus 0.1 of the Σ of water. Here the dry clast is counted whole and the water added in its pores, so Σ = Σ<sub>clast</sub> + f × Σ<sub>water</sub>.`;
   }
 
