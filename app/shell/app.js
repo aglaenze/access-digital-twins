@@ -730,13 +730,13 @@ function modularBlock(e, lvl) {
       <span class="t-what"><b>${esc(m.title)}</b><small title="${esc(goalOf(m))}">${esc(m.level_name)}${teacher ? "" : ` · module ${k + 1} of ${mods.length}`} · ${esc(goalOf(m))}</small>
         ${prog ? `<small class="t-prog">${esc(prog)}</small>` : ""}</span>
       <span class="t-acts">${p.status === "new" ? "" :
-        `<button class="btn" data-act="modreset" ${d(m)} title="Your answers to this module and its state are put aside (kept, not deleted), and the sample is taken off: you mount it again. You choose whether your measurements stay; if they do, so do the cards you kept in them.">Start again</button>`}</span></div>`;
+        `<button class="btn" data-act="modreset" ${d(m)} title="Your answers to this module and its state are put aside (kept, not deleted), and the sample is taken off: you mount it again. You choose whether your measurements stay.">Start again</button>`}</span></div>`;
   }).join("");
   const started = mods.some((m) => (m.progress || {}).status && m.progress.status !== "new");
   const goBtn = `<div class="mod-go"><button class="btn go" data-act="module" data-exp="${esc(X.id)}" data-base="${esc(base)}"
       data-opts="${esc(JSON.stringify(sel.options))}" data-all="${mods.length}" data-verb="${started ? "Continue" : teacher ? "Open" : "Start"}"></button>
     <span class="mod-sum"></span>${started ? `<button class="btn" data-act="modresetall" data-exp="${esc(X.id)}" data-label="${esc(base)}"
-      title="Every module of this experiment from the beginning: your answers and their state are put aside (kept, not deleted), the sample is taken off. Your measurements stay, with the cards you kept in them.">Start all again</button>` : ""}</div>`;
+      title="Every module of this experiment from the beginning: your answers and their state are put aside (kept, not deleted), the sample is taken off. Your measurements stay.">Start all again</button>` : ""}</div>`;
   let opts = "";
   if (teacher) {
     const o = sel.options;
@@ -938,14 +938,14 @@ function moduleTiles(e, lvl) {
         <div class="mw-meta">${esc(m.level_name || "")} · ${modMin(m, sel.options)} min ${state}</div></div></div>
       <div class="mw-goal">${esc(goalOf(m))}</div>${started ? `<div class="mw-bar"><i style="width:${pct}%"></i></div>` : ""}
       <div class="mw-foot"><label class="mw-pick" title="Open this module with the others ticked, in one page"><input type="checkbox" data-tick="${esc(m.id)}" data-n="${n}" data-min="${modMin(m, sel.options)}"${off.has(m.id) ? "" : " checked"}> in the page</label>
-        <span style="margin-left:auto"></span>${started ? `<button class="btn sm" data-act="modreset" ${d} title="Your answers to this module and its state are put aside (kept, not deleted), and the sample is taken off: you mount it again. You choose whether your measurements stay; if they do, so do the cards you kept in them.">Start again</button>` : ""}
+        <span style="margin-left:auto"></span>${started ? `<button class="btn sm" data-act="modreset" ${d} title="Your answers to this module and its state are put aside (kept, not deleted), and the sample is taken off: you mount it again. You choose whether your measurements stay.">Start again</button>` : ""}
         <button class="btn go sm" data-act="module" ${d} data-mods="${esc(m.id)}" data-opts="${opts}">${started ? "Continue" : "Open"} ›</button></div></div>`;
   }).join("");
   const started = mods.some((m) => (m.progress || {}).status && m.progress.status !== "new");
   const goBtn = `<div class="mod-go mw-go"><button class="btn go" data-act="module" data-exp="${esc(X.id)}" data-base="${esc(base)}"
       data-opts="${opts}" data-all="${mods.length}" data-verb="${started ? "Continue" : teacher ? "Open" : "Start"}"></button>
     <span class="mod-sum"></span>${started ? `<button class="btn" style="margin-left:auto" data-act="modresetall" data-exp="${esc(X.id)}" data-label="${esc(base)}"
-      title="Every module of this experiment from the beginning: your answers and their state are put aside (kept, not deleted), the sample is taken off. Your measurements stay, with the cards you kept in them.">Start all again</button>` : ""}</div>`;
+      title="Every module of this experiment from the beginning: your answers and their state are put aside (kept, not deleted), the sample is taken off. Your measurements stay.">Start all again</button>` : ""}</div>`;
   let optsHtml = "";
   if (teacher) {
     const o = sel.options;
@@ -1493,7 +1493,7 @@ function offerTour() {
 function askFiles() {
   return confirm("Also take off your measurements?\n\nOK: the files you counted for this request (.nxs, every module of " +
                  "it) leave your proposal folder (kept aside with your answers, not deleted): you count again from " +
-                 "nothing.\nCancel: they stay, and the pages go on using them, with the cards you kept in your tomography.");
+                 "nothing.\nCancel: they stay, and the pages go on using them.");
 }
 function filesSaid(r) {
   return r && r.files ? ` ${r.files} measurement file${r.files > 1 ? "s" : ""} taken off your proposal.` : "";

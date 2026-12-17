@@ -316,11 +316,6 @@ class User(Base):
         self.finish(json.dumps(dict(user=uid)))
 
 
-# what stays in the state of an experiment when a module starts again with its measurements: what was found in them
-# (the cards of the tomography, the points of matrix, the night of the game and its cards)
-KEEP_WITH_MEASUREMENTS = ("cards", "noise_cards", "noise_pts", "noise_sigma", "game", "game_cards")
-
-
 class Reset(Base):
     @web.authenticated
     def post(self):
@@ -394,28 +389,14 @@ class Reset(Base):
             paths += [os.path.join(run_root(), "progress", who, modules.quiz_of(exp, mod) + ext)
                       for ext in (".jsonl", ".meta.json")]
             paths.append(os.path.join(self.root, "work", who, f"{exp['instrument']}_{exp['id']}", mod + ".ipynb"))
-        state_file, kept = None, {}
         if exp.get("proposal"):              # (a presentation has no proposal: its state is with the answers)
             folder = module_page.data_folder(exp["instrument"], str(exp["proposal"]["id"]))
-            state_file = os.path.join(os.path.dirname(folder), ".twin", f"experiment_{exp['id']}.json")
-            paths.append(state_file)
-            # the cards belong to the tomography (her request of 2026-12-17: "Start again" on module 4 took her cards
-            # of module 3 away, while the tomography stayed): when the measurements stay, the cards stay with them
-            if not b.get("measurements"):
-                try:
-                    with open(state_file, encoding="utf-8") as fh:
-                        st = json.load(fh)
-                    kept = {k: st[k] for k in KEEP_WITH_MEASUREMENTS if k in st}
-                except (OSError, ValueError):
-                    kept = {}
+            paths.append(os.path.join(os.path.dirname(folder), ".twin", f"experiment_{exp['id']}.json"))
         for path in paths:
             if os.path.exists(path):
                 os.makedirs(old, exist_ok=True)
                 shutil.move(path, os.path.join(old, os.path.basename(path)))
                 moved.append(os.path.basename(path))
-        if kept and state_file:              # the sample is taken off; the cards of the tomography stay
-            with open(state_file, "w", encoding="utf-8") as fh:
-                json.dump(kept, fh)
         # measurements: the files of the proposal taken off too (her request of 2026-12-10: Start again kept the .nxs
         # files counted before): every file of the proposal folder (all its modules share it), put aside with the
         # answers rather than deleted, so that nothing is lost by mistake
