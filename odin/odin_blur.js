@@ -202,10 +202,12 @@ function render({ model, el: root }) {
   let fd = st.fit ? st.fit.d : 0.10, fs = st.fit ? st.fit.s : Math.round(10 * c.card) / 10;
   {
     const p = panes[1];
-    const bs = [-20, -10, 0, 10, 20].map((x) => c.b + x).filter((x) => x >= 30);
+    // (her remark of 2026-12-17: too much text; try things): b on a slider, and the best Σ of every b tried piles
+    // up on a small plot, Σ against b, instead of a table and paragraphs
+    const bY = Math.round(c.b), bMin = Math.max(30, bY - 20), bMax = bY + 20;
     st.bseen = st.bseen || [];
-    let bSel = c.b;
-    recall(p, `<b>Your blur b = ${c.b.toFixed(0)} µm</b>: a sharp face of the piece shows in your tomography as a slope ${c.b.toFixed(0)} µm wide; ${src(4)}. It comes from a fit, with its own uncertainty: another face, another slice, and it would come out a little different.`);
+    let bSel = bY;
+    recall(p, `<b>Your blur b = ${c.b.toFixed(0)} µm</b>, ${src(4)}: measured on a sharp face, so it has its own error of a few µm.`);
     const td = todo(p, "");
     const tdTxt = td.lastChild;
     const two = el("div", { class: "eb-two" }, p);
@@ -213,81 +215,87 @@ function render({ model, el: root }) {
     const g = sv("svg", { viewBox: "0 0 520 290", class: "cr-svg" }, left);
     const A = scatter(g);
     const capL = el("div", { class: "eb-cap" }, left);
-    const tbl = el("div", { class: "eb-cap" }, left);
-    const mk = (lab, min, max, stepv, val) => {
-      const r = el("div", { class: "eb-drow" }, right);
+    const sb = sv("svg", { viewBox: "0 0 520 200", class: "cr-svg", style: "display:none" }, left);
+    const mk = (lab, min, max, stepv, val, box = right) => {
+      const r = el("div", { class: "eb-drow" }, box);
       el("span", { class: "eb-gt", html: lab }, r);
       const i = el("input", { type: "range", min, max, step: stepv, value: val, class: "eb-range" }, r);
       const v = el("span", { class: "eb-dval" }, r);
-      return { i, v };
+      return { i, v, r };
     };
     const sD = mk("d", 0.05, 0.25, 0.005, fd), sS = mk("Σ", S0, S1, 0.01, fs);
-    const brow = el("div", { class: "eb-drow", style: "flex-wrap:wrap;display:none" }, right);
-    el("span", { class: "eb-gt", text: "blur b" }, brow);
-    const btns = bs.map((b) => { const x = el("button", { class: "bp-seg", type: "button", text: `${b.toFixed(0)} µm` + (b === c.b ? " (yours)" : "") }, brow); x.onclick = () => { bSel = b; if (!st.bseen.includes(b)) { st.bseen.push(b); save(); } draw(); }; return x; });
     const map = sv("svg", { viewBox: "0 0 300 200", class: "cr-svg eb-click" }, right);
     const capM = el("div", { class: "eb-cap" }, right);
     const out = el("div", { class: "eb-fb" }, right);
+    const sB = mk("blur b", bMin, bMax, 2, bY);
+    sB.r.style.display = "none";
+    const readB = el("div", { class: "eb-cap" }, right);
     const qbox = el("div", { class: "eb-side" }, right);
     let fitDone = !!st.fit, asked = false;
+    const best = (b) => fitTable(b / 1000).best;
     function ask() {
       if (asked) return;
       asked = true;
-      const lo = fitTable(Math.min(...bs) / 1000).best, hi = fitTable(Math.max(...bs) / 1000).best;
-      question(qbox, `From b = ${Math.min(...bs).toFixed(0)} to ${Math.max(...bs).toFixed(0)} µm the best Σ goes from <b>${lo.s.toFixed(2)}</b> to <b>${hi.s.toFixed(2)}</b>, while χ² changes by only a few tens, for ${P.length} voxels (χ² itself is about ${P.length}). So what decides the Σ of your grain?`, [
+      const lo = best(bMin), hi = best(bMax);
+      question(qbox, `From b = ${bMin} to ${bMax} µm the best Σ goes from <b>${lo.s.toFixed(2)}</b> to <b>${hi.s.toFixed(2)}</b>, and every one fits almost as well. So what decides the Σ of your grain?`, [
         [`The blur measured on its own, on a sharp edge (${modRef(c, 4)}): the voxels of the grain alone can hardly tell b.`, true,
-          "Once blurred, a small rich grain and a larger poorer one look almost alike: the fit slides along a valley of (d, Σ). Only an independent measure of b, on a feature whose shape is known (a sharp face), pins it. The error bar of b becomes part of the error bar of Σ: tell the referee."],
+          "Once blurred, a small rich grain and a larger poorer one look almost alike: the fit slides along a valley of (d, Σ). Only b measured on a feature of known shape (a sharp face) pins it, and its error goes into the error of Σ."],
         ["Counting longer: with less noise the voxels would choose b by themselves.", false,
-          "Less noise narrows the valley a little, but does not remove it: a small rich grain and a larger poorer one stay alike once blurred. The ambiguity is in the physics of the blur, not in the noise."],
+          "Less noise narrows the valley a little, but does not remove it: the ambiguity is in the physics of the blur, not in the noise."],
         ["The smallest χ²: the b that fits the voxels best.", false,
-          "The voxels lean a little toward one b, but weakly: a few tens of χ² for thousands of voxels, and a model ball that is not the true shape of the grain shifts it as much. An edge measures b far better."],
+          `The voxels lean only weakly toward one b: a few tens of χ² for ${P.length} voxels, and a model ball that is not the true shape of the grain shifts it as much. An edge measures b far better.`],
       ], "q3", () => finish(1));
+    }
+    // Σ against b: a dot for every b tried, yours in yellow, the one on the slider ringed
+    function drawSB() {
+      sb.innerHTML = "";
+      const all = [bMin, bMax].map(best).map((x) => x.s).concat(st.bseen.map((b) => best(b).s));
+      const y0 = Math.floor(Math.min(...all) * 5) / 5 - 0.2, y1 = Math.ceil(Math.max(...all) * 5) / 5 + 0.2;
+      const G = axes(sb, { L: 56, R: 505, T: 12, B: 150, x0: bMin - 2, x1: bMax + 2, y0, y1, xt: ticks(bMin, bMax, 10),
+        yt: ticks(y0, y1, y1 - y0 > 1.2 ? 0.5 : 0.2), xf: (x) => x.toFixed(0), xl: "blur b used in the fit (µm)", yl: "best Σ (cm⁻¹)" });
+      sv("line", { x1: G.X(bY), x2: G.X(bY), y1: 12, y2: 150, stroke: "var(--w-hl)", "stroke-dasharray": "4 4" }, sb);
+      sv("text", { x: G.X(bY) + 4, y: 24, class: "cr-tk", fill: "var(--w-hl)", text: "your b" }, sb);
+      for (const b of st.bseen) sv("circle", { cx: G.X(b), cy: G.Y(best(b).s), r: 4.5, fill: b === bY ? "var(--w-hl)" : "var(--w-orange)" }, sb);
+      sv("circle", { cx: G.X(bSel), cy: G.Y(best(bSel).s), r: 8, fill: "none", stroke: "var(--w-text)", "stroke-width": 1.5 }, sb);
     }
     function draw() {
       const phase2 = fitDone;
-      brow.style.display = phase2 ? "" : "none";
+      sB.r.style.display = sb.style.display = phase2 ? "" : "none";
       tdTxt.innerHTML = !phase2
-        ? "<b>1.</b> Move <b>d</b> and <b>Σ</b> until the yellow curve runs through the voxels, through the black dots at every distance. Or click on the map."
-        : "<b>1.</b> ✓ Your fit is done. <b>2.</b> And if your b were off? Redo the fit with other values of b: click each one. Watch the best Σ, and how well each fits.";
-      sD.v.textContent = `${fd.toFixed(3)} mm`; sS.v.textContent = `${fs.toFixed(2)} cm⁻¹`;
-      btns.forEach((x, i) => x.classList.toggle("on", bs[i] === bSel));
-      // the plot: her curve (her d, Σ, her b), and the best curve for the b chosen, if another
+        ? "<b>1.</b> Move <b>d</b> and <b>Σ</b> until the yellow curve runs through the black dots. Or click on the map."
+        : "<b>1.</b> ✓ Fit done. <b>2.</b> And if your b were off? Move <b>blur b</b> across its whole range and watch the best Σ.";
+      sD.v.textContent = `${fd.toFixed(3)} mm`; sS.v.textContent = `${fs.toFixed(2)} cm⁻¹`; sB.v.textContent = `${bSel} µm`;
       g.querySelectorAll(".bb-fit").forEach((n) => n.remove());
       const curve = (dd, ss, bb, attrs) => { let d = ""; for (let i = 0; i <= 100; i++) { const r = 0.25 * i / 100; d += (i ? "L" : "M") + A.X(r).toFixed(1) + " " + A.Y(bg + (ss - bg) * ball(r, dd, bb)).toFixed(1); } sv("path", { d, fill: "none", class: "bb-fit", ...attrs }, g); };
       curve(fd, fs, b0, { stroke: "var(--w-hl)", "stroke-width": 3 });
-      const other = phase2 && bSel !== c.b ? fitTable(bSel / 1000).best : null;
+      const other = phase2 && bSel !== bY ? best(bSel) : null;
       if (other) curve(other.d, other.s, bSel / 1000, { stroke: "var(--w-orange)", "stroke-width": 2.5, "stroke-dasharray": "6 4" });
-      capL.innerHTML = `The <span style="color:var(--w-hl)">yellow</span> curve: a ball of diameter <b>d</b> and <b>Σ</b>, blurred by your b = ${c.b.toFixed(0)} µm: what your tomography would show of it.` +
-        (phase2 ? ` <span style="color:var(--w-orange)">Dashed orange</span>: the best ball for the b you clicked${other ? ` (b = ${bSel.toFixed(0)} µm: d = ${other.d.toFixed(3)} mm, Σ = ${other.s.toFixed(2)} cm⁻¹)` : ""}: how far apart are the two curves?` : "");
-      // the map of the b chosen (yours at first): the cross is your curve, the circles the best fits of each b seen
+      capL.innerHTML = `<span style="color:var(--w-hl)">Yellow</span>: your ball (d, Σ), blurred by b = ${c.b.toFixed(0)} µm.` +
+        (other ? ` <span style="color:var(--w-orange)">Dashed orange</span>: the best ball for b = ${bSel} µm.` : "");
       const tb = phase2 ? fitTable(bSel / 1000) : tb0;
       const G = drawMap(map, tb, tb0.best.chi);
       sv("line", { x1: G.X(fd) - 7, x2: G.X(fd) + 7, y1: G.Y(fs), y2: G.Y(fs), stroke: "#fff", "stroke-width": 2.5 }, map);
       sv("line", { x1: G.X(fd), x2: G.X(fd), y1: G.Y(fs) - 7, y2: G.Y(fs) + 7, stroke: "#fff", "stroke-width": 2.5 }, map);
-      if (phase2) for (const b of bs) {
-        if (!(st.bseen.includes(b) || b === c.b)) continue;
-        const bt = fitTable(b / 1000).best;
-        sv("circle", { cx: G.X(bt.d), cy: G.Y(bt.s), r: b === bSel ? 6 : 4, fill: b === bSel ? "var(--w-hl)" : "none", stroke: "var(--w-hl)", "stroke-width": 2 }, map);
-        sv("text", { x: G.X(bt.d) + 9, y: G.Y(bt.s) + 4, class: "cr-tk", fill: "#fff", text: `${b.toFixed(0)} µm` }, map);
-      }
-      capM.innerHTML = "The map: how badly each (d, Σ) fits, χ² above the best fit for your b (green to dark blue: good; red: bad). The cross is your curve." +
-        (phase2 ? ` The map shown is the one of b = ${bSel.toFixed(0)} µm; the circles: the best (d, Σ) for each b you clicked.` : "");
+      if (other) sv("circle", { cx: G.X(other.d), cy: G.Y(other.s), r: 6, fill: "var(--w-orange)", stroke: "#fff", "stroke-width": 1.5 }, map);
+      capM.innerHTML = `χ² of each (d, Σ)${phase2 ? ` for b = ${bSel} µm` : ""}: blue fits, red does not. Cross: your curve.` + (other ? " Orange: its best." : "");
       const dchi = chiOf(tb0, fd, fs) - tb0.best.chi;
       const ok = dchi < 2.3;
       out.className = "eb-fb " + (ok ? "ok" : "no");
-      out.innerHTML = `Your curve, with your b: χ² above the best fit <b>${dchi < 1e4 ? dchi.toFixed(1) : "≫ 1000"}</b>. ` + (ok
-        ? `✓ Within one σ (Δχ² < 2.3 for two parameters). Your grain: <b>d ≈ ${fd.toFixed(3)} mm</b>, <b>Σ ≈ ${fs.toFixed(2)} cm⁻¹</b>, from all ${P.length} voxels at once, not one ball.`
-        : `Within one σ of the best means Δχ² < 2.3 (two parameters).`);
+      out.innerHTML = ok
+        ? `✓ Your curve fits (Δχ² = ${dchi.toFixed(1)} < 2.3): <b>d ≈ ${fd.toFixed(3)} mm</b>, <b>Σ ≈ ${fs.toFixed(2)} cm⁻¹</b>.`
+        : `Not yet: Δχ² = <b>${dchi < 1e4 ? dchi.toFixed(1) : "≫ 1000"}</b> above the best; it fits when Δχ² < 2.3.`;
       if (ok) { st.fit = { d: fd, s: fs }; save(); if (!fitDone) { fitDone = true; draw(); return; } }
       if (phase2) {
-        const ref = tb0.best.chi;
-        const rows = bs.filter((b) => st.bseen.includes(b) || b === c.b).map((b) => { const bt = fitTable(b / 1000).best, dc = bt.chi - ref; return `<tr${b === bSel ? " style='font-weight:700'" : ""}><td>b = ${b.toFixed(0)} µm</td><td>d = ${bt.d.toFixed(3)} mm</td><td>Σ = ${bt.s.toFixed(2)} cm⁻¹</td><td>Δχ² = ${dc >= 0 ? "+" : "−"}${Math.abs(dc).toFixed(1)}</td></tr>`; });
-        tbl.innerHTML = `<table class="su-t">${rows.join("")}</table>For each b: the best (d, Σ), and <b>Δχ² = χ²(this b) − χ²(your b)</b>, over ${P.length} voxels. A χ² itself is never negative (a sum of squares); a <b>difference</b> of two is: <b>negative</b> means this b fits the voxels a little <b>better</b> than yours, positive a little worse. The row in bold is the b of the map.`;
-        if (st.bseen.filter((b) => b !== c.b).length >= 2) ask();
-      } else tbl.innerHTML = "";
+        const o = best(bSel), dc = o.chi - tb0.best.chi;
+        readB.innerHTML = `b = <b>${bSel} µm</b>: best Σ = <b>${o.s.toFixed(2)} cm⁻¹</b> (d = ${o.d.toFixed(3)} mm), fits ${Math.abs(dc) < 2.3 ? "as well as" : dc < 0 ? "a little better than" : "a little worse than"} your b (Δχ² = ${dc >= 0 ? "+" : "−"}${Math.abs(dc).toFixed(0)} for ${P.length} voxels).`;
+        drawSB();
+        if (Math.min(...st.bseen) <= bY - 10 && Math.max(...st.bseen) >= bY + 10) ask();
+      }
     }
     sD.i.oninput = () => { fd = +sD.i.value; draw(); };
     sS.i.oninput = () => { fs = +sS.i.value; draw(); };
+    sB.i.oninput = () => { bSel = +sB.i.value; if (!st.bseen.includes(bSel)) { st.bseen.push(bSel); save(); } draw(); };
+    if (!st.bseen.includes(bY)) st.bseen.push(bY);
     map.addEventListener("pointerdown", (ev) => {
       const r = map.getBoundingClientRect(), G = map._g;
       const x = (ev.clientX - r.left) * 300 / r.width, y = (ev.clientY - r.top) * 200 / r.height;
@@ -296,7 +304,7 @@ function render({ model, el: root }) {
       fs = Math.round(100 * (S0 + (S1 - S0) * (G.B - y) / (G.B - G.T))) / 100;
       sD.i.value = fd; sS.i.value = fs; draw();
     });
-    if (st.q3 != null) st.bseen = Array.from(new Set(st.bseen.concat(bs)));
+    if (st.q3 != null) for (let b = bMin; b <= bMax; b += 10) if (!st.bseen.includes(b)) st.bseen.push(b);
     draw();
     next(p, 1);
   }
