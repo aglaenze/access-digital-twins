@@ -141,34 +141,42 @@ def _sd():
     return float(v)
 
 
-# (her remark of 2026-12-17: the question and its answer were not understood: the two steps said one by one, the
-# formula with its symbols, then the numbers, then what it means)
-q.number(f"**The noise.** Your Σ is a **mean** over the N voxels of the ball of *Measure Σ*. Each voxel is noisy: its "
-         "scatter σ is what you measured on your points of matrix. A mean of N voxels scatters √N times less: "
-         "**δΣ = σ / √N**.<br>"
-         f"Set the ball of the bench above to **r = 0.06 mm** (N ≈ {nvox:.0f} voxels of {1000 * tomo.pixel_mm(n_):.1f} µm): "
-         "the line under the bench gives Σ ± δΣ. **How much does this δΣ move the water by mass of your grain?** "
-         "Give the ± in percentage points (for a result of 11.7 % ± 0.2 %, answer 0.2).",
-         value=lambda: 100 * _sd() / np.sqrt(nvox) / t["sigma_water"] / 3.0, tol=0.1, rel=True, unit="%", sig=2,
-         mistakes=lambda: [(100 * _sd() / t["sigma_water"] / 3.0, "that is the noise of one voxel; the ball averages "
-                                                                   "N of them: divide σ by √N"),
-                           (100 * _sd() / np.sqrt(nvox) / t["sigma_water"], "that is the uncertainty of f (by "
-                                                                             "volume); by mass, × ρ_water / ρ_matrix")],
-         hints=["Read δΣ = σ / √N on the line under the bench, with the ball at r = 0.060 mm (in cm⁻¹).",
-                "Water by mass w = (Σ − Σ_clast) / Σ_water × ρ_water / ρ_matrix × 100. Only Σ is uncertain, so "
-                "δw = δΣ / Σ_water × ρ_water / ρ_matrix × 100, with "
-                f"Σ_water = {t['sigma_water']:.2f} cm⁻¹, ρ_water = 1.0 g/cm³, ρ_matrix = 3.0 g/cm³."],
-         explanation=lambda: (f"**1. The noise of Σ.** δΣ = σ / √N = {_sd():.2f} / √{nvox:.0f} = "
-                              f"{_sd() / np.sqrt(nvox):.3f} cm⁻¹ (σ: the scatter of your points of matrix; N: the "
-                              "voxels in the ball).<br>"
-                              "**2. Onto the water.** δw = δΣ / Σ_water × ρ_water / ρ_matrix × 100 = "
-                              f"{_sd() / np.sqrt(nvox):.3f} / {t['sigma_water']:.2f} × 1.0 / 3.0 × 100 ≈ "
-                              f"**{100 * _sd() / np.sqrt(nvox) / t['sigma_water'] / 3:.2f} percentage points**.<br>"
-                              "So the noise alone puts this ± on your water by mass. Two cautions: five points give "
-                              f"σ only to about ±30 % (the matrix of the whole slice gives σ ≈ {noise:.2f} cm⁻¹); and "
-                              "neighboring voxels are not independent (the filter and the blur link them), so √N "
-                              "promises more than it gives: the real noise is about twice larger."),
-         title="Q4. The noise")
+# (her remarks of 2026-12-17: the question and its answer were not understood; then "as realistic as possible while
+# teaching": two boxes, the textbook σ/√N, then the real one. The factor 2 is measured on her own slices: the mean of a
+# ball of matrix scatters 2.0 times σ/√N (median over 31 slices, 1.75 to 2.34), the filter and the blur linking
+# neighboring voxels)
+def _ideal(xs=None):
+    return 100 * _sd() / np.sqrt(nvox) / t["sigma_water"] / 3.0
+q.numbers(f"**The noise.** Your Σ is a **mean** over the N voxels of the ball of *Measure Σ*. Each voxel is noisy: its "
+          "scatter σ is what you measured on your points of matrix. If the voxels were independent, a mean of N of "
+          "them would scatter √N times less: **δΣ = σ / √N**.<br>"
+          f"Set the ball of the bench above to **r = 0.06 mm** (N ≈ {nvox:.0f} voxels of {1000 * tomo.pixel_mm(n_):.1f} µm): "
+          "the line under the bench gives Σ ± δΣ.<br>"
+          "**1.** How much does this δΣ move the water by mass of your grain? Give the ± in percentage points (for "
+          "11.7 % ± 0.2 %, answer 0.2).<br>"
+          "**2.** But the voxels are *not* independent: the filter and the blur of the reconstruction link each voxel "
+          "to its neighbors, so they go up and down together. Measured on the matrix of your own slices (many balls "
+          "of r = 0.06 mm, each one's mean), the means scatter **2.0 times** more than σ/√N. What is the real ± on "
+          "your water?",
+          [dict(label="1. voxels independent: ±", value=sig_w, f=_ideal, tol=max(0.01, 0.1 * sig_w), unit="%", sig=2,
+                hint="Water by mass w = (Σ − Σ_clast) / Σ_water × ρ_water / ρ_matrix × 100: an error δΣ on Σ gives "
+                     "δw = δΣ / Σ_water × ρ_water / ρ_matrix × 100, with "
+                     f"Σ_water = {t['sigma_water']:.2f} cm⁻¹, ρ_water = 1.0 g/cm³, ρ_matrix = 3.0 g/cm³."),
+           dict(label="2. real: ±", value=2 * sig_w, f=lambda xs: 2 * xs[0], tol=max(0.02, 0.2 * sig_w), unit="%",
+                sig=2, hint="The real scatter is 2.0 times the one of the independent voxels: δw_real = 2.0 × δw.")],
+          hints=["Read δΣ = σ / √N on the line under the bench, with the ball at r = 0.060 mm (in cm⁻¹)."],
+          explanation=lambda: (f"**1. Voxels independent.** δΣ = σ / √N = {_sd():.2f} / √{nvox:.0f} = "
+                               f"{_sd() / np.sqrt(nvox):.3f} cm⁻¹ (σ: the scatter of your points of matrix; N: the "
+                               "voxels in the ball). Onto the water: δw = δΣ / Σ_water × ρ_water / ρ_matrix × 100 = "
+                               f"{_sd() / np.sqrt(nvox):.3f} / {t['sigma_water']:.2f} × 1.0 / 3.0 × 100 ≈ "
+                               f"**{_ideal():.2f} percentage points**.<br>"
+                               "**2. The real noise.** δw_real = 2.0 × δw = 2.0 × "
+                               f"{_ideal():.2f} ≈ **{2 * _ideal():.2f} points**: the textbook √N promises more than "
+                               "the voxels give, because neighbors move together; that is why the scatter is measured "
+                               "on many balls of matrix, not computed.<br>"
+                               "One more caution: five points give σ only to about ±30 % (the matrix of the whole "
+                               f"slice gives σ ≈ {noise:.2f} cm⁻¹)."),
+          title="Q4. The noise")
 M.kit.limits_compare(M)
 q.choice("**What limits you?** On the bench above, measure your grain again and again, count longer, correct the "
          "blur: watch what moves the dots, and how. Which one limits your result?",

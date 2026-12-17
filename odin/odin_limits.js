@@ -103,7 +103,7 @@ function render({ model, el: root }) {
     read.innerHTML =
       `<b>Your final result</b> (${n} measurement${n > 1 ? "s" : ""}, counting time × ${Tn}${bl.checked ? ", blur corrected" : ", blur not corrected"}):<br>` +
       `error of one measurement δw₁ = δw / √(time) = ${c.nz_real.toFixed(2)} / √${Tn} = ${s1.toFixed(2)} points ` +
-      `(δw = ${c.nz_real.toFixed(2)}: the noise of Q4 × 2, the voxels being linked);<br>` +
+      `(δw = ${c.nz_real.toFixed(2)}: the real noise of Q4, part 2);<br>` +
       `error of the mean of n measurements = δw₁ / √n = ${s1.toFixed(2)} / √${n} = ${dm.toFixed(2)} points;<br>` +
       `<b>water by mass = ${m.toFixed(1)} ± ${dm.toFixed(2)} %</b>` +
       (bl.checked ? " — the blur corrected: the error bar is the noise only."

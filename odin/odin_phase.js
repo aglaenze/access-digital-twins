@@ -31,7 +31,7 @@ function render({ model, el: root }) {
   const pH = el("div", { class: "bp-p" }, grid);
   el("div", { class: "bp-h", text: "A · The voxels of 24 slices: Σ / Σ of the matrix" }, pH);
   const svH = sv("svg", { viewBox: "0 0 560 300", class: "cr-svg ph-drag" }, pH);
-  el("div", { class: "st-note", html: "Gray: how many voxels read each ratio (log scale). <b style='color:var(--w-red)'>Dashed red</b>: the left side of the peak folded to the right, what the noise alone gives. Drag the <b style='color:var(--w-hl)'>threshold</b>: above it, the red part is noise, the <b style='color:var(--w-blue)'>blue</b> part is the excess the H-rich regions make." }, pH);
+  el("div", { class: "st-note", html: "Gray: how many voxels read each ratio (log scale). <b style='color:var(--w-red)'>Dashed red</b>: the left side of the peak folded to the right, the false alarms of the noise (matrix voxels the noise pushes up). Drag the <b style='color:var(--w-hl)'>threshold</b>: above it, the red part is noise, the <b style='color:var(--w-blue)'>blue</b> part is the excess the H-rich regions make." }, pH);
   const pC = el("div", { class: "bp-p" }, grid);
   el("div", { class: "bp-h", text: "B · The excess against the threshold" }, pC);
   const svC = sv("svg", { viewBox: "0 0 460 300", class: "cr-svg ph-drag" }, pC);
@@ -117,7 +117,9 @@ function render({ model, el: root }) {
     const k = model.get("smooth");
     smB.forEach(([kk, b]) => b.classList.toggle("on", kk === k));
     const s = drawH(); drawC(); drawS();
-    out.innerHTML = `<div class="ph-read"><span>above the threshold <b>${s.above.toFixed(2)} %</b></span><span>− noise alone <b style="color:var(--w-red)">${s.noise.toFixed(2)} %</b></span><span>= excess <b style="color:var(--w-blue);font-size:17px">${s.excess.toFixed(2)} %</b> of the volume</span></div>`;
+    out.innerHTML = `<div class="ph-read"><span>above the threshold <b>${s.above.toFixed(2)} %</b></span><span>− false alarms of the noise <b style="color:var(--w-red)">${s.noise.toFixed(2)} %</b></span><span>= excess <b style="color:var(--w-blue);font-size:17px">${s.excess.toFixed(2)} %</b> of the volume</span></div>` +
+      // (her question of 2026-12-17: "noise alone" said nothing)
+      `<div class="st-note" style="margin-top:4px"><b style="color:var(--w-red)">False alarms of the noise</b>: voxels of plain matrix that the noise pushes above the threshold, without any H-rich region there. They are not seen one by one; their number is the red dashed curve of the histogram (the left side of the matrix peak folded to the right, since the noise goes as often down as up). Taking them away leaves the <b style="color:var(--w-blue)">excess</b>: what the H-rich regions really add.</div>`;
   }
   function drag(svg, map) {
     let on = false;

@@ -879,11 +879,20 @@ class Quiz:
         student found, not only on the fitted one); its "value" is then the one shown by Show the answer."""
         _css()
         item = self._new("numbers", text)
+        # explanation may be a function, called at each check (as in number); a part's f may raise ValueError with a
+        # message for the student (her Q4 of 2026-12-17: the σ of her own points, none added yet)
+        _E = explanation if callable(explanation) else (lambda: explanation)
+
+        def E():
+            try:
+                return _E()
+            except ValueError as e:
+                return str(e)
         P = [dict(unit="", sig=None) | dict(p) for p in parts]
         for p in P:
             p["sig"] = p["sig"] or _sig_figures(p["value"], p["tol"])
         pu = lambda p: f" {p['unit']}" if p["unit"] else ""
-        item["log"] = dict(title=title or item["id"], explanation=explanation,
+        item["log"] = dict(title=title or item["id"], explanation=E,
                            right=lambda: ", ".join(f"{p['label']} = {_round(p['value'], p['sig'])}{pu(p)}" for p in P),
                            fmt=lambda g: (", ".join(f"{p['label']} = {x:g}{pu(p)}" for p, x in zip(P, g))
                                           if isinstance(g, list) else str(g)))
@@ -910,11 +919,15 @@ class Quiz:
             except ValueError:
                 fb.value = _box("no", "Type a number in every box first (for example 1.25).")
                 return
-            vals = [p["f"](xs) if p.get("f") else p["value"] for p in P]
+            try:
+                vals = [p["f"](xs) if p.get("f") else p["value"] for p in P]
+            except ValueError as e:
+                fb.value = _box("no", str(e))
+                return
             oks = [abs(x - v) <= p["tol"] for x, v, p in zip(xs, vals, P)]
             self._record(item, xs, all(oks))
             if all(oks):
-                fb.value = _box("ok", f"**Right** ({ans(xs)}). {explanation}")
+                fb.value = _box("ok", f"**Right** ({ans(xs)}). {E()}")
                 reveal.layout.display = "" if teacher_view() else "none"   # (the teacher keeps it: 2026-12-10)
                 return
             each = "; ".join(f"{p['label']}: " + ("right" if ok else ("too large" if x > v else "too small"))
@@ -939,7 +952,7 @@ class Quiz:
                         + ": that is what your answer is checked against.")
             except (ValueError, TypeError, ZeroDivisionError):
                 pass
-            fb.value = _box("ans", f"Answer: {ans()}.{mine} {explanation}")
+            fb.value = _box("ans", f"Answer: {ans()}.{mine} {E()}")
             reveal.layout.display = "none"
 
         def on_reveal(_):
@@ -955,7 +968,7 @@ class Quiz:
             if isinstance(b["answer"], list):
                 for b_, x in zip(boxes, b["answer"]):
                     b_.value = f"{x:g}"
-            fb.value = _box("ok", f"**Right** ({ans()}, answered earlier). {explanation}")
+            fb.value = _box("ok", f"**Right** ({ans()}, answered earlier). {E()}")
             if teacher_view():                 # (the teacher keeps the answer one click away)
                 reveal.description, reveal.layout.display = "Show the answer (teacher)", ""
         elif item["state"] == "revealed":
