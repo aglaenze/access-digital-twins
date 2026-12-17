@@ -230,13 +230,13 @@ function render({ model, el: root }) {
       if (asked) return;
       asked = true;
       const lo = fitTable(Math.min(...bs) / 1000).best, hi = fitTable(Math.max(...bs) / 1000).best;
-      question(qbox, `From b = ${Math.min(...bs).toFixed(0)} to ${Math.max(...bs).toFixed(0)} µm the best Σ goes from <b>${lo.s.toFixed(2)}</b> to <b>${hi.s.toFixed(2)}</b>, while χ² changes by only a few units for ${P.length} voxels. So what decides the Σ of your grain?`, [
+      question(qbox, `From b = ${Math.min(...bs).toFixed(0)} to ${Math.max(...bs).toFixed(0)} µm the best Σ goes from <b>${lo.s.toFixed(2)}</b> to <b>${hi.s.toFixed(2)}</b>, while χ² changes by only a few tens, for ${P.length} voxels (χ² itself is about ${P.length}). So what decides the Σ of your grain?`, [
         [`The blur measured on its own, on a sharp edge (${modRef(c, 4)}): the voxels of the grain alone can hardly tell b.`, true,
           "Once blurred, a small rich grain and a larger poorer one look almost alike: the fit slides along a valley of (d, Σ). Only an independent measure of b, on a feature whose shape is known (a sharp face), pins it. The error bar of b becomes part of the error bar of Σ: tell the referee."],
         ["Counting longer: with less noise the voxels would choose b by themselves.", false,
           "Less noise narrows the valley a little, but does not remove it: a small rich grain and a larger poorer one stay alike once blurred. The ambiguity is in the physics of the blur, not in the noise."],
         ["The smallest χ²: the b that fits the voxels best.", false,
-          "The voxels lean a little toward one b, but weakly: a few units of χ² for thousands of voxels, and a model ball that is not the true shape of the grain shifts it as much. An edge measures b far better."],
+          "The voxels lean a little toward one b, but weakly: a few tens of χ² for thousands of voxels, and a model ball that is not the true shape of the grain shifts it as much. An edge measures b far better."],
       ], "q3", () => finish(1));
     }
     function draw() {
@@ -277,8 +277,8 @@ function render({ model, el: root }) {
       if (ok) { st.fit = { d: fd, s: fs }; save(); if (!fitDone) { fitDone = true; draw(); return; } }
       if (phase2) {
         const ref = tb0.best.chi;
-        const rows = bs.filter((b) => st.bseen.includes(b) || b === c.b).map((b) => { const bt = fitTable(b / 1000).best, dc = bt.chi - ref; return `<tr${b === bSel ? " style='font-weight:700'" : ""}><td>b = ${b.toFixed(0)} µm</td><td>d = ${bt.d.toFixed(3)} mm</td><td>Σ = ${bt.s.toFixed(2)} cm⁻¹</td><td>χ² ${dc >= 0 ? "+" : "−"}${Math.abs(dc).toFixed(1)}</td></tr>`; });
-        tbl.innerHTML = `<table class="su-t">${rows.join("")}</table>For each b: the best (d, Σ), and its χ² compared with the best fit for your b, over ${P.length} voxels. The row in bold is the b of the map.`;
+        const rows = bs.filter((b) => st.bseen.includes(b) || b === c.b).map((b) => { const bt = fitTable(b / 1000).best, dc = bt.chi - ref; return `<tr${b === bSel ? " style='font-weight:700'" : ""}><td>b = ${b.toFixed(0)} µm</td><td>d = ${bt.d.toFixed(3)} mm</td><td>Σ = ${bt.s.toFixed(2)} cm⁻¹</td><td>Δχ² = ${dc >= 0 ? "+" : "−"}${Math.abs(dc).toFixed(1)}</td></tr>`; });
+        tbl.innerHTML = `<table class="su-t">${rows.join("")}</table>For each b: the best (d, Σ), and <b>Δχ² = χ²(this b) − χ²(your b)</b>, over ${P.length} voxels. A χ² itself is never negative (a sum of squares); a <b>difference</b> of two is: <b>negative</b> means this b fits the voxels a little <b>better</b> than yours, positive a little worse. The row in bold is the b of the map.`;
         if (st.bseen.filter((b) => b !== c.b).length >= 2) ask();
       } else tbl.innerHTML = "";
     }
