@@ -21,8 +21,8 @@ share of the volume, so
 
 $$\Sigma_\text{grain} = \Sigma_\text{clast} + f \times \Sigma_\text{water},$$
 
-where $f$ is the fraction of the volume filled with water. Both $\Sigma$ on the right are in ODIN's beam: the dry clast
-is 1.27 times the matrix, as measured on clasts without hydrogen (Naver *et al.*); water is computed with **NCrystal**,
+where $f$ is the fraction of the volume filled with water. The two values this formula needs, $\Sigma_\text{clast}$ and
+$\Sigma_\text{water}$, are those in ODIN's beam: the dry clast is 1.27 times the matrix, as measured on clasts without hydrogen (Naver *et al.*); water is computed with **NCrystal**,
 a library used at the neutron facilities that gives the cross sections of a material from its composition and its
 arrangement of atoms, here averaged over the spectrum of ODIN's camera.
 
