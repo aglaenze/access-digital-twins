@@ -500,9 +500,10 @@ function render({ model, el: root }) {
 
     // the amount is sure, the concentration is not
     el("div", { class: "eb-todo-h", text: "The amount, and the concentration" }, amount);
-    el("div", { class: "eb-cap", html: "Σ of the grain = S ÷ its volume πd³/6, and d is what the blur hides. Move d (the grain: black dashed line; not r, the ball of the sum)." }, amount);
+    // (her question of 2026-12-17: "what is D? what is S?") both named, with their values, before the formula
+    const aDef = el("div", { class: "eb-cap" }, amount);
     const ar = el("div", { class: "eb-drow" }, amount);
-    el("span", { class: "eb-gt", text: "d" }, ar);
+    el("span", { class: "eb-gt", text: "d, the diameter of the grain" }, ar);
     const dI = el("input", { type: "range", min: 0.10, max: 0.20, step: 0.005, value: st.fit ? st.fit.d : 0.15, class: "eb-range" }, ar);
     const dV = el("span", { class: "eb-dval" }, ar);
     const aOut = el("div", { class: "wm-eq" }, amount);
@@ -511,6 +512,7 @@ function render({ model, el: root }) {
     function drawAmount() {
       const S = st.S, d = +dI.value, Vg = Math.PI / 6 * d ** 3;
       dV.textContent = `${d.toFixed(3)} mm`;
+      aDef.innerHTML = `Two numbers make your grain. <b>S</b>: the excess summed over the ball, read where the <span style="color:#E8590C">orange curve</span> stops climbing (r = ${(st.rs || 0).toFixed(2)} mm, without blur added): <b>S = ${(1000 * S).toFixed(2)} × 10⁻³ mm³·cm⁻¹</b>. The blur does not change it. <b>d</b>: the diameter of the grain (black dashed line on the plot, at d/2; not r, the ball of the sum). The blur hides it. Move d:`;
       // d is the grain, r the ball of the sum: show the grain's radius on the plot, inside the ball (her question of
       // 2026-12-16: the slider d and the line r did not match; they are not meant to)
       gS.querySelectorAll(".bb-dg").forEach((n) => n.remove());
@@ -518,9 +520,11 @@ function render({ model, el: root }) {
         sv("line", { x1: PX(d / 2), x2: PX(d / 2), y1: PT, y2: PB, stroke: "var(--w-text)", "stroke-width": 1.5, "stroke-dasharray": "3 3", class: "bb-dg" }, gS);
         sv("text", { x: PX(d / 2) + 5, y: PT + 30, "text-anchor": "start", class: "bb-l bb-dg", fill: "var(--w-text)", text: "the grain: d/2" }, gS);
       }
-      const sig = bg + S / Vg, w = 100 * (sig - c.sigma_clast) / c.sigma_water / 3;
+      const RW = 1.0, RM = 3.0;                    // g/cm³: ρ_water, ρ_matrix (as module 5)
+      const sig = bg + S / Vg, f = (sig - c.sigma_clast) / c.sigma_water, w = 100 * f * RW / RM;
       const Vw = (S - (c.sigma_clast - bg) * Vg) / c.sigma_water;           // mm³ of water: 1 mg per mm³
-      aOut.innerHTML = `Σ<sub>grain</sub> = Σ<sub>matrix</sub> + S / (πd³/6) = ${bg.toFixed(2)} + ${(1000 * S).toFixed(2)} / ${(1000 * Vg).toFixed(2)} = <b>${sig.toFixed(2)}</b> cm⁻¹ → water <b>${w.toFixed(1)} %</b> by mass<br>` +
+      aOut.innerHTML = `Σ<sub>grain</sub> = Σ<sub>matrix</sub> + S / (πd³/6) = ${bg.toFixed(2)} + ${(1000 * S).toFixed(2)} / ${(1000 * Vg).toFixed(2)} = <b>${sig.toFixed(2)}</b> cm⁻¹<br>` +
+        `water by mass = (Σ<sub>grain</sub> − Σ<sub>clast</sub>) / Σ<sub>water</sub> × ρ<sub>water</sub> / ρ<sub>matrix</sub> = (${sig.toFixed(2)} − ${c.sigma_clast.toFixed(2)}) / ${c.sigma_water.toFixed(2)} × ${RW.toFixed(1)} / ${RM.toFixed(1)} = <b>${w.toFixed(1)} %</b><br>` +
         `water in the grain = (S − (Σ<sub>clast</sub> − Σ<sub>matrix</sub>) πd³/6) / Σ<sub>water</sub> = <b>${(1000 * Vw).toFixed(2)} µg</b>` +
         (st.fit ? `<br><span style="font-family:var(--w-font)">Your fit (step 2): Σ = ${st.fit.s.toFixed(2)} for d = ${st.fit.d.toFixed(3)} mm; the sum: ${(bg + S / (Math.PI / 6 * st.fit.d ** 3)).toFixed(2)}. The gap goes in the error bar.</span>` : "");
       if (!q5made) {

@@ -392,7 +392,7 @@ html[data-theme="dark"] {
 .eb-arrow { align-self: center; color: var(--w-faint); font-size: 18px; }
 .eb-grid { display: grid; grid-template-columns: 0.75fr 1.15fr 1.1fr; gap: 12px; align-items: stretch; }
 .eb-whole { margin-bottom: 4px; border-radius: 6px; overflow: hidden; }
-.eb-drow { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .eb-drow .eb-gt { margin: 0; }
+.eb-drow { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .eb-drow .eb-gt { margin: 0; text-transform: none; letter-spacing: 0; font-size: 12.5px; }   /* (a symbol keeps its case: "d" read "D", 2026-12-17) */
 .eb-range { flex: 1; accent-color: var(--w-hl); }
 .eb-dval-under { margin: -2px 0 4px; }
 .eb-dbox { display: flex; gap: 12px; align-items: flex-end; } .eb-dbox > div:first-child { flex: none; width: 300px; }   /* the picture of the depths with its axes */
