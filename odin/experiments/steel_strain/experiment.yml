@@ -24,6 +24,7 @@ summary: >-
   how hard each part is pulled, and test their numbers with strain gauges glued on the surface. But a part can be
   strained differently inside: near a weld, a hole, a change of section. Neutrons cross centimeters of steel; the
   spacing of its atoms, read from a Bragg edge, is a ruler inside the metal.
+context_figure: steel_turbines.png
 context: >-
   **Why the inside matters.** A steel part fails where it is pulled hardest. Engineers compute it from the shape of the
   part and the forces on it, and check it with **strain gauges**: thin foils glued on the surface, whose resistance
