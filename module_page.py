@@ -518,12 +518,24 @@ class Module:
         # the images as they come (her request of 2026-12-15: see the piece, the dark and the open beam while Maja
         # measures): the kit calls say.image(png_base64, caption) after each image, if it can
         shot = w.HTML("")
+        # how long it takes (her request of 2026-12-17): a clock while it runs, the time it took last time on this
+        # computer, and the duration written in the log of the proposal (read by the class: classes.catch_ups)
+        clock = w.HTML("")
+        times_file = os.path.join(_run_root(), "catch_up_times.json")
+        try:
+            with open(times_file, encoding="utf-8") as f:
+                past = json.load(f)
+        except (OSError, ValueError):
+            past = {}
+        before = [past.get(f"{self.exp['id']}:{k}") for k in missing]
+        guess = sum(before) if before and all(before) else None
         self.box.children = list(self.box.children) + [
             w.HTML(f"<div class='mp-box mp-catch'><div class='mp-h'>Catching up</div>This module starts from measurements "
                    f"you have not taken yourself (they belong to earlier modules). {html.escape(who)} took them last "
                    f"night with the same settings, and put them in the folder of your proposal "
                    f"({self.proposal}), as a colleague would at ESS:<ul>{items}</ul>"
-                   f"It takes a few minutes; the page continues when they are there.</div>"), w.HBox([bar, line]), shot]
+                   f"It takes a few minutes; the page continues when they are there.</div>"), w.HBox([bar, line]), clock,
+            shot]
 
         def say(s):
             line.value = html.escape(s)
@@ -546,17 +558,56 @@ class Module:
                           f"{html.escape(caption)}</div></div>")
         say.measuring = measuring
 
+        import time as _time
+        t0, done = _time.time(), []
+
+        def mmss(t):
+            return f"{int(t) // 60} min {int(t) % 60:02d} s"
+
+        def tick():
+            while not done:
+                t = _time.time() - t0
+                clock.value = (f"<div style='font-size:13px;color:#566057;margin:2px 0 4px'>⏱ <b>{mmss(t)}</b>"
+                               + (f" · last time on this computer: about {mmss(guess)}" if guess else "") + "</div>")
+                _time.sleep(1)
+
+        def log(per, ok, error=""):
+            secs = round(_time.time() - t0, 1)
+            entry = dict(time=datetime.datetime.now().isoformat(timespec="seconds"), action="catch_up",
+                         details=dict(experiment=self.exp["id"], module=self.mod["id"], items=missing, seconds=secs,
+                                      per_item=per, ok=ok, **({"error": error} if error else {})))
+            try:
+                os.makedirs(self.folder, exist_ok=True)
+                with open(os.path.join(self.folder, "log.jsonl"), "a", encoding="utf-8") as f:
+                    f.write(json.dumps(entry) + "\n")
+                if ok:
+                    for k, v in per.items():
+                        past[f"{self.exp['id']}:{k}"] = v
+                    with open(times_file, "w", encoding="utf-8") as f:
+                        json.dump(past, f, indent=1)
+            except OSError:
+                pass
+            return secs
+
         def work():
+            per = {}
             try:
                 for k, key in enumerate(missing):
                     line.value = html.escape(self.renumber(self.kit.NEEDS[key]["text"])) + "..."
+                    t1 = _time.time()
                     self.kit.make(self, key, say)
+                    per[key] = round(_time.time() - t1, 1)
                     bar.value = k + 1
                 line.value = "Done: the files are in your proposal folder."
                 self._save_state(catch_up=sorted(set(self._state().get("catch_up", []) + missing)))
             except Exception as e:                       # noqa: BLE001
+                done.append(1)
+                log(per, False, str(e))
                 line.value = f"Catch-up failed: {html.escape(str(e))}"
                 return
+            done.append(1)
+            secs = log(per, True)
+            clock.value = f"<div style='font-size:13px;color:#566057;margin:2px 0 4px'>⏱ It took <b>{mmss(secs)}</b>.</div>"
             if sync:
                 self._set_ready()
             else:
@@ -565,6 +616,7 @@ class Module:
         if sync:
             work()                       # a notebook: the student runs the cells below once this one is done
         else:
+            threading.Thread(target=tick, daemon=True).start()
             threading.Thread(target=work, daemon=True).start()
 
     def need(self):

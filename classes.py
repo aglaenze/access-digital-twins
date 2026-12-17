@@ -653,6 +653,9 @@ def live(code, now=None):
         meas = [e for lf in dict.fromkeys(logs) for e in _read_jsonl(lf)
                 if e.get("action") in ("count", "camera", "tomography", "scan", "tof_histogram", "polarimetry")
                 and theirs(e)]
+        # the catch-ups of the modules (module_page._catch_up: what Maja measured for them, and how long it took)
+        cups = [dict(student=uid, name=info.get("name", ""), time=e.get("time"), **(e.get("details") or {}))
+                for lf in dict.fromkeys(logs) for e in _read_jsonl(lf) if e.get("action") == "catch_up"]
         submitted, by_module = {}, {}
         for f in glob.glob(os.path.join(rr, "web_results", uid, "*_submitted.json")):
             try:
@@ -721,6 +724,8 @@ def live(code, now=None):
                              questions=n_q, answered=len(by_q), right=len(right), first_try=len(first),
                              revealed=len(revealed), wrong_tries=sum(wrong.values()), stuck=stuck, gave_up=gave_up,
                              last_question=last_q, min_on_last=on_last, measurements=len(meas),
+                             catch_ups=len(cups), catch_up_min=round(sum(c.get("seconds", 0) for c in cups) / 60, 1),
+                             catch_up_events=cups,
                              last_activity=last.isoformat(timespec="seconds") if last else None,
                              idle_min=round((now - last).total_seconds() / 60, 1) if last else None,
                              submitted=sub))
@@ -916,8 +921,20 @@ def results_xlsx(code):
     c = load(code)
     wb = Workbook()
     wr = os.path.join(run_root(), "web_results")         # (no folder yet: nothing submitted on this computer)
+    rows_live = live(code)
     sheets = [("submitted", web_results.table(web_results.load(wr), klass=code) if os.path.isdir(wr) else []),
-              ("live", [dict(r, stuck=", ".join(r["stuck"]), gave_up=", ".join(r["gave_up"])) for r in live(code)])]
+              ("live", [{k: v for k, v in dict(r, stuck=", ".join(r["stuck"]), gave_up=", ".join(r["gave_up"])).items()
+                        if k != "catch_up_events"} for r in rows_live])]
+    # every catch-up of every student, one row each: how long the twin took to measure for them (her request of
+    # 2026-12-17)
+    seen, cups = set(), []
+    for r in rows_live:
+        for e in r.get("catch_up_events") or []:
+            key = (e["student"], e.get("time"), e.get("module"))
+            if key not in seen:
+                seen.add(key)
+                cups.append(dict(e, items=", ".join(e.get("items") or []), minutes=round(e.get("seconds", 0) / 60, 2)))
+    sheets.append(("catch-up", cups))
     for k, (title, rows) in enumerate(sheets):
         ws = wb.active if k == 0 else wb.create_sheet()
         ws.title = title
