@@ -333,7 +333,7 @@ function render({ model, el: root }) {
     });
     if (st.q3 != null) for (let b = bMin; b <= bMax; b += 10) if (!st.bseen.includes(b)) st.bseen.push(b);
     draw();
-    next(p, 1);
+    next(right, 1);
   }
 
   // ======================================================================== 3. what the blur cannot change
