@@ -116,9 +116,8 @@ with another plan** discards the night, its slices and your cards: only your las
 
 When the night is done, the tomography is reconstructed and its **slices** appear below: horizontal cuts through the
 second piece, one above the other, each a map of Σ (module 3). An H-rich clast is a bright spot in them. Look for the
-spots as in module 3: drag the cross onto a spot, *Measure Σ*, and press **＋ Keep as a card** on every spot worth a
-look: bright ones, faint ones, even one you think is noise. Your cards go
-on the drilling table under the slices.
+spots as in module 3: drag the cross onto a spot, *Measure Σ*, and press **＋ Keep as a card** on **the brightest
+spots** only: the Mars team wants the richest clast. Your cards go on the drilling table under the slices.
 """)
     P.code("M.kit.game_hunt(M)")
     P.md(r"""
@@ -127,8 +126,8 @@ on the drilling table under the slices.
 On the **drilling table**, each card sits where you found it on the face of the piece. Choose a card, then:
 
 - read its ratio on the ruler of module 4 (*Is it water?*);
-- **the five slices**: measure Σ in the two slices above and below. An H-rich region is still bright one slice up
-  and down; a speck of noise is not;
+- **the five slices**: open the slices above and below the card, walk through them, and judge: an H-rich region is
+  still bright one slice up and down; a speck of noise is not;
 - look for **bright neighbors within 1 mm** (the yellow circle): the H-rich clasts come in clusters.
 
 Then **send the target**. You may send again: the last target counts.
