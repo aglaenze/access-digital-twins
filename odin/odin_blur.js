@@ -344,9 +344,18 @@ function render({ model, el: root }) {
     // (her remark of 2026-12-17: lost from this step) the question first, then three actions ticked as they are done
     const td3 = todo(p, "");
     const td3T = td3.lastChild;
+    // S defined by its formula before anything is asked about it (her remark of 2026-12-17: "S is still not defined")
+    const vox = c.pixel ** 3;
+    el("div", { class: "bb-def", html:
+      `<div class="bb-def-h">What is S?</div>` +
+      `<div class="wm-eq">S(r) = sum over the voxels i closer than r to the center of [ (Σ<sub>i</sub> − Σ<sub>matrix</sub>) × V<sub>voxel</sub> ]</div>` +
+      `<div>For each voxel inside a ball of radius r around the grain: what it has <b>above the rock around</b> (Σ<sub>i</sub> − Σ<sub>matrix</sub>, in cm⁻¹), ` +
+      `times its volume (V<sub>voxel</sub> = ${(1000 * c.pixel).toFixed(0)} µm × ${(1000 * c.pixel).toFixed(0)} µm × ${(1000 * c.pixel).toFixed(0)} µm = ${(1e5 * vox).toFixed(1)} × 10⁻⁵ mm³); then all added up. Unit: mm³·cm⁻¹.</div>` +
+      `<div>Example: a ball of diameter d and of uniform Σ<sub>grain</sub>, with r large enough to hold all of it: ` +
+      `<span class="wm-eq" style="display:inline">S = (Σ<sub>grain</sub> − Σ<sub>matrix</sub>) × πd³/6</span>, what the grain adds × its volume.</div>` }, p);
     const tick3 = (s1, s2, s3) => {
       const li = (ok, t) => `<div>${ok ? "✓" : "○"} ${t}</div>`;
-      td3T.innerHTML = `Step 2: the true Σ depends on b. <b>Is there a number the blur cannot change?</b> Test the excess added up over a ball, S.` +
+      td3T.innerHTML = `Step 2: the true Σ depends on b. <b>Is there a number the blur cannot change?</b> Test S, defined just below.` +
         li(s1, "<b>1. Build S:</b> press <b>＋ add the next shell</b> until the <span style='color:#E8590C'>orange curve</span> stops climbing.") +
         li(s2, "<b>2. Predict</b> (on the right): with twice the blur, what does S do?") +
         li(s3, "<b>3. Test:</b> move <b>blur added</b>; drag the yellow bar to where the orange curve is flat, and read S.");
@@ -366,7 +375,7 @@ function render({ model, el: root }) {
     const schA = el("div", { class: "bb-schf" }, sch), schB = el("div", { class: "bb-schf" }, sch);
     const tA = el("div", { class: "bb-scht", html: "<b style='color:var(--w-blue)'>Blue curve</b>: the mean Σ of the voxels <b>on</b> the thin shell at the distance r from the center" }, schA);
     const gA = sv("svg", { viewBox: "0 0 212 216", class: "cr-svg" }, schA);
-    const tB = el("div", { class: "bb-scht", html: `<b style='color:#E8590C'>Orange curve</b>: for <b>every voxel inside the ball</b> of radius r, (its Σ − Σ<sub>matrix</sub>) × its volume, all added up` }, schB);
+    const tB = el("div", { class: "bb-scht", html: `<b style='color:#E8590C'>Orange curve, S(r)</b>: for <b>every voxel inside the ball</b> of radius r, (its Σ − Σ<sub>matrix</sub>) × its volume, all added up` }, schB);
     const gB = sv("svg", { viewBox: "0 0 212 216", class: "cr-svg" }, schB);
     const capP = el("div", { class: "bb-schc" }, sch);
     const bld = el("div", { class: "bb-build" }, sch);
@@ -422,7 +431,7 @@ function render({ model, el: root }) {
       sv("line", { x1: PR, x2: PR, y1: PT, y2: PB, stroke: SC }, gS);
       sv("text", { x: (PL + PR) / 2, y: PB + 36, "text-anchor": "middle", class: "cr-ax", text: "distance r from the center of the grain (mm)" }, gS);
       sv("text", { x: 14, y: (PT + PB) / 2, "text-anchor": "middle", class: "cr-ax", fill: "var(--w-blue)", transform: `rotate(-90 14 ${(PT + PB) / 2})`, text: "mean Σ at the distance r (cm⁻¹)" }, gS);
-      sv("text", { x: VW - 22, y: (PT + PB) / 2, "text-anchor": "middle", class: "cr-ax", fill: SC, transform: `rotate(90 ${VW - 22} ${(PT + PB) / 2})`, text: "excess summed within r (10⁻³ mm³·cm⁻¹)" }, gS);
+      sv("text", { x: VW - 22, y: (PT + PB) / 2, "text-anchor": "middle", class: "cr-ax", fill: SC, transform: `rotate(90 ${VW - 22} ${(PT + PB) / 2})`, text: "S(r) (10⁻³ mm³·cm⁻¹)" }, gS);
       // the bar at r, and the value of each curve there
       {
         const ip = c.shells.reduce((b, x, k) => Math.abs(x - cur) < Math.abs(c.shells[b] - cur) ? k : b, 0);
@@ -468,7 +477,7 @@ function render({ model, el: root }) {
         if (ex >= 60) { finish(2); tick3(true, true, true); }
       }
     }
-    question(pre, "If your tomography were blurred <b>twice as much</b>, the sum ∫(Σ − Σ<sub>matrix</sub>) dV over a ball of 0.2 mm around the grain would…", [
+    question(pre, "If your tomography were blurred <b>twice as much</b>, S(0.2 mm), the excess summed over a ball of 0.2 mm around the grain, would…", [
       ["stay about the same", true, "Check it: add blur."],
       ["fall, as the center of the grain falls", false, "The center falls, yes: but where does its excess go? Watch both curves as you add blur."],
       ["rise, as the grain looks larger", false, "It looks larger, but paler. Watch both curves as you add blur."],
@@ -577,7 +586,7 @@ function render({ model, el: root }) {
       const d = +dI.value, d0 = dBest, a = calc(S, d), a0 = calc(S, d0);
       seen.add(d.toFixed(3));
       const tried = Math.max(...[...seen].map((x) => Math.abs(+x - d0))) >= 0.015;
-      td.lastChild.innerHTML = `Step 3 gave you <b>S = ${(1000 * S).toFixed(2)} × 10⁻³ mm³·cm⁻¹</b>, whatever the blur. But the blur hides <b>d</b>, the diameter of the grain. <b>What does S fix, and what does it leave open?</b>` +
+      td.lastChild.innerHTML = `Step 3 gave you <b>S = sum over the voxels i of [ (Σ<sub>i</sub> − Σ<sub>matrix</sub>) × V<sub>voxel</sub> ] = ${(1000 * S).toFixed(2)} × 10⁻³ mm³·cm⁻¹</b> (the excess of every voxel in the ball, times its volume, added up), whatever the blur. But the blur hides <b>d</b>, the diameter of the grain. <b>What does S fix, and what does it leave open?</b>` +
         `<div>${tried ? "✓" : "○"} <b>1. Try:</b> move <b>d</b> by at least 0.015 mm away from the best fit with your b (${d0.toFixed(3)} mm, step 2). Watch the two curves and the grain.</div>` +
         `<div>${st.q5 != null ? "✓" : "○"} <b>2. Answer</b> the question, then read what to tell the referee.</div>`;
       dV.textContent = `${d.toFixed(3)} mm`;

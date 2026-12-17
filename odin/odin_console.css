@@ -824,3 +824,7 @@ html[data-theme="dark"] {
 .bb-thread-n { flex: 0 0 18px; height: 18px; border-radius: 50%; background: var(--w-line2); color: var(--w-text); font-size: 11px; text-align: center; line-height: 18px; }
 .bb-thread-r.done .bb-thread-n { background: #2A7D6F; color: #fff; } .bb-thread-r.on .bb-thread-n { background: var(--w-hl); color: var(--w-on-acc); }
 .bb-thread-a { color: var(--w-text2); }
+/* a definition with its formula (blur bench, S: 2026-12-17) */
+.bb-def { margin: 0 0 10px; padding: 8px 12px; border: 1px solid #E8590C; border-left-width: 4px; border-radius: 8px; background: var(--w-card); font-size: 13.5px; line-height: 1.55; }
+.bb-def-h { font: 600 11.5px var(--w-mono); letter-spacing: .08em; text-transform: uppercase; color: #E8590C; margin-bottom: 2px; }
+.bb-def .wm-eq { margin: 4px 0; }
