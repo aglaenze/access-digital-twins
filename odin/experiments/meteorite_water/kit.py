@@ -3934,7 +3934,10 @@ def report_builder(M):
     c = best_card(M) or dict(x=t["x1"], y=t["y1"], z=t["z1"], sigma=t["sigma_h1"] * 0.8, matrix=t["sigma_matrix"])
     raw = water_pct(M, c["sigma"])
     corr = water_pct(M, corrected_sigma(M))
-    ppm = 1e6 * 0.004 * corr / 100
+    # the student's own count (part 4), as Q8 (her remark of 2026-12-17: the report said 0.4 % and another ppm)
+    ex = (M._state().get("phase") or {}).get("excess")
+    ex = float(ex) if ex is not None else 0.4
+    ppm = 1e4 * ex * corr / 100
     far = "front" if c["z"] > 0 else "back"
     slots = [
         ("Our brightest grain holds", [(f"at least {raw:.1f} %", True), (f"{3 * raw:.1f} %", False),
@@ -3946,7 +3949,7 @@ def report_builder(M):
                                                                               (f"{3 * corr:.0f} %", False)], "."),
         ("The noise adds", [("much less than the blur: a fraction of a point", True),
                             ("more than the blur", False)], "."),
-        ("These grains fill 0.4 % of the stone, which gives it", [(f"{ppm:.0f} ppm", True), (f"{ppm / 100:.1f} ppm", False),
+        (f"These grains fill {ex:.2f} % of the stone (your count), which gives it", [(f"{ppm:.0f} ppm", True), (f"{ppm / 100:.1f} ppm", False),
                                                                   (f"{100 * ppm:.0f} ppm", False)], "of water."),
         ("Drill at", [(f"x = {c['x']:.2f}, y = {c['y']:.2f} mm, {1 - abs(c['z']):.2f} mm under the "
                        f"{'back' if c['z'] > 0 else 'front'} face", True),
