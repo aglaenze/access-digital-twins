@@ -1004,7 +1004,9 @@ GAME_T_OPEN = 1200.0                # s: the open beam of the night, fixed by Ma
 GAME_L_MM = 6.0                     # mm: rock to scintillator, fixed (the piece must turn: radius 4.1 mm + 1 mm)
 GAME_ANGLES = (10, 15, 20, 30, 45, 60, 90)
 GAME_EXPOSURES = (30, 60, 120, 180, 300, 450, 600, 900)
-WALL_S = {128: 1.5, 256: 2.5, 512: 5.0}       # s to compute one image (measured 2026-12-03), for the estimate shown
+WALL_S = {128: 0.7, 256: 0.8, 512: 1.0}       # s to compute one image (measured 2026-12-17 on piece B: 0.6 s at 128 px,
+WALL_SETUP_S = 40.0                           # 0.8 s at 512 px), and the first images of a piece (its scene, the open
+                                              # beam: 25 + 11 s), for the estimate shown
 GAME_FIELD_MM = 14.08
 # the noise of the slices, measured on the twin (2026-12-11, work/sttest/noise_run3.py: tomographies of piece B with
 # l = 6 mm and an open beam of 20 min; the scatter of the matrix, median absolute deviation, in three slices, and of
@@ -1061,7 +1063,7 @@ def night_ctx(M):
                 flux_ref=float(t["rate_pinhole_per_mw"]["0.03"]),
                 sm=float(t["sigma_matrix"]), sh=float(t["sigma_h1"]), sdry=float(t["sigma_clast"]),
                 d_h=GAME_D_H, d_dry=GAME_D_DRY, r_ball=0.06, k_ghost=GAME_K_GHOST, width_mm=8.0,
-                wall={k: v for k, v in WALL_S.items()}, mods=mod_refs(M))
+                wall={k: v for k, v in WALL_S.items()}, wall0=WALL_SETUP_S, mods=mod_refs(M))
 
 
 def night_numbers(M, px, D, n, t):
@@ -1120,12 +1122,24 @@ def night_planner(M):
             def check():
                 if stop["abort"]:
                     raise _Aborted()
+
+            def show_last(caption, k=0):
+                img = odin.last_image.astype(float)
+                step = max(1, img.shape[0] // 128)
+                img = img[::step, ::step]
+                lo, hi = np.percentile(img, [1, 99])
+                wd.progress = dict(k=k, n=nn, caption=caption,
+                                   png=base64.b64encode(_png(img, "gray", lo, max(hi, lo + 1e-9))).decode())
             odin.move(sample=piece, choppers=CHOPPERS, pinhole=D, diffuser="in", shutter="closed", stage_x=0.0,
                       stage_rot=0.0, detector_distance=GAME_L_MM / 1000)
             Dk = odin.camera(tt, title="game dark", pixels=px)
+            # the dark and the open beam shown as they come, as the projections (her remark of 2026-12-17)
+            show_last("The dark: the shutter closed, the camera's own signal")
             check()
             odin.move(shutter="open", stage_x=0.5)
+            wd.status = "The open beam: the piece moved out of the beam..."
             O = odin.camera(GAME_T_OPEN, title="game open beam", pixels=px)
+            show_last("The open beam: the piece out, the beam alone")
             check()
             odin.move(stage_x=0.0)
             angles = [k * 180.0 / nn for k in range(nn)]

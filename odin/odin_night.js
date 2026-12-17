@@ -38,7 +38,7 @@ export function numbers(c, p) {
   const left = c.budget - beam;
   const nRule = Math.round(Math.PI / 2 * c.width_mm / cam.pix);
   return { geo, b, rH, rDry, sVox, rBall, nBall, sMeas, rGhost, beam, left, nRule, cam, pin,
-           bonus: left >= 0 ? Math.floor(left / 120) : 0, fits: left >= 0, wall: 2 + Math.round((p.n + 2) * c.wall[p.px] / 60) };
+           bonus: left >= 0 ? Math.floor(left / 120) : 0, fits: left >= 0, wall: Math.max(1, Math.round(((c.wall0 || 40) + (p.n + 2) * c.wall[p.px]) / 60)) };
 }
 
 // "module N" with the numbers of the page (her remark of 2026-12-15: a page without the first modules numbers them
