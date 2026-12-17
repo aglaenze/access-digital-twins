@@ -780,7 +780,7 @@ html[data-theme="dark"] {
 .bb-prow > svg { width: 100%; }
 .bb-sch { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-start; }
 .bb-schf { flex: 0 0 212px; }
-.bb-scht { font-size: 12.5px; line-height: 1.35; color: var(--w-text); min-height: 3.2em; margin-bottom: 2px; }
+.bb-scht { font-size: 12.5px; line-height: 1.35; color: var(--w-text); min-height: 4.1em; margin-bottom: 2px; }
 .bb-sch svg { width: 212px; display: block; }
 .bb-schc { flex: 1 1 220px; font-size: 12.5px; line-height: 1.45; color: var(--w-text2); align-self: center; }
 .bb-build { flex: 1 1 100%; display: flex; gap: 8px; flex-wrap: wrap; }

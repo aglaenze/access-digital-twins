@@ -328,16 +328,16 @@ function render({ model, el: root }) {
     // the two quantities of the plot): left, the shell at r (blue curve); right, the ball of radius r (orange curve)
     const sch = el("div", { class: "bb-sch" }, pr);
     const schA = el("div", { class: "bb-schf" }, sch), schB = el("div", { class: "bb-schf" }, sch);
-    const tA = el("div", { class: "bb-scht", html: "<b style='color:var(--w-blue)'>Blue curve</b>: the mean Σ <b>on</b> the thin shell at the distance r" }, schA);
+    const tA = el("div", { class: "bb-scht", html: "<b style='color:var(--w-blue)'>Blue curve</b>: the mean Σ of the voxels <b>on</b> the thin shell at the distance r from the center" }, schA);
     const gA = sv("svg", { viewBox: "0 0 212 216", class: "cr-svg" }, schA);
-    const tB = el("div", { class: "bb-scht", html: "<b style='color:#E8590C'>Orange curve</b>: Σ − Σ<sub>matrix</sub> added up <b>over the whole ball</b> of radius r" }, schB);
+    const tB = el("div", { class: "bb-scht", html: `<b style='color:#E8590C'>Orange curve</b>: for <b>every voxel inside the ball</b> of radius r, (its Σ − Σ<sub>matrix</sub>) × its volume, all added up` }, schB);
     const gB = sv("svg", { viewBox: "0 0 212 216", class: "cr-svg" }, schB);
     const capP = el("div", { class: "bb-schc" }, sch);
     const bld = el("div", { class: "bb-build" }, sch);
     const bNext = el("button", { class: "bp-seg", type: "button", text: "＋ add the next shell" }, bld);
     const bAll = el("button", { class: "bp-seg", type: "button", text: "the whole ball, to 0.30 mm" }, bld);
     const bZero = el("button", { class: "bp-seg", type: "button", text: "empty it" }, bld);
-    el("div", { class: "eb-cap", html: "Dashed: without the blur added. Shaded: ± the noise of the sum." }, left);
+    el("div", { class: "eb-cap", html: `<b>Σ<sub>matrix</sub> = ${bg.toFixed(2)} cm⁻¹</b>: the Σ of the rock around the grain, the median of the voxels more than 0.3 mm from its center (the flat end of the blue curve). Σ − Σ<sub>matrix</sub> is what the grain adds to a voxel. Dashed: without the blur added. Shaded: ± the noise of the sum.` }, left);
     const EX = Object.keys(c.sums).map(Number).sort((a, b) => a - b);
     let ex = st.eb || 0, rs = st.rs != null ? st.rs : null, dragS = false, PX = null, ready = false;
     let cur = rs != null ? rs : 0.02;                 // the bar: moved at any time; after the question, it is the answer
