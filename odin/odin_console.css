@@ -10,7 +10,7 @@
   --w-bg: #F4F5F1;        /* the frame of a bench */
   --w-card: #FFFFFF;      /* a panel inside it */
   --w-field: #F4F5F1;     /* a field, a reading, a small card inside a panel */
-  --w-plot: #FFFFFF;      /* the background of a chart */
+  --w-plot: #F4F5F1;      /* the background of a chart: the frame of the bench (her remark of 2026-12-17: white figures on the beige frame were ugly) */
   --w-btn: #FFFFFF;       /* a button */
   --w-line: #D5D9D1; --w-line2: #BFC5BC; --w-grid: #E6E9E2;
   --w-text: #1B1F24; --w-text2: #3A423B; --w-muted: #566057; --w-faint: #8A938A;
