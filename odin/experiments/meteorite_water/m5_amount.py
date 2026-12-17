@@ -76,18 +76,19 @@ f_corr = (s_corr - sc) / sw
 # three boxes, each checked with the values typed before it (her remark of 2026-12-14: Q2 was hard to answer, guide a
 # little more): the true Σ of panel A, then the mixer, then the mass
 q.numbers("**Corrected for the blur.** From your fit (tab 2 of the bench, with your b): the true Σ of your grain, "
-          "the fraction f of its volume filled with water, and its water by mass.",
+          "the fraction f of its volume filled with water (in %), and its water by mass (in %).",
           [dict(label="Σ true", value=s_corr, tol=0.1, unit="cm⁻¹", sig=3,
                 hint="Tab 2: the Σ of the curve that runs through your voxels (Δχ² < 2.3), with your b."),
-           dict(label="f", value=f_corr, f=lambda xs: (xs[0] - sc) / sw, tol=0.01, sig=2,
-                hint=f"f = (Σ true − {sc:.2f}) / {sw:.2f}: the excess of your grain over a dry clast, divided by "
-                     "what pure water would add."),
-           dict(label="water by mass", value=100 * f_corr / 3, f=lambda xs: 100 * xs[1] / 3, tol=0.3, unit="%",
-                sig=2, hint="In 1 cm³ of grain, f cm³ of water weigh f g, the whole about 3.0 g: f / 3, in %.")],
+           # f asked in % (her remark of 2026-12-17: a fraction and a percentage side by side were confused)
+           dict(label="f", value=100 * f_corr, f=lambda xs: 100 * (xs[0] - sc) / sw, tol=1.0, unit="% of the volume",
+                sig=2, hint=f"f = (Σ true − {sc:.2f}) / {sw:.2f}: the excess of your grain over a dry clast, divided by "
+                     "what pure water would add; × 100 for a percentage."),
+           dict(label="water by mass", value=100 * f_corr / 3, f=lambda xs: xs[1] / 3, tol=0.3, unit="% of the mass",
+                sig=2, hint="In 1 cm³ of grain, f cm³ of water weigh f g, the whole about 3.0 g: f / 3.")],
           hints=["Each box is checked with the numbers you typed before it: a mistake in Σ does not count twice."],
           explanation=f"The ball that fits your voxels, blurred by your b = {b_um:.0f} µm, has Σ_true ≈ "
                       f"{s_corr:.2f} cm⁻¹ (your card: {(M.kit.best_card(M) or {}).get('sigma', float('nan')):.2f}); f = (Σ_true − Σ_clast) / Σ_water = ({s_corr:.2f} − {sc:.2f}) / {sw:.2f} = "
-                      f"{f_corr:.3f}; by mass, f × ρ_water / ρ_grain = f / 3 = {f_corr:.3f} / 3 = "
+                      f"{f_corr:.3f} = **{100 * f_corr:.1f} %** of the volume; by mass, f × ρ_water / ρ_grain = f / 3 = {100 * f_corr:.1f} % / 3 = "
                       f"**{100 * f_corr / 3:.1f} %**. Its error bar comes mostly from b (tab 3) and from the shape assumed (a "
                       "ball; the sum of tab 4 gives another value): more than from the noise.",
           title="Q2. Corrected for the blur")
