@@ -26,6 +26,7 @@ const modT = (c, n) => { const m = (c.mods || {})[n]; return m ? `${modRef(c, n)
 
 function render({ model, el: root }) {
   const c = model.get("ctx");
+  const SEEN = {}, CUR = {}, VERDICT = {};      // per card: the slices opened, the one shown, the verdict given
   root.classList.add("bp", "cr", "dt");
   const top = el("div", { class: "cr-top" }, root);
   el("div", { class: "bp-h", text: "The drilling table: choose the target among your cards" }, top);
@@ -77,7 +78,7 @@ function render({ model, el: root }) {
     el("div", { html: `<b>Card ${s + 1}</b><br>x ${k.x.toFixed(2)} · y ${k.y.toFixed(2)} · z ${k.z.toFixed(2)} mm<br>Σ ${k.sigma.toFixed(2)} · matrix ${k.matrix.toFixed(2)} cm⁻¹<br>ratio Σ / Σ<sub>matrix</sub> <b style="color:${colOf(rr)};font-size:18px">${rr.toFixed(2)}</b>` }, head);
     // the ruler of module 4: where the ratio of the card falls
     el("div", { class: "bp-h dt-h2", html: `The ratio of the card on the ruler of ${modT(c, 4)}` }, det);
-    const svR = sv("svg", { viewBox: "0 0 420 74", class: "cr-svg dt-fix" }, det);
+    const svR = sv("svg", { viewBox: "0 0 420 84", class: "cr-svg dt-fix" }, det);
     const L = 16, R = 404, Xr = (v) => L + (R - L) * (Math.min(6, Math.max(0, v))) / 6;
     sv("rect", { x: Xr(0), y: 22, width: Xr(1.8) - Xr(0), height: 14, fill: "rgba(123,216,143,.28)" }, svR);
     sv("rect", { x: Xr(1.8), y: 22, width: Xr(3) - Xr(1.8), height: 14, fill: "rgba(150,150,150,.18)" }, svR);
@@ -86,7 +87,8 @@ function render({ model, el: root }) {
     sv("text", TX({ x: Xr(2.4), y: 16, "text-anchor": "middle", text: "unsure" }), svR);
     sv("text", TX({ x: Xr(3) + 2, y: 16, text: "hydrogen: 3 or more" }), svR);
     sv("line", { x1: L, x2: R, y1: 36, y2: 36, stroke: "var(--w-muted)" }, svR);
-    for (let v = 0; v <= 6; v++) sv("text", TX({ x: Xr(v), y: 70, "text-anchor": "middle", fill: "var(--w-muted)", text: v }), svR);
+    for (let v = 0; v <= 6; v++) sv("text", TX({ x: Xr(v), y: 62, "text-anchor": "middle", fill: "var(--w-muted)", text: v }), svR);
+    sv("text", TX({ x: (L + R) / 2, y: 78, "text-anchor": "middle", fill: "var(--w-muted)", text: "ratio Σ / Σ matrix" }), svR);
     sv("path", { d: `M ${Xr(rr)} 37 l -6 10 h 12 z`, fill: colOf(rr) }, svR);
     sv("text", TX({ x: Xr(rr) + (rr > 5 ? -9 : 9), y: 47, "text-anchor": rr > 5 ? "end" : "start", style: "font: 600 11.5px var(--w-font)", fill: colOf(rr), text: `card ${s + 1}: ${rr.toFixed(2)}` }), svR);
     // the five slices
@@ -94,13 +96,41 @@ function render({ model, el: root }) {
     el("div", { class: "bp-h dt-h2", text: "Is it in the slices next to it? (a clast is, a speck of noise is not)" }, t3);
     const chk = k.check;
     const dy = k.check_dy || c.dy_mm;
-    if (!chk) {
-      const b = el("button", { class: "nt-b on", text: `Measure Σ in the two slices above and the two below (every ${Math.round(dy * 1000)} µm)` }, t3);
-      b.onclick = () => { model.set("request", { kind: "check", i: s, n: Date.now() }); model.save_changes(); b.disabled = true; b.textContent = "Measuring..."; };
-      el("div", { class: "st-note", text: "An H-rich region (55 µm or more) is still bright one slice up and one slice down; a speck of noise falls back to the matrix on at least one side." }, t3);
+    if (!chk || !k.check_png) {   // (a card checked before 2026-12-17 has no pictures: opened again)
+      const b = el("button", { class: "nt-b on", text: `Open the slices above and below the card (every ${Math.round(dy * 1000)} µm)` }, t3);
+      b.onclick = () => { model.set("request", { kind: "check", i: s, n: Date.now() }); model.save_changes(); b.disabled = true; b.textContent = "Rebuilding the slices..."; };
+      el("div", { class: "st-note", text: "An H-rich region (55 µm or more) is still bright one slice up and one slice down; a speck of noise falls back to the matrix on at least one side. Walk through the slices and judge." }, t3);
     } else {
-      const rs = chk.map((v) => v / k.matrix);
-      const s3 = sv("svg", { viewBox: "0 0 420 184", class: "cr-svg dt-fix" }, t3);
+      // her request of 2026-12-17 (panel B not interactive enough): the student walks through the five slices himself,
+      // each one he opens adds its bar, then he gives his verdict
+      const rs = chk.map((v) => v / k.matrix), n = rs.length, mid = (n - 1) / 2;
+      const seen = (SEEN[s] = SEEN[s] || new Set([mid]));
+      const cur = (CUR[s] = CUR[s] != null ? CUR[s] : mid);
+      const labs = n === 5 ? [["2 below", -2], ["1 below", -1], ["the card", 0], ["1 above", 1], ["2 above", 2]] : [["below", -1], ["the card", 0], ["above", 1]];
+      const row = el("div", { class: "dt-walk" }, t3);
+      // the slice open: its picture with axes, the ball of Measure Σ drawn
+      const half = k.check_half || 0.25, vm = k.check_vmax || 2;
+      const svI = sv("svg", { viewBox: "0 0 250 236", width: 250, height: 236, class: "dt-slice" }, row);
+      const IL = 46, IT = 8, IS = 180;
+      if (k.check_png) sv("image", { href: "data:image/png;base64," + k.check_png[cur], x: IL, y: IT, width: IS, height: IS, preserveAspectRatio: "none", style: "image-rendering:pixelated" }, svI);
+      sv("rect", { x: IL, y: IT, width: IS, height: IS, fill: "none", stroke: "var(--w-line2)" }, svI);
+      const rpx = IS * 0.06 / (2 * half);
+      sv("circle", { cx: IL + IS / 2, cy: IT + IS / 2, r: rpx, fill: "none", stroke: "var(--w-hl)", "stroke-width": 1.6 }, svI);
+      for (const d of [-half, 0, half]) {
+        sv("text", TX({ x: IL + IS * (d + half) / (2 * half), y: IT + IS + 14, "text-anchor": "middle", fill: "var(--w-muted)", text: (k.x + d).toFixed(2) }), svI);
+        sv("text", TX({ x: IL - 4, y: IT + IS * (half - d) / (2 * half) + 4, "text-anchor": "end", fill: "var(--w-muted)", text: (k.z + d).toFixed(2) }), svI);
+      }
+      sv("text", TX({ x: IL + IS / 2, y: IT + IS + 28, "text-anchor": "middle", text: "x (mm)" }), svI);
+      sv("text", TX({ x: 10, y: IT + IS / 2, "text-anchor": "middle", transform: `rotate(-90 10 ${IT + IS / 2})`, text: "z, depth (mm)" }), svI);
+      const side = el("div", { class: "dt-wside" }, row);
+      const yNow = k.y + labs[cur][1] * dy;
+      el("div", { html: `<b>${labs[cur][0]}</b>, y = ${yNow.toFixed(2)} mm` + (labs[cur][1] ? ` (${labs[cur][1] > 0 ? "+" : "−"}${Math.round(Math.abs(labs[cur][1]) * dy * 1000)} µm)` : "") + `<br><span style="color:var(--w-muted)">Σ in the yellow ball: </span><b style="color:${colOf(rs[cur])}">${chk[cur].toFixed(2)} cm⁻¹, ratio ${rs[cur].toFixed(1)}</b><br><span style="color:var(--w-muted);font-size:12px">colors 0 to ${vm.toFixed(1)} cm⁻¹ (black to white)</span>` }, side);
+      const nav = el("div", { class: "dt-nav" }, side);
+      const go = (dj) => { const j2 = Math.min(n - 1, Math.max(0, cur + dj)); CUR[s] = j2; seen.add(j2); drawDetail(); };
+      const up = el("button", { class: "nt-b on", text: "▲ one slice up" }, nav); up.disabled = cur === n - 1; up.onclick = () => go(1);
+      const dn = el("button", { class: "nt-b on", text: "▼ one slice down" }, nav); dn.disabled = cur === 0; dn.onclick = () => go(-1);
+      // the bars: only the slices opened
+      const s3 = sv("svg", { viewBox: "0 0 420 200", class: "cr-svg dt-fix" }, t3);
       const PL = 44, PR = 340, PT = 12, PB = 140, top = Math.max(4, Math.ceil(Math.max(...rs) + 0.4));
       const Ys = (v) => PB - (PB - PT) * Math.max(0, v) / top;
       for (let v = 0; v <= top; v++) {
@@ -108,21 +138,44 @@ function render({ model, el: root }) {
         sv("text", TX({ x: PL - 6, y: Ys(v) + 4, "text-anchor": "end", fill: "var(--w-muted)", text: v }), s3);
       }
       sv("text", TX({ x: 12, y: (PT + PB) / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${(PT + PB) / 2})`, fill: "var(--w-muted)", text: "Σ / Σ matrix" }), s3);
-      const n = rs.length, step = (PR - PL) / n;
-      const labs = n === 5 ? [["2 below", -2], ["1 below", -1], ["the card", 0], ["1 above", 1], ["2 above", 2]] : [["below", -1], ["the card", 0], ["above", 1]];
+      const step = (PR - PL) / n;
       rs.forEach((v, jj) => {
-        const x = PL + step * (jj + 0.5), col = colOf(v);
-        sv("rect", { x: x - 17, y: Ys(v), width: 34, height: PB - Ys(v), fill: col, rx: 3, opacity: jj === (n - 1) / 2 ? 1 : 0.85 }, s3);
-        sv("text", TX({ x, y: Ys(v) - 4, "text-anchor": "middle", style: "font: 600 11.5px var(--w-font)", fill: col, text: v.toFixed(1) }), s3);
-        sv("text", TX({ x, y: PB + 15, "text-anchor": "middle", style: jj === (n - 1) / 2 ? "font: 600 11.5px var(--w-font)" : "font: 11.5px var(--w-font)", text: labs[jj][0] }), s3);
-        if (labs[jj][1]) sv("text", TX({ x, y: PB + 29, "text-anchor": "middle", fill: "var(--w-muted)", text: `${labs[jj][1] > 0 ? "+" : "−"}${Math.round(Math.abs(labs[jj][1]) * dy * 1000)} µm` }), s3);
+        const x = PL + step * (jj + 0.5), col = colOf(v), on = seen.has(jj);
+        const g = sv("g", { style: "cursor:pointer" }, s3);
+        if (on) {
+          sv("rect", { x: x - 17, y: Ys(v), width: 34, height: PB - Ys(v), fill: col, rx: 3, opacity: jj === cur ? 1 : 0.7, stroke: jj === cur ? "var(--w-hl)" : "none", "stroke-width": 2 }, g);
+          sv("text", TX({ x, y: Ys(v) - 4, "text-anchor": "middle", style: "font: 600 11.5px var(--w-font)", fill: col, text: v.toFixed(1) }), g);
+        } else {
+          sv("rect", { x: x - 17, y: PT + 30, width: 34, height: PB - PT - 30, fill: "none", stroke: "var(--w-line2)", "stroke-dasharray": "4 3", rx: 3 }, g);
+          sv("text", TX({ x, y: (PT + PB) / 2 + 18, "text-anchor": "middle", fill: "var(--w-muted)", text: "?" }), g);
+        }
+        sv("text", TX({ x, y: PB + 15, "text-anchor": "middle", style: jj === mid ? "font: 600 11.5px var(--w-font)" : "font: 11.5px var(--w-font)", text: labs[jj][0] }), g);
+        if (labs[jj][1]) sv("text", TX({ x, y: PB + 29, "text-anchor": "middle", fill: "var(--w-muted)", text: `${labs[jj][1] > 0 ? "+" : "−"}${Math.round(Math.abs(labs[jj][1]) * dy * 1000)} µm` }), g);
+        g.onclick = () => { CUR[s] = jj; seen.add(jj); drawDetail(); };
       });
       for (const [v, col, txt] of [[1, "var(--w-muted)", "the matrix: 1"], [3, "var(--w-blue)", "hydrogen: 3"]]) {
         sv("line", { x1: PL, x2: PR, y1: Ys(v), y2: Ys(v), stroke: col, "stroke-dasharray": "5 3", "stroke-width": 1.3 }, s3);
         sv("text", TX({ x: PR + 6, y: Ys(v) + 4, fill: col, text: txt }), s3);
       }
-      const nb3 = rs.filter((v) => v >= 3).length, nb2 = rs.filter((v) => v >= 2).length;
-      el("div", { class: "st-note", html: `Σ measured like the card (a ball of 60 µm) at the same x and z, in the slices of the card, above and below. Colors as on the map: <b style="color:var(--w-blue)">3 or more</b>, <b style="color:var(--w-orange)">2 to 3</b>, <b style="color:var(--w-matrix-l)">below 2</b>. Here: ${nb3} of the ${n} slices at 3 or more, ${nb2} at 2 or more.` }, t3);
+      sv("text", TX({ x: (PL + PR) / 2, y: 194, "text-anchor": "middle", fill: "var(--w-muted)", text: "the slice (height above or below the card)" }), s3);
+      // the verdict, once the five are opened
+      if (seen.size < n) {
+        el("div", { class: "st-note", html: `Open the ${n - seen.size} slice${n - seen.size > 1 ? "s" : ""} still marked <b>?</b> (the arrows, or a click on a bar), then judge the card.` }, t3);
+      } else {
+        const clast = rs[mid - 1] >= 2 && rs[mid] >= 2 && rs[mid + 1] >= 2;
+        const vbox = el("div", { class: "dt-verdict" }, t3);
+        el("span", { html: `<b>Your verdict on card ${s + 1}:</b> ` }, vbox);
+        const said = VERDICT[s];
+        for (const [key, txt] of [["clast", "a clast: bright in the slices around it"], ["speck", "a speck of noise: it falls back on one side"]]) {
+          const b = el("button", { class: "nt-b" + (said === key ? " on" : ""), text: txt }, vbox);
+          b.onclick = () => { VERDICT[s] = key; drawDetail(); };
+        }
+        if (said) {
+          const ok = (said === "clast") === clast;
+          const why = clast ? `the slice of the card and the slices just above and below all read 2 or more (${rs[mid - 1].toFixed(1)}, ${rs[mid].toFixed(1)}, ${rs[mid + 1].toFixed(1)}): a grain at least ${Math.round(2 * dy * 1000)} µm high` : `at least one of the slices just above or below falls below 2 (${rs[mid - 1].toFixed(1)}, ${rs[mid].toFixed(1)}, ${rs[mid + 1].toFixed(1)}): what is bright in one slice only is noise, or a grain too small to drill`;
+          el("div", { class: "twq-fb " + (ok ? "twq-ok" : "twq-no"), html: (ok ? "<b>Right:</b> " : "<b>Look again:</b> ") + why + "." + (ok && clast ? " A good target, if its neighbors agree." : "") }, t3);
+        }
+      }
     }
     // the neighbors
     const nb = cs.map((q, i) => [i, Math.hypot(q.x - k.x, q.y - k.y, q.z - k.z), q.sigma / q.matrix]).filter(([i, d, r]) => i !== s && d <= 1.0 && r >= 2);

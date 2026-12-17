@@ -810,3 +810,9 @@ html[data-theme="dark"] {
 .vx-dup { font-size: 13px; color: var(--w-red); max-width: 360px; }
 @keyframes vxflash { 0%, 60% { box-shadow: 0 0 0 3px var(--w-red); } 100% { box-shadow: none; } }
 .vx-card.vx-flash { animation: vxflash 1.6s ease-out; }
+/* the slices around a card, walked through (odin_drill.js, her request of 2026-12-17) */
+.dt-walk { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 6px 0; }
+.dt-slice { width: 250px; max-width: 250px; margin: 0 !important; }
+.dt-wside { display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; line-height: 1.5; }
+.dt-nav { display: flex; gap: 8px; flex-wrap: wrap; }
+.dt-verdict { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 4px; }

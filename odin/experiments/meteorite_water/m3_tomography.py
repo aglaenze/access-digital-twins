@@ -142,9 +142,9 @@ how bright it is (bright is not yet water: that is the next module). Collect the
 spot (drag it up and down on the vertical slice, right, to find the height where it is brightest) and press
 **＋ Keep as a card**. A card measures the mean $\Sigma$ in a small ball (0.06 mm radius) around the cross, and
 $\Sigma$ of the matrix around it (0.4 to 0.6 mm away, the median: the other grains do not count). Their **ratio**
-compares the spot with the matrix, almost independently of the spectrum of the beam (module 2). Keep 4 to 6 cards:
-start with the grain you followed in part 2 (the dashed pink ring, where the cross starts), then other bright spots, a
-faintly bright one, a dark one. A click on a card brings the cross back to it.
+compares the spot with the matrix, almost independently of the spectrum of the beam (module 2). Keep **the 4 to 6
+brightest spots**: start with the grain you followed in part 2 (the dashed pink ring, where the cross starts), then
+the other brightest ones. A click on a card brings the cross back to it.
 """)
     P.code("M.kit.maja(\"We need the <b>candidates</b>: every bright spot of the piece, where it is and how bright. Keep each one as a card; whether it is water, we will ask you next.\", \"The Mars team\")")
     P.code("M.kit.explorer_when_ready(M, measure=True, mark=\"grain\", cards=True)")

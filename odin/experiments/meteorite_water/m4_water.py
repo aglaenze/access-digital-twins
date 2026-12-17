@@ -15,8 +15,8 @@ M.kit.maja("Three steps. Lay your cards on what the rock could hold. Understand 
     P.md(r"""
 ## 1. Your cards and the suspects
 
-[[m3: Your cards (module 3) hold the bright spots of your tomography || Maja's cards hold three bright spots of her
-tomography of this piece, then, for comparison, a faintly bright grain and a dark one]]: where they are, their $\Sigma$ and their **ratio** to
+[[m3: Your cards (module 3) hold the bright spots of your tomography || Maja's cards hold the six brightest spots of her
+tomography of this piece]]: where they are, their $\Sigma$ and their **ratio** to
 the matrix around them.
 
 Naver *et al.* computed $\Sigma$ of every mineral of NWA 7034 from its composition (their Table S1). On the ruler, each

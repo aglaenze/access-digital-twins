@@ -228,7 +228,7 @@ function render({ model, el: root }) {
       `<span class="bp-h">Your points of matrix · ${cs.length}</span>` + (cs.length ? (sd != null ? `<span class="vx-sd">their scatter: <b>σ = ${sd.toFixed(2)} cm⁻¹</b> per voxel</span>` : "") :
         `<span class="st-note">Put the cross on plain matrix, away from any grain, and press <b>＋ Add this point of matrix</b>: it reads Σ in that one voxel. Collect 5.</span>`) :
       `<span class="bp-h">Your cards · ${cs.length}</span>` +
-      (cs.length ? "" : `<span class="st-note">Put the cross on a grain and press <b>＋ Keep as a card</b>: it measures Σ there and keeps it. Collect 4 to 6.</span>`);
+      (cs.length ? "" : `<span class="st-note">Put the cross on a grain and press <b>＋ Keep as a card</b>: it measures Σ there and keeps it. Collect the 4 to 6 brightest.</span>`);
     if (cs.length) { const clr = el("button", { class: "vx-clr", text: "Remove all" }, head); clr.onclick = () => act({ kind: "clear" }); }
     const row = el("div", { class: "vx-cards" }, shelf);
     cs.forEach((k, i) => {

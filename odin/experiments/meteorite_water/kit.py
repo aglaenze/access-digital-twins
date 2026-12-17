@@ -1315,6 +1315,17 @@ def game_hunt(M):
                 r0 = max(0.06, float(rec.pixel))
                 k["check"] = [round(float(rec.value(k["x"], k["y"] + j * dy, k["z"], r0)), 4) for j in (-2, -1, 0, 1, 2)]
                 k["check_dy"] = round(dy, 4)
+                # the five slices themselves, around the card (her request of 2026-12-17: the student walks through
+                # them), one color scale for the five
+                half = 0.25
+                sx = np.where(np.abs(rec.mm - k["x"]) <= half)[0]
+                sz = np.where(np.abs(rec.mm - k["z"]) <= half)[0]
+                Xc, Zc = np.meshgrid(rec.mm[sx], rec.mm[sz])
+                crops = [rec._bp([rec._row(k["y"] + j * dy)], Xc.ravel(), Zc.ravel()).reshape(len(sz), len(sx))
+                         for j in (-2, -1, 0, 1, 2)]
+                vm = float(np.ceil(2 * max(2.0, max(float(np.percentile(cr, 99.5)) for cr in crops))) / 2)
+                k["check_png"] = [base64.b64encode(_png(cr, "magma", 0, vm)).decode() for cr in crops]
+                k["check_half"], k["check_vmax"] = half, vm
                 cs[i] = k
                 M._save_state(game_cards=cs)
                 refresh()
@@ -2939,17 +2950,16 @@ def _cards(M):
 
 
 # what module 3 asks of the student, done by Maja (her remark of 2026-12-15: her cards must follow that instruction):
-# bright spots, then a faintly bright one and a dark one, for comparison (the cards say so)
-MAJA_SPOTS = [("H-rich region 1", "a large bright grain"), ("H-rich region 2", "a bright grain"),
-              ("H-rich region 3", "a small bright grain"), ("Fe-Ti oxide", "a faintly bright grain"),
-              ("plagioclase", "a dark grain")]
-MAJA_COMPARE = ("a faintly bright grain", "a dark grain")
+# the brightest spots only (her remark of 2026-12-17: 6 among the brightest, not 3 bright ones and 3 for comparison)
+MAJA_N = 6
+MAJA_LABELS = [f"bright spot {i + 1}" for i in range(MAJA_N)]
+MAJA_COMPARE = ()
 
 
 def _maja_current(cs):
     """False for Maja's cards saved before 2026-12-15 (a speck and plain matrix): they are made again."""
     return not cs or not all(c.get("who") == "Maja" for c in cs) or \
-        [c.get("label") for c in cs] == [lab for _, lab in MAJA_SPOTS]
+        [c.get("label") for c in cs] == MAJA_LABELS
 
 
 def maja_cards(M, blur_mm=0.15):
@@ -2964,26 +2974,27 @@ def maja_cards(M, blur_mm=0.15):
     spectrum = probe.camera_spectrum()
     mats = sl.material_cfgs(M.spec)
     s_m = tomo.effective_sigma(mats["matrix"], spectrum)
-    bodies = {}
+    # every H-rich body, as bright as the blur leaves it; Maja keeps the brightest (MAJA_N)
+    eff = {}
+    spots = []
     for b, _, _ in sl.SceneSample(M.spec).scene.walk():
-        c, r = b.shape.bounding_sphere()
         n = getattr(b, "material", None)
-        if n not in bodies or r > bodies[n][1]:
-            bodies[n] = ([float(x) for x in c], float(r), b.shape)
+        if not (n or "").startswith("H-rich") or n not in mats:
+            continue
+        c, r = b.shape.bounding_sphere()
+        if n not in eff:
+            eff[n] = tomo.effective_sigma(mats[n], spectrum)
+        d = _grain_size(b.shape)
+        keep = 1 - 2 ** (-(d / blur_mm) ** 2)
+        spots.append(([float(x) for x in c], s_m + (eff[n] - s_m) * keep, d))
+    # the brightest first; as bright (within 0.05 cm⁻¹), the largest first: the three large clasts of Naver et al.
+    spots.sort(key=lambda p: (-round(p[1] / 0.05), -p[2]))
     rng = np.random.default_rng(20261210)
     out = []
-    for name, label in MAJA_SPOTS:
-        if name == "matrix":
-            pos, s = [2.0, -2.0, -0.3], s_m
-        elif name in bodies and name in mats:
-            (pos, r, shape) = bodies[name]
-            keep = 1 - 2 ** (-(_grain_size(shape) / blur_mm) ** 2)
-            s = s_m + (tomo.effective_sigma(mats[name], spectrum) - s_m) * keep
-        else:
-            continue
+    for k, (pos, s, _) in enumerate(spots[:MAJA_N]):
         mx = s_m * (1 + rng.normal(0, 0.03))
         out.append(dict(x=round(pos[0], 2), y=round(pos[1], 2), z=round(pos[2], 2), sigma=round(s * (1 + rng.normal(0, 0.03)), 3),
-                        matrix=round(mx, 3), who="Maja", label=label))
+                        matrix=round(mx, 3), who="Maja", label=MAJA_LABELS[k]))
     return out
 
 
@@ -3003,8 +3014,7 @@ def grain_cards(M):
         M._save_state(cards=cs)
     if cs and all(c.get("who") == "Maja" for c in cs):
         maja(M.renumber("You have not collected cards in module 3: here are mine, from my tomography of this piece. "
-                        "Three bright spots, then, for comparison, a faintly bright grain and a dark "
-                        "one. A ball of 0.06 mm "
+                        f"The {MAJA_N} brightest spots I found. A ball of 0.06 mm "
                         "radius on each spot, the matrix 0.4 to 0.6 mm around it."))
     if not cs:
         display(HTML(M.renumber("<div style='padding:10px 14px;border-radius:10px;background:#FFF6DB;border:1px solid #E8C766'>"
