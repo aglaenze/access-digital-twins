@@ -1837,15 +1837,24 @@ def criteria_lab(M, title="Your limits"):
             a0.set_title(f"The rock: grains of {1000 * GRAIN_MM:.0f} µm, {100 * GRAIN_C:.0f} % darker")
             a1.imshow(img, **kw)
             a1.set_title(f"What your camera sees ({blur.value} µm, {pix.value} µm, {noise.value:.2f} %)", fontsize=10.5)
-            for a in (a0, a1):
-                a.set(xticks=[], yticks=[])
-                a.plot([0.05, 0.05 + GRAIN_MM], [0.05, 0.05], color="tab:cyan", lw=3)
-            a0.text(0.05, 0.08, f"{1000 * GRAIN_MM:.0f} µm", color="tab:cyan", fontsize=9)
             row = int(np.argmin(np.abs((np.arange(m) + 0.5) * k * step - grains[0][1])))
             xs = (np.arange(m) + 0.5) * k * step
+            # every axis titled, and the line of the profile drawn on both images (her remarks of 2026-12-18); on
+            # the camera, the row of pixels that holds the line is the one read
+            import matplotlib.patheffects as pe
+            yl = grains[0][1]
+            a1.axhspan(row * k * step, (row + 1) * k * step, color="#F2C200", alpha=0.22, lw=0)
+            for a in (a0, a1):
+                a.set_xlabel("x, across the beam (mm)")
+                a.set_ylabel("y, up (mm)")
+                a.axhline(yl, color="#F2C200", lw=1.8, ls="--")
+                a.text(0.6, yl + 0.03, "line of the profile" if a is a0 else "the row of pixels on the line",
+                       color="#F2C200", fontsize=8.5, ha="center", va="bottom", fontweight="bold",
+                       path_effects=[pe.withStroke(linewidth=2.2, foreground="#333")])
             a2.plot(x, truth_[int(grains[0][1] / step)], color="#8A97A3", lw=1.5, label="the rock")
             a2.step(xs, img[row], where="mid", color="#C0392B", lw=1.5, label="your camera")
-            a2.set(ylim=(1 - 3 * GRAIN_C, 1 + 2 * GRAIN_C), xlabel="mm", title="Along a line through a grain")
+            a2.set(ylim=(1 - 3 * GRAIN_C, 1 + 2 * GRAIN_C), xlabel="x, across the beam (mm)",
+                   ylabel="transmission\n(1 = the rock around)", title="Along the yellow dashed line")
             a2.legend(frameon=False, fontsize=9, loc="lower right")
             for sp in ("top", "right"):
                 a2.spines[sp].set_visible(False)
