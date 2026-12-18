@@ -8,6 +8,8 @@ Repository: https://github.com/aglaenze/access-digital-twins (public).
 **Students**: install Podman Desktop and the app **ESS digital twins** (installers: https://github.com/aglaenze/access-digital-twins/releases/tag/app-latest),
 then open it: sign in, choose an exercise ([TUTORIAL.md](TUTORIAL.md), first section). **New here otherwise? Start with [TUTORIAL.md](TUTORIAL.md)**
 (installation, then your first measurement in each of the three ways described below).
+**Working on the code or the app with us? [DEVELOPERS.md](DEVELOPERS.md)** (clone outside OneDrive, the `mcstas`
+environment, the models, the app from your clone, push access, troubleshooting).
 
 **The app** ([app/](app/README.md), Electron, 2026-11-06): a real application window. The student signs in (name,
 email, password; accounts on the computer), chooses an exercise in the catalogue (with their progress), works in tabs
@@ -55,6 +57,7 @@ the control room of one instrument at ESS.
 ```
 twin/
 ├── README.md            this file
+├── DEVELOPERS.md        developer setup: clone, environment, the app from the repository, troubleshooting
 ├── INTEGRATION.md       how the twins use the ESS software (NICOS, Kafka, EFU, EPICS, file-writer, esslivedata, scipp)
 ├── kafka/ efu/ epics/ filewriter/ livedata/   the layers of the ESS data chain, each with its README
 ├── twin_server.py       server: one virtual instrument in its own process, driven over HTTP (local)

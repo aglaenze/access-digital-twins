@@ -1,7 +1,7 @@
 # Conda environment of the twins for a native installation on Windows (see ../TUTORIAL.md, route B).
 # Same versions as environment-mcstas.yml (the container); on Windows, McStas compiles with Visual Studio
 # (install "Build Tools for Visual Studio", workload "Desktop development with C++") and runs in parallel with MS-MPI.
-name: twins
+name: mcstas
 channels:
   - conda-forge
   - nodefaults

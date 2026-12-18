@@ -34,9 +34,9 @@ Expect: 20–60 min for the installation (mostly downloads), a few minutes per m
 
 ## Students: the app (nothing else to read)
 
-1. Install **Podman Desktop** (https://podman-desktop.io, free) and start it once: it sets itself up. The app runs the
-   instruments in it. Windows 10 (version 2004 or later, 64-bit) and Windows 11 both work: Podman runs in WSL 2,
-   which Podman Desktop offers to install (accept, then restart the computer).
+1. Install **Podman** (free): the app runs the instruments in it. **Windows**: follow "Podman on Windows" just below
+   (15 min, one restart). **macOS**: install Podman Desktop (https://podman-desktop.io), open it and follow its setup
+   until it says *Podman is running*. **Linux**: the package `podman` of your distribution.
 2. Download the app for your computer from https://github.com/aglaenze/access-digital-twins/releases/tag/app-latest:
    **Windows** the `.exe`, **macOS** the `.dmg` (`arm64` for Apple Silicon M1–M4, `x64` for Intel), **Linux** the
    `.AppImage`. Install it (Windows: double-click; it installs for you only, no administrator rights; macOS: drag it
@@ -56,8 +56,37 @@ What you see depends on your level. **BSc**: guided pages, no code, no NICOS. **
 in NICOS (button *Open NICOS* in the notebook), then you analyze. **Beamtime** and **free beamtime**: your
 proposal, your sample (the sample builder), NICOS and your analysis, all from the starter notebook.
 
+### Podman on Windows
+
+Podman runs Linux in **WSL 2** (the Windows Subsystem for Linux). Most failures come from WSL missing or not
+finished, so install it first, by itself. Windows 10 (version 2004 or later) or 11, 64-bit; ~20 GB free on `C:`.
+
+1. **WSL**: open **PowerShell as administrator** (Start menu, type *PowerShell*, right click > *Run as
+   administrator*) and type:
+   ```
+   wsl --install --no-distribution
+   ```
+   then **restart the computer** (needed, even if it does not ask). After the restart, in a normal PowerShell,
+   `wsl --status` must answer without error (if it says to update: `wsl --update`).
+   - "Virtualization is not enabled" or error `0x80370102`: virtualization is off in the firmware of the computer
+     (BIOS/UEFI: *Intel VT-x* or *AMD-V*/*SVM*). On a computer managed by a university, ask the IT department to
+     enable it and WSL; on your own computer, enable it in the BIOS.
+   - "access denied" without administrator rights: the IT department must install WSL for you.
+2. **Podman**: install Podman Desktop from https://podman-desktop.io (Windows installer), open it, and accept what
+   its dashboard proposes: install Podman, then **create the Podman machine** (default settings, WSL). Wait until the
+   dashboard says *Podman is running*.
+3. **Check**, in a **new** PowerShell (a new one: the old ones do not know the new program):
+   ```
+   podman run --rm quay.io/podman/hello
+   ```
+   It must print a seal and "Hello Podman World". If `podman` "is not recognized", sign out of Windows and in again.
+
+Then open the app (step 2 above). If the app still says Podman is needed or does not run: open Podman Desktop, check
+that the machine is started (*Settings > Resources*, *Start*), then open the app again.
+
 The rest of this guide is for teachers and for students who want to go further (console, scripts, local installation).
-Teachers with the local installation (route B, Windows) run the app from the repository: `twin/app/README.md`.
+**Colleagues who work on the code or the app**: [DEVELOPERS.md](DEVELOPERS.md) (clone, environment, the app from the
+repository).
 
 ---
 
@@ -65,7 +94,7 @@ Teachers with the local installation (route B, Windows) run the app from the rep
 
 | | Route A: container (recommended) | Route B: local installation |
 |---|---|---|
-| For | everyone (Windows, macOS, Linux) | Windows users who want to change the code |
+| For | everyone (Windows, macOS, Linux) | Windows users who want to change the code (step by step: [DEVELOPERS.md](DEVELOPERS.md)) |
 | You install | Podman Desktop (free) or Docker Desktop | Miniforge, Git, Visual Studio Build Tools, NICOS (optional) |
 | Disk space | ~10 GB | ~10 GB |
 | Ways to use the twin | catalogue, web pages, console, NICOS with its window (in the browser) | web pages, console, NICOS (with its window) |
@@ -79,10 +108,10 @@ your computer.
 **The shortest way** is the app (section "Students: the app" above). The steps below start the container by hand,
 with JupyterLab and all the files (for teachers, and for the console and script ways of parts 3–4).
 
-1. **Install Podman Desktop** (https://podman-desktop.io, free) or **Docker Desktop**
-   (https://www.docker.com/products/docker-desktop/; paid for large organizations) — install, restart if asked, then
-   start it and wait until its engine runs. (On Windows it may ask to enable WSL 2: accept.) With Podman, type
-   `podman` instead of `docker` in the commands below. Macs with Apple Silicon (M1–M4) get an image made for them.
+1. **Install Podman** (Windows: "Podman on Windows" above; macOS: Podman Desktop, https://podman-desktop.io) or
+   **Docker Desktop** (https://www.docker.com/products/docker-desktop/; paid for large organizations) and wait until
+   its engine runs. With Podman, type `podman` instead of `docker` in the commands below. Macs with Apple Silicon
+   (M1–M4) get an image made for them.
 2. **Open a terminal**: on Windows "PowerShell", on macOS "Terminal".
 3. **Download the image** (a few GB, a few minutes):
    ```
@@ -114,6 +143,10 @@ repeated). To start from scratch: `docker rm twin`, then step 4 again.
 
 ### Route B — local installation (Windows)
 
+Colleagues who will change the code: follow [DEVELOPERS.md](DEVELOPERS.md) instead (the same steps in PowerShell,
+the app from the repository, push access, troubleshooting). Whatever you do, **do not clone into OneDrive or a folder
+with spaces**: McStas fails there and OneDrive breaks git.
+
 1. **Install the tools** (once):
    - Miniforge (Python and conda): https://conda-forge.org/download/ — installer for Windows, default options;
    - Git: https://git-scm.com/download/win — default options;
@@ -129,9 +162,9 @@ repeated). To start from scratch: `docker rm twin`, then step 4 again.
 4. **Create the Python environment** (~10 min, ~5 GB):
    ```
    conda env create -f container\environment-windows.yml
-   conda activate twins
+   conda activate mcstas
    ```
-   From now on, every time you open a new Miniforge Prompt: `conda activate twins` and
+   From now on, every time you open a new Miniforge Prompt: `conda activate mcstas` and
    `cd %USERPROFILE%\access-digital-twins`.
 5. **Install the official McStas model of ODIN** (from the ESS):
    ```
@@ -189,7 +222,7 @@ result); the following ones take a few seconds.
 You need **two terminals**: one is the instrument, the other is your control station.
 
 - Route A: in JupyterLab, *File → New → Terminal*, twice.
-- Route B: two Miniforge Prompts, each with `conda activate twins` and `cd %USERPROFILE%\access-digital-twins`.
+- Route B: two Miniforge Prompts, each with `conda activate mcstas` and `cd %USERPROFILE%\access-digital-twins`.
 
 **Terminal 1 — start the instrument:**
 ```
@@ -370,6 +403,7 @@ Not started yet: their official McStas models are not yet available to the proje
 | `The container name "/twin" is already in use` | `docker start -ai twin` (to continue) or `docker rm twin` (to start over) |
 | the first count takes minutes | normal the first time in each configuration (McStas simulation, then cached) |
 | `upstream part missing` | the beamline simulations were not downloaded: `python container/fetch_fronts.py` |
+| `podman` "is not recognized" / the app says Podman does not run (Windows) | "Podman on Windows" (top of this guide): WSL first, then the Podman machine started |
 | `McStas compilation failed` (route B) | Visual Studio Build Tools with "Desktop development with C++" missing |
 | `no answer from the instrument` (console) | terminal 1 (`twin_server.py`) is not running |
 | NICOS login refused | user `student`, password `student` |
