@@ -1008,9 +1008,12 @@ GAME_T_OPEN = 1200.0                # s: the open beam of the night, fixed by Ma
 GAME_L_MM = 6.0                     # mm: rock to scintillator, fixed (the piece must turn: radius 4.1 mm + 1 mm)
 GAME_ANGLES = (10, 15, 20, 30, 45, 60, 90)
 GAME_EXPOSURES = (30, 60, 120, 180, 300, 450, 600, 900)
-WALL_S = {128: 0.7, 256: 0.8, 512: 1.0}       # s to compute one image (measured 2026-12-17 on piece B: 0.6 s at 128 px,
-WALL_SETUP_S = 40.0                           # 0.8 s at 512 px), and the first images of a piece (its scene, the open
-                                              # beam: 25 + 11 s), for the estimate shown
+# s to compute one image, for the estimate shown: an angle never computed before needs its map of the thickness of
+# every grain (6 s), computed ahead by 4 processes (VirtualOdin.tomography): measured 2026-12-18 on piece B, 45 new
+# angles at 512 px: 1.5 to 2.5 s per image, 95 s in all (0.8 s per image when the maps are already on disk); and
+# the first images of a piece (its scene, the dark, the open beam, the start of the processes: about 65 s)
+WALL_S = {128: 1.6, 256: 1.8, 512: 2.1}
+WALL_SETUP_S = 65.0
 GAME_FIELD_MM = 14.08
 # the noise of the slices, measured on the twin (2026-12-11, work/sttest/noise_run3.py: tomographies of piece B with
 # l = 6 mm and an open beam of 20 min; the scatter of the matrix, median absolute deviation, in three slices, and of

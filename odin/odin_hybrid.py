@@ -304,7 +304,7 @@ def _mapped_transmission(volumes, vols, stage_rot, lam_grid, epss=None, grid=(MA
     return _transmission_from_maps(maps, sigs, n, lam_grid, grid)
 
 
-def scene_transmission(sample, stage_x, stage_rot, lam_grid=np.linspace(0.3, 20.0, 4000), field_half=None):
+def scene_transmission(sample, stage_x, stage_rot, lam_grid=np.linspace(0.3, 20.0, 4000), field_half=None, warm=False):
     """T(x, y, λ) of a samplecraft scene: rays along the beam (lab z) through the grid of the thickness maps, taken
     into the frame of the sample (stage translated by stage_x [m], turned by stage_rot [deg] about y); the exact path
     length of each (material, material around) from the scene (mm), Σ_material − Σ_around applied to it. Maps kept
@@ -314,6 +314,8 @@ def scene_transmission(sample, stage_x, stage_rot, lam_grid=np.linspace(0.3, 20.
     t = np.radians(stage_rot)
     S = np.array([[np.cos(t), 0, np.sin(t)], [0, 1, 0], [-np.sin(t), 0, np.cos(t)]])   # sample -> lab
     if sum(1 for _ in scene.walk()) <= 20:
+        if warm:                                  # (nothing kept on disk for a few bodies)
+            return None
         # a few bodies: the exact path of each neutron (as volumes_transmission does for few volumes)
         sigs = {}
 
@@ -361,6 +363,8 @@ def scene_transmission(sample, stage_x, stage_rot, lam_grid=np.linspace(0.3, 20.
                 maps[key] = arr.astype(np.float32)
         if cached:
             _write_maps(cached, maps)
+    if warm:                                      # warm_scene_map: the maps are on disk, nothing more
+        return None
     sigs = {}
     for key in maps:
         sig = sigma_tot(key[0], lam_grid)

@@ -287,6 +287,14 @@ class Scene:
         def add(k, L):
             out[k] = out.get(k, 0) + L
 
+        def add_at(k, rays, L):
+            # the lengths of a few rays only (a small body crosses few of them): added in place, never as a full array
+            # per body (2026-12-18: with thousands of grains, the full arrays took most of the time of a map)
+            a = out.get(k)
+            if a is None:
+                a = out[k] = np.zeros(n)
+            np.add.at(a, rays, L)
+
         batch = []
 
         def go(bodies, around):
@@ -300,9 +308,10 @@ class Scene:
                 else:
                     rays = index.near(*b.shape.bounding_sphere())
                     if len(rays):
-                        iv = b.shape.intervals(o[rays], d[rays]).put(rays, n)
-                        sets[id(b)] = iv
-                        add((b.material, around), iv.lengths())
+                        sub = b.shape.intervals(o[rays], d[rays])
+                        if has_vox:                      # the voxel bodies need the set itself (below)
+                            sets[id(b)] = sub.put(rays, n)
+                        add_at((b.material, around), rays, sub.lengths())
                 go(b.children, b.material)
             vox = [b for b in bodies if isinstance(b, VoxelBody)]
             if vox:

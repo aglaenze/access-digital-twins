@@ -91,6 +91,19 @@ def field_of(state):
     return (-h, h, -h, h)
 
 
+def warm_scene_map(name, stage_x, stage_rot, fh):
+    """The thickness maps of the built-in sample `name` at one position, computed and written to the cache (a worker
+    process of VirtualOdin.tomography, below). Returns the angle."""
+    smp = SAMPLES.get(name)
+    vols = _operando_volumes(smp, 0.0) if smp else None
+    if vols is not None and hasattr(vols, "scene") and not str(getattr(vols, "key", "")).startswith("mem:"):
+        hy.scene_transmission(vols, stage_x, stage_rot, field_half=fh, warm=True)
+    return stage_rot
+
+
+MAP_WORKERS = 4         # processes computing the maps of the next angles of a tomography (2026-12-18)
+
+
 def field_half(state):
     """Half-width of the field [m] for the thickness maps (None: the 14 mm field, the default grid)."""
     return None if state.get("lens", "zoom") == "zoom" else tw.field_width(state.get("position", 1), "full") / 2
@@ -880,12 +893,44 @@ class VirtualOdin:
         for a in (min(angles), max(angles)):
             self.devices["stage_rot"].check(a)
         files = []
-        for k, a in enumerate(angles):
-            self.move(stage_rot=float(a))
-            files.append(self.camera(t, title=f"{title} rot={float(a):g}", pixels=pixels))
-            if progress is not None:
-                progress(k + 1, len(angles), files[-1])
+        # the maps of a large scene (the meteorite: thousands of grains, 6 s per new angle; her night of 45 projections
+        # took 9 min, 2026-12-18) are computed ahead, in MAP_WORKERS processes: each image waits only for its own map
+        pool, futs = self._warm_maps(angles)
+        try:
+            for k, a in enumerate(angles):
+                if k in futs:
+                    try:
+                        futs[k].result()
+                    except Exception:                    # noqa: BLE001  (the image computes its map itself)
+                        pass
+                self.move(stage_rot=float(a))
+                files.append(self.camera(t, title=f"{title} rot={float(a):g}", pixels=pixels))
+                if progress is not None:
+                    progress(k + 1, len(angles), files[-1])
+        finally:
+            if pool is not None:
+                pool.shutdown(wait=False, cancel_futures=True)
         return files
+
+    def _warm_maps(self, angles):
+        """(pool, {index: future}) computing the maps of the angles not yet on disk, for a built-in scene sample;
+        (None, {}) otherwise (few bodies, a student's own sample, one angle)."""
+        state = self._physical(self.status())
+        name = state.get("sample")
+        smp = SAMPLES.get(name)
+        if MAP_WORKERS < 1 or len(angles) < 3 or not smp or state.get("shutter") != "open":
+            return None, {}
+        vols = _operando_volumes(smp, state.get("cycle_time", 0.0))
+        if not hasattr(vols, "scene") or sum(1 for _ in vols.scene.walk()) <= hy.MAP_CACHE_MIN:
+            return None, {}
+        import concurrent.futures as cf
+        try:
+            pool = cf.ProcessPoolExecutor(max_workers=min(MAP_WORKERS, max(1, (os.cpu_count() or 2) - 2)))
+            futs = {k: pool.submit(warm_scene_map, name, state["stage_x"], float(a), field_half(state))
+                    for k, a in enumerate(angles)}
+        except Exception:                                # noqa: BLE001  (no processes: as before)
+            return None, {}
+        return pool, futs
 
     def _image(self, counts):
         f = self._field
