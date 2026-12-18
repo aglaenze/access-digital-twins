@@ -44,9 +44,11 @@ modules:
     generator: m1_contrast.py
     goal: What a neutron picture shows that an X-ray picture does not.
     learn:
-      - X-rays are stopped by electrons, neutrons by nuclei;
-      - "hydrogen and lithium stop neutrons strongly, many metals let them through;"
-      - "the transmission T = exp(−Σx)."
+      - "Explain why X-rays and neutrons are stopped by different parts of the atom."
+      - "Predict which materials of a sample appear dark or bright in a neutron picture (hydrogen, lithium, metals)."
+      - "Write the transmission of a plate from its thickness and its attenuation coefficient."
+    assess: [[1], [2], [2]]
+    question: "What can a neutron picture show that an X-ray picture cannot?"
     questions: [neutrons or X-rays, water behind iron]
   - id: m2_beamline
     title: "ODIN, from the source to the camera"
@@ -57,9 +59,11 @@ modules:
       Neutrons are stopped by nuclei: they see hydrogen, lithium and water through centimeters of metal (module 1).
     goal: Follow a neutron along ODIN, and see how large the beam is on the sample.
     learn:
-      - "the parts of ODIN: source, choppers, guide, pinhole, two measuring positions, camera;"
-      - 14 pulses per second, 71.4 ms apart;
-      - "the beam on the sample: about 27 cm × 22 cm, even over the camera's field."
+      - "List the parts of ODIN in the order a neutron meets them, and say what each is for."
+      - "Compute the time between two pulses from the repetition rate of the source."
+      - "Estimate whether a sample fits in the beam on the sample position."
+    assess: [[1, 2], [1], [2]]
+    question: "What happens to a neutron between the source and the camera of ODIN, and how large is the beam it lands in?"
     questions: [the next pulse, a large plate]
   - id: m3_pinhole
     title: "The pinhole: sharp or bright?"
@@ -71,8 +75,10 @@ modules:
       on the sample it is about 27 cm wide (module 2).
     goal: How the size of the pinhole sets the sharpness and the brightness of a picture.
     learn:
-      - "blur = l × D / L, and the collimation ratio L/D;"
-      - a smaller pinhole is sharper but lets fewer neutrons through.
+      - "Compute the blur of a picture from the pinhole size and the distances, and the collimation ratio L/D."
+      - "Choose the pinhole size that balances sharpness against counting time."
+    assess: [[1], [2]]
+    question: "Should you open or close the pinhole: a sharp picture or a bright one?"
     questions: [collimation ratio, sharp or bright]
   - id: m4_tof
     title: "Time of flight: the clock that measures the wavelength"
@@ -83,8 +89,10 @@ modules:
       ESS sends 14 pulses per second; the camera stands 60.55 m from the source (module 2).
     goal: How ODIN knows the wavelength of each neutron.
     learn:
-      - "λ [Å] = 3956 / v [m/s];"
-      - the arrival time is proportional to the wavelength.
+      - "Explain why the arrival time at the camera measures the speed of the neutron."
+      - "Convert an arrival time into a wavelength."
+    assess: [[1], [2]]
+    question: "How does ODIN know the wavelength of a neutron it never sees in flight?"
     questions: [arrival time, from the time to the wavelength]
   - id: m5_choppers
     title: "The choppers: keeping the pulses apart, and sharpening them"
@@ -96,9 +104,11 @@ modules:
       and 4).
     goal: What each kind of chopper is for, and the two chopper modes of the twin.
     learn:
-      - band-pass choppers keep one pulse in two (no frame overlap);
-      - "WFM choppers sharpen the wavelength to 0.2-0.8 %, with 7 % of the neutrons;"
-      - "frame-overlap and T0 choppers."
+      - "Explain how band-pass choppers keep the pulses from overlapping."
+      - "Compare the wavelength resolution and the flux of the two chopper modes of the twin."
+      - "Choose the chopper mode a measurement needs."
+    assess: [[1], [2], [3]]
+    question: "Why does ODIN need choppers, and which chopper mode should a measurement use?"
     questions: [one pulse in two, where the wavelength is known best, which mode]
   - id: m6_detection
     title: Detecting the neutrons
@@ -110,10 +120,11 @@ modules:
       time (module 4).
     goal: How a neutron becomes a picture, and what sets the sharpness of the picture.
     learn:
-      - the scintillator, thick or thin;
-      - the lens and the field of view;
-      - "the two cameras: one picture, or every neutron with its time;"
-      - "three blurs that add up: pinhole, screen, pixel."
+      - "Describe how the scintillator, the lens and the camera turn a neutron into a pixel."
+      - "Compare the two cameras: one picture, or every neutron with its time."
+      - "Combine the pinhole, screen and pixel blurs to decide whether a detail is sharp enough."
+    assess: [[1], [1], [2]]
+    question: "How does a neutron become a pixel of a picture, and what sets how sharp the picture is?"
     questions: [a pixel of the full field, sharp enough]
   - id: m7_uses
     title: What ODIN is used for
@@ -125,9 +136,11 @@ modules:
       choppers) (modules 3-6).
     goal: The uses of ODIN, and everything that sets the instrument.
     learn:
-      - "Bragg edges: the crystal and its strain;"
-      - "tomography: the inside in 3D;"
-      - what you choose on ODIN, and what is fixed.
+      - "Explain what a Bragg edge tells about the crystal of a sample."
+      - "Explain why tomography needs pictures taken from many angles."
+      - "List what you choose on ODIN and what is fixed."
+    assess: [[1], [2], [1, 2]]
+    question: "What is ODIN used for, and what can you set on it yourself?"
     questions: [the Bragg edge, one behind the other]
   - id: m8_game
     title: "Game: two shifts on ODIN"
@@ -139,7 +152,9 @@ modules:
       against the neutrons (module 5), the blurs add up (module 6).
     goal: Plan two shifts of beam time for six samples, choosing the pinhole and the chopper mode of each.
     learn:
-      - the blur must not be larger than the details to see;
-      - "the WFM mode only where a strain is measured;"
-      - the fastest setting that answers is the right one.
+      - "Choose a pinhole whose blur is smaller than the details to see."
+      - "Decide which samples need the WFM mode."
+      - "Plan the beam time with the fastest setting that answers each question."
+    assess: [[game], [game], [1]]
+    question: "With two shifts of beam time and six samples, which setting does each sample need?"
     questions: [the score of the game]

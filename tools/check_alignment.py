@@ -28,8 +28,6 @@ def check():
     bad = []
     for p in sorted(glob.glob(os.path.join(ROOT, "*", "experiments", "*", "experiment.yml"))):
         X = yaml.safe_load(open(p, encoding="utf-8"))
-        if X.get("kind") == "presentation":
-            continue
         for m in X["modules"]:
             where = f"{X['id']}/{m['id']}"
             learn, assess, nq = m.get("learn") or [], m.get("assess") or [], len(m.get("questions") or [])
