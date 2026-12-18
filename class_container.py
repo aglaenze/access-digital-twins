@@ -256,6 +256,17 @@ def clear_help(engine, code, student):
     return r.returncode == 0 and r.stdout.decode().strip() == "True"
 
 
+def answer_message(engine, code, student, mid, text):
+    """The teacher's answer to a question of a student ("Ask your teacher"): written in the container too (its file is
+    the one the page reads)."""
+    if not STUDENT_RE.match(student or ""):
+        return False
+    r = _run([engine, "exec", "-w", "/home/mambauser/twin", names(code)["server"], PY, "-c",
+              f"import classes; print(classes.answer_message({code!r}, {student!r}, {int(mid)!r}, {str(text)!r}, here_only=True))"],
+             timeout=60)
+    return r.returncode == 0 and r.stdout.decode().strip() == "True"
+
+
 # --------------------------------------------------------------------------- NICOS for one or two students
 DESKS = "/tmp/desks"                               # in the class container (nicos_spawner.py, host backend)
 ALIVE = {}                                         # code -> {student: {host, instrument}}

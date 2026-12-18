@@ -77,12 +77,14 @@
 .hut:hover { transform: translate(-50%, calc(-50% - 2px)); }
 .hut b { font-family: var(--head); font-size: 26px; line-height: 1; }
 .hut span { font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+.av .emo { font-size: 28px; line-height: 1; }   /* an instrument scientist's icon chosen by the teacher */
+.hut .acr { font-size: 10.5px; line-height: 1.25; opacity: .75; margin: 2px 0 3px; white-space: normal; }   /* what the name stands for */
 .hut.on { background: #1B1F24; color: #F7F8F4; border-color: var(--beam); box-shadow: 5px 5px 0 var(--beam); }
 :root[data-theme="dark"] .hut.on { background: #1F2A22; }
 .hall.compact .hut { min-width: 0; padding: 6px 10px; box-shadow: 3px 3px 0 var(--strong); }
 .hall.compact .hut.on { box-shadow: 3px 3px 0 var(--beam); }
 .hall.compact .hut b { font-size: 19px; }
-.hall.compact .hut span { display: none; }
+.hall.compact .hut span, .hall.compact .hut .acr { display: none; }
 .hall.compact .later { font-size: 10px; padding: 1px 5px; }
 .hall .later { position: absolute; transform: translate(-50%, -50%); font-family: var(--mono); font-size: 11px; color: var(--muted);
   background: var(--panel); border: 1px solid var(--grey-line); padding: 2px 7px; border-radius: 3px; white-space: nowrap; }

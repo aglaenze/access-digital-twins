@@ -183,6 +183,23 @@ table.live tr.help td { background: #FFF4D6; }
 table.live tr.help td:first-child { box-shadow: 4px 0 0 #F2C230 inset; font-weight: 600; }
 :root[data-theme="dark"] table.live tr.help td { background: #2A2410; }
 .help-calls { display: flex; flex-direction: column; gap: 8px; }
+/* the instrument scientists of a class (Prepare a class, step 3) */
+.nc-sci-row { display: grid; grid-template-columns: 44px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 150px); gap: 6px; align-items: center; margin-top: 6px; }
+.nc-sci-row input, .nc-sci-row select { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 8px; font: inherit; font-size: 14px;
+  border-radius: 6px; border: 1px solid var(--line, #C9CDD2); background: var(--card, #fff); color: inherit; }
+/* "Ask your teacher": the questions and comments of the students, anonymous (classes.js renderAsks) */
+#cls-asks { display: flex; flex-direction: column; gap: 10px; }
+.ask-item { border: 1px solid var(--line, #D5D8DC); border-left: 4px solid #D9A21B; border-radius: 8px; padding: 10px 12px; }
+.ask-item.done { border-left-color: #1E7B4E; opacity: .85; }
+.ask-item .ai-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 12.5px; }
+.ask-item .ai-kind { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 11.5px; }
+.ask-item .ai-page { opacity: .75; }
+.ask-item blockquote { margin: 6px 0; padding-left: 8px; border-left: 3px solid #D9A21B; font-style: italic; }
+.ask-item .ai-text { margin: 6px 0; white-space: pre-wrap; }
+.ask-item .ai-ans { margin: 6px 0; white-space: pre-wrap; color: #1E7B4E; }
+:root[data-theme="dark"] .ask-item .ai-ans { color: #7FD3A4; }
+.ask-item .ai-form { display: flex; gap: 8px; align-items: flex-end; }
+.ask-item .ai-form textarea { flex: 1; font: inherit; padding: 6px 8px; border-radius: 6px; }
 .help-calls:empty { display: none; }
 .help-call { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 10px;
   background: #FFF4D6; border: 1.5px solid #F2C230; font-size: 14px; animation: hc 1.6s ease-in-out infinite; }

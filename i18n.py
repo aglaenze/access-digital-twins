@@ -208,7 +208,7 @@ def install():
     if _installed:
         return
     _installed = True
-    if lang() == DEFAULT:
+    if lang() == DEFAULT and not names():
         return
     try:
         import IPython.display as D
@@ -237,8 +237,50 @@ def browser_widget(code=None):
         _esm = pathlib.Path(ROOT) / "i18n.js"
         lang = tl.Unicode("en").tag(sync=True)
         catalog = tl.Dict().tag(sync=True)
+        names = tl.List().tag(sync=True)
     code = code or lang()
-    return I18n(lang=code, catalog=entries(code, _all_domains(code)))
+    return I18n(lang=code, catalog=entries(code, _all_domains(code)) if code != DEFAULT else {}, names=names())
+
+
+# the instrument scientists of the story, renamed by the teacher of a class (classes.py, settings "scientist", her
+# request of 2026-12-18): their name replaced in every text of the pages (the browser translator, i18n.js)
+CHARACTERS = {"odin": ("Maja Holm", "Maja"), "loki": ("Tomas Berg", "Tomas")}
+
+
+def face(instrument, default):
+    """The face of an instrument scientist in the pages (the kits' message cards): the icon the teacher of the class chose
+    for them (classes._scientist), or the default (Maja's drawn portrait). Renamed with the portrait kept: the initials,
+    as the catalogue does (the portrait is Maja's)."""
+    import html
+    try:
+        import classes
+        o = (classes.setting("scientist") or {}).get(instrument) or {}
+    except Exception:
+        o = {}
+    icon = o.get("icon") or "portrait"
+    if icon == "portrait" and not o.get("name"):
+        return default
+    if icon not in ("portrait", "initials"):
+        return f'<span style="font-size:40px;line-height:58px;display:inline-block;width:58px;text-align:center">{html.escape(icon)}</span>'
+    ws = [w for w in (o.get("name") or "?").split() if w.rstrip(".").lower() not in ("dr", "prof", "professor", "mr", "ms", "mrs")] or ["?"]
+    ini = (ws[0][0] + (ws[-1][0] if len(ws) > 1 else "")).upper()           # Dr Anne Smith: AS
+    return (f'<svg width="58" height="58" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#1B5E9A"/>'
+            f'<text x="32" y="40" text-anchor="middle" font-size="22" font-family="sans-serif" fill="#fff">{html.escape(ini)}</text></svg>')
+
+
+def names():
+    """[[from, to], ...]: the full name first, then the short one; [] when the class keeps the characters."""
+    try:
+        import classes
+        sc = classes.setting("scientist") or {}
+    except Exception:
+        sc = {}
+    out = []
+    for k, (full, short) in CHARACTERS.items():
+        o = sc.get(k) or {}
+        if o.get("name"):
+            out += [[full, o["name"]], [short, o.get("short") or o["name"]]]
+    return out
 
 
 def label(code):

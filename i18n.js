@@ -14,7 +14,22 @@
   var NUM = /([-−]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)(?![\d⟧])/g;
   var TOK = /⟦(img\d+|\d+|[a-z])⟧/g;
   var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, CODE: 1, PRE: 1, "MJX-CONTAINER": 1, MATH: 1, KBD: 1 };
-  var S = { lang: "en", plain: {}, pats: [], first: {}, done: new WeakMap(), obs: null, cache: new Map(), undo: [] };
+  var S = { lang: "en", plain: {}, pats: [], first: {}, done: new WeakMap(), obs: null, cache: new Map(), undo: [], names: [] };
+  // the instrument scientists renamed by the teacher of a class (classes.py settings "scientist", her request of
+  // 2026-12-18): [[from, to], ...], e.g. ["Maja Holm", "Anne Smith"], ["Maja", "Anne"]; applied in every language,
+  // English too, after the translation
+  function active() { return S.lang !== "en" || S.names.length > 0; }
+  function persona(s) {
+    for (var i = 0; i < S.names.length; i++) s = s.replace(S.names[i][0], S.names[i][1]);
+    return s;
+  }
+  function tr(text) {
+    if (!text) return null;
+    var r = S.lang === "en" ? null : tr0(text);
+    if (!S.names.length) return r;
+    var p = persona(r === null ? text : r);
+    return p === text ? null : p;
+  }
 
   function keyOf(s) {
     var nums = [];
@@ -53,7 +68,7 @@
     });
   }
 
-  function tr(text) {
+  function tr0(text) {
     if (S.lang === "en" || !text) return null;
     var s = text.trim();
     if (!s || !/[A-Za-z]{2}/.test(s)) return null;
@@ -108,7 +123,7 @@
     }
   }
   function walk(rootNode) {
-    if (!rootNode || S.lang === "en") return;
+    if (!rootNode || !active()) return;
     if (rootNode.nodeType === 3) { if (!skipped(rootNode)) textNode(rootNode); return; }
     if (rootNode.nodeType !== 1 && rootNode.nodeType !== 11) return;
     if (rootNode.nodeType === 1) { if (skipped(rootNode)) return; element(rootNode); }
@@ -168,15 +183,19 @@
       var u = S.undo[i];
       try { if (u[1]) u[0].setAttribute(u[1], u[2]); else u[0].nodeValue = u[2]; } catch (e) { /* gone */ }
     }
-    S.undo = []; S.done = new WeakMap(); load("en", {});
+    S.undo = []; S.done = new WeakMap(); load("en", {}); S.names = [];
     root.TwinI18n.lang = "en";
   }
 
-  function start(lang, cat) {
-    if (S.lang !== "en") stop();
+  function start(lang, cat, names) {
+    if (active()) stop();
     load(lang, cat);
+    S.names = (names || []).filter(function (n) { return n && n[0] && n[1] && n[0] !== n[1]; }).map(function (n) {
+      return [new RegExp("\\b" + esc(n[0]) + "\\b", "g"), n[1]];
+    });
+    S.cache.clear();
     root.TwinI18n.lang = S.lang;
-    if (S.lang === "en") return;
+    if (!active()) return;
     try { document.documentElement.lang = S.lang; } catch (e) { /* */ }
     patchCanvas();
     walk(document.body);
@@ -190,7 +209,7 @@
 // as the anywidget of a page (i18n.py: browser_widget)
 function render({ model, el }) {
   el.style.display = "none";
-  const go = () => window.TwinI18n.start(model.get("lang"), model.get("catalog"));
+  const go = () => window.TwinI18n.start(model.get("lang"), model.get("catalog"), model.get("names") || []);
   go();
   model.on("change:catalog", go);
 }

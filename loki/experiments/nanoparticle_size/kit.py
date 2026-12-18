@@ -528,7 +528,11 @@ html[data-theme="dark"] .ch-b, html[data-theme="dark"] .ch-b b, html[data-theme=
 def tomas_html(text, who="Tomas"):
     c = CHARACTERS.get(who) or dict(name=who, role="", face=_FACE.format(bg="#EEE", shirt="#888", hair="#555"),
                                     color="#555")
-    return (CHAR_CSS + f"<div class='ch'><div class='ch-av'>{c['face']}</div><div class='ch-b'>"
+    face = c["face"]
+    if who == "Tomas":                       # the icon the teacher of a class chose for him, if any (i18n.face)
+        import i18n
+        face = i18n.face("loki", face)
+    return (CHAR_CSS + f"<div class='ch'><div class='ch-av'>{face}</div><div class='ch-b'>"
             f"<div class='ch-n' style='color:{c['color']}'>{c['name']}<span>{c['role']}</span></div>"
             f"<div>{text}</div></div></div>")
 

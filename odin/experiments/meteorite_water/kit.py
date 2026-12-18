@@ -2348,9 +2348,9 @@ _MARS = ('<svg viewBox="0 0 64 64" width="58" height="58"><circle cx="32" cy="32
 CHARACTERS = {
     # Maja: the same portrait as in the catalogue of the app (her request of 2026-12-10), app/shell/maja.svg
     "Maja": dict(name="Maja Holm", role="instrument scientist of ODIN, your mentor",
-                 face=open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "app", "shell",
+                 face=__import__("i18n").face("odin", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "app", "shell",
                                         "maja.svg"), encoding="utf-8").read().strip()
-                 .replace("<svg ", '<svg width="58" height="58" ', 1), color="#1B5E9A"),
+                 .replace("<svg ", '<svg width="58" height="58" ', 1)), color="#1B5E9A"),
     "The Mars team": dict(name="The Mars team", role="planetary scientists, your client", face=_MARS, color="#C1440E"),
     "The referee": dict(name="The referee", role="anonymous reviewer of the paper of the Mars team",
                         face=_FACE.format(bg="#EDE7F6", shirt="#5B4B8A", hair="#4A4A4A"), color="#5B4B8A"),

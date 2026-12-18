@@ -63,6 +63,13 @@
     loki: { port: "N7", angle: 66, length: 23.5 },
     bifrost: { port: "W4", angle: 132.7, length: 162 },
   };
+  // what the names stand for (her request of 2026-12-18): ess.eu for LoKI ("Low-K Instrument", k for the scattering
+  // angle; also a nod to the Norse god), PSI and the ODIN proposal for ODIN; BIFROST is a name, not an acronym
+  var ACRONYM = {
+    odin: "Optical and Diffraction Imaging with Neutrons",
+    loki: "Low-K Instrument",
+    dream: "Diffraction Resolved by Energy and Angle Measurements",
+  };
   // other beamports, thin gray lines (instruments not in the twin): their angle, their length relative to the longest
   var DECOR = [[36, 0.55], [84, 0.72], [102, 0.9], [150, 0.62], [-42, 0.6], [-72, 0.8], [-102, 0.7]];
   var L_MIN = 23.5, L_MAX = 162;
@@ -250,10 +257,10 @@
       '<div class="target"><b>TARGET</b><span id="hall-beam">' + esc(opts.beamText || "") + '</span></div>' +
       '<span class="protons">‹ PROTONS</span>' +
       items.map(function (it) {
-        var P = PORTS[it.key], tip = it.name + " · beamport " + P.port + " · about " + P.length + " m from the moderator to the sample";
+        var P = PORTS[it.key], tip = it.name + (ACRONYM[it.key] ? " (" + ACRONYM[it.key] + ")" : "") + " · beamport " + P.port + " · about " + P.length + " m from the moderator to the sample";
         return it.live
           ? '<button type="button" class="hut' + (it.key === opts.selected ? " on" : "") + '" data-k="' + it.key + '" data-hk="' + it.key +
-            '" aria-pressed="' + (it.key === opts.selected) + '" title="' + esc(tip) + '"><b>' + esc(it.name) + "</b><span>" +
+            '" aria-pressed="' + (it.key === opts.selected) + '" title="' + esc(tip) + '"><b>' + esc(it.name) + "</b>" + (ACRONYM[it.key] ? '<small class="acr" data-no-i18n>' + esc(ACRONYM[it.key]) + "</small>" : "") + "<span>" +
             esc(it.kind || "") + "</span>" + (it.sub ? "<span>" + esc(it.sub) + "</span>" : "") + "</button>"
           : '<span class="later" data-hk="' + it.key + '" title="' + esc(tip) + '">' + esc(it.name) + " · " + esc(it.sub || "later") + "</span>";
       }).join("");
@@ -462,6 +469,22 @@
     $("#team-counts").innerHTML = (o.counts || []).map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("");
     $("#team").showModal();
   }
+  // a class whose teacher renamed the instrument scientists (classes._scientist): their name, initials and icon
+  function setScientists(sc) {
+    Object.keys(sc || {}).forEach(function (k) {
+      var S = SCIENTIST[k], o = sc[k] || {};
+      if (!S) return;
+      if (!S.orig) S.orig = { name: S.name, initials: S.initials, face: S.face };
+      if (o.name) {
+        S.name = o.name;
+        var ws = o.name.split(/\s+/).filter(function (w) { return !/^(dr|prof|professor|mr|ms|mrs)\.?$/i.test(w); });
+        if (!ws.length) ws = [o.name];
+        S.initials = (ws[0].charAt(0) + (ws.length > 1 ? ws[ws.length - 1].charAt(0) : "")).toUpperCase();   // Dr Anne Smith: AS
+      }
+      S.face = o.icon === "initials" ? "" : o.icon && o.icon !== "portrait" ? '<span class="emo">' + esc(o.icon) + "</span>"
+        : o.name ? "" : S.orig.face;     // (the drawn portrait is Maja's: with another name, the initials)
+    });
+  }
   function mentor(el, S, msg) {
     if (!S) { el.innerHTML = ""; return; }
     el.innerHTML = '<div class="av' + (S.face ? ' face' : '') + '">' + (S.face || esc(S.initials)) +
@@ -557,7 +580,7 @@
   }
 
   window.CatalogueView = {
-    TEAMS: TEAMS, SCIENTIST: SCIENTIST, PARTS: PARTS, PORTS: PORTS, LOGO: LOGO, Q: Q, PEAK_MA: PEAK_MA, energyGeV: energyGeV,
+    TEAMS: TEAMS, SCIENTIST: SCIENTIST, setScientists: setScientists, PARTS: PARTS, PORTS: PORTS, LOGO: LOGO, Q: Q, PEAK_MA: PEAK_MA, energyGeV: energyGeV,
     esc: esc, vig: vig, mount: mount, hall: hall, layoutHall: layoutHall, splash: splash,
     beamRow: beamRow, pulsesToday: pulsesToday, beamScreen: { open: beamOpen, render: beamRender },
     clients: clients, teamOf: teamOf, teamsOf: teamsOf, openTeam: openTeam, mentor: mentor, introBar: introBar, head: head, row: row, ref: ref,

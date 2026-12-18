@@ -788,6 +788,11 @@ _FYR = ('<svg viewBox="0 0 64 64" width="58" height="58"><circle cx="32" cy="32"
 
 
 def _maja_face():
+    import i18n                                   # (the icon the teacher of a class chose, if any)
+    return i18n.face("odin", _maja_portrait())
+
+
+def _maja_portrait():
     p = ODIN.parent / "app" / "shell" / "maja.svg"
     try:
         return p.read_text(encoding="utf-8").strip().replace("<svg ", '<svg width="58" height="58" ', 1)

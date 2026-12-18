@@ -21,7 +21,7 @@ mission: >-
   beam, the pinhole, time of flight, the choppers, the cameras and the sharpness of a picture; then plan two shifts of
   beam time for six samples.
 context: >-
-  ODIN is the **neutron imaging** instrument of the European Spallation Source (ESS). It takes pictures *through*
+  ODIN (*Optical and Diffraction Imaging with Neutrons*) is the **neutron imaging** instrument of the European Spallation Source (ESS). It takes pictures *through*
   objects, as an X-ray machine does, but with neutrons, which see hydrogen, lithium or water inside centimeters of
   metal. Because ESS sends its neutrons in pulses, ODIN also knows the wavelength of each neutron: its pictures can
   show the crystal structure and the strain of a material, not only where it is. The numbers of these pages come from

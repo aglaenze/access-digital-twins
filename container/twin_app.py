@@ -39,6 +39,8 @@ All requests need the token of the server (header "Authorization: token ...").
     POST /twin/classes/close       closes the open class
     GET  /twin/classes/live?code=C where each student of the class is (classes.live)
     GET  /twin/classes/results?code=C   the results of the class as an Excel file (classes.results_xlsx)
+    POST /twin/classes/answer {code, student, id, text}   the teacher's answer to a question or a comment of "Ask your
+                                   teacher" (classes.answer_message; GET live returns them as "messages", anonymous)
     POST /twin/classes/help {code, student}   a call for help seen by the teacher: cleared (classes.clear_help)
     POST /twin/classes/preview {title, pages, identity, power_mw}   tries the class as a student (classes.preview,
                                    port 7872, local only, the open class untouched); GET /twin/classes/preview: ready?
@@ -810,6 +812,7 @@ class Classes(Base):
         C = self.classes()
         if what == "live":
             self.finish(json.dumps(dict(rows=C.live(self.get_argument("code")), open=C.open_status(),
+                                        messages=C.messages(self.get_argument("code")),
                                         rules=dict(stuck_tries=C.STUCK_TRIES, stuck_min=C.STUCK_MIN, idle_min=C.IDLE_MIN))))
             return
         if what == "preview":                      # the class tried as a student (classes.preview): ready yet?
@@ -842,12 +845,15 @@ class Classes(Base):
                     out = dict(error=str(e), needs_container=True, url="https://podman-desktop.io")
             elif what == "close":
                 out = dict(closed=C.close_class())
+            elif what == "answer":                 # the teacher answers a question of "Ask your teacher" (class_ping.py)
+                out = dict(answered=C.answer_message(d.get("code", ""), d.get("student", ""), int(d.get("id") or 0),
+                                                     d.get("text", "")))
             elif what == "help":                   # the teacher has seen a call for help: cleared (class_ping.py)
                 out = dict(cleared=C.clear_help(d.get("code", ""), d.get("student", "")))
             elif what == "preview":                # try the class being prepared as a student (port 7872, local)
                 out = C.preview(d.get("title", ""), d.get("pages", []), identity=d.get("identity", "anonymous"),
                                 settings=dict(power_mw=d.get("power_mw"), finder=bool(d.get("finder")),
-                                              language=d.get("language") or ""),
+                                              language=d.get("language") or "", scientist=d.get("scientist") or {}),
                                 experiments=d.get("experiments"))
             elif what == "preview_close":
                 out = dict(closed=C.close_preview())
@@ -857,6 +863,7 @@ class Classes(Base):
                 # the audience and the time of the class (the "Prepare a class" guide): kept with its settings
                 out = make(d.get("title", ""), d.get("pages", []), identity=d.get("identity", "anonymous"),
                            settings=dict(power_mw=power, finder=bool(d.get("finder")), language=d.get("language") or "",
+                                         scientist=d.get("scientist") or {},
                                          **{k: d[k] for k in ("audience", "minutes") if d.get(k)}),
                            note=d.get("note", ""), experiments=d.get("experiments"))
         except (ValueError, KeyError, OSError) as e:

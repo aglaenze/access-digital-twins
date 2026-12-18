@@ -102,6 +102,8 @@ window.Classes = (() => {
         return p ? `<li>${esc(p.title)} <span>· ${esc(p.level_name)} · ${esc(p.instrument.toUpperCase())}</span></li>`
                  : `<li>${esc(id)} <span>(no longer offered)</span></li>`;
       }).join("")}</ol>${Object.entries(c.experiments || {}).map(([id, e]) => `<p class="hint">Modules of <b>${esc((experimentOf(id) || {}).title || id)}</b>: ${esc(optionsText(e.options || {}, experimentOf(id)))}</p>`).join("")}</div>
+      <div class="cls-card"><h3>Questions and comments <span class="hint">anonymous: you never see who asks</span></h3>
+        <div id="cls-asks"><p class="hint">Reading…</p></div></div>
       <div class="cls-card"><h3>Live <button type="button" class="cls-help-btn" id="cls-live-help" title="What the columns mean" aria-expanded="${liveHelpOpen}">?</button></h3>
         <div id="cls-live-helpbox" class="cls-help${liveHelpOpen ? "" : " hidden"}">${liveHelp()}</div><div id="cls-live"><p class="hint">Reading…</p></div></div>
       <div class="cls-acts"><button class="btn" id="cls-edit">${c.n_students ? "Add pages" : "Edit this class"}</button>
@@ -285,6 +287,55 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
       o.start(); o.stop(a.currentTime + 0.55);
     } catch (err) { /* no sound */ }
   }
+  // "Ask your teacher" (the bubble of the class page, class_ping.py, her request of 2026-12-18): the questions and the
+  // comments of the students, ANONYMOUS (no name, even in a named class), the newest first; an answer box under each.
+  // Drawn again only when the list changes, so that an answer being typed is not lost.
+  let liveMsgs = [], asksSig = "";
+  const asksDraft = {};
+  function renderAsks(force) {
+    const box = document.getElementById("cls-asks");
+    if (!box) return;
+    const sig = liveMsgs.map((m) => `${m.student}|${m.id}|${m.answered || ""}`).join(",");
+    if (!force && sig === asksSig && box.dataset.drawn) return;
+    asksSig = sig; box.dataset.drawn = "1";
+    box.querySelectorAll("textarea[data-k]").forEach((t) => { asksDraft[t.dataset.k] = t.value; });
+    if (!liveMsgs.length) {
+      box.innerHTML = '<p class="hint">No question yet. The students ask with the button "Ask your teacher" at the bottom right of their pages; they are told there are no silly questions, and that they may ask as many as they like.</p>';
+      return;
+    }
+    const open = liveMsgs.filter((m) => !m.answer).length;
+    box.innerHTML = `<p class="hint">${liveMsgs.length} message(s), ${open} waiting for an answer. Your answer goes back to the student who asked, on their page.</p>` +
+      liveMsgs.map((m) => {
+        const k = `${m.student}|${m.id}`;
+        return `<div class="ask-item${m.answer ? " done" : ""}"><div class="ai-head"><span class="ai-kind">${m.kind === "comment" ? "Not clear" : "Question"}</span>
+          ${m.title ? `<span class="ai-page">${esc(m.title)}</span>` : ""}<span class="hc-ago">${esc(ago(m.at))}</span></div>
+          ${m.quote ? `<blockquote>${esc(m.quote)}</blockquote>` : ""}<p class="ai-text">${esc(m.text)}</p>
+          ${m.answer ? `<p class="ai-ans"><b>Your answer</b> ${esc(m.answer)}</p>` : ""}
+          <div class="ai-form"><textarea data-k="${esc(k)}" rows="2" placeholder="${m.answer ? "Answer again (replaces your answer)" : "Your answer"}">${esc(asksDraft[k] || "")}</textarea>
+          <button class="btn" data-ans="${esc(k)}">Send</button></div></div>`;
+      }).join("");
+    box.querySelectorAll("[data-ans]").forEach((b) => b.onclick = async () => {
+      const k = b.dataset.ans, t = box.querySelector(`textarea[data-k="${k}"]`), [student, id] = k.split("|");
+      if (!t.value.trim()) { t.focus(); return; }
+      b.disabled = true;
+      try {
+        await api("POST", "/twin/classes/answer", { code: selected, student, id: Number(id), text: t.value });
+        delete asksDraft[k]; t.value = "";
+      } catch (err) { toast(err.message || String(err)); }
+      b.disabled = false;
+      poll();
+    });
+  }
+  const heardAsk = new Set();
+  let asksPrimed = false;          // (the messages already there when the app starts: no chime for them)
+  function notifyAsks(msgs, first) {
+    for (const m of msgs) {
+      const k = `${m.student}|${m.id}`;
+      if (heardAsk.has(k)) continue;
+      heardAsk.add(k);
+      if (!first && !m.answer) { chime(); toast(`💬 A new ${m.kind === "comment" ? "comment" : "question"} from a student${m.title ? " (" + m.title + ")" : ""}: see the tab Classes.`, 12000); }
+    }
+  }
   function notifyHelp(rows) {
     const now = rows.filter((r) => r.help);
     const tab = $("#tab-classes");
@@ -306,6 +357,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
       if (code === selected && timer) return;            // (the Live view polls it already)
       const r = await api("GET", "/twin/classes/live?code=" + code);
       notifyHelp(r.rows || []);
+      notifyAsks(r.messages || [], !heardAsk.size && !asksPrimed); asksPrimed = true;
     } catch (err) { /* next time */ }
   }, 5000);          // the open class is watched every 5 s on every tab, as the Live view (her request, 2026-11-30)
   async function poll() {
@@ -313,11 +365,12 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
     try {
       const r = await api("GET", "/twin/classes/live?code=" + selected);
       liveRows = r.rows || [];
-      if (data.open && data.open.code === selected) notifyHelp(liveRows);
+      liveMsgs = r.messages || [];
+      if (data.open && data.open.code === selected) { notifyHelp(liveRows); notifyAsks(liveMsgs, !asksPrimed); asksPrimed = true; }
       if (r.rules) rules = r.rules;
       const was = data.open && data.open.link;
       data.open = r.open;
-      if ((data.open && data.open.link) !== was) { renderList(); renderDetail(); } else renderLive();
+      if ((data.open && data.open.link) !== was) { renderList(); renderDetail(); renderAsks(true); } else { renderLive(); renderAsks(); }
     } catch (err) { /* the next poll tries again */ }
   }
   // ---------------------------------------------------------------- "Prepare a class": a guide in five steps
@@ -509,10 +562,19 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
     if (step === 3) renderModSet();
     if (step === 5) summary();
   }
+  // the instrument scientists renamed for the class (her request of 2026-12-18; classes._scientist)
+  function scientistValue() {
+    const out = {};
+    document.querySelectorAll("[data-sci]").forEach((r) => {
+      const f = (k) => r.querySelector(`[data-f="${k}"]`).value.trim();
+      if (f("name") || f("icon") !== "portrait") out[r.dataset.sci] = { name: f("name"), short: f("short"), icon: f("icon") };
+    });
+    return out;
+  }
   function values() {
     return { code: editing ? editing.code : undefined, title: $("#nc-title").value.trim(), pages: chosen(),
       identity: document.querySelector('input[name="nc-id"]:checked').value, power_mw: Number($("#nc-power").value),
-      finder: $("#nc-finder").checked, language: $("#nc-lang").value,
+      finder: $("#nc-finder").checked, language: $("#nc-lang").value, scientist: scientistValue(),
       audience: (document.querySelector('input[name="nc-aud"]:checked') || {}).value, minutes: Number($("#nc-time").value),
       experiments: experimentsValue() };
   }
@@ -530,6 +592,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
       <dt>Title</dt><dd>${esc(v.title || "(none yet: step 1)")}</dd>
       <dt>Students</dt><dd>${v.identity === "named" ? "named" : "anonymous"} · source at ${v.power_mw} MW</dd>
       <dt>Language</dt><dd>${esc(({ "": "each student chooses", en: "English", fr: "Français", da: "Dansk", it: "Italiano" })[v.language || ""])}</dd>
+      <dt>Instrument scientists</dt><dd>${esc(["odin", "loki"].map((k) => { const o = (v.scientist || {})[k]; return o ? `${k === "odin" ? "ODIN" : "LoKI"}: ${o.name || (k === "odin" ? "Maja Holm" : "Tomas Berg")}${o.icon !== "portrait" ? " " + o.icon : ""}` : ""; }).filter(Boolean).join(" · ") || "Maja Holm (ODIN) and Tomas Berg (LoKI), as in the story")}</dd>
       <dt>Tools</dt><dd>${v.finder ? '"Which instrument for my sample?" on the start page' : "none"}</dd>
       <dt>Pages</dt><dd>${v.pages.length ? `<ol>${v.pages.map((id) => `<li>${esc(byId[id] ? byId[id].title : id)} <span>· ${esc(byId[id] ? byId[id].level_name : "")}</span></li>`).join("")}</ol>
         <span class="hint">${fmtMin(m)} of ${fmtMin(v.minutes)} available</span>` : "none yet (step 2)"}</dd>
@@ -552,7 +615,13 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
     $("#nc-title").value = c ? c.title : "";
     $("#nc-power").value = s.power_mw ? String(s.power_mw) : "2";
     $("#nc-lang").value = s.language || "";            // (may change too: no result refers to it)
-    $("#nc-finder").checked = !!s.finder;             // (may change even once students have worked in the class)
+    $("#nc-finder").checked = !!s.finder;
+    document.querySelectorAll("[data-sci]").forEach((r) => {        // (may change too: no result refers to them)
+      const o = (s.scientist || {})[r.dataset.sci] || {};
+      r.querySelector('[data-f="name"]').value = o.name || "";
+      r.querySelector('[data-f="short"]').value = o.name && o.short !== o.name.split(" ")[0] ? o.short || "" : "";
+      r.querySelector('[data-f="icon"]').value = o.icon || "portrait";
+    });             // (may change even once students have worked in the class)
     $("#nc-time").value = String(s.minutes || 120);
     if (!$("#nc-time").value) $("#nc-time").value = "120";
     const aud = document.querySelector(`input[name="nc-aud"][value="${s.audience || "bsc"}"]`);

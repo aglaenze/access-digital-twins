@@ -9,6 +9,11 @@ Voila serves the class; container/voila_launch.py adds this handler to it).
   * help=1: "Call for help" (the button at the bottom right of the pages): the Live view of the teacher shows it and notifies;
     help=0: the student cancels it (or the teacher's visit is done). page: the page the student is on (or "").
 
+    POST <base>/twin-class/ping {sid, kind, text, page, quote}   "Ask your teacher" (the speech bubble next to the hand,
+    her request of 2026-12-18): an anonymous question (kind "question") or a comment on a place of a page that is not
+    clear (kind "comment", quote: the words the student selected there). Kept in web.json under "messages"; the
+    teacher answers in the Live view (classes.answer_message); the page reads the answers at its next ping.
+
 Everything goes to progress/anon_<sid>/web.json (the file web_user.py writes when a page is opened, and classes.live
 reads): name, class, seen (last ping), help = {since, page}. Behind the class password like every page (GET only: no
 form, so no XSRF token is needed; nothing secret is returned).
@@ -26,7 +31,16 @@ def _run_root():
     return os.environ.get("TWIN_RUN_ROOT", os.path.join(os.path.expanduser("~"), "McStas_runs", "twin"))
 
 
-def record(sid, name=None, help=None, page="", klass=None, now=None):
+MAX_MESSAGES = 300          # per student and class: unlimited in practice ("ask as many as you like")
+
+
+def mine(info):
+    """The messages of a student, as their page shows them (the teacher's answers with them)."""
+    return [{k: m.get(k) for k in ("id", "kind", "text", "quote", "page", "at", "answer", "answered")}
+            for m in info.get("messages") or []]
+
+
+def record(sid, name=None, help=None, page="", klass=None, now=None, ask=None):
     """Updates progress/anon_<sid>/web.json; returns its content."""
     if not re.fullmatch(r"[a-z0-9]{6,16}", sid or ""):
         raise ValueError("not a student id")
@@ -50,6 +64,17 @@ def record(sid, name=None, help=None, page="", klass=None, now=None):
         info["help"] = dict(since=(info.get("help") or {}).get("since") or now, page=str(page or "")[:300])
     elif help is False:
         info.pop("help", None)
+    if ask:
+        text = str(ask.get("text") or "").strip()[:2000]
+        if not text:
+            raise ValueError("an empty message")
+        msgs = info.setdefault("messages", [])
+        if len(msgs) >= MAX_MESSAGES:
+            raise ValueError("too many messages")
+        msgs.append(dict(id=(max((m.get("id", 0) for m in msgs), default=0) + 1),
+                         kind="comment" if ask.get("kind") == "comment" else "question", text=text,
+                         quote=str(ask.get("quote") or "").strip()[:400], page=str(ask.get("page") or page or "")[:300],
+                         at=now, answer=None, answered=None))
     tmp = p + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(info, f, indent=1)
@@ -68,4 +93,17 @@ class Ping(JupyterHandler):
             raise web.HTTPError(400, str(e))
         self.set_header("Content-Type", "application/json")
         self.set_header("Cache-Control", "no-store")
-        self.finish(json.dumps(dict(ok=True, help=bool(info.get("help")), name=info.get("name", ""))))
+        self.finish(json.dumps(dict(ok=True, help=bool(info.get("help")), name=info.get("name", ""), messages=mine(info))))
+
+    @web.authenticated
+    def post(self):
+        """A question or a comment for the teacher (the XSRF token of the page goes with it, as for the finder)."""
+        try:
+            d = json.loads(self.request.body or b"{}")
+            info = record(str(d.get("sid", "")), ask=dict(kind=d.get("kind"), text=d.get("text"), quote=d.get("quote"),
+                                                         page=d.get("page")))
+        except ValueError as e:
+            raise web.HTTPError(400, str(e))
+        self.set_header("Content-Type", "application/json")
+        self.set_header("Cache-Control", "no-store")
+        self.finish(json.dumps(dict(ok=True, messages=mine(info))))

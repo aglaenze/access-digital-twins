@@ -163,7 +163,7 @@
 <dialog id="newclass" class="wide nc-wizard"><form id="nc-form" class="prop-form"><div class="sheet-body">
   <h2 id="nc-head">Prepare a class</h2>
   <ol id="nc-steps" class="nc-steps">
-    <li><button type="button" data-step="1"><b>1</b>Audience and time</button></li>
+    <li><button type="button" data-step="1"><b>1</b>Target group and time</button></li>
     <li><button type="button" data-step="2"><b>2</b>Requests</button></li>
     <li><button type="button" data-step="3"><b>3</b>Settings</button></li>
     <li><button type="button" data-step="4"><b>4</b>Try it</button></li>
@@ -175,7 +175,7 @@
     <div class="field"><label for="nc-title">Title (shown to the students)</label>
       <input id="nc-title" type="text" autocomplete="off" placeholder="e.g. Advanced X-ray imaging, 23 November"></div>
     <div class="nc-row">
-      <fieldset class="nc-box"><legend>Audience</legend>
+      <fieldset class="nc-box"><legend>Target group</legend>
         <label><input type="radio" name="nc-aud" value="class"> A lecture or a lab session (any level)</label>
         <label><input type="radio" name="nc-aud" value="bsc" checked> BSc students</label>
         <label><input type="radio" name="nc-aud" value="msc"> MSc students</label>
@@ -211,6 +211,17 @@
         <select id="nc-lang" data-no-i18n><option value="">Each student chooses (English, Français, Dansk, Italiano)</option><option value="en">English for everyone</option><option value="fr">Français for everyone</option><option value="da">Dansk for everyone</option><option value="it">Italiano for everyone</option></select>
         <p class="hint">Either each student picks a language on the start page of the class, or every page of the class
           is in the language you fix here. A text not translated yet stays in English.</p>
+      </fieldset>
+      <fieldset class="nc-box nc-sci"><legend>The instrument scientists</legend>
+        <p class="hint">The mentors of the story, Maja Holm (ODIN) and Tomas Berg (LoKI), who write to the students. Give
+          them another name (yours, for example) and an icon: the pages of the class use that name everywhere.
+          Empty: they keep theirs.</p>
+        <div class="nc-sci-row" data-sci="odin"><b>ODIN</b><input data-f="name" placeholder="Maja Holm" maxlength="60" autocomplete="off">
+          <input data-f="short" placeholder="called: Maja" maxlength="40" autocomplete="off" title="How the pages call them in a sentence (\u201cAsk Maja\u201d)">
+          <select data-f="icon" data-no-i18n><option value="portrait">Portrait</option><option value="initials">Initials</option><option value="👩‍🔬">👩‍🔬</option><option value="👨‍🔬">👨‍🔬</option><option value="🧑‍🔬">🧑‍🔬</option><option value="🧑‍🏫">🧑‍🏫</option><option value="🦉">🦉</option><option value="⚛️">⚛️</option><option value="🔭">🔭</option><option value="🚀">🚀</option></select></div>
+        <div class="nc-sci-row" data-sci="loki"><b>LoKI</b><input data-f="name" placeholder="Tomas Berg" maxlength="60" autocomplete="off">
+          <input data-f="short" placeholder="called: Tomas" maxlength="40" autocomplete="off" title="How the pages call them in a sentence">
+          <select data-f="icon" data-no-i18n><option value="portrait">Portrait</option><option value="initials">Initials</option><option value="👩‍🔬">👩‍🔬</option><option value="👨‍🔬">👨‍🔬</option><option value="🧑‍🔬">🧑‍🔬</option><option value="🧑‍🏫">🧑‍🏫</option><option value="🦉">🦉</option><option value="⚛️">⚛️</option><option value="🔭">🔭</option><option value="🚀">🚀</option></select></div>
       </fieldset>
       <fieldset class="nc-box"><legend>Which instrument for my sample?</legend>
         <label><input type="checkbox" id="nc-finder"> The button on the start page of the class</label>

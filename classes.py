@@ -340,7 +340,29 @@ def _power(settings):
     if lang is not None and lang not in i18n.LANGS:
         raise ValueError(f"language of the class: one of {list(i18n.LANGS)}, or none (each student chooses)")
     settings["language"] = lang
+    settings["scientist"] = _scientist(settings.get("scientist"))
     return settings
+
+
+# the instrument scientists of the story (Maja Holm on ODIN, Tomas Berg on LoKI), renamed for a class by its teacher
+# (her request of 2026-12-18): {instrument: {name, short, icon}}; the pages show that name (i18n.names, i18n.js), the
+# catalogue of the class that name and icon. icon: "portrait" (the drawn face), "initials", or one of a few emoji.
+SCIENTIST_ICONS = ("portrait", "initials", "\U0001F469\u200D\U0001F52C", "\U0001F468\u200D\U0001F52C",
+                   "\U0001F9D1\u200D\U0001F52C", "\U0001F9D1\u200D\U0001F3EB", "\U0001F989", "\u269B\uFE0F",
+                   "\U0001F52D", "\U0001F680")
+
+
+def _scientist(sc):
+    out = {}
+    for k, o in (sc or {}).items():
+        if k not in ("odin", "loki") or not isinstance(o, dict):
+            continue
+        name = " ".join(str(o.get("name") or "").split())[:60]
+        short = " ".join(str(o.get("short") or "").split())[:40]
+        icon = o.get("icon") if o.get("icon") in SCIENTIST_ICONS else "portrait"
+        if name or icon != "portrait":
+            out[k] = dict(name=name, short=short or (name.split()[0] if name else ""), icon=icon)
+    return out
 
 
 # Code level 3 in a class (the student writes code in the page: code_editor.py) runs the students' code on the server of
@@ -491,6 +513,8 @@ def update(code, title, pages, identity="anonymous", settings=None, note="", exp
             c["settings"]["finder"] = bool(settings["finder"])
         if "language" in settings:            # the language of the pages: no result refers to it either
             c["settings"]["language"] = _power(settings)["language"]
+        if "scientist" in settings:           # the names of the instrument scientists: neither
+            c["settings"]["scientist"] = _scientist(settings["scientist"])
     else:
         c.update(title=title.strip() or "Class", identity=identity, pages=list(pages), settings=_power(settings), note=note)
     c["experiments"] = exps
@@ -577,7 +601,8 @@ def student_view(c):
         cards.append(card)
     return dict(code=c["code"], title=c["title"], identity=c["identity"], cards=cards,
                 power_mw=(c.get("settings") or {}).get("power_mw"), finder=bool((c.get("settings") or {}).get("finder")),
-                language=(c.get("settings") or {}).get("language"))
+                language=(c.get("settings") or {}).get("language"),
+                scientist=(c.get("settings") or {}).get("scientist") or {})
 
 
 def current():
@@ -787,6 +812,60 @@ def clear_help(code, student, here_only=False):
         return False
     with open(p, "w", encoding="utf-8") as f:
         json.dump(info, f, indent=1)
+    return True
+
+
+def messages(code):
+    """"Ask your teacher" (the speech bubble of the class page, container/class_ping.py, her request of 2026-12-18): the
+    questions and comments of the students of a class, the newest first. ANONYMOUS, even in a named class: no name,
+    only the student's id (to send the answer back) and their page."""
+    rr, out = run_root(), []
+    try:
+        pages = {p["page"]: p for p in class_pages(load(code))}
+    except (OSError, ValueError):
+        pages = {}
+    for wj in glob.glob(os.path.join(rr, "progress", "anon_*", "web.json")):
+        try:
+            with open(wj, encoding="utf-8") as f:
+                info = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if info.get("class") != code:
+            continue
+        uid = os.path.basename(os.path.dirname(wj))
+        for m in info.get("messages") or []:
+            pg = m.get("page") or ""
+            title = (pages.get(pg) or pages.get(pg.split("#")[0]) or {}).get("title", "")
+            out.append(dict(m, student=uid, title=title))
+    return sorted(out, key=lambda m: str(m.get("at") or ""), reverse=True)
+
+
+def answer_message(code, student, mid, text, here_only=False):
+    """The teacher answers a question or a comment (the Live view): the student reads it on their page within 5 s.
+    A class open in a container: written there too (the page reads that file), unless here_only."""
+    if not re.fullmatch(r"anon_[a-z0-9]{6,16}", student or ""):
+        raise ValueError("not a student of a class")
+    text = str(text or "").strip()[:4000]
+    if not text:
+        raise ValueError("an empty answer")
+    st = None if here_only else open_status()
+    if st and st.get("container") and st.get("code") == code:
+        import class_container
+        class_container.answer_message(st["container"], code, student, int(mid), text)
+    p = os.path.join(run_root(), "progress", student, "web.json")
+    try:
+        with open(p, encoding="utf-8") as f:
+            info = json.load(f)
+    except (OSError, ValueError):
+        return False
+    m = next((m for m in info.get("messages") or [] if m.get("id") == int(mid)), None)
+    if info.get("class") != code or m is None:
+        return False
+    m["answer"], m["answered"] = text, datetime.datetime.now().isoformat(timespec="seconds")
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(info, f, indent=1)
+    os.replace(tmp, p)
     return True
 
 
