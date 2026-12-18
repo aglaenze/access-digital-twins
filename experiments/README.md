@@ -8,7 +8,8 @@ top, then **one section per module**, folded but the one to work on. A student c
 box recalls what came before (when the module just before it is not in the page), and the data of the earlier modules
 can be measured for them (**catch-up**: "Maja takes them for me").
 
-Four experiments are converted so far (two of them presentations):
+Every exercise of the catalogue is given in modules since 2026-12-18 (two of them are presentations); their former
+pages are deleted:
 
 | Experiment | Folder | Modules (minutes) |
 |---|---|---|
@@ -16,6 +17,10 @@ Four experiments are converted so far (two of them presentations):
 | LoKI · How big are these nanoparticles? | `loki/experiments/nanoparticle_size/` | 1 three measurements (30) · 2 reduction to I(Q) (30) · 3 Guinier (25) · 4 shape, model builder (35, MSc) · 5 verdict and method, the 8 m configuration and the banks (45, MSc) · 6 game: the night shift (30, `loki/loki_games.py`) |
 | LoKI · Introduction to LoKI (a **presentation**, 2026-12-03) | `loki/experiments/introduction/` | 1 small angles (8) · 2 Q (8) · 3 beamline and the nine banks (10) · 4 collimation and beam size (8) · 5 time of flight (8) · 6 detection (8) · 7 uses and summary (8) · 8 game: two shifts on LoKI (8) |
 | ODIN · Introduction to ODIN (a **presentation**, 2026-12-04) | `odin/experiments/introduction/` | 1 neutrons against X-rays (7) · 2 beamline and beam size (10) · 3 pinhole (8) · 4 time of flight (7) · 5 choppers (10) · 6 detection (12) · 7 uses and summary (8) · 8 game: two shifts on ODIN (8) |
+| ODIN · Where is a loaded steel part strained? | `odin/experiments/steel_strain/` | 1 pull the steel (30) · 2 a ruler made of atoms (35) · 3 sharp enough to see it move? (35) · 4 measure under load (50) · 5 where is it strained? (40, MSc) · 6 the game: the force in Fyr's rig (35) |
+| ODIN · How does lithium enter a battery electrode? | `odin/experiments/battery_operando/` | 1 why neutrons see lithium (25) · 2 film the cycle (35) · 3 where does the lithium go? (30) · 4 how much lithium, and how much is lost? (30) · 5 a method Fyr can trust (35, MSc) · 6 the game: supplier B's cell (30) |
+| ODIN · Where has the fuel-cell anode been reduced? | `odin/experiments/anode_reduction/` | 1 two crystals in one bar (30) · 2 two edges, 0.11 Å apart (25) · 3 measure the three holders (35) · 4 calibrate on the standards (35) · 5 where did the load act? (35) · 6 a method Fyr can trust (35, MSc) · 7 the game: Fyr's bar, one night of beam (30) |
+| ODIN · Seeing a magnetic field with neutrons | `odin/experiments/magnet_field/` | 1 a compass in every neutron (25) · 2 polarizer, field, analyzer (30) · 3 measure the polarization matrix (35) · 4 from the turn to the field (35) · 5 how far can the method go? (35, MSc) · 6 the game: the current of the coil (30) |
 
 They come from the exercises `odin/exercises/meteorite_imaging` and `loki/exercises/silica_spheres` (same texts where
 they fit). The meteorite is given in modules only since 2026-12-04 (`modules_only: true` in its exercise.yml): every

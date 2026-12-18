@@ -9,8 +9,6 @@ explained, and every approximation is stated and checked.
 
 ![Twin chain](figures/twin_chain.png)
 
-*(`fig_chain.py`)*
-
 ## Contents
 1. [What is in this folder](#1-what-is-in-this-folder)
 2. [Requirements and installation](#2-requirements-and-installation)
@@ -38,9 +36,6 @@ explained, and every approximation is stated and checked.
 | `../twin_server.py` | the instrument in its own process, driven over the (local) network (`--instrument odin`) |
 | `../twin_console.py` | control station with NICOS commands |
 | `../nicos/` | NICOS setup package (`nicos_twin.odin`, built on `nicos_ess.odin`) and launcher (`start_nicos.py`) |
-| `example_session.py` | example session script for the console |
-| `gen_student_page.py` → `ODIN_virtual.ipynb` | student page (Voilà): operate, live replay, chopper diagram, logbook review, reduce, questions |
-| `gen_mission_page.py` → `ODIN_mission.ipynb` | game page (Voilà): mission "unknown metals" with beamtime budget and score, mission "something is wrong" |
 | `gen_analysis_notebook.py` → `ODIN_analysis.ipynb` | analysis notebook (JupyterLab, code visible): logbook, inside a NeXus file, raw counts, reduction, fit of the Bragg edges of iron → plane spacings; on any session or proposal folder |
 | `odin_games.py` | missions (`MetalMission`, `Troubleshooting`) and automatic logbook review (`review_log`, badges) |
 | `odin_viz.py` | live detector replay, chopper time–distance diagram, progressive tomography, players for the pages |
@@ -145,14 +140,12 @@ python -i ../twin_console.py                                # terminal 2: the co
 >>> scan(stage_rot, 0, 3, 60, t=10)
 >>> log()
 ```
-or `python ../twin_console.py example_session.py` to run a script. Files arrive in
-`McStas_runs/twin/odin/<session>/`; reduce them in a notebook or in the student page.
+or `python ../twin_console.py <script.py>` to run a script. Files arrive in
+`McStas_runs/twin/odin/<session>/`; reduce them in a notebook or in the pages of the app.
 
-### d) Student page (browser)
-```
-python gen_student_page.py                        # (re)generates ODIN_virtual.ipynb
-voila ODIN_virtual.ipynb                          # opens the page (code hidden); session: variable ODIN_SESSION
-```
+### d) Student pages (browser)
+The exercises are pages of modules (`../experiments/README.md`), opened from the app; the free beamtime is
+`exercises/free_beamtime/ODIN_free_beamtime_class.ipynb` (Voilà).
 
 ## 4. How it works
 
@@ -536,13 +529,11 @@ The twin is a teaching tool: it should make students *want* to measure. All of t
 browser (Voilà pages) as well as in notebooks.
 
 **Pages**
-- `ODIN_virtual.ipynb` (`gen_student_page.py`): guided Bragg-edge measurement (Bachelor level); after each count, a
-  replay of the detector; "chopper diagram" button; "review my logbook" button.
 - `ODIN_analysis.ipynb` (`gen_analysis_notebook.py`): step-by-step analysis of a session or proposal folder, code
   visible (JupyterLab): logbook → NeXus content → reduction → Bragg-edge fits (demonstration session, 10 s per run:
   (110) edge at 4.059 ± 0.001 Å for 4.054 Å expected, a 0.13 % systematic offset discussed in the notebook).
-- `ODIN_mission.ipynb` (`gen_mission_page.py`): `voila ODIN_mission.ipynb` (session: variable `TWIN_SESSION`, one per
-  student or group).
+- `ODIN_mission.ipynb` (page `ODIN_mission.ipynb` deleted on 2026-12-18 with the hidden exercise "Unknown metals"; the
+  classes below stay in `odin_games.py`, used by the games of the modules).
   - **Mission 1, "Unknown metals"**: three plates (sample_A, B, C) of metals drawn among Fe, V, Nb (bcc) and Cu, Ni,
     Al (fcc); beamtime budget 300 s (dark runs free); a cursor on the transmission spectrum reads the edge and gives a;
     score = 100 per correct metal, +50 if a within 0.5 %, + 1 point per 5 s of beamtime left (only with at least one
@@ -557,7 +548,7 @@ browser (Voilà pages) as well as in notebooks.
   open beam long enough; shutter state consistent with the titles; titles given. Badges: "Careful experimenter",
   "Logbook keeper", "Efficient", "Explorer".
 
-**Visualizations** (`odin_viz.py`, figures from `fig_games.py`)
+**Visualizations** (`odin_viz.py`)
 - Live detector replay (`live_frames`, `show_live`): the image and the raw arrival-time spectrum build up pulse after
   pulse, read from the NeXus file (event_time_zero, event_time_offset, pixel id), as on the live display of a real
   instrument. ![live](figures/live_replay.png)

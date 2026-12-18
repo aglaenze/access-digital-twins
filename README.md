@@ -128,12 +128,12 @@ A new sample is simulated by McStas on its first count (ODIN "mcstas" mode, LoKI
    python -i twin_console.py                                   # terminal 2
    >>> move(shutter, "open", stage_x, 0.5); count(10)
    ```
-3. **In Python or in the student web page** (Bachelor level): `odin/odin_virtual.py` in a notebook, or
-   `voila odin/ODIN_virtual.ipynb`. Details: `odin/README.md`.
+3. **In Python or in the app** (Bachelor level): `odin/odin_virtual.py` in a notebook, or the exercises of the app, all
+   in modules (`experiments/README.md`). Details: `odin/README.md`.
 
 Games and visualizations (missions with beamtime budget and score, troubleshooting, logbook badges, live detector
 replay, chopper diagrams, progressive tomography, 3D neutron trajectories): `odin/README.md` § 11,
-`voila odin/ODIN_mission.ipynb`, `python odin/show_3d.py`.
+`python odin/show_3d.py`; every exercise in modules ends with its own game.
 
 ODIN data are NeXus files (ESS format), reduced with the official ESS code (`odin/odin_reduction.py`, built on
 `essimaging`); LoKI data are NeXus event files of the real LoKI's format, reduced with `esssans`

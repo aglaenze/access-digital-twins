@@ -58,44 +58,6 @@ samples:
 # former pages below stay in the folder, no longer offered.
 modules_only: true
 proposal_sheet: odin/exercises/magnet_imaging/beamtime.md   # the proposal of the beamtime grade
-modes:
-  bsc:
-    label: Guided web page
-    what: Two buttons to measure, the polarization matrix, the field map and questions.
-    mission: >-
-      Two clients need to see a magnetic field inside matter: our workshop's new coil, and the Mars team's magnetized
-      meteorite fragment. At the start of the page, you take one of the two requests, and so its sample.
-    duration: 2 hours
-    open: voila
-    file: odin/exercises/magnet_imaging/ODIN_magnet.ipynb
-    variants:
-      - {label: "The coil (Sales et al. 2018)", file: odin/exercises/magnet_imaging/ODIN_magnet_solenoid.ipynb}
-      - {label: "The meteorite fragment (Qvistgaard et al. 2026)", file: odin/exercises/magnet_imaging/ODIN_magnet_meteorite.ipynb}
-  msc:
-    label: Notebook with method choices
-    what: Choose how to get the rotation angle, the fit range and the pixels added; map ∫B dl.
-    mission: >-
-      Two clients need a method they can trust to see a field inside matter: our workshop's new coil, and the Mars
-      team's magnetized meteorite fragment. At the start, you take one of the two requests, and so its sample.
-    duration: 3 hours
-    open: lab
-    file: odin/exercises/magnet_imaging/ODIN_magnet_msc.ipynb
-    variants:
-      - {label: "The coil (Sales et al. 2018)", file: odin/exercises/magnet_imaging/ODIN_magnet_msc_solenoid.ipynb}
-      - {label: "The meteorite fragment (Qvistgaard et al. 2026)", file: odin/exercises/magnet_imaging/ODIN_magnet_msc_meteorite.ipynb}
-  beamtime:
-    label: Beamtime with NICOS
-    what: Drive ODIN and its polarizer in NICOS, choose your measurements, analyze your files.
-    mission: >-
-      One beamtime, two clients: our workshop's new coil and the Mars team's magnetized fragment both need to see a
-      field inside matter. Your proposal was accepted; at the start you choose which request you take, and its sample.
-      Then plan and run the polarized beamtime yourself.
-    duration: 1 day
-    open: lab
-    file: odin/exercises/magnet_imaging/beamtime.md
-    nicos: odin
-    analysis: odin/exercises/magnet_imaging/ODIN_magnet_beamtime.ipynb
-    proposal: {id: "1270", title: "Magnetic fields inside matter by polarized neutron imaging"}
 reference: >-
   M. Sales et al., Sci. Rep. 8, 2214 (2018); C. H. Qvistgaard, E. B. Naver et al., Geochem.
   Geophys. Geosyst. 27, e2025GC012641 (2026), data DTU Data doi:10.11583/DTU.30775208 (CC BY 4.0).

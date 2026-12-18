@@ -23,16 +23,6 @@ status: ready
 samples:
   iron_plate: {}
 modes:
-  bsc:
-    label: Guided web page
-    what: Settings given, one button to measure, plots and questions.
-    # the mission of the card at this level (STORY.md): the same client, the student's grade in the team
-    mission: >-
-      Fyr has received steel plates for its turbine foundations, sold as ferritic steel (alpha-iron); they may not be
-      cut. Maja has set up ODIN for you: alpha-iron or not, and with which lattice parameter?
-    duration: 2 hours
-    open: voila
-    file: odin/ODIN_virtual.ipynb
   msc:
     label: Notebook with a model builder
     what: Measure in NICOS, then build the model of a Bragg edge with a model builder.

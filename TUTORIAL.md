@@ -165,13 +165,14 @@ spaces in paths, so this folder must not be in OneDrive or a folder with spaces)
 
 A page with buttons: you set the instrument, measure, and see your transmission spectrum.
 
-- **Route A**: in JupyterLab, open the folder `odin`, then double-click `ODIN_virtual.ipynb`; in the toolbar of
-  the notebook, click the button **"Render with Voilà"**. The page opens in a new JupyterLab tab. (Alternatively, start the container with the page only: `docker run -it --rm -p 8866:8866 -v twin-data:/data
+- **Route A**: in JupyterLab, open the folder `odin/exercises/free_beamtime`, then double-click
+  `ODIN_free_beamtime_class.ipynb`; in the toolbar of the notebook, click the button **"Render with Voilà"**. The page
+  opens in a new JupyterLab tab. (Alternatively, start the container with the page only: `docker run -it --rm -p 8866:8866 -v twin-data:/data
   ghcr.io/aglaenze/access-digital-twins:latest voila`, then open http://127.0.0.1:8866.)
 - **Route B**:
   ```
-  cd odin
-  voila ODIN_virtual.ipynb
+  cd odin/exercises/free_beamtime
+  voila ODIN_free_beamtime_class.ipynb
   ```
   Your browser opens the page.
 
@@ -310,7 +311,7 @@ describes them). For a free beamtime you can design your own with
 the sample builder (button *Sample builder* of the notebook; see README.md, "Samples").
 
 **Going further**: other chopper modes (`move(choppers, "natural")`), tomography (`scan(stage_rot, ...)`),
-the game `ODIN_mission.ipynb`, the 3D view of the neutrons in the beamline (`python odin/show_3d.py`, route B).
+the games that end every exercise of the app, the 3D view of the neutrons in the beamline (`python odin/show_3d.py`, route B).
 Everything is explained in `odin/README.md`.
 
 ---

@@ -25,37 +25,6 @@ samples:
 # and the class wizard offer the modules (modules_only). The former pages below stay in the folder, no longer offered.
 modules_only: true
 proposal_sheet: odin/exercises/battery_operando/beamtime.md   # the proposal of the beamtime grade
-modes:
-  bsc:
-    label: Guided web page
-    what: Settings given, one button to film the cycle, the lithium profiles and questions.
-    mission: >-
-      Fyr's storage department tests ultra-thick electrodes. Maja has set up ODIN: film a whole cycle, read the
-      lithium profiles, and answer Fyr.
-    duration: 2 hours
-    open: voila
-    file: odin/exercises/battery_operando/ODIN_battery.ipynb
-  msc:
-    label: Notebook with method choices
-    what: Choose the reference image, the width averaged and how to convert into lithium.
-    mission: >-
-      Fyr will compare electrodes from several suppliers: build a method from the raw images to lithium amounts
-      comparable with the charge of the cycler.
-    duration: 3 hours
-    open: lab
-    file: odin/exercises/battery_operando/ODIN_battery_msc.ipynb
-  beamtime:
-    label: Beamtime with NICOS
-    what: Drive ODIN and the cycler in NICOS, choose your measurements, analyze your files.
-    mission: >-
-      Your proposal was accepted: plan and run the operando beamtime yourself, and tell Fyr whether a 0.4 mm
-      electrode fills up and how much lithium it loses.
-    duration: 1 day
-    open: lab
-    file: odin/exercises/battery_operando/beamtime.md
-    nicos: odin
-    analysis: odin/exercises/battery_operando/ODIN_battery_beamtime.ipynb
-    proposal: {id: "1260", title: "Operando imaging of lithium in an ultra-thick graphite electrode"}
 reference: >-
   M. Strobl, M. E. Baur et al., Adv. Energy Mater. (2025), SENJU (J-PARC); M.-E. Lăcătuşu, L. Theil Kuhn et al.,
   arXiv:2104.03564 (2021).
