@@ -132,9 +132,11 @@ modules:
       Send neutrons through a magnetic field, watch their spin turn, find what decides the angle, and read a hidden
       field from the angles alone.
     learn:
-      - "what the spin of a neutron does in a magnetic field;"
-      - "which quantities decide how far it turns;"
-      - "how angles measured at several wavelengths give a field."
+      - "describe the turn of the spin of a neutron in a magnetic field;"
+      - "predict how the angle of the turn changes with the field, the path and the wavelength;"
+      - "estimate a hidden field from angles measured at several wavelengths."
+    assess: [[1, bench], [1, 2], [3]]
+    question: "What does a magnetic field do to a neutron that crosses it?"
     questions: [the angle, slower or faster, the hidden field]
     further: []
     needs: []
@@ -175,9 +177,11 @@ modules:
       Set the spin with a polarizer, select it with an analyzer, find what the counts tell, predict the nine numbers of
       the polarization matrix for a field you choose, and find a hidden field from as few measurements as you can.
     learn:
-      - "how a polarizer and an analyzer turn a spin into counts;"
-      - "what the polarization P = (N+ − N−) / (N+ + N−) measures, and why it is not 1 without a field;"
-      - "how the nine elements of the polarization matrix give the direction of a field and the angle of the turn."
+      - "compute the polarization from the counts N+ and N−, and explain why it is below 1 without a field;"
+      - "predict the elements of the polarization matrix for a field you choose;"
+      - "compute the angle of the turn from the trace of the matrix."
+    assess: [[1], [2, bench], [3]]
+    question: "How can counts of neutrons tell the direction of a spin?"
     questions: [P0, which element stays at one, the angle from the trace]
     further: []
     needs: []
@@ -219,9 +223,15 @@ modules:
       Measure P0 and the polarization matrix of your sample, read its nine maps at every wavelength, and find the
       direction of the field and how the turn grows with the wavelength.
     learn:
-      - "what a polarized measurement needs, and how long it takes;"
-      - "how to read the nine maps of a polarization matrix;"
-      - "how the polarization changes with the wavelength."
+      - "plan a polarized measurement and estimate its duration;"
+      - "read the nine maps of the matrix and find the direction of the field from its diagonal;"
+      - "describe how the polarization changes with the wavelength."
+    assess: [[bench], [1, 2], [3]]
+    question: "What does the polarization matrix of your sample look like?"
+    hypothesis:
+      prompt: "Inside your sample, as the wavelength grows, the elements of the polarization matrix will:"
+      options: ["stay the same", "oscillate, faster and faster", "fall to zero at once", "grow above 1"]
+      evidence: ["the nine maps at one wavelength", "the elements against the wavelength", "my P0"]
     questions: [P0 measured, the direction from the diagonal, the wavelength]
     further: []
     needs: []
@@ -263,9 +273,16 @@ modules:
       At a point of your sample, turn the matrix into the angle at each wavelength, fit the line through zero, read
       ∫B dl and the mean field, map it over the whole image, and answer your client.
     learn:
-      - "the angle of the turn from the trace, at each wavelength;"
-      - "∫B dl from the slope of a line through zero, with its error;"
-      - "the mean field along the path, its direction, and what a map of ∫B dl shows."
+      - "compute the angle of the turn at each wavelength from the matrix;"
+      - "fit a line through zero and compute ∫B dl with its error;"
+      - "compute the mean field along the path, and give its direction;"
+      - "answer the client with a map of ∫B dl."
+    assess: [[bench], [1, 3], [2, 4], [5]]
+    question: "How strong is the field inside your sample, and where does it point?"
+    hypothesis:
+      prompt: "At one point of your sample, you will plot the angle of the turn against the wavelength. You expect the points to:"
+      options: ["lie on a line through zero", "lie on a horizontal line", "lie on a line that starts above zero", "scatter with no trend"]
+      evidence: ["my angles at 16 wavelengths", "the fit of the line", "the slope and ∫B dl"]
     questions: [the field integral, the mean field, the formula, the direction, the answer]
     further: []
     needs: [p0, m0]
@@ -309,10 +326,16 @@ modules:
       with the true field of the twin: find the smallest field the method sees, the largest it can measure, and why the
       field of a rock needs a tomography.
     learn:
-      - "what P0 does to a map;"
-      - "what noise and the size of the pixels do to it;"
-      - "the largest ∫B dl a measurement can read, and what happens beyond;"
-      - "what one view cannot tell, and what a tomography costs."
+      - "explain what the correction by P0 does to a map;"
+      - "choose the size of the pixels that balances noise and resolution;"
+      - "estimate the largest ∫B dl a measurement reads, and recognize what happens beyond;"
+      - "explain what one view cannot tell, and estimate what a tomography costs."
+    assess: [[1], [2], [3], [4, 5, 6]]
+    question: "How far can the method be trusted, and where does it fail?"
+    hypothesis:
+      prompt: "Make the field in the sample ten times stronger. The ∫B dl you measure will be:"
+      options: ["ten times larger", "ten times larger up to a limit, then wrong", "the same", "ten times smaller"]
+      evidence: ["the angle folding back past π", "the map against the true field", "the shortest wavelengths"]
     questions: [without P0, noise against resolution, the largest field, the side view, why a tomography, the beam of a tomography]
     further: []
     needs: [p0, m0, m90]
@@ -359,9 +382,15 @@ modules:
       Share 20 minutes of beam between the elements of the matrix and their exposures, match the model to your points,
       and send the workshop the current of its coil: the score counts how close it is, and the beam left.
     learn:
-      - "how to spend a budget of beam on the measurements that tell the most;"
-      - "why a cosine alone can mislead, and what a sine adds;"
-      - "how a current is read from a field."
+      - "choose the elements of the matrix and the exposures that tell the most;"
+      - "compute a current from a field integral;"
+      - "explain why a cosine alone can mislead, and what a sine adds."
+    assess: [[1], [2, game], [3]]
+    question: "With 20 minutes of beam, can you tell the workshop the current in its coil?"
+    hypothesis:
+      prompt: "For the same beam, which measurement will tell you the most about the current?"
+      options: ["one element at many wavelengths", "all nine elements at one wavelength", "the open beam, counted long", "the dark"]
+      evidence: ["my points against the model", "the elements I chose", "my score"]
     questions: [which element, the current, past pi]
     further: []
     needs: []

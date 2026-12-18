@@ -128,10 +128,12 @@ modules:
       Find why ODIN and not X-rays, turn Maja's criteria into numbers, set up the camera in the control room to see
       grains of 0.15 mm, count your own images, and find by yourself how to make the transmission from them.
     learn:
-      - "why neutrons see hydrogen, and X-rays hardly;"
-      - "where the criteria of an image come from (blur, pixel, noise), and how the pinhole blurs;"
-      - "the trade-off between sharpness, noise and beam time;"
-      - "the transmission: how to make it from the images you count."
+      - "explain why neutrons, and not X-rays, see hydrogen;"
+      - "turn the criteria of an image (blur, pixel, noise) into settings, and compute the blur of a pinhole;"
+      - "balance sharpness, noise and beam time to choose a setup;"
+      - "make a transmission from the images you counted."
+    assess: [[1], [2, 3, 4], [5, 6], [7]]
+    question: "Can neutrons see grains of 0.15 mm inside the Martian rock?"
     questions: [why ODIN, your limits, the rule of the pinhole, your blur, less noise, one image enough, through the rock]
     further: []
     needs: []
@@ -195,11 +197,13 @@ modules:
       Find the law of attenuation and Σ of the rock from slabs of it, why the paper gives another value, measure the
       dark grains of your radiograph, and find out what one radiograph cannot tell: what they are, and where they sit.
     learn:
-      - "the law of attenuation, found from slabs, and Σ of the matrix;"
-      - why Σ measured on ODIN differs from the value measured at ICON (the spectrum of the beam);
-      - how much darker the grains are, and why that alone does not prove water;
-      - why one radiograph cannot place a grain in depth, nor tell one grain from two in a row;
-      - why 180° are enough with a parallel beam.
+      - "find the law of attenuation from slabs, and compute Σ of the matrix;"
+      - "explain why Σ measured on ODIN differs from the value measured at ICON;"
+      - "compute how much darker the grains are, and judge whether that proves water;"
+      - "explain why one radiograph cannot place a grain in depth, nor separate two grains in a row;"
+      - "justify why 180° of rotation are enough with a parallel beam."
+    assess: [[1, 2, 3, 4], [5], [6, 7], [8, 9, 10], [11]]
+    question: "What does one radiograph tell about the rock, and what does it not?"
     questions: [one millimeter, the rule of the slabs, Σ of the rock, the piece, two values, the dark grains, water,
                 the depth is lost, one peak, a faint shadow, why 180°]
     further: []
@@ -251,10 +255,12 @@ modules:
       Take the tomography with [[m1: your setup of module 1 || the setup of the first radiograph]], follow a grain in its sinogram, rebuild a slice yourself, look
       inside, and collect the bright spots of the piece as cards for the Mars team: the candidates.
     learn:
-      - what a tomography costs in beam time;
-      - what a sinogram is, and how a grain draws a sine curve in it;
-      - "how back-projection, the ramp filter and the number of angles make a slice;"
-      - how to read Σ in a tomogram, and compare a spot with the matrix around it (a ratio).
+      - "estimate what a tomography costs in beam time;"
+      - "follow a grain in a sinogram;"
+      - "rebuild a slice, and explain what the ramp filter and the number of angles do;"
+      - "read Σ in a tomogram and compare a spot with the matrix around it."
+    assess: [[1], [2], [3, 4, 5, 6], [7, 8]]
+    question: "Where are the grains, in three dimensions?"
     questions: [the price, your grain, plain back-projection, the filters, too few angles, the rings, alone or not,
                 the ratio]
     further: [how many angles, beam hardening for neutrons, how precise]
@@ -313,10 +319,11 @@ modules:
       Lay [[m3: your cards (the bright spots of module 3) || the cards of the bright spots]] on the minerals of the rock, measure the blur of your tomography on an
       edge to see why a small grain looks fainter, and prove the hydrogen with the colors of the neutrons.
     learn:
-      - what the ratio of a grain says about the minerals it could be made of;
-      - "the argument of Naver et al. on the minerals of the rock;"
-      - how the resolution is measured on an edge, and why a small grain looks fainter;
-      - how wavelength-resolved imaging tells hydrogen from a dry mineral.
+      - "compare the ratio of a grain with the minerals it could be made of;"
+      - "measure the blur of a tomography on an edge, and explain why a small grain looks fainter;"
+      - "explain how wavelength-resolved imaging tells hydrogen from a dry mineral, and give a verdict."
+    assess: [[1, 2], [3, 4], [5, 6]]
+    question: "Do the bright grains contain water?"
     questions: [which element, bright is not enough, your blur, a lower bound, why it works,
                 the verdict of the colors]
     further: [the catch of long wavelengths, no magnification]
@@ -369,12 +376,14 @@ modules:
       Turn the Σ of your grain into an amount of water, answer the objections of a referee (the blur, the error bar,
       the whole stone), write the report, and open the box.
     learn:
-      - "how an excess of Σ becomes a fraction of water (the attenuation of a mixture);"
-      - how to correct the bias of the blur with a blur you measured yourself;
-      - which published values can be compared with yours (the same wavelength), and which cannot;
-      - how to measure the noise and choose the size of a measurement (noise against dilution);
-      - how to count a phase in a tomography when noise and blur both distort the count;
-      - how to write a result with its error bar and the direction of its bias.
+      - "convert an excess of Σ into a fraction of water;"
+      - "correct the bias of the blur with the blur you measured;"
+      - "decide which published values can be compared with yours;"
+      - "measure the noise and choose the size of a measurement;"
+      - "count a phase in a tomography when noise and blur both distort the count;"
+      - "write a result with its error bar and the direction of its bias."
+    assess: [[1], [2], [3], [4, 5, 6], [7, 8, 9], [10]]
+    question: "How much water does the stone hold, and how sure are you?"
     questions: [how much water, corrected for the blur, like with like, the noise, what limits you, noise or regions,
                 too high a threshold, a reservoir, their share, the report]
     further: []
@@ -437,9 +446,11 @@ modules:
       Plan a tomography of the second piece within 4 hours of beam, search its slices for the richest clast and send its position:
       the score counts the clast hit and the beam left.
     learn:
-      - how to spend a budget of beam time (camera, pinhole, angles, exposures) and what each choice costs;
-      - how the blur and the noise of the slices decide whether hydrogen can still be told;
-      - how to tell an H-rich clast from a dry clast or from a speck of noise in the slices.
+      - "plan a tomography within a budget of beam, and say what each choice costs;"
+      - "decide whether hydrogen can still be told with the blur and the noise of your slices;"
+      - "tell an H-rich clast from a dry clast or from noise."
+    assess: [[1, 2, 3], [4], [5, 6, game]]
+    question: "With 4 hours of beam, can you find the richest clast of a second piece?"
     questions: [pixels and noise, why not 128 px, and 256 px, bright is not enough, a spot or noise, clusters]
     further: []
     needs: []

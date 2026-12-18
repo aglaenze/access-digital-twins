@@ -121,9 +121,11 @@ modules:
       Compare what X-rays and neutrons see of Fyr's cell, layer by layer, then fill its electrode with lithium and find
       how much darker it gets for each.
     learn:
-      - "how a beam is attenuated by a layer: the transmission and the attenuation coefficient;"
-      - "what X-rays and neutrons interact with, and what that means for light elements;"
-      - "how a change of attenuation is read from two transmissions."
+      - "compute the transmission of a layer and its attenuation coefficient;"
+      - "compute a change of attenuation from two transmissions;"
+      - "compare what X-rays and neutrons see of light elements, and choose the probe for Fyr."
+    assess: [[1, 2], [2], [3, 4]]
+    question: "Can a beam see lithium move inside a closed cell?"
     questions: [the darkest layer, the change of attenuation, X-rays or neutrons, for Fyr]
     further: []
     needs: []
@@ -164,9 +166,15 @@ modules:
       Choose the camera, the pinhole and the exposure that show the lithium across 0.4 mm while the cell charges, then
       film the whole cycle, with everything a transmission needs.
     learn:
-      - "what the pixel size and the blur do to a profile across a thin layer;"
-      - "how the noise falls with the exposure, and how slow the cell is compared with an image;"
-      - "what an operando film needs: dark, open beam, the pristine cell, the cell along its cycle."
+      - "choose a pixel size and a pinhole from the thickness of the layer to resolve;"
+      - "choose an exposure short enough for the cell and long enough for the noise;"
+      - "list what an operando film needs, and explain the image of the pristine cell."
+    assess: [[1, 2], [3], [4]]
+    question: "Which camera settings show the lithium across a 0.4 mm electrode while the cell charges?"
+    hypothesis:
+      prompt: "To see the lithium across the 0.4 mm electrode, the choice that matters most is:"
+      options: ["the longest exposure", "the smallest pixels", "the largest pinhole", "the fastest cycle"]
+      evidence: ["the four gauges of the camera bench", "the profile of one image", "the cell changing during an image"]
     questions: [the pixels, the blur, a frozen cell, the pristine cell]
     further: []
     needs: []
@@ -207,9 +215,11 @@ modules:
       Choose the reference that keeps only the lithium, play the film of the cycle with the cycler, and follow the
       lithium across the depth of the electrode: where it enters, whether it fills the far side, where it stays.
     learn:
-      - "why an operando image is divided by the image of the pristine cell;"
-      - "how a profile across the depth is read, and how it changes with time;"
-      - "what a map of time against depth shows at once."
+      - "explain why each image is divided by the image of the pristine cell;"
+      - "read a depth profile and follow how it changes through the cycle;"
+      - "read a map of time against depth to find where the lithium stays."
+    assess: [[1], [2, 3, 4], [5]]
+    question: "Where does the lithium enter the thick electrode, and does it reach the far side?"
     questions: [the reference, where first, the end of the lithiation, where it goes, where it stays]
     further: []
     notebook:
@@ -248,9 +258,12 @@ modules:
       Turn your change of attenuation into lithium with the calibration of the twin, compare it hour by hour with the
       charge the cycler counted, and give Fyr the lithium lost in the first cycle, in mAh/g.
     learn:
-      - "how a calibration curve turns an attenuation into an amount;"
-      - "how a charge in mAh becomes a number of lithium atoms;"
-      - "what the irreversible capacity of a first cycle is."
+      - "convert a change of attenuation into a lithium content with a calibration curve;"
+      - "convert a charge in mAh into a number of lithium atoms;"
+      - "compare the lithium seen in the images with the charge counted by the cycler;"
+      - "compute the irreversible capacity of the first cycle and report it."
+    assess: [[1], [2], [3], [4, 5]]
+    question: "How much lithium entered, and how much is lost after one cycle?"
     questions: [x at the end of the lithiation, the charge, images and cycler, the lithium left, the report]
     further: []
     notebook:
@@ -295,9 +308,15 @@ modules:
       Find the two biases of the conversion: the beam hardened by the cell, and the path through the disk that is not
       16 mm away from its center; choose the width of the band that balances noise and bias, and give x with its error.
     learn:
-      - "beam hardening: why a white beam does not follow Beer-Lambert with one coefficient;"
-      - "averaging along the layers: the noise against the length of the path;"
-      - "an error budget: noise and bias side by side."
+      - "explain beam hardening and choose the conversion that corrects it;"
+      - "choose the width of the band averaged, balancing noise and bias;"
+      - "build an error budget with noise and bias side by side, and report x with its error."
+    assess: [[1, 2], [3, 4], [5]]
+    question: "How far can Fyr trust the lithium content read from the images?"
+    hypothesis:
+      prompt: "The images give the lithium content x. What will limit its accuracy most?"
+      options: ["the noise of the camera", "a bias of the method", "the charge of the cycler", "the size of the pixels"]
+      evidence: ["the beam hardened by the cell", "the path through the disk", "the noise of a band"]
     questions: [beam hardening, which conversion, the noise, the chord, the error of x]
     further: [thermal or cold]
     notebook:
@@ -336,9 +355,15 @@ modules:
       Place 8 images of 10 minutes on the cycle of another supplier's cell, charged faster, before seeing anything;
       then read them and tell Fyr how full its electrode got, whether the far side filled, and how much lithium it lost.
     learn:
-      - how to plan an operando measurement on a cycle that cannot be run twice;
-      - which moments of a cycle answer which question;
-      - how a faster charge changes what the electrode does.
+      - "plan the moments of an operando measurement on a cycle that cannot be run twice;"
+      - "predict how a faster charge changes the filling of the electrode, and check it;"
+      - "report how full the electrode got and the lithium it lost."
+    assess: [[1, 2], [3], [game]]
+    question: "Can you tell Fyr how another supplier's electrode fills, with 8 images of a cycle you cannot repeat?"
+    hypothesis:
+      prompt: "The other supplier charges its cell faster. You expect its electrode to:"
+      options: ["fill evenly, as Fyr's did", "fill near the separator first, less at the far side", "fill the far side first", "take no lithium at all"]
+      evidence: ["my images during the charge", "the profile at the end of the charge", "the lithium left after the cycle"]
     questions: [the pristine image, when to read the loss, the faster charge]
     further: []
     notebook:

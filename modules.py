@@ -223,13 +223,20 @@ def _section_head(P, k, chosen):
     P.section = True
     ren = lambda t: module_page.renumber_text(t, [m["id"] for m in exp["modules"]], chosen, k + 1)
     learn = "".join(f"\n- {ren(x)}" for x in mod.get("learn", []))
+    # the inquiry cycle (her request of 2026-12-18, ILOs and IBSE): the question of the module first, then what it
+    # does, then its intended learning outcomes, written as what the student can do (learn: verbs; assess: the
+    # questions that check each one, tools/check_alignment.py), then the first guess (inquiry.py)
+    quest = f"**Your question.** {ren(' '.join(str(mod['question']).split()))}\n\n" if mod.get("question") else ""
     P.md(f"""
 *{LEVELS.get(mod['level'], mod['level'])}.*
 
-**This module.** {ren(' '.join(str(mod['goal']).split()))}
+{quest}**This module.** {ren(' '.join(str(mod['goal']).split()))}
 
-**What you will learn:**{learn}
+**By the end of this module, you can:**{learn}
 """)
+    h = mod.get("hypothesis")
+    if h:
+        P.code(f"import inquiry; inquiry.hypothesis(M, {' '.join(str(h['prompt']).split())!r}, {list(h['options'])!r})")
     ids = [m["id"] for m in exp["modules"]]
     if k > 0 and ids[k - 1] not in chosen:
         # what was done before: 3-4 lines and a figure, from the earlier modules of the experiment (a code cell: its
@@ -246,6 +253,9 @@ def _section_end(P, k, chosen):
         return
     pos = chosen.index(P.mod["id"]) + 1
     P.md(f"### End of module {pos}: what you have so far")
+    h = P.mod.get("hypothesis")
+    if h:                                          # the first guess judged against the results (inquiry.py)
+        P.code(f"import inquiry; inquiry.reflect(M, {list(h.get('evidence') or [])!r})")
     if end.get("show"):
         P.code(end["show"])
     ren = lambda t: module_page.renumber_text(t, [m["id"] for m in P.exp["modules"]], chosen, k + 1)

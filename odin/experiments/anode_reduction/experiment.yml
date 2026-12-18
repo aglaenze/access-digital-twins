@@ -116,9 +116,12 @@ modules:
       Find how the Bragg edges of a support change as its nickel oxide turns into nickel, where each edge sits, and how
       the lab knows how reduced its standards are.
     learn:
-      - "what a Bragg edge is, and which crystal makes each one;"
-      - "how the attenuation of a mixture follows the amounts of its crystals;"
-      - "how a balance measures a reduction degree."
+      - "predict how each Bragg edge of NiO and of Ni changes as the support is reduced;"
+      - "compute where a Bragg edge sits from the spacing of its planes;"
+      - "compute the reduction degree of a standard from its mass before and after;"
+      - "explain what neutrons see in a support that a balance cannot."
+    assess: [[1, bench], [2], [3, bench], [4]]
+    question: "How can neutrons tell how much of the nickel oxide of a support has turned into nickel?"
     questions: [the edges, where an edge sits, the balance, why neutrons]
     further: []
     needs: []
@@ -160,9 +163,11 @@ modules:
       Find what resolution in wavelength separates the two edges near 4.1 Å, where that resolution comes from, and which
       setting of ODIN gives it.
     learn:
-      - "what the resolution in wavelength is, and what it does to two close edges;"
-      - "how the time of flight gives the wavelength, and why the length of the pulse limits it;"
-      - "what wavelength frame multiplication (WFM) gains and costs."
+      - "estimate the resolution in wavelength needed to separate two close edges;"
+      - "compute the spread of wavelength that the length of the ESS pulse gives;"
+      - "choose the chopper setting of ODIN that gives this resolution, and say what it costs."
+    assess: [[1], [2], [3]]
+    question: "Can ODIN tell apart two Bragg edges only 0.11 Å apart?"
     questions: [the resolution needed, the pulse of ESS, which setting]
     further: []
     needs: []
@@ -196,9 +201,15 @@ modules:
       Plan the counting time with the noise of the twin, then count everything the map needs: the dark, the open beam
       and the three holders.
     learn:
-      - "what a transmission per wavelength needs: dark, open beam, sample;"
-      - "how the error falls with the counting time and with the size of the area;"
-      - "the histogram mode of the camera."
+      - "list what a transmission per wavelength needs, and explain the dark;"
+      - "plan a counting time from the noise you need;"
+      - "predict how the error changes with the size of the area averaged."
+    assess: [[1], [2], [3]]
+    question: "What must you count, and for how long, to map the reduction?"
+    hypothesis:
+      prompt: "To halve the noise of the reduction degree of a cell, you would need to count:"
+      options: ["twice as long", "four times as long", "half as long", "as long: the noise does not depend on the time"]
+      evidence: ["the noise of the twin against the counting time", "the plan of my series", "the error of a smaller area"]
     questions: [the dark, how long, a smaller area]
     further: []
     needs: []
@@ -238,9 +249,15 @@ modules:
       Read the heights of two edges on the four standards, draw the calibration lines, and find the reduction degree of
       the reference bar from them.
     learn:
-      - "how the height of an edge is read, and its error;"
-      - "a calibration line, and the best line (least squares);"
-      - "why calibrate on standards rather than compute."
+      - "explain why a calibration on standards is more reliable than an edge height computed;"
+      - "read the height of an edge with its error, and draw a calibration line;"
+      - "read the reduction degree of an unknown bar from two calibration lines, and compare the two."
+    assess: [[1], [2, 3, bench], [2, 3, 4]]
+    question: "How reduced is the reference bar, measured with neutrons?"
+    hypothesis:
+      prompt: "Two edges, NiO(220) and Ni(200), will each give a reduction degree for the reference bar. You expect them to:"
+      options: ["agree within their errors", "differ by a factor of two", "agree exactly, to the last digit", "have no relation at all"]
+      evidence: ["my calibration line of NiO(220)", "my calibration line of Ni(200)", "the errors of the edge heights"]
     questions: [why standards, the reference by NiO(220), the reference by Ni(200), the method]
     further: []
     needs: [series]
@@ -274,9 +291,12 @@ modules:
       Predict where the bent bar reduced fastest, map it, average its areas and slices, and tell Fyr whether the load
       speeds up the reduction.
     learn:
-      - "where a cantilever is stretched and compressed;"
-      - "a map from one measurement: every cell its own spectrum;"
-      - "the trade between the size of a cell and its noise."
+      - "predict where a cantilever is stretched and where it is compressed;"
+      - "map the reduction degree and average an area, with its error;"
+      - "choose a size of cell that balances detail and noise;"
+      - "decide, from your map, what to report to Fyr."
+    assess: [[3, 4], [1, 2], [bench], [5]]
+    question: "Does the load make the reduction of the bent bar uneven?"
     questions: [the bent part, its error, tension and compression, near the clamp, the report]
     further: []
     needs: [series]
@@ -317,9 +337,11 @@ modules:
       Choose the edges of the method, compare the edge heights with a fit of the whole spectrum, and choose the size of
       the cells, each with your own data.
     learn:
-      - "why two overlapping edges calibrate badly;"
-      - "what a fit of the whole spectrum gains, and what it assumes;"
-      - "how the noise of a cell falls with its size."
+      - "explain why two overlapping edges calibrate badly;"
+      - "compare edge heights with a fit of the whole spectrum, and justify a choice;"
+      - "choose the size of the cells from the noise you accept."
+    assess: [[1], [2], [3]]
+    question: "Which method gives the most reliable map of the reduction?"
     questions: [overlapping edges, the method, the cells]
     further: []
     needs: [series]
@@ -355,9 +377,11 @@ modules:
       Share 3 hours of beam between the open beam, the standards and a bar of Fyr's stack test, measure, and send Fyr
       the reduction degree of its bent part and of its free part: the score counts how close, and the beam left.
     learn:
-      - "how to spend a budget of beam where it lowers the error most;"
-      - "what the open beam and the calibration add to the error;"
-      - "when standards measured before can be used again."
+      - "plan a budget of beam where it lowers the error most;"
+      - "decide when standards measured before can be used again;"
+      - "measure the reduction of a bar, with its error, and report it."
+    assess: [[1, 2], [3], [game]]
+    question: "With 3 hours of beam, how well can you tell Fyr the reduction of its bar?"
     questions: [the open beam, the small area, reuse]
     further: []
     needs: []

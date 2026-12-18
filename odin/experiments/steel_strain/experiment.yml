@@ -120,10 +120,12 @@ modules:
       Pull Fyr's specimen in the load frame, find where it is pulled hardest and why, and compute how much its atoms
       move apart along the force, and across it, along the beam.
     learn:
-      - "what stress is, and where a bar of changing width is pulled hardest;"
-      - "Hooke's law: how a metal stretches under stress;"
-      - "Poisson's effect: what a pulled bar does across the force;"
-      - "what a strain gauge sees, and what it cannot see."
+      - "explain where a bar of changing width is pulled hardest, and compute its stress;"
+      - "compute the strain along the force with Hooke's law;"
+      - "compute the strain across the force, along the beam, with Poisson's ratio;"
+      - "compare what a strain gauge and a neutron beam can measure."
+    assess: [[1, 2], [3], [4], [5]]
+    question: "How hard is the steel pulled inside, and what do its atoms do?"
     questions: [why the middle, the stress, the strain along the force, the strain along the beam, a gauge or neutrons]
     further: []
     needs: []
@@ -170,9 +172,11 @@ modules:
       Find, with Bragg's law, why a beam of neutrons crossing steel shows sudden jumps in its transmission, where the
       last one sits, and by how much it should move under the load of module 1.
     learn:
-      - "Bragg's law on one grain, and the Bragg edges of many grains;"
-      - "where the last edge sits, and which planes it measures;"
-      - "how a strain moves an edge."
+      - "compute the spacing of a family of planes and apply Bragg's law;"
+      - "explain where the last Bragg edge sits and which planes make it;"
+      - "compute how far a strain moves an edge, and choose the edge to measure."
+    assess: [[1, bench], [2, 3], [4, 5]]
+    question: "How can a beam of neutrons measure the spacing of the atoms inside steel?"
     questions: [the spacing of the planes, the last edge, which planes, the shift, why the last edge]
     further: []
     needs: []
@@ -215,9 +219,15 @@ modules:
       Find how ODIN knows the wavelength of a neutron, why the long pulse of ESS blurs the edge, choose between the
       natural pulse and WFM, and find how long to count to see the edge move.
     learn:
-      - "how the time of flight gives the wavelength, and what the length of the pulse does to it;"
-      - "what decides how well the position of an edge is known;"
-      - "how the error of a measurement falls with the counting time."
+      - "compute the spread of wavelength that the pulse of ESS gives;"
+      - "choose between the natural pulse and WFM from the precision of the edge;"
+      - "plan the counting time for a given error with the 1/√t law."
+    assess: [[1], [2], [3, 4]]
+    question: "Is ODIN sharp enough to see the edge move by a few thousandths of an ångström?"
+    hypothesis:
+      prompt: "WFM cuts the long pulse into short ones and keeps fewer neutrons. For the position of the edge, you expect WFM to be:"
+      options: ["worse: fewer neutrons", "better: a sharper edge", "the same", "useless at this wavelength"]
+      evidence: ["the edge in both modes", "the error of the edge for the same time", "the counts per second"]
     questions: [the width of the pulse, why WFM, how long to count, four times the beam]
     further: []
     needs: []
@@ -258,9 +268,11 @@ modules:
       Measure the specimen without load and pulled, with everything a transmission needs, find each edge by eye and
       then by a fit, and compute the strain of the middle with its error.
     learn:
-      - "what a strain measurement needs: dark, open beam, reference without load, loaded;"
-      - "how a fit finds the position of an edge, and its error;"
-      - "the strain and its error from two edges."
+      - "explain why a strain is measured against the same specimen without load;"
+      - "fit the position of an edge and compute the strain with its error;"
+      - "explain the sign of the strain along the beam."
+    assess: [[1], [2, 3, bench], [4]]
+    question: "What strain does the middle of the specimen really have?"
     questions: [why a reference, the strain, its error, why negative]
     further: []
     needs: []
@@ -304,9 +316,11 @@ modules:
       Map the strain in the middle and at the ends, predict the ends before opening them, and find Poisson's ratio of
       the steel from the line of strain against stress.
     learn:
-      - "how one measurement gives a map: every region its own spectrum;"
-      - "how to test a law with several points: a line through zero;"
-      - "a material constant from a slope, and its error."
+      - "compute the stress of each region and predict its strain;"
+      - "compute Poisson's ratio from the slope of strain against stress, with its error;"
+      - "test a law with several points: a line through zero."
+    assess: [[1, 2], [3, 4], [5]]
+    question: "Is the steel strained as designed everywhere, and what is its Poisson's ratio?"
     questions: [the stress of the ends, the ends predicted, Poisson's ratio, a better ratio, through zero]
     further: []
     needs: [series]
@@ -348,9 +362,15 @@ modules:
       Share 3 hours of beam between the open beam, a spare specimen without load and the specimen in Fyr's rig, measure
       the strain, and send Fyr the force of the rig: the score counts how close it is, and the beam left.
     learn:
-      - how to spend a budget of beam where it lowers the error most;
-      - how a force is read from a strain, and how regions combine;
-      - what the error bar does not include.
+      - "plan a budget of beam where it lowers the error of a shift most;"
+      - "compute a force from a strain, and combine regions;"
+      - "explain an error that the error bar does not include."
+    assess: [[1], [2, game], [3]]
+    question: "With 3 hours of beam, can you tell Fyr the force in its rig?"
+    hypothesis:
+      prompt: "You share 3 hours between the open beam, the specimen without load and the loaded one. Where should most of the beam go?"
+      options: ["the open beam", "the specimen without load", "the loaded specimen", "the two specimens, about equally"]
+      evidence: ["the error of the shift for each share", "the force I sent and my score", "the open beam cancelling in the shift"]
     questions: [the open beam, the ends too, another steel]
     further: []
     needs: []

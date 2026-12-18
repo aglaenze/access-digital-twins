@@ -124,9 +124,12 @@ modules:
       See on the detector why particles of a few nm scatter at small angles, what each position of the sample changer
       puts in the beam, then measure the empty beam, the solvent and your batch with Tomas's settings.
     learn:
-      - how the size of the particles sets where the neutrons land on the detector;
-      - why a SANS experiment needs three measurements, and what each is for;
-      - "what the detector image shows: the beam stop, and the neutrons scattered at small angles."
+      - "predict how the scattering angle changes with the size of the particles and with the wavelength;"
+      - "explain what each of the three measurements (batch, solvent, empty beam) adds, and why none can be skipped;"
+      - "choose the counting times of the three measurements;"
+      - "identify the beam stop and the neutrons scattered at small angles on a detector image."
+    assess: [[1, 2, 3], [4], [5, 7], [6]]
+    question: "What do particles a few nanometers across do to a beam of neutrons, and what must you measure to see it?"
     questions: [size and angle, the largest particles at 6 Å, all the wavelengths, the solvent, counting times,
                 the beam stop, counting time]
     further: []
@@ -170,9 +173,16 @@ modules:
       Compute the wavelength, the angle and the scattering vector of one of your own neutrons, subtract the solvent from
       your batch yourself, and learn to read the curve.
     learn:
-      - how the time of flight and the pixel of a neutron give what the particles set;
-      - what the reduction does, and which step is yours;
-      - how to read a log-log scattering curve.
+      - "compute the wavelength, the scattering angle and Q of one neutron from its time of flight and its pixel;"
+      - "explain why counts at different wavelengths fall on one curve in Q, and how Q relates to a size;"
+      - "subtract the solvent from the batch with the right fraction, and justify that fraction;"
+      - "read a log-log curve I(Q) in absolute units, and say what a NeXus file holds for it."
+    assess: [[1], [2, 3], [4, 5], [6, 7, 8]]
+    question: "How do the neutrons counted on the detector become one curve that only the particles make?"
+    hypothesis:
+      prompt: "Neutrons of 3 Å and of 9 Å scattered by the same batch give two curves against the scattering angle. Plotted against Q instead, you expect:"
+      options: ["two curves, shifted by a factor of 3", "one single curve", "two curves, the 9 Å one higher", "no curve: Q mixes everything"]
+      evidence: ["the Q of my own neutron", "the view in angle against the view in Q", "my curve after the solvent"]
     questions: [the Q of your neutron, one curve, size and Q, the subtraction, the whole solvent, reading I(Q),
                 absolute units, what is in a file]
     further: [frame overlap]
@@ -212,9 +222,15 @@ modules:
       Find yourself the window where the Guinier law holds on your curve, compute the radius of gyration of each fit,
       choose yours, then the radius of a sphere.
     learn:
-      - what the lowest Q tells about any particle, whatever its shape;
-      - what the radius of gyration is;
-      - how far a law can be trusted, and how to see where it stops.
+      - "fit the Guinier law on a window of your curve and compute the radius of gyration Rg from its slope;"
+      - "decide where the Guinier law stops holding, with the criterion Q_max·Rg;"
+      - "convert Rg into the radius of a sphere, and say which step assumes a shape."
+    assess: [[1, 2], [1, 2], [3, 4]]
+    question: "How big are the particles, whatever their shape?"
+    hypothesis:
+      prompt: "You will fit a straight line on ln I against Q² over a window of your curve. If you stretch the window to larger Q, the radius you find will:"
+      options: ["stay the same", "drift away from the true one", "get more precise and stay right", "jump at random"]
+      evidence: ["my fits: Rg against the end of the window", "the line leaving the points at large Q²", "the error bar of each fit"]
     questions: [the Guinier plot, your Rg, the radius, which analysis assumes a shape]
     further: [the straight line, with the model builder]
     needs: [sans_3m]
@@ -253,10 +269,16 @@ modules:
       Read the radius from the first dip of your curve, fit a model of spheres to the whole curve, see what fills its
       dips, and test other shapes with the model builder (sasmodels, the engine of SasView; no code to write).
     learn:
-      - what the dips of a scattering curve tell;
-      - what a fit gives (radius, volume fraction) and what it assumes;
-      - how to compare models and keep the simplest one the data support;
-      - why the measured dips are never as deep as the model's.
+      - "compute the radius of a sphere from the position of the first minimum of the curve;"
+      - "fit a model of spheres to the whole curve and report the radius and the volume fraction with their errors;"
+      - "explain what fills the minima of a measured curve;"
+      - "compare models of several shapes and justify the simplest one the data support."
+    assess: [[1, 3], [2, 4], [5], [6]]
+    question: "What does the whole curve, beyond the Guinier region, tell about the particles?"
+    hypothesis:
+      prompt: "The model of identical spheres has minima that fall to zero. On your measured curve, the minima will be:"
+      options: ["as deep as in the model", "shallower, partly filled", "deeper than in the model", "absent: no minimum at all"]
+      evidence: ["the first minimum of my curve", "the spread of radii in the model", "the resolution of LoKI added to the model"]
     questions: [a dip gives the radius, the radius, the first minimum, the volume fraction, what fills the dips,
                 which shape]
     further: [the solvent forgotten]
@@ -301,11 +323,13 @@ modules:
       where the Guinier range of Fyr's next, larger particles ends, measure with the 8 m collimation, and see which
       detector banks carry the result.
     learn:
-      - how to compare a measured value, with its uncertainty, with a specification;
-      - statistical and systematic uncertainties, and how two analyses check each other;
-      - why SANS answers this question better than an electron microscope;
-      - how the size of the particles sets the configuration, checked on LoKI;
-      - which detector banks pin down the radius and the volume fraction.
+      - "decide whether a value with its uncertainty meets a specification, and justify the decision;"
+      - "combine statistical and systematic uncertainties, with two analyses that check each other;"
+      - "argue why SANS answers this question better than an electron microscope;"
+      - "choose the collimation and the detector distance that a size of particle needs;"
+      - "identify which detector banks pin down the radius and the volume fraction."
+    assess: [[1], [2], [3], [4, 5, 6], [7, 8]]
+    question: "Can Fyr release this batch, and how would you measure its next, larger particles?"
     questions: [the verdict, beyond the error bar, why neutrons, the price of the low Q, larger particles,
                 which configuration for this batch, which banks, nine banks]
     further: [pulse skipping]
@@ -349,8 +373,10 @@ modules:
       Three vials X, Y, Z from Fyr's three lines, one night of beam time: plan the measurements, analyze each vial and
       send Fyr a verdict and a radius for each. A score rewards right verdicts, right radii and beam time saved.
     learn:
-      - how to plan beam time (references measured once, counts just long enough);
-      - how to decide with an uncertainty, several times, under time pressure.
+      - "plan a night of beam time: the references counted once, each count just long enough;"
+      - "decide on several samples, each with its uncertainty, within a time budget."
+    assess: [[1, 2], [3, game]]
+    question: "With one night of beam, can you give Fyr a verdict for three vials?"
     questions: [the plan, how long per vial, the night shift (scored)]
     further: []
     needs: []

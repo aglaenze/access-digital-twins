@@ -75,7 +75,9 @@ catch_up:  {who: Maja}                      who measured the missing data "last 
 presets:   {<id>: {label, modules: [...]}}  ready-made selections (the former BSc/MSc versions become presets)
 modules:   - id, title, level (HS/BSc/MSc), minutes, generator, measures (true: a measuring step), goal, learn: [...],
              so_far (text of the box; {name} = a true value of the sample, e.g. {sigma_matrix:.2f}),
-             questions: [...], further: [...] (titles, for the wizard), needs: [catch-up keys], makes: [keys]
+             questions: [...], further: [...] (titles, for the wizard), needs: [catch-up keys], makes: [keys],
+             question (the question of the module), assess (the questions that check each outcome of learn),
+             hypothesis: {prompt, options, evidence} (optional: the first guess; see Didactics)
 ```
 
 ## Options of a configuration
@@ -203,6 +205,29 @@ of the page, Your results and Submit (`X.results()`, `X.submit()`). In a section
 - **Measuring panel**: `measure_panel.Panel(instr, proposal, samples, folder=M.folder, how="panel",
   device=M.instrument)` (public; `how="nicos"`: the button only; `show=False` + `.widget()`).
 - Only `pages/default/` is in git (`.gitignore`); other configurations are built again when needed.
+
+## Didactics: intended learning outcomes and inquiry (2026-12-18)
+
+Every module follows two frames from the literature, checked by `tools/check_alignment.py`:
+
+- **Intended learning outcomes (ILOs) and constructive alignment** (Biggs 1996; Biggs & Tang, *Teaching for Quality
+  Learning at University*): `learn:` lists what the student **can do** at the end of the module, each line starting
+  with a verb that can be observed and assessed (compute, predict, explain, choose, decide...; never "understand" or
+  "know"), as in the course base of DTU ("A student who has met the objectives will be able to..."). The page shows
+  them under **By the end of this module, you can:**. `assess:` gives, for each outcome, the questions that check
+  it (numbers of Q1, Q2...; `bench` for the gestures of a bench, `game` for the score). Every outcome is assessed,
+  every question checks an outcome. The outcomes never state a result (her rule of 2026-12-11).
+- **Inquiry-based science education (IBSE)**: the inquiry cycle of Pedaste *et al.* (Educ. Res. Rev. 14, 47, 2015):
+  orientation (the context, Maja's bubble), conceptualization (`question:`, shown as **Your question.**, and a
+  first guess), investigation (the benches: explore, measure, interpret), conclusion (the end of the module), and
+  discussion (the guess judged against the results). Guided inquiry (level 3 of Banchi & Bell, Science and Children
+  46, 26, 2008): the question and the method are given, the student finds the answer; the games and the beamtime
+  grade open it further (the student plans). Guidance stays strong, as the meta-analysis of Lazonder & Harmsen (Rev.
+  Educ. Res. 86, 681, 2016) recommends for novices.
+- **The first guess** (`hypothesis: {prompt, options, evidence}`, `inquiry.py`): only in modules whose benches do not
+  already start with a prediction. Not graded; it comes back at the end of the module, where the student judges it
+  (confirmed, partly right, refuted) and names the result that decided it. Kept in the state of the experiment
+  (`inquiry`). Not in the meteorite: her design, her call.
 
 ## Not done yet
 
