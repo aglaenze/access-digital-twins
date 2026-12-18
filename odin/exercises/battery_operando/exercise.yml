@@ -20,6 +20,11 @@ mission: >-
 status: ready
 samples:
   battery_graphite: {}
+# Since 2026-12-18 this request is given in modules (odin/experiments/battery_operando, built with the method of the
+# meteorite and the steel: why neutrons, the film, the profiles, the lithium, the method and the game): the catalogue
+# and the class wizard offer the modules (modules_only). The former pages below stay in the folder, no longer offered.
+modules_only: true
+proposal_sheet: odin/exercises/battery_operando/beamtime.md   # the proposal of the beamtime grade
 modes:
   bsc:
     label: Guided web page

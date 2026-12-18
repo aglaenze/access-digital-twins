@@ -1,0 +1,19 @@
+/* The benches of the battery modules (odin_battery_*.js, experiments/battery_operando): loaded after odin_console.css
+   (the colors) and odin_steel.css (the common .stl classes); only what is their own is here. */
+.bat-canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; border-radius: 6px;
+  border: 1px solid var(--w-line); background: #000; }
+.bat-layer { cursor: pointer; }
+.bat-layer:hover rect.bat-hit { stroke: var(--w-hl); stroke-width: 2; }
+.bat-prog { height: 8px; background: var(--w-field); border-radius: 4px; overflow: hidden; border: 1px solid var(--w-line); }
+.bat-prog > div { height: 100%; background: var(--w-acc); width: 0; transition: width .3s; }
+.bat-slot { cursor: pointer; }
+.bat-drag { cursor: ew-resize; }
+.bat-dragy { cursor: ns-resize; }
+.bat-sym { padding: 6px 10px; margin: 6px 0; }
+.bat-sym td { vertical-align: top; }
+.bat-lock { opacity: .45; pointer-events: none; filter: grayscale(.5); }
+.bat-cap { font-size: 12px; color: var(--w-muted); margin: 2px 0 6px; }
+.bat-chip { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; margin: 2px 4px 2px 0;
+  background: var(--w-field); border: 1px solid var(--w-line); }
+.bat-chip.ok { border-color: var(--w-green); color: var(--w-green); }
+.bat-chip.no { border-color: var(--w-red); color: var(--w-red); }

@@ -1,0 +1,22 @@
+{
+ "experiment": "odin/experiments/battery_operando",
+ "modules": [
+  "m1_contrast",
+  "m2_film",
+  "m3_profiles",
+  "m4_amount",
+  "m5_method",
+  "m6_game"
+ ],
+ "options": {
+  "measure": "panel",
+  "further": false,
+  "code": 1,
+  "samples": null,
+  "audience": "bsc"
+ },
+ "pages": [
+  "odin/experiments/battery_operando/pages/default/experiment.ipynb"
+ ],
+ "minutes": 185
+}

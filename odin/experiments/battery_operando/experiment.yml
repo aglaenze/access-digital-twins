@@ -1,0 +1,366 @@
+# An experiment of the modular format (experiments/README.md): "How does lithium enter a battery electrode?" cut into
+# modules, built with the method of experiments/meteorite_water and experiments/steel_strain (2026-12-17). From the
+# exercise odin/exercises/battery_operando: its BSc page (gen_page.py), its MSc notebook and its beamtime sheet, the
+# same cell (the half-cell with an ultra-thick graphite electrode of Strobl et al. 2025, odin/samples/battery_graphite.yml),
+# the same client (Fyr · Storage, twin/STORY.md). Every number of the pages comes from the twin: its materials, its
+# spectrum and its images (calib.json, gen_calib.py), or the student's own files.
+id: battery_operando
+instrument: odin
+instrument_title: ODIN
+exercise: odin/exercises/battery_operando
+title: How does lithium enter a battery electrode?
+short: A thicker battery
+story: {thread: energy, client: "Fyr · Storage"}
+role: >-
+  You are a trainee in the Neutron Solutions Team of ESS, at the ODIN imaging instrument; Maja Holm, the instrument
+  scientist, is your mentor. Fyr Storage, the battery department of the Fyr Energy Island, keeps the power of the wind
+  farm for the calm days. It tests electrodes four times thicker than usual: they would store more energy in the same
+  space, if the lithium reaches their far side.
+mission: >-
+  Film a working battery cell through a whole charge and discharge, find where the lithium enters its 0.4 mm electrode
+  and whether it fills it, measure how much lithium the first cycle loses for good, and tell Fyr. Then plan the images
+  of another supplier's cell with a few minutes of beam.
+proposal: {id: "1260", title: "Operando imaging of lithium in an ultra-thick graphite electrode", sheet: odin/exercises/battery_operando/beamtime.md, sample: battery_graphite}
+summary: >-
+  The Fyr Energy Island stores the power of its wind farm in batteries for the calm days. A thicker electrode stores
+  more energy in the same cell, but the lithium must travel through its whole thickness. Neutrons see lithium, which
+  X-rays hardly see, through the metal casing of a working cell: a film of the lithium, hour by hour, inside it.
+context_figure: battery_cell.png
+context: >-
+  **Why thicker electrodes.** A lithium-ion cell stacks thin layers: a copper or steel current collector, a negative
+  electrode (graphite), a separator soaked with electrolyte, a positive electrode, another collector. Only the
+  electrodes store energy; the rest is weight and volume that store nothing. Make each electrode four times thicker
+  and the same box holds more energy, and costs less to build. But while the cell charges, lithium ions leave the
+  positive side, cross the separator, and slide in between the carbon layers of the graphite (**intercalation**), up
+  to one lithium atom for six carbons, LiC₆. In a thick electrode they must also travel through 0.4 mm of graphite:
+  if they pile up near the separator, the far side stays empty, and the extra thickness is wasted.
+
+
+  **Lithium lost on the way.** In its very first charge a cell loses some lithium for good: it reacts with the
+  electrolyte at the surface of the graphite and builds a thin film, the **solid electrolyte interphase** (SEI), that
+  protects the electrode afterwards; some lithium also gets trapped. A cycler, the machine that charges the cell, only
+  counts the charge that goes in and out: it cannot say where the lithium went.
+
+
+  {{figure battery_cell.png}}
+
+
+  **Why neutrons.** Lithium is the third element: three electrons, so X-rays hardly see it. A nucleus of lithium, and
+  above all of its isotope ⁶Li, absorbs neutrons strongly. And neutrons go through the aluminum and steel of a
+  closed cell. A neutron radiograph of a working cell, seen edge-on, shows the lithium where it is, image after image:
+  **operando imaging**, while the cell works.
+
+
+  *What is real and what is a story.* The cell is real: a lithium half-cell with a graphite electrode 0.4 mm thick,
+  imaged during its first cycle by M. Strobl, M. E. Baur, L. Theil Kuhn *et al.* [1] (at SENJU, J-PARC, Japan), in the
+  cell design of M.-E. Lăcătuşu, L. Theil Kuhn *et al.* [2]. The same group of DTU Energy images batteries at PSI and
+  ISIS [3, 4]. Fyr, its suppliers and Maja are invented for this exercise. The twin uses the cell and the findings of
+  [1]; its profiles of lithium are a model built on these findings, not the measured images.
+references:
+  - "M. Strobl, M. E. Baur, ..., L. Theil Kuhn, I. Gavish Segev, Y. Ein-Eli, *Concurrent operando neutron imaging and
+    diffraction analysis revealing spatial lithiation phase evolution in an ultra-thick graphite electrode*, Adv.
+    Energy Mater., 2405238 (2025)."
+  - "M.-E. Lăcătuşu, L. Theil Kuhn *et al.*, *A multimodal operando neutron study of the phase evolution in a graphite
+    electrode*, arXiv:2104.03564 (2021)."
+  - "D. Battaglia, E. B. Naver, C. H. Qvistgaard, ..., L. Theil Kuhn, *Neutron imaging in 2D and 3D as a powerful tool
+    to investigate electrolyte degradation and plating mechanisms in sodium-ion batteries*, J. Power Sources 655,
+    237846 (2025)."
+  - "L. Theil Kuhn, *Radiografi og tomografi med neutroner*, ESS imaging workshop, DTU Energy (30 April 2025): operando
+    imaging of a Li-ion cell (LiFePO₄) at NEUTRA, PSI."
+samples:
+  default: battery_graphite
+  library:
+    battery_graphite:
+      label: "The lithium half-cell with a 0.4 mm graphite electrode (Strobl et al. 2025), on its cycler"
+      story: >-
+        Fyr's test cell: a round half-cell, seen edge-on. Its layers are disks 16 mm across: lithium metal (0.75 mm),
+        a glass-fiber separator (0.26 mm), the graphite electrode (0.40 mm), between two steel collectors, in an
+        aluminum casing. Its cycler charges it at C/35 (1.37 mA): 30 h of lithiation, then about 20 h back, then rest.
+      presentation: >-
+        <b>This cell is real.</b> It was imaged operando during its first cycle by Strobl, Baur, Theil Kuhn <i>et al.</i>
+        (2025) at SENJU (J-PARC, Japan), each image summed over 15 minutes. The twin keeps its layers, its materials,
+        its current and what the authors observed: lithium entering from the separator side, a nearly even electrode at
+        the end of the lithiation, about 100 mAh/g lost in the first cycle, mostly near the separator. The profiles
+        themselves are a model built on these findings.
+      references:
+        - "M. Strobl <i>et al.</i>, Adv. Energy Mater. 2405238 (2025)"
+        - "M.-E. Lăcătuşu <i>et al.</i>, arXiv:2104.03564 (2021)"
+  hidden: {}
+mounting:
+  fixed: >-
+    Fyr has sent its test cell, sealed, already wired to its cycler. The cell stands on the sample stage of ODIN,
+    seen edge-on: the beam crosses its disks along a diameter, 16 mm of electrode.
+  choice: >-
+    <b>Choose the cell</b> you will film: all your images will be of it.
+  who: Maja
+  guide: >-
+    The cell goes on the sample stage of <b>position 1</b>, upright, its layers horizontal, as close to the camera as
+    the cables allow. We mount it <b>without beam</b>: ODIN's shutter is closed, nobody may be in the cave while the
+    neutrons come in. I check that the layers are exactly edge-on (a tilt of a degree blurs 0.3 mm of electrode over
+    16 mm of path), plug the cables of the cycler through the wall, and check that it reads the voltage of the cell.
+    Then we leave, the cave is checked and locked, and the shutter can open. Press <b>Mount this sample</b> and I do it.
+catch_up:
+  who: Maja
+presets:
+  full: {label: "Everything", modules: [m1_contrast, m2_film, m3_profiles, m4_amount, m5_method, m6_game]}
+  bsc: {label: "Bachelor (why neutrons, the film, the profiles, the lithium, and the game)", modules: [m1_contrast, m2_film, m3_profiles, m4_amount, m6_game]}
+  msc: {label: "Master (with the method and its biases)", modules: [m1_contrast, m2_film, m3_profiles, m4_amount, m5_method, m6_game]}
+  hs: {label: "High school (why neutrons, the profiles, and the game)", modules: [m1_contrast, m3_profiles, m6_game]}
+grades:
+  bsc: {preset: bsc}
+  msc: {preset: msc, further: true}
+  beamtime: {preset: full, further: true, measure: nicos}
+modules:
+  - id: m1_contrast
+    title: Why neutrons see lithium
+    level: HS
+    minutes: 25
+    generator: m1_contrast.py
+    measures: false
+    goal: >-
+      Compare what X-rays and neutrons see of Fyr's cell, layer by layer, then fill its electrode with lithium and find
+      how much darker it gets for each.
+    learn:
+      - "how a beam is attenuated by a layer: the transmission and the attenuation coefficient;"
+      - "what X-rays and neutrons interact with, and what that means for light elements;"
+      - "how a change of attenuation is read from two transmissions."
+    questions: [the darkest layer, the change of attenuation, X-rays or neutrons, for Fyr]
+    further: []
+    needs: []
+    notebook:
+      - title: The cell, seen by two beams
+        questions: [Q1]
+        method: Looked at the cell edge-on with X-rays and with neutrons in the contrast bench, layer by layer.
+        know:
+          - "Transmission through a thickness $L$: $T = e^{-\\mu L}$ ($\\mu$: attenuation coefficient, cm⁻¹)."
+          - "X-rays interact with the electrons (heavy elements stand out); neutrons with the nuclei (lithium absorbs strongly)."
+      - title: Lithium in the graphite
+        questions: [Q2, Q3, Q4]
+        method: Filled the electrode with lithium (x from 0 to 1) and read the transmission of 16 mm before and after.
+        know:
+          - "The change of attenuation from two transmissions: $\\Delta\\mu = -\\ln(T / T_0) / L$."
+    conclusion:
+      known:
+        - 'transmission $T = e^{-\mu L}$; a change of attenuation $\Delta\mu = -\ln(T/T_0)/L$;'
+        - 'lithium in the graphite changes the neutron transmission of 16 mm of electrode by tens of percent, the X-ray
+          one by a few percent.'
+      open:
+        - how sharp and how fast the camera must be to follow lithium through 0.4 mm.
+      next:
+        who: Maja
+        text: >-
+          Neutrons see the lithium, good. Now the hard part: the electrode is 0.4 mm thick and the cycle lasts two
+          days. Which camera, and how long per image?
+  - id: m2_film
+    title: Film the cycle
+    level: BSc
+    minutes: 35
+    generator: m2_film.py
+    measures: true
+    so_far: >-
+      Module 1 found that filling the graphite with lithium (x = 1, LiC₆) raises its attenuation by Δμ = {dmu1:.2f} cm⁻¹ in
+      ODIN's beam: through 16 mm of electrode the transmission falls by {neutron_change_pct:.0f} %.
+    goal: >-
+      Choose the camera, the pinhole and the exposure that show the lithium across 0.4 mm while the cell charges, then
+      film the whole cycle, with everything a transmission needs.
+    learn:
+      - "what the pixel size and the blur do to a profile across a thin layer;"
+      - "how the noise falls with the exposure, and how slow the cell is compared with an image;"
+      - "what an operando film needs: dark, open beam, the pristine cell, the cell along its cycle."
+    questions: [the pixels, the blur, a frozen cell, the pristine cell]
+    further: []
+    needs: []
+    notebook:
+      - title: The camera
+        questions: [Q1, Q2, Q3]
+        method: Chose the pixels, the pinhole and the exposure in the camera bench, on a profile of the twin at 10 h.
+        know:
+          - "Blur of the pinhole: $l\\,D/L$ ($D$: pinhole, $L$ = 10.5 m from the pinhole to the cell, $l$ = 5 cm from the cell to the camera)."
+          - "The noise of a count falls as $1/\\sqrt{t}$; at C/35, $x$ grows by $t / 35\\,\\text{h}$ during an exposure $t$."
+      - title: The film
+        questions: [Q4]
+        method: Took a dark, an open beam, the pristine cell, and filmed the cycle from 0 to 55 h.
+        know:
+          - "$T = (S - D) / (O - D)$; the pristine cell (0 h) is the reference of all the later images."
+    conclusion:
+      known:
+        - 'a profile across 0.4 mm needs pixels and a blur of a few tens of µm; the pinhole blur is $l\,D/L$;'
+        - 'the noise falls as $1/\sqrt{t}$; at C/35 an image of minutes freezes the cell;'
+        - 'an operando film: dark, open beam, the pristine cell, then the cell along its cycle.'
+      open:
+        - where the lithium went in your images.
+      next:
+        who: Fyr
+        text: >-
+          Two days of images! Now the question we pay for: where does the lithium go in our thick electrode?
+  - id: m3_profiles
+    title: Where does the lithium go?
+    level: BSc
+    minutes: 30
+    generator: m3_profiles.py
+    measures: false
+    needs: [film]
+    so_far: >-
+      Module 2 filmed Fyr's cell through its whole cycle: a dark, an open beam, the pristine cell, and an image every few
+      hours, from 0 to 55 h.
+    goal: >-
+      Choose the reference that keeps only the lithium, play the film of the cycle with the cycler, and follow the
+      lithium across the depth of the electrode: where it enters, whether it fills the far side, where it stays.
+    learn:
+      - "why an operando image is divided by the image of the pristine cell;"
+      - "how a profile across the depth is read, and how it changes with time;"
+      - "what a map of time against depth shows at once."
+    questions: [the reference, where first, the end of the lithiation, where it goes, where it stays]
+    further: []
+    notebook:
+      - title: The reference
+        questions: [Q1]
+        method: Compared the open beam and the pristine cell as the reference of the images.
+        know:
+          - "$\\Delta\\mu(y, t) = -\\ln\\big(T(y, t)/T(y, 0)\\big) / L$: only what changed since 0 h remains."
+      - title: The film
+        questions: [Q2, Q3, Q4, Q5]
+        method: Played the film with the cycler and placed two probes, near the separator and near the collector.
+        know:
+          - "The lithium enters from the separator side; at a slow rate the gradient fades as the lithiation goes on."
+    conclusion:
+      known:
+        - 'dividing by the pristine cell keeps only the change: $\Delta\mu(y,t) = -\ln\big(T(y,t)/T(y,0)\big)/L$;'
+        - 'a profile across the depth, near and far, tells where the lithium goes, image after image.'
+      open:
+        - how much lithium, in numbers the cycler can check.
+      next:
+        who: Fyr
+        text: >-
+          So it reaches the far side. Our cycler says how much charge went in: does your film agree, and how much
+          lithium did we lose for good?
+  - id: m4_amount
+    title: How much lithium, and how much is lost?
+    level: BSc
+    minutes: 30
+    generator: m4_amount.py
+    measures: false
+    needs: [film]
+    so_far: >-
+      Your film shows the lithium entering Fyr's electrode from the separator side and filling it by the end of the
+      lithiation (30 h); after the cycle some of it stays.
+    goal: >-
+      Turn your change of attenuation into lithium with the calibration of the twin, compare it hour by hour with the
+      charge the cycler counted, and give Fyr the lithium lost in the first cycle, in mAh/g.
+    learn:
+      - "how a calibration curve turns an attenuation into an amount;"
+      - "how a charge in mAh becomes a number of lithium atoms;"
+      - "what the irreversible capacity of a first cycle is."
+    questions: [x at the end of the lithiation, the charge, images and cycler, the lithium left, the report]
+    further: []
+    notebook:
+      - title: From Δμ to lithium
+        questions: [Q1]
+        method: Read x in LixC6 from the mean Δμ of the electrode on the calibration curve of the twin.
+        know:
+          - "$\\Delta\\mu(x)$ is computed from the cross-sections and the spectrum of the beam behind the cell; read backward it gives $x$."
+      - title: The charge of the cycler
+        questions: [Q2, Q3]
+        method: Computed the charge passed and the lithium atoms it carries, and compared with the images.
+        know:
+          - "$Q = I\\,t$; 1 mAh = 3.6 C; $n = Q / F$ ($F$ = 96 485 C/mol)."
+          - "At C/35 the cycler would fill the electrode ($x$ = 1) in 35 h: $x = t / 35\\,\\text{h}$."
+      - title: What stays
+        questions: [Q4, Q5]
+        method: Read x after the whole cycle and turned it into mAh/g.
+        know:
+          - "Irreversible capacity: $x_\\text{left} \\times 372$ mAh/g."
+    conclusion:
+      known:
+        - 'charge: $Q = I\,t$, 1 mAh = 3.6 C; lithium atoms $n = Q/F$;'
+        - 'images and cycler agree during the lithiation: $x = t / 35\,\text{h}$ at C/35;'
+        - 'what stays after the cycle is lost: $x_\text{left} \times 372$ mAh/g of irreversible capacity.'
+      open:
+        - how far Fyr can trust these numbers, and what biases them.
+      next:
+        who: Fyr
+        text: >-
+          We will send electrodes from several suppliers. Before we compare them with your numbers: how sure are they?
+  - id: m5_method
+    title: A method Fyr can trust
+    level: MSc
+    minutes: 35
+    generator: m5_method.py
+    measures: false
+    needs: [film]
+    so_far: >-
+      Module 4 read x in LixC6 from your images with the calibration of the twin, compared it with the charge of the
+      cycler, and found the lithium left after the cycle.
+    goal: >-
+      Find the two biases of the conversion: the beam hardened by the cell, and the path through the disk that is not
+      16 mm away from its center; choose the width of the band that balances noise and bias, and give x with its error.
+    learn:
+      - "beam hardening: why a white beam does not follow Beer-Lambert with one coefficient;"
+      - "averaging along the layers: the noise against the length of the path;"
+      - "an error budget: noise and bias side by side."
+    questions: [beam hardening, which conversion, the noise, the chord, the error of x]
+    further: [thermal or cold]
+    notebook:
+      - title: The hardened beam
+        questions: [Q1, Q2]
+        method: Compared the spectrum before and behind the cell, and the two conversions against the charge.
+        know:
+          - "Lithium absorbs as $1/v$, so as $\\lambda$: a white beam crossing 16 mm of cell loses its slow neutrons first; $\\Delta\\mu$ per $x$ falls."
+      - title: The band and the error
+        questions: [Q3, Q4, Q5]
+        method: Widened the band averaged along the layers and watched the noise fall and the bias of the chord grow.
+        know:
+          - "Noise of a mean of $N$ pixels: $\\sigma / \\sqrt{N}$."
+          - "Chord of a disk of radius $R$ at a distance $a$ from its center: $L = 2\\sqrt{R^2 - a^2}$."
+    conclusion:
+      known:
+        - 'beam hardening: $\Delta\mu(x)$ computed with the spectrum behind the cell, not the open beam;'
+        - 'noise of a band of $N$ pixels $\sigma/\sqrt{N}$; chord $L = 2\sqrt{R^2 - a^2}$, a bias that grows with the band;'
+        - 'error of $x$: noise and bias added in quadrature, $\sqrt{\sigma^2 + b^2}$.'
+      open:
+        - how to measure another cell when the beam is shared.
+      next:
+        who: Fyr
+        text: >-
+          Supplier B sends a cell tonight, charged faster. You will only get a few images. Make them count.
+  - id: m6_game
+    title: "The game: supplier B's cell"
+    level: BSc
+    minutes: 30
+    generator: m6_game.py
+    measures: false
+    so_far: >-
+      Your film of Fyr's cell showed the lithium entering from the separator, filling the 0.4 mm electrode by the end of
+      the lithiation, and about {loss_mAh_g:.0f} mAh/g staying after the cycle.
+    goal: >-
+      Place 8 images of 10 minutes on the cycle of another supplier's cell, charged faster, before seeing anything;
+      then read them and tell Fyr how full its electrode got, whether the far side filled, and how much lithium it lost.
+    learn:
+      - how to plan an operando measurement on a cycle that cannot be run twice;
+      - which moments of a cycle answer which question;
+      - how a faster charge changes what the electrode does.
+    questions: [the pristine image, when to read the loss, the faster charge]
+    further: []
+    notebook:
+      - title: Plan the images
+        questions: [Q1, Q2]
+        method: Placed the images on the cycle, before seeing any of them.
+        know:
+          - "Without an image at 0 h nothing can be divided: the pristine cell first."
+          - "The lithium lost is read at rest, after the delithiation."
+      - title: Read and send
+        questions: [Q3]
+        method: Read the profiles of supplier B's cell and sent Fyr three answers.
+        know:
+          - "A faster charge leaves a gradient across a thick electrode."
+    conclusion:
+      show: M.kit.game_epilogue(M)
+      known:
+        - 'an operando cycle runs once: the pristine image, the end of the charge and the rest are the moments that matter;'
+        - '$x = $ mean $\Delta\mu$ read on the calibration curve; loss $= x_\text{left} \times 372$ mAh/g.'
+      open:
+        - "a faster charge, a thicker electrode: where the gain in energy stops; that is what Fyr will test next."
+      next:
+        who: Maja
+        text: >-
+          You are ready for a beamtime of your own: Fyr has a whole box of cells waiting.
