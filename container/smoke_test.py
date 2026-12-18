@@ -45,6 +45,12 @@ step("tools")
 for exe in ("mcrun", "mpiexec", "h5repack"):
     check(shutil.which(exe), f"{exe} found: {shutil.which(exe)}")
 NO_NICOS = "--no-nicos" in sys.argv                    # python container/smoke_test.py --no-nicos: twin only
+# python container/smoke_test.py --instrument odin|loki: that twin only (a developer who installed one instrument),
+# then stop (no NICOS, no data chain)
+ONLY = sys.argv[sys.argv.index("--instrument") + 1] if "--instrument" in sys.argv else None
+if ONLY is not None and ONLY not in ("odin", "loki"):
+    sys.exit(f"--instrument: odin or loki, not {ONLY!r}")
+NO_NICOS = NO_NICOS or ONLY is not None
 conda_root = os.environ.get("CONDA_ROOT", os.path.dirname(os.path.dirname(sys.prefix)))
 nicos_py = os.path.join(conda_root, "envs", "nicos", "python.exe" if os.name == "nt" else os.path.join("bin", "python"))
 r = subprocess.CompletedProcess([], 0, "skipped (--no-nicos)", "") if NO_NICOS else subprocess.run([nicos_py, "-c", "import nicos, nicospyctl, numpy; print(nicos.__version__, numpy.__version__)"],
@@ -64,6 +70,8 @@ try:
     for yml in sorted(_glob.glob(os.path.join(TWIN, "*", "exercises", "*", "exercise.yml"))):
         with open(yml, encoding="utf-8") as f:
             ex = yaml.safe_load(f)
+        if ONLY is not None and ex["instrument"] != ONLY:
+            continue
         lib = _sl.load(ex["instrument"])
         for n, meta in (ex.get("samples") or {}).items():
             hidden = (meta or {}).get("hidden") or (lib.get(n) or {}).get("hidden") or []
@@ -73,53 +81,59 @@ try:
 except Exception as e:
     check(False, f"drawing the samples of the exercises: {type(e).__name__}: {e}")
 
-step("upstream part")
-r = subprocess.run([sys.executable, os.path.join(HERE, "fetch_fronts.py"), FRONT])
-check(r.returncode == 0, f"upstream part {FRONT} downloaded")
+if ONLY in (None, "odin"):
+    step("upstream part")
+    r = subprocess.run([sys.executable, os.path.join(HERE, "fetch_fronts.py"), FRONT])
+    check(r.returncode == 0, f"upstream part {FRONT} downloaded")
 
-step("measurement with the virtual ODIN (hybrid mode)")
-t0 = time.time()
-import numpy as np                                    # noqa: E402
-import NCrystal as NC                                 # noqa: E402
-import odin_virtual as ov                             # noqa: E402
-import odin_reduction as red                          # noqa: E402
-odin = ov.VirtualOdin(session="ci_smoke_test", mpi=int(os.environ.get("TWIN_MPI", "4")))
-check(odin.status()["sample"] == "none", "the twin starts with nothing on the sample stage (sample 'none')")
-odin.move(choppers="wfm", wfm_delta=0.10, sample="iron_plate")
-dark = odin.count(5, title="dark")
-odin.move(shutter="open", stage_x=0.5)
-ob = odin.count(20, title="open beam")
-odin.move(stage_x=0.0)
-smp = odin.count(20, title="iron plate")
-print(f"three counts in {time.time() - t0:.0f} s (including the first McStas compilation and open-beam simulation)")
-out = red.reduce(smp, ob, dark=dark)
-spec = out["spectrum"]
-edges = spec.coords["wavelength"].values
-lam = 0.5 * (edges[1:] + edges[:-1])
-band = (lam > 2.2) & (lam < 3.8)
-T = spec.values[band]
-m = NC.load("Fe_sg229_Iron-alpha.ncmat")
-sigma = (m.scatter.xsect(wl=lam[band]) + m.absorption.xsect(wl=lam[band])) * m.info.getNumberDensity()   # cm^-1
-T_nc = np.exp(-sigma * 0.5)
-dev = np.mean(T) - np.mean(T_nc)
-print(f"transmission 2.2–3.8 Å: measured {np.mean(T):.3f}, NCrystal {np.mean(T_nc):.3f}")
-check(abs(dev) < 0.03, f"iron plate transmission agrees with NCrystal (difference {dev:+.3f})")
+    step("measurement with the virtual ODIN (hybrid mode)")
+    t0 = time.time()
+    import numpy as np                                    # noqa: E402
+    import NCrystal as NC                                 # noqa: E402
+    import odin_virtual as ov                             # noqa: E402
+    import odin_reduction as red                          # noqa: E402
+    odin = ov.VirtualOdin(session="ci_smoke_test", mpi=int(os.environ.get("TWIN_MPI", "4")))
+    check(odin.status()["sample"] == "none", "the twin starts with nothing on the sample stage (sample 'none')")
+    odin.move(choppers="wfm", wfm_delta=0.10, sample="iron_plate")
+    dark = odin.count(5, title="dark")
+    odin.move(shutter="open", stage_x=0.5)
+    ob = odin.count(20, title="open beam")
+    odin.move(stage_x=0.0)
+    smp = odin.count(20, title="iron plate")
+    print(f"three counts in {time.time() - t0:.0f} s (including the first McStas compilation and open-beam simulation)")
+    out = red.reduce(smp, ob, dark=dark)
+    spec = out["spectrum"]
+    edges = spec.coords["wavelength"].values
+    lam = 0.5 * (edges[1:] + edges[:-1])
+    band = (lam > 2.2) & (lam < 3.8)
+    T = spec.values[band]
+    m = NC.load("Fe_sg229_Iron-alpha.ncmat")
+    sigma = (m.scatter.xsect(wl=lam[band]) + m.absorption.xsect(wl=lam[band])) * m.info.getNumberDensity()   # cm^-1
+    T_nc = np.exp(-sigma * 0.5)
+    dev = np.mean(T) - np.mean(T_nc)
+    print(f"transmission 2.2–3.8 Å: measured {np.mean(T):.3f}, NCrystal {np.mean(T_nc):.3f}")
+    check(abs(dev) < 0.03, f"iron plate transmission agrees with NCrystal (difference {dev:+.3f})")
 
-step("LoKI: empty beam, solvent and sample, NeXus event files reduced with esssans, sasmodels fit")
-r = subprocess.run([sys.executable, os.path.join(HERE, "fetch_fronts.py"), "--instrument", "loki"])
-check(r.returncode == 0, "LoKI upstream part downloaded")
-t0 = time.time()
-sys.path.insert(0, os.path.join(TWIN, "loki"))
-import easy_case                                      # noqa: E402
-res = easy_case.main(plot=False, session="ci_loki", mpi=int(os.environ.get("TWIN_MPI", "4")))
-print(f"LoKI measurement in {time.time() - t0:.0f} s (including the McStas compilation and the downstream part)")
-# the Guinier fit has a statistical uncertainty (drg, about 1.2 Å for this count): 5 % or 3 standard deviations
-tol = max(0.05 * res["rg_true"], 3 * res["drg"])
-check(abs(res["rg"] - res["rg_true"]) < tol,
-      f"radius of gyration {res['rg']:.1f} ± {res['drg']:.1f} Å within {tol:.1f} Å of {res['rg_true']:.1f} Å "
-      f"(5 % or 3 standard deviations of the fit)")
-check(abs(res["radius"] / 50.0 - 1) < 0.03, f"sphere radius (sasmodels) {res['radius']:.1f} Å within 3 % of 50 Å")
-check(abs(res["phi"] / 0.01 - 1) < 0.08, f"volume fraction (absolute units) {100 * res['phi']:.2f} % within 8 % of 1 %")
+if ONLY in (None, "loki"):
+    step("LoKI: empty beam, solvent and sample, NeXus event files reduced with esssans, sasmodels fit")
+    r = subprocess.run([sys.executable, os.path.join(HERE, "fetch_fronts.py"), "--instrument", "loki"])
+    check(r.returncode == 0, "LoKI upstream part downloaded")
+    t0 = time.time()
+    sys.path.insert(0, os.path.join(TWIN, "loki"))
+    import easy_case                                      # noqa: E402
+    res = easy_case.main(plot=False, session="ci_loki", mpi=int(os.environ.get("TWIN_MPI", "4")))
+    print(f"LoKI measurement in {time.time() - t0:.0f} s (including the McStas compilation and the downstream part)")
+    # the Guinier fit has a statistical uncertainty (drg, about 1.2 Å for this count): 5 % or 3 standard deviations
+    tol = max(0.05 * res["rg_true"], 3 * res["drg"])
+    check(abs(res["rg"] - res["rg_true"]) < tol,
+          f"radius of gyration {res['rg']:.1f} ± {res['drg']:.1f} Å within {tol:.1f} Å of {res['rg_true']:.1f} Å "
+          f"(5 % or 3 standard deviations of the fit)")
+    check(abs(res["radius"] / 50.0 - 1) < 0.03, f"sphere radius (sasmodels) {res['radius']:.1f} Å within 3 % of 50 Å")
+    check(abs(res["phi"] / 0.01 - 1) < 0.08, f"volume fraction (absolute units) {100 * res['phi']:.2f} % within 8 % of 1 %")
+
+if ONLY is not None:                                 # one instrument: nothing else to test
+    print("\nALL PASSED" if ok else "\nSOME CHECKS FAILED")
+    sys.exit(0 if ok else 1)
 
 step("live data: Kafka broker, just-bin-it, stream of an ODIN measurement")
 LIVE_PROCS = []
@@ -197,6 +211,7 @@ else:
 step("NICOS services (headless)")
 if NO_NICOS:
     print("skipped (--no-nicos)")
+    print("\nALL PASSED" if ok else "\nSOME CHECKS FAILED")
     sys.exit(0 if ok else 1)
 p = subprocess.Popen([sys.executable, os.path.join(TWIN, "nicos", "start_nicos.py"), "--instrument", "odin", "--no-gui", "--background",
                       "--session", "ci_nicos"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

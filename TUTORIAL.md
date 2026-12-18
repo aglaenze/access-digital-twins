@@ -174,11 +174,11 @@ with spaces**: McStas fails there and OneDrive breaks git.
    ```
 6. **Download the precomputed simulations of the beamline** (1.5 GB, into `%USERPROFILE%\McStas_runs\twin`):
    ```
-   python container\fetch_fronts.py
+   python container\fetch_fronts.py --instrument odin
    ```
 7. **Check that everything works** (2–5 min; the first McStas compilation takes a minute):
    ```
-   python container\smoke_test.py --no-nicos
+   python container\smoke_test.py --instrument odin
    ```
    It should end with `ALL PASSED`.
 8. *(Optional, only for part 4 with the graphical interface)* install NICOS: `nicos/README.md` § 5.
@@ -187,7 +187,9 @@ with spaces**: McStas fails there and OneDrive breaks git.
    ```
    git clone https://git.esss.dk/dmsc-instrumentmodels/LOKI.git %USERPROFILE%\McStas_runs\LOKI
    python container\fetch_fronts.py --instrument loki
+   python container\smoke_test.py --instrument loki
    ```
+   (the check takes ~10 min and should end with `ALL PASSED`). This step can be done at any time later.
 
 Results never go into the repository folder: they go to `%USERPROFILE%\McStas_runs\twin` (McStas does not accept
 spaces in paths, so this folder must not be in OneDrive or a folder with spaces).

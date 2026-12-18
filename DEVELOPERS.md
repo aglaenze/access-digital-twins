@@ -81,29 +81,49 @@ conda activate mcstas
 The environment takes 10–20 min and ~5 GB. From now on, in every new terminal: `conda activate mcstas` and
 `cd C:\dev\access-digital-twins`.
 
-### 3. The official instrument models and the precomputed beamlines
+### 3. The instruments you need
 
-The McStas models are the official ESS ones (public, no ESS account needed), at the commits used by the container:
+Install **only the instruments you will work on**: each one is independent, and one can be added at any time later
+with the same commands (nothing else to redo: the clone, the environment and the other instrument stay as they are).
+Each instrument needs two things: its official McStas model (from ESS, public, no account needed; at the commit used
+by the container) and the precomputed upstream part of its beamline (`fetch_fronts.py`, from the releases of the
+repository). Run the commands in the clone, with the environment activated.
+
+| Instrument | Technique | Download | Work on it if you change |
+|---|---|---|---|
+| ODIN | imaging | ~1.6 GB | `odin/`, its exercises and modules, the sample builder for ODIN |
+| LoKI | SANS | ~0.1 GB | `loki/`, its exercises and modules, the sample builder for LoKI |
+
+**ODIN**:
 ```powershell
 git clone https://git.esss.dk/dmsc-instrumentmodels/odin.git $env:USERPROFILE\McStas_runs\odin_model
 git -C $env:USERPROFILE\McStas_runs\odin_model checkout ea4fc94e7f961beb9a51564078c966db8db794f0
 pip install --no-deps -e $env:USERPROFILE\McStas_runs\odin_model\instrpy -e $env:USERPROFILE\McStas_runs\odin_model\extra
+python container\fetch_fronts.py --instrument odin
+```
 
+**LoKI**:
+```powershell
 git clone https://git.esss.dk/dmsc-instrumentmodels/LOKI.git $env:USERPROFILE\McStas_runs\LOKI
 git -C $env:USERPROFILE\McStas_runs\LOKI checkout 00fc29c76df3087648b1f133c549e981ef3084c3
-
-python container\fetch_fronts.py
 python container\fetch_fronts.py --instrument loki
 ```
-(`fetch_fronts.py` downloads the upstream parts of the beamlines: 1.5 GB for ODIN, 56 MB for LoKI.) Other places
-for the models: variables `LOKI_REPO` (the LoKI folder); the ODIN model is found as an installed package.
+(The LoKI model can be elsewhere: then set the variable `LOKI_REPO` to its folder. The ODIN model is found as an
+installed Python package, wherever it is.)
+
+**What works without an instrument.** The app, the catalogue and the pages of the other instrument work normally; the
+missing instrument still shows in the catalogue, but its measurements fail until it is installed. Nothing breaks
+when you add it later: run its block above, then its check below.
 
 ### 4. Check
 
+Each instrument you installed:
 ```powershell
-python container\smoke_test.py --no-nicos
+python container\smoke_test.py --instrument odin
+python container\smoke_test.py --instrument loki
 ```
-2–5 min (the first McStas compilation takes a minute); it must end with `ALL PASSED`.
+ODIN: 2–5 min (the first McStas compilation takes a minute); LoKI: ~10 min. Each must end with `ALL PASSED`. With
+both instruments installed, `python container\smoke_test.py --no-nicos` tests the two at once.
 
 ### 5. The app, from your clone (local mode)
 
