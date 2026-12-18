@@ -63,8 +63,8 @@
     loki: { port: "N7", angle: 66, length: 23.5 },
     bifrost: { port: "W4", angle: 132.7, length: 162 },
   };
-  // what the names stand for (her request of 2026-12-18): ess.eu for LoKI ("Low-K Instrument", k for the scattering
-  // angle; also a nod to the Norse god), PSI and the ODIN proposal for ODIN; BIFROST is a name, not an acronym
+  // what the names stand for (her request of 2026-12-18): ess.eu for LoKI ("Low-K Instrument": a small wave-vector
+  // transfer k, so small scattering angles; also a nod to the Norse god), PSI and the ODIN proposal for ODIN; BIFROST is a name, not an acronym
   var ACRONYM = {
     odin: "Optical and Diffraction Imaging with Neutrons",
     loki: "Low-K Instrument",
