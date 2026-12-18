@@ -105,9 +105,9 @@ mounting:
 catch_up:
   who: Tomas
 presets:
-  full: {label: "Whole experiment (about 3 h 15)", modules: [m1_measure, m2_reduction, m3_guinier, m4_sphere, m5_verdict, m6_game]}
-  bsc_100: {label: "Bachelor, about 1 h 55 (measure, reduce, Guinier, the night shift)", modules: [m1_measure, m2_reduction, m3_guinier, m6_game]}
-  analysis_60: {label: "Analysis only, about 1 h 45 (data measured by Tomas)", modules: [m3_guinier, m4_sphere, m5_verdict]}
+  full: {label: "Whole experiment (about 4 h 20)", modules: [m1_measure, m2_reduction, m3_guinier, m4_sphere, m5_verdict, m6_game]}
+  bsc_100: {label: "Bachelor, about 2 h 30 (measure, reduce, Guinier, the night shift)", modules: [m1_measure, m2_reduction, m3_guinier, m6_game]}
+  analysis_60: {label: "Analysis only, about 2 h 25 (data measured by Tomas)", modules: [m3_guinier, m4_sphere, m5_verdict]}
   game_30: {label: "The night shift only, 30 min", modules: [m6_game]}
 grades:                     # what a student of each grade gets in the catalogue of the app (outside a class)
   bsc: {preset: bsc_100}        # the last modules (4-5) are of MSc level (her rule of 2026-12-02)
@@ -121,16 +121,42 @@ modules:
     generator: m1_measure.py
     measures: true
     goal: >-
-      Mount the batch, and measure the empty beam, the solvent and the sample with the settings of Tomas: what each one
-      is for, and what the detector sees.
+      See on the detector why particles of a few nm scatter at small angles, what each position of the sample changer
+      puts in the beam, then measure the empty beam, the solvent and your batch with Tomas's settings.
     learn:
-      - what small-angle neutron scattering (SANS) measures, and why it gives the average size of billions of particles;
-      - why a SANS experiment needs three measurements (empty beam, solvent, sample);
+      - how the size of the particles sets where the neutrons land on the detector;
+      - why a SANS experiment needs three measurements, and what each is for;
       - "what the detector image shows: the beam stop, and the neutrons scattered at small angles."
-    questions: [size and angle, why the solvent, counting times, the beam stop, counting time]
+    questions: [size and angle, the largest particles at 6 Å, all the wavelengths, the solvent, counting times,
+                the beam stop, counting time]
     further: []
     needs: []
     makes: [sans_3m]
+    notebook:
+      - title: Small angles
+        questions: [Q1, Q2, Q3]
+        method: Moved the radius and the wavelength on the rear bank, and found the largest particles whose first dark ring clears the beam stop at 6 Å.
+        know:
+          - "The scattering angle: $\\tan 2\\theta = r / L_2$."
+          - "Larger particles put their rings closer to the beam; longer wavelengths put them farther."
+      - title: Three measurements
+        questions: [Q4, Q5, Q6, Q7]
+        method: Listed what each position of the changer scatters, then counted the empty beam (60 s), the solvent and the batch (300 s each).
+        know:
+          - "Batch − solvent = the particles; the empty beam gives the transmission."
+          - "N counts carry an uncertainty $\\sqrt{N}$: a relative error $1/\\sqrt{N}$."
+    conclusion:
+      known:
+        - 'the scattering angle $\tan 2\theta = r / L_2$: large particles scatter at small angles;'
+        - 'the rings move with the wavelength $\lambda$;'
+        - 'batch − solvent = the particles; a count of $N$ neutrons has an error $\sqrt{N}$.'
+      open:
+        - how to put the neutrons of all the wavelengths on one curve.
+      next:
+        who: Tomas
+        text: >-
+          Your three files are on disk: a few million neutrons each, with their pixel and their time. Let us turn them
+          into one curve.
   - id: m2_reduction
     title: "From neutrons to a curve: the scattering curve I(Q)"
     level: BSc
@@ -141,15 +167,39 @@ modules:
       at 5 m: the empty beam (60 s), the solvent D₂O (300 s) and the sample (300 s). Each is an event file in the
       format of the real LoKI.
     goal: >-
-      Reduce the three files with the ESS software into the scattering curve I(Q) of the particles, and learn to read
-      it.
+      Compute the wavelength, the angle and the scattering vector of one of your own neutrons, subtract the solvent from
+      your batch yourself, and learn to read the curve.
     learn:
-      - "the scattering vector Q = 4π sin θ / λ, and why a size D shows around Q ≈ 2π/D;"
-      - what the reduction does (wavelength, Q, monitors, transmission, solvent subtracted, absolute units);
+      - how the time of flight and the pixel of a neutron give what the particles set;
+      - what the reduction does, and which step is yours;
       - how to read a log-log scattering curve.
-    questions: [the size seen at a Q, what the subtraction removes, reading I(Q), absolute units, what is in a file]
+    questions: [the Q of your neutron, one curve, size and Q, the subtraction, the whole solvent, reading I(Q),
+                absolute units, what is in a file]
     further: [frame overlap]
     needs: [sans_3m]
+    notebook:
+      - title: One neutron
+        questions: [Q1, Q2, Q3]
+        method: Picked one of my neutrons, computed its wavelength, its angle and its Q; compared test particles against the angle and against Q.
+        know:
+          - "$\\lambda$ [Å] $= 3956\\; t$ [s] $/ L$ [m]; $\\tan 2\\theta = r / L_2$."
+          - "$Q = 4\\pi \\sin\\theta / \\lambda$; a size $D$ scatters around $Q \\approx 2\\pi / D$."
+      - title: The subtraction
+        questions: [Q4, Q5, Q6, Q7, Q8]
+        method: Subtracted a part f of the solvent from my batch until the large Q was flat around zero.
+        know:
+          - "$I_{particles} = I_{batch} - f\\, I_{solvent}$, with $f = 1$ once each count is corrected for its transmission."
+    conclusion:
+      known:
+        - '$\lambda = 3956\,t / L$, $\tan 2\theta = r / L_2$, $Q = 4\pi \sin\theta / \lambda$;'
+        - 'a size $D$ shows around $Q \approx 2\pi / D$;'
+        - '$I_{particles} = I_{batch} - I_{solvent}$, in absolute units (cm⁻¹ sr⁻¹).'
+      open:
+        - how big the particles are.
+      next:
+        who: Tomas
+        text: >-
+          A clean curve. Now the size, and first without assuming anything about the shape: look at the lowest Q.
   - id: m3_guinier
     title: "Guinier: a size without assuming a shape"
     level: BSc
@@ -158,16 +208,41 @@ modules:
     so_far: >-
       Modules 1-2 measured the batch (empty beam, D₂O, sample; 3 m collimation, detector at 5 m) and reduced the files
       with the ESS software into the scattering curve I(Q) of the particles, in absolute units (figure).
-    goal: Find the radius of gyration of the particles from the lowest Q, then the radius of a sphere.
+    goal: >-
+      Find yourself the window where the Guinier law holds on your curve, compute the radius of gyration of each fit,
+      choose yours, then the radius of a sphere.
     learn:
-      - "the Guinier law: ln I = ln I(0) − (Rg²/3) Q², valid at small Q for any shape;"
-      - what the radius of gyration is, and R = √(5/3) Rg for a full sphere;
-      - why the fit is limited to Q·Rg < 1.3.
-    questions: [the Guinier plot, Rg, the radius, which analysis assumes a shape]
-    further: [the Guinier range yourself, with the model builder]
+      - what the lowest Q tells about any particle, whatever its shape;
+      - what the radius of gyration is;
+      - how far a law can be trusted, and how to see where it stops.
+    questions: [the Guinier plot, your Rg, the radius, which analysis assumes a shape]
+    further: [the straight line, with the model builder]
     needs: [sans_3m]
+    notebook:
+      - title: The Guinier window
+        questions: [Q1, Q2]
+        method: Moved the window of the straight-line fit of ln I against Q², computed Rg and Qmax·Rg for each fit I kept, chose the one inside the law.
+        know:
+          - "$\\ln I = \\ln I(0) - \\frac{R_g^2}{3} Q^2$: slope $b = -R_g^2/3$, so $R_g = \\sqrt{-3b}$."
+          - "Valid while $Q_{max} R_g < 1.3$."
+      - title: From Rg to a radius
+        questions: [Q3, Q4]
+        method: Turned my Rg into the radius of a full sphere, and compared shapes of the same Rg.
+        know:
+          - "A full sphere: $R = \\sqrt{5/3}\\, R_g$ (a shape assumed)."
+    conclusion:
+      known:
+        - 'the Guinier law $\ln I = \ln I(0) - R_g^2 Q^2 / 3$, for $Q R_g < 1.3$, whatever the shape;'
+        - '$R_g = \sqrt{-3b}$ from the slope $b$;'
+        - 'for a full sphere $R = \sqrt{5/3}\,R_g$: here the shape is assumed.'
+      open:
+        - whether the particles are really full spheres.
+      next:
+        who: Tomas
+        text: >-
+          Guinier used only a few points at the lowest Q. The rest of the curve, with its dips, tells the shape.
   - id: m4_sphere
-    title: "The shape of the particles: a model builder and the whole curve"
+    title: "The shape of the particles: the whole curve"
     level: MSc
     minutes: 50
     generator: m4_sphere.py
@@ -175,17 +250,43 @@ modules:
       The scattering curve I(Q) of the batch was measured and reduced (modules 1-2); its lowest Q gave the radius of
       gyration, and a radius for spheres (module 3). The figure is the curve.
     goal: >-
-      Test the shape of the particles yourself: fit spheres, rods and ellipsoids to the whole curve with a model
-      builder (sasmodels, the engine of SasView; no code to write), choose the model the data support, read its
-      minima, and see what the model leaves out (the resolution of the instrument).
+      Read the radius from the first dip of your curve, fit a model of spheres to the whole curve, see what fills its
+      dips, and test other shapes with the model builder (sasmodels, the engine of SasView; no code to write).
     learn:
-      - "the form factor of a sphere, and its minima at Q·R = 4.49, 7.73...;"
-      - how to compare models (χ², residuals, number of parameters) and keep the simplest one the data support;
+      - what the dips of a scattering curve tell;
       - what a fit gives (radius, volume fraction) and what it assumes;
-      - why the minima are smeared (the resolution of the instrument).
-    questions: [a dip gives the radius, which shape, the radius from the fit, the first minimum, the volume fraction, the resolution]
-    further: [polydispersity, the solvent not subtracted]
+      - how to compare models and keep the simplest one the data support;
+      - why the measured dips are never as deep as the model's.
+    questions: [a dip gives the radius, the radius, the first minimum, the volume fraction, what fills the dips,
+                which shape]
+    further: [the solvent forgotten]
     needs: [sans_3m]
+    notebook:
+      - title: The first dip
+        questions: [Q1]
+        method: Put the marker on the first dip of my curve and computed R from it.
+        know:
+          - "The zeros of a full sphere: $QR = 4.49,\\ 7.73,\\ 10.9$; so $R = 4.49 / Q_{dip}$."
+      - title: The fit
+        questions: [Q2, Q3, Q4, Q5]
+        method: Moved R and φ until the model passed through my points, fitted R, φ and B, then added a spread of radii and the smearing of Q.
+        know:
+          - "$I(Q) = \\phi\\,\\Delta\\rho^2\\,V\\,P(QR) \\times 10^8 + B$, with $V = 4\\pi R^3/3$."
+          - "Reduced $\\chi^2 \\approx 1$: the model within the error bars."
+      - title: The shape
+        questions: [Q6]
+        method: Fitted a sphere, a cylinder and an ellipsoid with the model builder and compared their χ².
+    conclusion:
+      known:
+        - 'the form factor of a sphere, $P = [3(\sin x - x\cos x)/x^3]^2$ with $x = QR$, zero at $QR = 4.49$;'
+        - '$I(Q) = \phi\,\Delta\rho^2\,V\,P(QR) \times 10^8 + B$: the dips give $R$, the height gives $\phi$;'
+        - 'the resolution and a spread of radii both fill the dips.'
+      open:
+        - whether this radius releases the batch.
+      next:
+        who: Fyr
+        text: >-
+          Two analyses, one radius. So: can we release this batch?
   - id: m5_verdict
     title: The verdict for Fyr, and the method for the next batches
     level: MSc
@@ -196,19 +297,44 @@ modules:
       The batch was measured (module 1), reduced to I(Q) (module 2) and analyzed twice: Guinier (module 3) and a sphere
       model fitted to the whole curve (module 4). The figure is the curve with the sphere model.
     goal: >-
-      Decide whether the batch can be released, with the uncertainty of the radius and what it does not include; then
-      choose the configuration of LoKI for Fyr's next, larger particles, check it by measuring with the 8 m
-      collimation, and see which detector banks carry the result.
+      Place your radius, its uncertainty and the gap between your two analyses on Fyr's window and decide; then find
+      where the Guinier range of Fyr's next, larger particles ends, measure with the 8 m collimation, and see which
+      detector banks carry the result.
     learn:
       - how to compare a measured value, with its uncertainty, with a specification;
-      - statistical and systematic uncertainties (the model), and how two analyses check each other;
+      - statistical and systematic uncertainties, and how two analyses check each other;
       - why SANS answers this question better than an electron microscope;
-      - how the size of the particles sets the configuration (Guinier range, collimation, flux), checked on LoKI;
-      - which detector banks pin down the radius and the volume fraction, and why LoKI has nine.
-    questions: [the radius in nm, the verdict, beyond the error bar, the microscope, the Guinier range, larger particles,
-                the price of the low Q, which configuration for this batch, which banks, nine banks]
+      - how the size of the particles sets the configuration, checked on LoKI;
+      - which detector banks pin down the radius and the volume fraction.
+    questions: [the verdict, beyond the error bar, why neutrons, the price of the low Q, larger particles,
+                which configuration for this batch, which banks, nine banks]
     further: [pulse skipping]
     needs: [sans_3m]
+    notebook:
+      - title: The verdict
+        questions: [Q1, Q2, Q3]
+        method: Converted my radius, its uncertainty and the gap between my two analyses to nm, placed them on Fyr's window.
+        know:
+          - "Released if the window holds $R$ with $\\sigma_R$ and $|R - R_G|$ to spare."
+      - title: The next particles
+        questions: [Q4, Q5, Q6]
+        method: Computed where the Guinier range of 20 nm particles ends, measured with the 8 m collimation, compared the rates.
+        know:
+          - "The Guinier range ends at $Q_G = 1.3 / R_g$; $R_g = \\sqrt{3/5}\\,R$."
+      - title: The banks
+        questions: [Q7, Q8]
+        method: Switched the banks on and off and noted the uncertainty of R and φ of each set.
+    conclusion:
+      known:
+        - 'the verdict compares $R \pm \sigma_R$, and the gap $|R - R_G|$ of two analyses, with the window;'
+        - 'the configuration must cover $Q < 1.3 / R_g$ with points to spare; a lower Q costs neutrons per second;'
+        - 'the rear bank carries $R$ and $\phi$ of particles of a few nm.'
+      open:
+        - how to do it all alone, for several vials, with a budget of beam time.
+      next:
+        who: Tomas
+        text: >-
+          You know the whole method. Tonight I am off: three vials, one night of beam. Your call.
   - id: m6_game
     title: "The game: the night shift"
     level: BSc
