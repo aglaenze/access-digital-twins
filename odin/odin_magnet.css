@@ -1,0 +1,32 @@
+/* The benches of the magnet modules (odin_magnet_*.js, experiments/magnet_field), on top of odin_console.css and
+   odin_steel.css (the .stl frame, rows, buttons, readouts): the colors are their variables, light and dark. */
+.mg .mg-wide { width: 100%; }
+.mg-ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.mg-ctl3 { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 0 18px; }
+@media (max-width: 860px) { .mg-ctl, .mg-ctl3 { grid-template-columns: 1fr; } }
+.mg-sub { color: var(--w-muted); font-size: 12px; }
+.mg-task { border-top: 1px solid var(--w-line); padding: 8px 0 4px; }
+.mg-task:first-of-type { border-top: 0; }
+.mg-tk { margin-bottom: 4px; }
+.mg-locked { opacity: .55; }
+.mg-drag, .mg-click { cursor: crosshair; touch-action: none; }
+.mg-lbl { font-size: 12px; font-weight: 700; fill: #111; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.mg-mat { border-collapse: collapse; margin: 6px 0; font-size: 13px; }
+.mg-mat th { color: var(--w-muted); font-weight: 600; padding: 3px 8px; text-align: center; font-size: 12px; }
+.mg-mat td.mg-cell { width: 66px; height: 34px; text-align: center; border: 1px solid var(--w-line2); background: var(--w-field);
+  font-family: var(--w-mono); cursor: pointer; position: relative; }
+.mg-mat td.mg-cell.ok { background: color-mix(in srgb, var(--w-green) 22%, var(--w-field)); }
+.mg-mat td.mg-cell.no { background: color-mix(in srgb, var(--w-red) 18%, var(--w-field)); }
+.mg-mat td.mg-cell.got { background: color-mix(in srgb, var(--w-acc) 20%, var(--w-field)); }
+.mg-mat td.mg-cell.now { outline: 2px solid var(--w-hl); }
+.mg-18 td.mg-cell { width: 34px; height: 26px; cursor: default; }
+.mg-cor { font-size: 10.5px; color: var(--w-green); }
+.mg-prog { height: 8px; background: var(--w-field); border-radius: 4px; overflow: hidden; margin: 6px 0; }
+.mg-bar { height: 100%; background: var(--w-acc); transition: width .3s; }
+.mg-defs { border: 1px solid #C9D6E2; border-left: 4px solid #1B5E9A; border-radius: 8px; background: #F4F8FB; padding: 8px 12px;
+  margin: 8px 0; font-size: 13.5px; }
+.mg-defs-h { font-weight: 700; color: #1B5E9A; margin-bottom: 4px; }
+.mg-defs table { border-collapse: collapse; width: 100%; }
+.mg-defs th { text-align: left; color: #5A6B7A; font-weight: 600; font-size: 12px; padding: 2px 8px; }
+.mg-defs td { padding: 3px 8px; border-top: 1px solid #DDE6EE; vertical-align: top; color: #1B1F24; }
+.mg-defs td.mg-sym { font-weight: 700; white-space: nowrap; font-family: "Cambria Math", "STIX Two Math", serif; font-size: 15px; }

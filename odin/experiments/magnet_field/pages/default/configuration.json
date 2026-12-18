@@ -1,0 +1,22 @@
+{
+ "experiment": "odin/experiments/magnet_field",
+ "modules": [
+  "m1_spin",
+  "m2_matrix",
+  "m3_measure",
+  "m4_field",
+  "m5_method",
+  "m6_game"
+ ],
+ "options": {
+  "measure": "panel",
+  "further": false,
+  "code": 1,
+  "samples": null,
+  "audience": "bsc"
+ },
+ "pages": [
+  "odin/experiments/magnet_field/pages/default/experiment.ipynb"
+ ],
+ "minutes": 190
+}

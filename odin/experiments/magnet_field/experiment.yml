@@ -1,0 +1,392 @@
+# An experiment of the modular format (experiments/README.md): "Seeing a magnetic field with neutrons" cut into
+# modules, built with the method of experiments/meteorite_water and experiments/steel_strain (2026-12-17). From the
+# exercise odin/exercises/magnet_imaging: its BSc pages (the two variants), its MSc notebooks and its beamtime sheet,
+# the same two samples and clients (twin/STORY.md, chapter 7): the coil of the team's workshop (Sales et al. 2018) and
+# the magnetized fragment of NWA 7034 for the Mars team (Qvistgaard et al. 2026). One page for both: the sample is
+# chosen at the mounting, and the parts that depend on it are chosen at run time (kit.pick, kit.client).
+# Every number of the pages comes from the twin: its field maps (odin_polarized), its counts (calib.json, gen_calib.py)
+# or the student's own files.
+id: magnet_field
+instrument: odin
+instrument_title: ODIN
+exercise: odin/exercises/magnet_imaging
+title: Seeing a magnetic field with neutrons
+short: Magnetic fields
+story: {thread: instrument, client: "Your own team · the workshop, or the Mars team"}
+role: >-
+  You are a trainee in the Neutron Solutions Team of ESS, at the ODIN imaging instrument; Maja Holm, the instrument
+  scientist, is your mentor. Two requests need to see a magnetic field where no probe can go. The team's workshop has
+  wound a new coil for the polarized setup of ODIN: it must make about half a millitesla along its axis, inside its
+  windings. The Mars team asks whether neutrons can show where the field sits inside a fragment of their meteorite
+  NWA 7034, magnetized on purpose. You take one of the two: the sample you mount.
+mission: >-
+  Find how the spin of a neutron turns in a magnetic field, measure the polarization matrix of the neutrons behind your
+  sample, and turn it, pixel by pixel, into the strength and the direction of the field inside: in the windings of the
+  workshop's coil, or in the rock of the Mars team. Then read the current of a coil with the neutrons alone.
+proposal: {id: "1270", title: "Magnetic fields inside matter by polarized neutron imaging", sheet: odin/exercises/magnet_imaging/beamtime.md, sample: magnet_solenoid}
+summary: >-
+  A magnetic field inside an object is hard to measure: a probe must be put where the field is, and in a closed coil or
+  a rock it cannot go. A neutron carries a small magnet, its spin, and crosses centimeters of metal or rock: the field
+  turns its spin on the way. Measure the turn, pixel by pixel, and you have a map of the field inside.
+context_figure: magnet_request.png
+context: >-
+  **Two requests, one question.** The polarized setup of ODIN guides and turns the spins of the neutrons with coils;
+  the team's workshop has wound a new one. It must make about **half a millitesla** (mT) along its axis, inside the
+  windings. A Hall probe measures a field at the point where it sits, but it cannot go inside the windings without
+  touching them, and the field there is what matters. The Mars team asks the same question of a rock: Martian rocks
+  keep a record of the magnetic field Mars had billions of years ago, carried by small magnetic grains. A magnetometer
+  gives only the total magnetization of a whole rock; in a breccia like NWA 7034 each fragment may carry its own.
+  **Where, inside, is the field, and how strong?**
+
+
+  **A compass in every neutron.** A neutron has no charge, so it crosses matter, but it is a small magnet: it has a
+  **spin**, and in a magnetic field this spin turns about the field, like a spinning top about gravity (the **Larmor
+  precession**). The longer the neutron stays in the field, the more it turns: slow neutrons turn more. Behind the
+  sample, the angle by which the spin has turned tells the field the neutron crossed, added up along its path.
+
+
+  {{figure magnet_polarimetry.png}}
+
+
+  **Why ODIN.** To read the turn, ODIN sets the spins with a **polarizer** before the sample and selects them with an
+  **analyzer** after it; its Timepix3 camera times every neutron, so every pixel gets the turn at every wavelength at
+  once. The turn grows with the wavelength: its slope is the field.
+
+
+  *What is real and what is a story.* Both samples are real. The coil is that of M. Sales *et al.* (2018), measured by
+  polarized neutron tomography at RADEN (J-PARC, Japan) [1]; its field is computed in the twin from the path of its
+  wire (Biot-Savart law), as the authors did. The fragment of NWA 7034 is that of C. H. Qvistgaard, E. B. Naver *et
+  al.* (2026), magnetized with a whiteboard magnet and measured at RADEN at 33 angles [2]; the twin uses the field the
+  authors reconstructed from their data [3]. The workshop, Maja and the Mars team are invented. ODIN has no polarized
+  setup in operation yet: the twin gives it the polarizer, analyzer and flipping ratio (22) of RADEN.
+references:
+  - "M. Sales, M. Strobl, T. Shinohara *et al.*, *Three Dimensional Polarimetric Neutron Tomography of Magnetic
+    Fields*, Sci. Rep. 8, 2214 (2018)."
+  - "C. H. Qvistgaard, E. B. Naver *et al.*, *Polarized neutron imaging of a magnetized fragment of the Martian
+    meteorite NWA 7034*, Geochem. Geophys. Geosyst. 27, e2025GC012641 (2026)."
+  - "Data of [2]: DTU Data, doi:10.11583/DTU.30775208 (CC BY 4.0)."
+samples:
+  default: magnet_solenoid
+  library:
+    magnet_solenoid:
+      label: "The workshop's coil (the coil of Sales et al. 2018), 0.6 A"
+      story: >-
+        The request of our own team: the new coil of ODIN's polarized setup, 13.5 windings of aluminum wire 1 mm thick,
+        15.5 mm long, 11 mm in diameter, its axis horizontal (x, across the beam), tilted by about 9°, carrying 0.6 A.
+        Does it make the field it was designed for, inside its windings?
+      presentation: >-
+        <b>This coil is real.</b> It is the coil of M. Sales <i>et al.</i> (2018), measured at RADEN (J-PARC) to show
+        that polarized neutrons can map a magnetic field in three dimensions. Aluminum is almost transparent to
+        neutrons: in an ordinary image the wire is hardly seen. What the neutrons will see is its field. The twin
+        computes the field from the path of the wire (Biot-Savart law), as the authors did.
+      references:
+        - "M. Sales <i>et al.</i>, Sci. Rep. 8, 2214 (2018)"
+    nwa7034_fragment:
+      label: "The Mars team's magnetized fragment of NWA 7034 (Qvistgaard et al. 2026)"
+      story: >-
+        The request of the Mars team: a flat fragment of the Martian meteorite NWA 7034, 2 mm thick, about 9 mm wide and
+        12 mm tall, magnetized on purpose with a small magnet. Can neutrons show where its field sits?
+      presentation: >-
+        <b>This fragment is real.</b> It was measured by polarized imaging at RADEN (J-PARC) at 33 angles by C. H.
+        Qvistgaard, E. B. Naver <i>et al.</i> (2026). It kept no field of its own: they magnetized it with a whiteboard
+        magnet before the measurement; its iron oxides keep a field of a few millitesla. The twin uses the field the
+        authors reconstructed from their data (DTU Data, CC BY 4.0). It stands on the rotation stage: at 0° the beam
+        crosses its 2 mm thickness, at 90° its width.
+      references:
+        - "C. H. Qvistgaard, E. B. Naver <i>et al.</i>, G-cubed 27, e2025GC012641 (2026)"
+        - "data: DTU Data, doi:10.11583/DTU.30775208"
+  hidden: {}
+mounting:
+  fixed: >-
+    The sample hangs in the polarized setup of ODIN, between the polarizer and the analyzer, in front of the Timepix3
+    camera.
+  choice: >-
+    <b>Choose your request</b>, and so the sample you will measure: the workshop's coil, or the Mars team's fragment.
+    All your measurements will be of it.
+  who: Maja
+  guide: >-
+    The sample goes on the rotation stage of <b>position 1</b>, between the polarizer and the analyzer, 5 cm in front
+    of the camera. We mount it <b>without beam</b>: ODIN's shutter is closed, nobody may be in the cave while the
+    neutrons come in. I check that nothing magnetic sits near the beam (a screwdriver would turn the spins too!), that
+    the guide field of the setup is on, and that the sample is centered. Then we leave, the cave is checked and
+    locked, and the shutter can open. Press <b>Mount this sample</b> and I do it.
+catch_up:
+  who: Maja
+presets:
+  full: {label: "Everything", modules: [m1_spin, m2_matrix, m3_measure, m4_field, m5_method, m6_game]}
+  bsc: {label: "Bachelor (the spin, the matrix, the measurement, the field, and the game)", modules: [m1_spin, m2_matrix, m3_measure, m4_field, m6_game]}
+  msc: {label: "Master (with the limits of the method)", modules: [m1_spin, m2_matrix, m3_measure, m4_field, m5_method, m6_game]}
+  hs: {label: "High school (the spin, and the game)", modules: [m1_spin, m6_game]}
+grades:
+  bsc: {preset: bsc}
+  msc: {preset: msc, further: true}
+  beamtime: {preset: full, further: true, measure: nicos}
+modules:
+  - id: m1_spin
+    title: A compass in every neutron
+    level: HS
+    minutes: 25
+    generator: m1_spin.py
+    measures: false
+    goal: >-
+      Send neutrons through a magnetic field, watch their spin turn, find what decides the angle, and read a hidden
+      field from the angles alone.
+    learn:
+      - "what the spin of a neutron does in a magnetic field;"
+      - "which quantities decide how far it turns;"
+      - "how angles measured at several wavelengths give a field."
+    questions: [the angle, slower or faster, the hidden field]
+    further: []
+    needs: []
+    notebook:
+      - title: The spin turns
+        questions: [Q1, Q2]
+        method: Sent neutrons through a field in the spin bench, changing λ, B and L.
+        know:
+          - "The spin turns about the field by $\\varphi = c\\,\\lambda\\,B\\,L$, $c = 4.63 \\times 10^{14}$ T⁻¹ m⁻² (46 320 rad per T, m and Å)."
+          - "A slower neutron (longer $\\lambda$) stays longer in the field and turns more."
+      - title: A hidden field
+        questions: [Q3]
+        method: Fired neutrons of several wavelengths through the sample, plotted the angles and drew a line through zero.
+        know:
+          - "For a field that changes along the path, $B\\,L$ becomes $\\int B\\,\\mathrm{d}l$: $\\varphi = c\\,\\lambda \\int B\\,\\mathrm{d}l$."
+          - "The slope of $\\varphi$ against $\\lambda$ is $c \\int B\\,\\mathrm{d}l$; the mean field along the path is $\\int B\\,\\mathrm{d}l / L$."
+    conclusion:
+      known:
+        - 'the spin turns about the field by $\varphi = c\,\lambda\,B\,L$, with $c = 4.63 \times 10^{14}$ T⁻¹ m⁻²;'
+        - 'for a field that changes along the path: $\varphi = c\,\lambda \int B\,\mathrm{d}l$, a line through zero in $\lambda$;'
+        - 'the mean field along the path: $\bar B = \int B\,\mathrm{d}l / L$.'
+      open:
+        - how an instrument can see the direction of a spin it cannot watch.
+      next:
+        who: Maja
+        text: >-
+          On the bench you could watch the spin. On ODIN nobody can: we only count neutrons. So how do we know which
+          way a spin points when it reaches the camera?
+  - id: m2_matrix
+    title: Polarizer, field, analyzer
+    level: BSc
+    minutes: 30
+    generator: m2_matrix.py
+    measures: false
+    so_far: >-
+      Module 1 found that the spin of a neutron turns about a field by φ = c λ ∫B dl, with c = 4.63 × 10¹⁴ T⁻¹ m⁻².
+    goal: >-
+      Set the spin with a polarizer, select it with an analyzer, find what the counts tell, predict the nine numbers of
+      the polarization matrix for a field you choose, and find a hidden field from as few measurements as you can.
+    learn:
+      - "how a polarizer and an analyzer turn a spin into counts;"
+      - "what the polarization P = (N+ − N−) / (N+ + N−) measures, and why it is not 1 without a field;"
+      - "how the nine elements of the polarization matrix give the direction of a field and the angle of the turn."
+    questions: [P0, which element stays at one, the angle from the trace]
+    further: []
+    needs: []
+    notebook:
+      - title: Counts that tell a direction
+        questions: [Q1]
+        method: Measured the counts behind the analyzer with the spin in along +i and −i, without a field.
+        know:
+          - "$P_{ij} = (N_+ - N_-) / (N_+ + N_-)$: $N_\\pm$ the neutrons counted behind the analyzer $j$ with the spin in along $\\pm i$."
+          - "Without a field $P_0 = (R - 1)/(R + 1)$ with the flipping ratio $R$; every image is divided by $P_0$."
+      - title: The nine numbers
+        questions: [Q2, Q3]
+        method: Predicted the matrix of a field along x, then found a hidden field from a few elements.
+        know:
+          - "The spin along the field does not turn: the diagonal element of the field's direction stays at 1."
+          - "The trace of a rotation: $P_{xx} + P_{yy} + P_{zz} = 1 + 2\\cos\\varphi$."
+    conclusion:
+      known:
+        - '$P_{ij} = (N_+ - N_-) / (N_+ + N_-)$; without a field $P_0 = (R - 1)/(R + 1)$, and the images are divided by $P_0$;'
+        - 'the element of the field''s direction stays at 1; the two others of the diagonal are $\cos\varphi$;'
+        - 'the angle from the trace: $\cos\varphi = (P_{xx} + P_{yy} + P_{zz} - 1)/2$.'
+      open:
+        - what the matrix of your own sample looks like, pixel by pixel.
+      next:
+        who: Maja
+        text: >-
+          Nine elements, two spins each: eighteen images. The camera sorts every neutron by wavelength, so each image
+          holds sixteen of them. The beam is yours.
+  - id: m3_measure
+    title: Measure the polarization matrix
+    level: BSc
+    minutes: 35
+    generator: m3_measure.py
+    measures: true
+    so_far: >-
+      Module 2 found how a polarizer and an analyzer turn spins into counts: P = (N+ − N−) / (N+ + N−), P0 = 0.913
+      without a sample, and the direction and angle of a field from the nine elements of the polarization matrix.
+    goal: >-
+      Measure P0 and the polarization matrix of your sample, read its nine maps at every wavelength, and find the
+      direction of the field and how the turn grows with the wavelength.
+    learn:
+      - "what a polarized measurement needs, and how long it takes;"
+      - "how to read the nine maps of a polarization matrix;"
+      - "how the polarization changes with the wavelength."
+    questions: [P0 measured, the direction from the diagonal, the wavelength]
+    further: []
+    needs: []
+    notebook:
+      - title: The measurements
+        questions: [Q1]
+        method: Measured P0 without the sample, then the 18 images of the matrix at 0°, 150 s each.
+        know:
+          - "P0 from two images without the sample: spin in ±y, analyzer y."
+          - "The matrix: spin in ±x, ±y, ±z, analyzer x, y, z: 18 images; 45 min of beam at 150 s each."
+      - title: The maps
+        questions: [Q2, Q3]
+        method: Read the nine maps at each wavelength, and the nine curves at a point.
+        know:
+          - "The diagonal element that stays near 1 inside the sample is the direction of the field."
+          - "The others go as $\\cos\\varphi$ and $\\pm\\sin\\varphi$, $\\varphi$ growing with $\\lambda$."
+    conclusion:
+      known:
+        - 'P0 measured, $P_{ij}(x, y, \lambda)$ of the sample divided by it;'
+        - 'the direction of the field: the diagonal element that stays at 1;'
+        - 'the turn grows with $\lambda$: $P_{ii} = \cos\varphi$ falls, $|P_{ij}| = |\sin\varphi|$ rises.'
+      open:
+        - how strong the field is, at every pixel.
+      next:
+        who: Maja
+        text: >-
+          You see the turn; now put a number on it. At every pixel: the angle at every wavelength, and a line through
+          zero.
+  - id: m4_field
+    title: From the turn to the field
+    level: BSc
+    minutes: 35
+    generator: m4_field.py
+    measures: false
+    so_far: >-
+      Module 3 measured P0 and the polarization matrix of the sample at 0°, 18 images of 150 s: its nine maps at 16
+      wavelengths show the spin turning, more and more with λ.
+    goal: >-
+      At a point of your sample, turn the matrix into the angle at each wavelength, fit the line through zero, read
+      ∫B dl and the mean field, map it over the whole image, and answer your client.
+    learn:
+      - "the angle of the turn from the trace, at each wavelength;"
+      - "∫B dl from the slope of a line through zero, with its error;"
+      - "the mean field along the path, its direction, and what a map of ∫B dl shows."
+    questions: [the field integral, the mean field, the formula, the direction, the answer]
+    further: []
+    needs: [p0, m0]
+    notebook:
+      - title: The field at one point
+        questions: [Q1, Q2]
+        method: Clicked a point, dragged the line φ = c λ ∫B dl through the angles, then fitted it.
+        know:
+          - "$\\cos\\varphi = (P_{xx} + P_{yy} + P_{zz} - 1)/2$ at each wavelength."
+          - "Fit through zero, weighted by $w = 1/\\sigma_\\varphi^2$: slope $a = (\\text{sum of } w\\lambda\\varphi) / (\\text{sum of } w\\lambda^2)$, $\\int B\\,\\mathrm{d}l = a / c$."
+          - "$\\bar B = \\int B\\,\\mathrm{d}l / L$."
+      - title: The map and the answer
+        questions: [Q3, Q4, Q5]
+        method: Mapped ∫B dl and the direction over the image, compared with a calculation, answered the client.
+        know:
+          - "The direction is the axis of the rotation, from the antisymmetric part of $P$."
+    conclusion:
+      known:
+        - '$\cos\varphi = (P_{xx} + P_{yy} + P_{zz} - 1)/2$; $\varphi = c\,\lambda \int B\,\mathrm{d}l$, fitted through zero;'
+        - 'the mean field along the path $\bar B = \int B\,\mathrm{d}l / L$, a few tenths of mT to a few mT;'
+        - 'the direction from the axis of the rotation; a map of $\int B\,\mathrm{d}l$ over the sample.'
+      open:
+        - how small a field the method sees, and how large before it fails;
+        - what one view cannot tell.
+      next:
+        who: Maja
+        text: >-
+          A good map. Before a client builds on it, a method scientist asks: how far can I trust each pixel? Let's
+          push it until it breaks.
+  - id: m5_method
+    title: How far can the method go?
+    level: MSc
+    minutes: 35
+    generator: m5_method.py
+    measures: false
+    so_far: >-
+      Module 4 turned the matrix into a map of ∫B dl: at each pixel, the angle φ from the trace, fitted by φ = c λ ∫B dl
+      through zero between 2 and 5 Å. At the reference point of the sample: about {J_point:.1f} µT·m.
+    goal: >-
+      Change the choices of the method (the wavelengths of the fit, the pixels added, P0, the view) and compare the map
+      with the true field of the twin: find the smallest field the method sees, the largest it can measure, and why the
+      field of a rock needs a tomography.
+    learn:
+      - "what P0 does to a map;"
+      - "what noise and the size of the pixels do to it;"
+      - "the largest ∫B dl a measurement can read, and what happens beyond;"
+      - "what one view cannot tell, and what a tomography costs."
+    questions: [without P0, noise against resolution, the largest field, the side view, why a tomography, the beam of a tomography]
+    further: []
+    needs: [p0, m0, m90]
+    notebook:
+      - title: P0, noise and pixels
+        questions: [Q1, Q2]
+        method: Mapped ∫B dl without dividing by P0, and with 1, 4 and 8 pixels added, against the true field of the twin.
+        know:
+          - "Without dividing by $P_0$ the trace is $3P_0$: a false angle $\\varphi_0$, $\\cos\\varphi_0 = (3P_0 - 1)/2$, everywhere."
+          - "Pixels added: noise falls as $1/\\sqrt{N}$, detail is lost; the best pixel balances the two."
+      - title: The largest field
+        questions: [Q3, Q4]
+        method: Moved the longest wavelength of the fit, on the view at 90°.
+        know:
+          - "The trace gives $\\varphi$ between 0 and $\\pi$ only: $\\int B\\,\\mathrm{d}l$ is read up to $\\pi / (c\\,\\lambda_{max})$."
+      - title: One view, many views
+        questions: [Q5, Q6]
+        method: Compared the views at 0° and 90°, and counted the beam of a tomography.
+        know:
+          - "One view adds the field along the beam; where it sits along the beam needs many angles: a tomography."
+    conclusion:
+      known:
+        - 'divide by $P_0$, or every pixel shows the false angle $\arccos((3P_0 - 1)/2)$;'
+        - 'pixels added lower the noise as $1/\sqrt{N}$, at the cost of resolution: the best pixel balances them;'
+        - 'the largest field read: $\int B\,\mathrm{d}l < \pi / (c\,\lambda_{max})$; beyond, the angle folds back;'
+        - 'one view adds along the beam; a tomography of 33 angles and 18 images each takes about a day.'
+      open:
+        - the field of a coil whose current nobody knows.
+      next:
+        who: Maja
+        text: >-
+          Bad news from the workshop: the display of the coil's power supply broke last night. Can you read the
+          current with the neutrons?
+  - id: m6_game
+    title: "The game: the current of the coil"
+    level: BSc
+    minutes: 30
+    generator: m6_game.py
+    measures: false
+    so_far: >-
+      Behind a field, the spin has turned by φ = c λ ∫B dl; with a polarizer and an analyzer, P_yy = cos φ and
+      P_yz = −sin φ for a field along x. At 0.6 A, the center of the workshop's coil gives ∫B dl ≈ 5.6 µT·m.
+    goal: >-
+      Share 20 minutes of beam between the elements of the matrix and their exposures, match the model to your points,
+      and send the workshop the current of its coil: the score counts how close it is, and the beam left.
+    learn:
+      - "how to spend a budget of beam on the measurements that tell the most;"
+      - "why a cosine alone can mislead, and what a sine adds;"
+      - "how a current is read from a field."
+    questions: [which element, the current, past pi]
+    further: []
+    needs: []
+    notebook:
+      - title: Plan the beam
+        questions: [Q1, Q2]
+        method: Chose which elements of the matrix to measure, and for how long.
+        know:
+          - "The field of a coil is proportional to its current: $\\int B\\,\\mathrm{d}l = (I / 0.6\\,\\text{A}) \\times \\int B\\,\\mathrm{d}l_{0.6}$."
+          - "$P_{yy} = \\cos\\varphi$ is the same for $\\varphi$ and $2\\pi - \\varphi$; $P_{yz} = -\\sin\\varphi$ tells them apart."
+      - title: The current
+        questions: [Q3]
+        method: Matched the model to the points, read the current and sent it.
+        know:
+          - "$I = 0.6\\,\\text{A} \\times \\int B\\,\\mathrm{d}l / \\int B\\,\\mathrm{d}l_{0.6}$."
+    conclusion:
+      show: M.kit.game_epilogue(M)
+      known:
+        - 'a current from a field: $I = 0.6\,\text{A} \times \int B\,\mathrm{d}l / \int B\,\mathrm{d}l_{0.6}$;'
+        - '$P_{yy} = \cos\varphi$ alone is ambiguous past $\varphi = \pi$; $P_{yz} = -\sin\varphi$ lifts it;'
+        - 'beam spent where the polarization changes fastest with the field.'
+      open:
+        - "a field that changes inside the sample, in three dimensions: a polarized tomography, the next step at
+          ODIN."
+      next:
+        who: Maja
+        text: >-
+          You are ready for a beam time of your own: proposal 1270 is waiting, with both samples on the changer.

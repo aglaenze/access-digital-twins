@@ -52,6 +52,12 @@ one_request: true
 samples:
   magnet_solenoid: {}
   nwa7034_fragment: {}
+# Since 2026-12-18 this request is given in modules (odin/experiments/magnet_field, built with the method of the
+# meteorite and the steel: the spin, the matrix, the measurement, the field, the limits of the method and the game;
+# both samples, chosen at the mounting): the catalogue and the class wizard offer the modules (modules_only). The
+# former pages below stay in the folder, no longer offered.
+modules_only: true
+proposal_sheet: odin/exercises/magnet_imaging/beamtime.md   # the proposal of the beamtime grade
 modes:
   bsc:
     label: Guided web page
