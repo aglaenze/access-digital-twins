@@ -169,6 +169,13 @@ rebuilt: push and let the CI do it, or `podman build -f container/Containerfile 
 ## Working on the repository
 
 - **Language**: everything in the repository is in American English (code, comments, pages, READMEs, figures).
+  The students read the app and the module pages in English, French, Danish or Italian (their choice, or the
+  language a class fixes): the translations are catalogs next to the sources, `i18n/<lang>/<domain>.json`
+  (`i18n.py`: the kernel translates the markdown and the questions whole; `i18n.js`: the browser translates the
+  benches, buttons and labels). After changing texts: `python tools/i18n_extract.py` (the English keys, and what
+  each language misses), translate the missing pieces as `i18n/TRANSLATING.md` says (`tools/i18n_merge.py`), and
+  after a change of `i18n.js`, `python tools/i18n_sync.py`. A text not translated yet stays in English. The
+  figures drawn as pictures (PNG) stay in English.
 - **Generated files**: the pages of the modular experiments are built, do not edit them by hand: change the modules
   (`<instrument>/experiments/<name>/`), then `python modules.py build <instrument>/experiments/<name>`. The figures:
   `gen_figures.py`, `gen_intro_figures.py`. See [experiments/README.md](experiments/README.md).

@@ -182,6 +182,11 @@ def main():
             sys.exit(f"no class {a.klass!r} (python classes.py list)")
         with open(class_json, "w", encoding="utf-8") as f:
             json.dump(classes.student_view(cls), f, indent=1, ensure_ascii=False)
+    import i18n                                     # the catalogs of the class page (i18n.js): static/i18n_<lang>.json
+    for code in i18n.LANGS:
+        if code != i18n.DEFAULT:
+            with open(os.path.join(os.path.dirname(class_json), f"i18n_{code}.json"), "w", encoding="utf-8") as f:
+                json.dump(i18n.entries(code, ["shell", "common"]), f, ensure_ascii=False)
         a.password = a.password or cls["code"]
         print(f"Class {cls['code']}: {cls['title']} ({cls['identity']}, {len(cls['pages'])} page(s))")
     if not a.password:

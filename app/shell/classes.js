@@ -95,7 +95,7 @@ window.Classes = (() => {
     }
     box.innerHTML = `<h1>${esc(c.title)}</h1>
       <div class="cls-meta"><span class="chip ${c.identity === "named" ? "named" : ""}">${c.identity === "named" ? "Named students" : "Anonymous students"}</span>
-        <span class="chip">Power of the source: ${esc(power)}</span><span class="chip">Code ${esc(c.code)}</span></div>
+        <span class="chip">Power of the source: ${esc(power)}</span><span class="chip">Language: ${esc(({ en: "English", fr: "Français", da: "Dansk", it: "Italiano" })[(c.settings || {}).language] || "each student chooses")}</span><span class="chip">Code ${esc(c.code)}</span></div>
       <div class="cls-card"><h3>${open ? "Open now" : "Closed"}</h3>${openHtml}</div>
       <div class="cls-card"><h3>Pages of the class</h3><ol>${c.pages.map((id) => {
         const p = byId[id];
@@ -512,7 +512,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
   function values() {
     return { code: editing ? editing.code : undefined, title: $("#nc-title").value.trim(), pages: chosen(),
       identity: document.querySelector('input[name="nc-id"]:checked').value, power_mw: Number($("#nc-power").value),
-      finder: $("#nc-finder").checked,
+      finder: $("#nc-finder").checked, language: $("#nc-lang").value,
       audience: (document.querySelector('input[name="nc-aud"]:checked') || {}).value, minutes: Number($("#nc-time").value),
       experiments: experimentsValue() };
   }
@@ -529,6 +529,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
     $("#nc-summary").innerHTML = `<dl>
       <dt>Title</dt><dd>${esc(v.title || "(none yet: step 1)")}</dd>
       <dt>Students</dt><dd>${v.identity === "named" ? "named" : "anonymous"} · source at ${v.power_mw} MW</dd>
+      <dt>Language</dt><dd>${esc(({ "": "each student chooses", en: "English", fr: "Français", da: "Dansk", it: "Italiano" })[v.language || ""])}</dd>
       <dt>Tools</dt><dd>${v.finder ? '"Which instrument for my sample?" on the start page' : "none"}</dd>
       <dt>Pages</dt><dd>${v.pages.length ? `<ol>${v.pages.map((id) => `<li>${esc(byId[id] ? byId[id].title : id)} <span>· ${esc(byId[id] ? byId[id].level_name : "")}</span></li>`).join("")}</ol>
         <span class="hint">${fmtMin(m)} of ${fmtMin(v.minutes)} available</span>` : "none yet (step 2)"}</dd>
@@ -550,6 +551,7 @@ OK: choose where to save them. Cancel: delete without downloading.`)) {
     const locked = !!(c && c.n_students), s = (c && c.settings) || {};
     $("#nc-title").value = c ? c.title : "";
     $("#nc-power").value = s.power_mw ? String(s.power_mw) : "2";
+    $("#nc-lang").value = s.language || "";            // (may change too: no result refers to it)
     $("#nc-finder").checked = !!s.finder;             // (may change even once students have worked in the class)
     $("#nc-time").value = String(s.minutes || 120);
     if (!$("#nc-time").value) $("#nc-time").value = "120";

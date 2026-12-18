@@ -334,6 +334,12 @@ def _power(settings):
         raise ValueError(f"a class fixes the power of the source: one of {allowed} MW") from None
     if settings["power_mw"] not in allowed:
         raise ValueError(f"power of the source: one of {allowed} MW")
+    # the language of the pages (i18n.py, her request of 2026-12-18): None, each student chooses; or one fixed for all
+    import i18n
+    lang = settings.get("language") or None
+    if lang is not None and lang not in i18n.LANGS:
+        raise ValueError(f"language of the class: one of {list(i18n.LANGS)}, or none (each student chooses)")
+    settings["language"] = lang
     return settings
 
 
@@ -483,6 +489,8 @@ def update(code, title, pages, identity="anonymous", settings=None, note="", exp
         c["pages"] = c["pages"] + [p for p in pages if p not in c["pages"]]
         if "finder" in settings:              # a tool of the start page: no result refers to it
             c["settings"]["finder"] = bool(settings["finder"])
+        if "language" in settings:            # the language of the pages: no result refers to it either
+            c["settings"]["language"] = _power(settings)["language"]
     else:
         c.update(title=title.strip() or "Class", identity=identity, pages=list(pages), settings=_power(settings), note=note)
     c["experiments"] = exps
@@ -568,7 +576,8 @@ def student_view(c):
             together[base] = dict(card=card, n=1, minutes=int(p.get("minutes") or 0))
         cards.append(card)
     return dict(code=c["code"], title=c["title"], identity=c["identity"], cards=cards,
-                power_mw=(c.get("settings") or {}).get("power_mw"), finder=bool((c.get("settings") or {}).get("finder")))
+                power_mw=(c.get("settings") or {}).get("power_mw"), finder=bool((c.get("settings") or {}).get("finder")),
+                language=(c.get("settings") or {}).get("language"))
 
 
 def current():

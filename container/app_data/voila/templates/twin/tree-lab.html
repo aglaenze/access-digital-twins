@@ -128,6 +128,7 @@
     <div class="right">
       <button id="tour-btn" class="chip-btn" type="button" title="A short tour with Lena Dahl, of the user office"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg><span class="lbl">Tour</span></button>
       <button id="src" class="chip-btn" type="button" title="Beam status of the ESS source (the power is set by your teacher for the class)"><i class="src-dot"></i><span id="src-txt">Beam 2 MW</span></button>
+      <select id="lang" class="chip-btn hidden" data-no-i18n title="Language" aria-label="Language"></select>
       <button id="theme" class="chip-btn theme-btn" type="button" aria-label="Light or dark" title="Light or dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
       <button id="me" class="me" type="button"><span id="avatar" class="avatar"></span><span id="me-name">Trainee</span></button>
     </div>
@@ -150,6 +151,7 @@
   <div class="acts"><button class="btn go" type="submit">OK</button></div>
 </form></dialog>
 
+<script src="{{ base_url }}voila/templates/twin/static/i18n.js?v={{ range(1, 1000000000) | random }}"></script>
 <script src="{{ base_url }}voila/templates/twin/static/catalogue_view.js?v={{ range(1, 1000000000) | random }}"></script>
 <script src="{{ base_url }}voila/templates/twin/static/tour.js?v={{ range(1, 1000000000) | random }}"></script>
 <script>
@@ -192,6 +194,25 @@
   function storedName() { try { return localStorage.getItem("twin-name-" + CLASS.code) || ""; } catch (err) { return ""; } }
   function named() { return CLASS.identity === "named"; }
   function power() { return Number(CLASS.power_mw) || 2; }
+  // the language (i18n.js, 2026-12-18): the one the teacher fixed for the class, else the student's choice, kept in
+  // this browser; the catalogs of the page: static/i18n_<lang>.json (web_class.py)
+  var LANGS = [["en", "English"], ["fr", "Français"], ["da", "Dansk"], ["it", "Italiano"]];
+  function lang() {
+    if (CLASS.language) return CLASS.language;
+    var v = ""; try { v = localStorage.getItem("twin-lang") || ""; } catch (err) { }
+    return LANGS.some(function (l) { return l[0] === v; }) ? v : "en";
+  }
+  function applyLang() {
+    var sel = $("lang"), l = lang();
+    sel.classList.toggle("hidden", !!CLASS.language);
+    sel.innerHTML = LANGS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === l ? " selected" : "") + ">" + x[1] + "</option>"; }).join("");
+    sel.onchange = function () { try { localStorage.setItem("twin-lang", sel.value); } catch (err) { } applyLang(); };
+    if (!window.TwinI18n) return;
+    if (l === "en") { window.TwinI18n.stop(); return; }
+    fetch(BASE + "voila/templates/twin/static/i18n_" + l + ".json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+      .then(function (cat) { window.TwinI18n.start(l, cat); });
+  }
   function cardsOf(k) { return CLASS.cards.filter(function (c) { return (c.instrument || "odin") === k; }); }
   function grade() { return CLASS.cards.some(function (c) { return c.level === "msc"; }) ? "Method scientist" : "Trainee"; }
 
@@ -216,6 +237,7 @@
     if (named()) url += "&name=" + encodeURIComponent(storedName());
     // start again: the answers of this page put aside on the server (web_user.py), once for this token
     if (restart) url += "&restart=" + Math.random().toString(36).slice(2, 12);
+    if (lang() !== "en") url += "&lang=" + lang();
     return url;
   }
   // the label of a tab; whole = true: the whole title, not cut (the loading screen)
@@ -538,6 +560,7 @@
     .catch(function () { return null; })
     .then(function (c) {
       if (c && c.cards) CLASS = c;
+      applyLang();
       render();
       showHelp(helpOn());
       ping("").then(sync);                  // here: the student is in the Live view of the teacher

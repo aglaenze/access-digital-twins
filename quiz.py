@@ -74,7 +74,13 @@ def _css():
 
 
 def _md(text):
-    """Small markdown subset (bold, italic, code) to HTML, formulas left for MathJax."""
+    """Small markdown subset (bold, italic, code) to HTML, formulas left for MathJax; in the language of the page
+    (i18n.py)."""
+    try:
+        import i18n
+        text = i18n.t(text)
+    except Exception:
+        pass
     try:
         import mistune
         return mistune.html(text)

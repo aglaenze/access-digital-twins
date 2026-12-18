@@ -1,0 +1,10 @@
+{
+"Fyr": "Fyr",
+"M. G. Makowska *et al.*, *In situ time-of-flight neutron imaging of NiO-YSZ anode support reduction under influence of stress*, J. Appl. Cryst. ⟦0⟧, ⟦1⟧-⟦2⟧ (⟦3⟧).": "M. G. Makowska *et al.*, *In situ time-of-flight neutron imaging of NiO-YSZ anode support reduction under influence of stress*, J. Appl. Cryst. ⟦0⟧, ⟦1⟧-⟦2⟧ (⟦3⟧).",
+"M. G. Makowska, M. Strobl, E. M. Lauridsen, H. L. Frandsen, A. S. Tremsin, T. Shinohara, L. Theil Kuhn, *Phase transition mapping by means of neutron imaging in SOFC anode supports during reduction under applied stress*, ECS Trans. ⟦0⟧, ⟦1⟧-⟦2⟧ (⟦3⟧).": "M. G. Makowska, M. Strobl, E. M. Lauridsen, H. L. Frandsen, A. S. Tremsin, T. Shinohara, L. Theil Kuhn, *Phase transition mapping by means of neutron imaging in SOFC anode supports during reduction under applied stress*, ECS Trans. ⟦0⟧, ⟦1⟧-⟦2⟧ (⟦3⟧).",
+"Maja": "Maja",
+"Ni": "Ni",
+"import os\nimport numpy as np, matplotlib.pyplot as plt\nimport odin_phases as ph\ns = M.kit.series(M)                   # your series: {\"dark\", \"open beam\", \"anode_standards_a\", ...: [paths]}\nfor k, v in s.items():\n    print(f\"{k:⟦0⟧s}\", len(v), \"files\")": "import os\nimport numpy as np, matplotlib.pyplot as plt\nimport odin_phases as ph\ns = M.kit.series(M)                   # your series: {\"dark\", \"open beam\", \"anode_standards_a\", ...: [paths]}\nfor k, v in s.items():\n    print(f\"{k:⟦0⟧s}\", len(v), \"files\")",
+"position ⟦0⟧": "position ⟦0⟧",
+"Δr = r_A − r_ref = ⟦a⟧ − ⟦b⟧ = ⟦c⟧ points.": "Δr = r_A − r_ref = ⟦a⟧ − ⟦b⟧ = ⟦c⟧ points."
+}

@@ -256,6 +256,11 @@ class Module:
         return module_minutes(m, self.opt.get("audience", "bsc"), self.opt.get("further"))
 
     def __init__(self, exp_dir, module_id, options=None, parent=None):
+        try:                                   # the language of the page (i18n.py; nothing in English)
+            import i18n
+            i18n.install()
+        except Exception:
+            pass
         if parent is not None:                 # a section of a page of several modules (Experiment.section)
             self.__dict__.update({k: v for k, v in parent.__dict__.items() if k in _SHARED})
             self.parent = parent

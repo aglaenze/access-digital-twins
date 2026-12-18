@@ -57,6 +57,13 @@ r = subprocess.CompletedProcess([], 0, "skipped (--no-nicos)", "") if NO_NICOS e
                    cwd=os.environ.get("NICOS_ROOT", os.path.join(os.path.expanduser("~"), "McStas_runs", "nicos_src")),
                    capture_output=True, text=True)
 check(r.returncode == 0, f"NICOS environment: {r.stdout.strip() or r.stderr.strip()[-300:]}")
+# the languages (i18n.py): the copies of the browser translator up to date, the catalogs keep their formulas and tokens
+r = subprocess.run([sys.executable, os.path.join(TWIN, "tools", "i18n_sync.py"), "--check"], capture_output=True, text=True)
+check(r.returncode == 0, f"translator copies (tools/i18n_sync.py): {r.stdout.strip()[-200:]}")
+for _code in ("fr", "da", "it"):
+    r = subprocess.run([sys.executable, os.path.join(TWIN, "tools", "i18n_merge.py"), "check", _code],
+                       capture_output=True, text=True, encoding="utf-8")
+    check(r.returncode == 0 and "BAD" not in r.stdout, f"catalog {_code}: " + (r.stdout.strip()[-300:] or "checked"))
 
 step("the sample of each exercise drawn (top of the beamtime notebooks)")
 try:

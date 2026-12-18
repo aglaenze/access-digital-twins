@@ -110,6 +110,7 @@
         <div class="menu-sec"><span class="menu-k">Your grade</span><div id="menu-grades" class="menu-grades"></div>
           <div id="menu-mscview" class="menu-seg hidden"></div></div>
         <div class="menu-sec"><span class="menu-k">Appearance</span><div id="menu-theme" class="menu-seg"></div></div>
+        <div class="menu-sec"><span class="menu-k">Language</span><div id="menu-lang" class="menu-seg" data-no-i18n></div></div>
         <button id="teach" role="menuitem">Teacher view…</button>
         <button id="handin" role="menuitem">Export all my work (zip)</button>
         <button id="signout" role="menuitem">Sign out</button>
@@ -206,6 +207,11 @@
         <p class="hint">All the students of the class measure with this power: they read it on their pages and on the
           beam status screen, and nobody can change it while the class is open.</p>
       </fieldset>
+      <fieldset class="nc-box"><legend>Language of the pages</legend>
+        <select id="nc-lang" data-no-i18n><option value="">Each student chooses (English, Français, Dansk, Italiano)</option><option value="en">English for everyone</option><option value="fr">Français for everyone</option><option value="da">Dansk for everyone</option><option value="it">Italiano for everyone</option></select>
+        <p class="hint">Either each student picks a language on the start page of the class, or every page of the class
+          is in the language you fix here. A text not translated yet stays in English.</p>
+      </fieldset>
       <fieldset class="nc-box"><legend>Which instrument for my sample?</legend>
         <label><input type="checkbox" id="nc-finder"> The button on the start page of the class</label>
         <p class="hint">The students describe a sample and a question, and see what each instrument would see. Its
@@ -236,6 +242,7 @@
 <div id="toast" role="status"></div>
 <script src="vendor/qrcode.js"></script>
 <script src="clean_view.js"></script>
+<script src="i18n.js"></script>
 <script src="catalogue_view.js"></script>
 <script src="tour.js"></script>
 <script src="app.js"></script>

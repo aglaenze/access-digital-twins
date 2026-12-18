@@ -217,6 +217,7 @@ function enterApp() {
   $("#menu-name").textContent = user.name;
   $("#menu-email").textContent = user.email;
   applyTheme(pref("theme"));
+  applyLang(lang());
   finishSplash();
   teacherMenu();
   renderMenu();
@@ -373,6 +374,23 @@ function currentLevel() {
 // ---- the menu of the account: the grade (the only place it is chosen; MSc: notebooks with or without code), light or dark
 // the theme of the app, also given to the sample builder (its tabs: at opening, and when it changes)
 const themeJs = () => `document.documentElement.dataset.theme = ${JSON.stringify(document.documentElement.dataset.theme || "light")}`;
+// ---- the language of the app and of the pages (i18n.py, i18n.js, her request of 2026-12-18): a choice of this
+// student, kept on this computer; the pages get it in their address (?lang=), the app is translated in place
+const LANGS = [["en", "English"], ["fr", "Français"], ["da", "Dansk"], ["it", "Italiano"]];
+function lang() { const v = pref("lang"); return LANGS.some(([c]) => c === v) ? v : "en"; }
+async function applyLang(code) {
+  if (!window.TwinI18n) return;
+  if (code === "en") { window.TwinI18n.stop(); return; }
+  try {
+    const r = await T.api("GET", "/twin/i18n?lang=" + code);
+    window.TwinI18n.start(code, (r && r.catalog) || {});
+  } catch { /* no server yet: the app stays in English */ }
+}
+function withLang(url) {
+  const l = lang();
+  return l === "en" || /[?&]lang=/.test(url) ? url : url + (url.includes("?") ? "&" : "?") + "lang=" + l;
+}
+
 function applyTheme(th) {
   document.documentElement.dataset.theme = th === "dark" ? "dark" : "light";
   // every tab follows: the builder, and the Voila pages since 2026-12-11 (twin.css: html[data-theme="dark"])
@@ -394,6 +412,14 @@ function renderMenu() {
   $("#menu-grades").querySelectorAll("button").forEach((b) => b.onclick = () => { pref("level", b.dataset.level); renderMenu(); renderCatalogue(); });
   $("#menu-mscview").querySelectorAll("button").forEach((b) => b.onclick = () => { pref("mscview", b.dataset.view); renderMenu(); renderCatalogue(); });
   $("#menu-theme").querySelectorAll("button").forEach((b) => b.onclick = () => { pref("theme", b.dataset.theme); applyTheme(b.dataset.theme); renderMenu(); });
+  const lg = lang();
+  $("#menu-lang").innerHTML = LANGS.map(([v, l]) => `<button type="button" data-lang="${v}" class="${v === lg ? "on" : ""}">${l}</button>`).join("");
+  $("#menu-lang").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    if (b.dataset.lang === lang()) return;
+    pref("lang", b.dataset.lang);
+    applyLang(b.dataset.lang);   // the app at once; the pages opened from now on in it too
+    renderMenu();
+  });
   $("#me-name").textContent = user ? user.name + (lvl ? " · " + ROLES[lvl].grade : "") : "";
 }
 
@@ -1232,7 +1258,7 @@ function openTab(url, kind, label, { clean = false } = {}) {
   const view = document.createElement("webview");
   view.setAttribute("partition", "persist:twins");
   view.setAttribute("allowpopups", "");
-  view.src = server.base + url + (url.includes("?") ? "&" : "?") + "token=" + server.token;
+  view.src = server.base + withLang(url) + (url.includes("?") || lang() !== "en" ? "&" : "?") + "token=" + server.token;
   // the loading screen, the same as on the class page (CatalogueView.loadingCover, catalogue_view.js)
   const cover = document.createElement("div");
   const instrument = (/\bloki\b|LoKI/i.exec(url + " " + label) ? "loki" : /odin/i.test(url + " " + label) ? "odin" : "");

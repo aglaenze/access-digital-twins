@@ -372,6 +372,20 @@ def build(exp_dir, modules=None, options=None, force=False):
                 if P.notebook and "# your code here" not in c.source:
                     c.metadata["editable"] = False
                     c.metadata["deletable"] = False
+        if not P.notebook:
+            # the languages (i18n.py, 2026-12-18): a markdown cell is shown by the kernel, translated; the first cell
+            # finds the twins and starts the translation (before the title)
+            boot = ("import os, sys\n_r = os.path.abspath('.')\n"
+                    "while not os.path.isfile(os.path.join(_r, 'i18n.py')):\n    _r = os.path.dirname(_r)\n"
+                    "sys.path.insert(0, _r)\nimport i18n\ni18n.install()")
+            cells = [nbf.v4.new_code_cell(boot)]
+            for c in P.cells:
+                if c.cell_type == "markdown":
+                    c = nbf.v4.new_code_cell(f"i18n.md({c.source!r})")
+                    c.metadata["jupyter"] = {"source_hidden": True}
+                cells.append(c)
+            cells[0].metadata["jupyter"] = {"source_hidden": True}
+            P.cells = cells
         nb["cells"] = P.cells
         nb["metadata"]["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
         nb["metadata"]["twin"] = dict(experiment=exp["rel"], modules=chosen, options=opt,

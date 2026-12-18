@@ -28,7 +28,7 @@ All requests need the token of the server (header "Authorization: token ...").
     POST /twin/nicos {instrument}  opens NICOS of this instrument: windows of this computer (local app), or the control
                                    room of the container (returns the address of the remote screen)
     GET  /twin/classes             the classes of the teacher (classes.py), the pages that can be given, the open one
-    POST /twin/classes {title, pages, identity, power_mw, finder, experiments}   a new class (experiments: the options of its
+    POST /twin/classes {title, pages, identity, power_mw, finder, language, experiments}   a new class (experiments: the options of its
                                    modular experiments, [{experiment, options}], classes.new)
     POST /twin/classes {code, title, pages, identity, power_mw}   changes a class (classes.update: everything before
                                    any student opened it, then only new pages)
@@ -43,6 +43,7 @@ All requests need the token of the server (header "Authorization: token ...").
     POST /twin/classes/preview {title, pages, identity, power_mw}   tries the class as a student (classes.preview,
                                    port 7872, local only, the open class untouched); GET /twin/classes/preview: ready?
     POST /twin/classes/preview_close   stops it
+    GET  /twin/i18n?lang=fr             the languages, and the catalog of the app in one of them (i18n.py, i18n.js)
     GET|POST /twin/source_power {power_mw}   the power of the source of the twin on this computer (beam status screen,
                                    chip of the top bar, any user), locked while a class is open (source_power.py)
     GET  /twin/handin              the work of the student as a zip file (logbooks, notebooks, measurements logbook)
@@ -845,7 +846,8 @@ class Classes(Base):
                 out = dict(cleared=C.clear_help(d.get("code", ""), d.get("student", "")))
             elif what == "preview":                # try the class being prepared as a student (port 7872, local)
                 out = C.preview(d.get("title", ""), d.get("pages", []), identity=d.get("identity", "anonymous"),
-                                settings=dict(power_mw=d.get("power_mw"), finder=bool(d.get("finder"))),
+                                settings=dict(power_mw=d.get("power_mw"), finder=bool(d.get("finder")),
+                                              language=d.get("language") or ""),
                                 experiments=d.get("experiments"))
             elif what == "preview_close":
                 out = dict(closed=C.close_preview())
@@ -854,7 +856,7 @@ class Classes(Base):
                 make = (lambda *a, **k: C.update(d["code"], *a, **k)) if d.get("code") else C.new
                 # the audience and the time of the class (the "Prepare a class" guide): kept with its settings
                 out = make(d.get("title", ""), d.get("pages", []), identity=d.get("identity", "anonymous"),
-                           settings=dict(power_mw=power, finder=bool(d.get("finder")),
+                           settings=dict(power_mw=power, finder=bool(d.get("finder")), language=d.get("language") or "",
                                          **{k: d[k] for k in ("audience", "minutes") if d.get(k)}),
                            note=d.get("note", ""), experiments=d.get("experiments"))
         except (ValueError, KeyError, OSError) as e:
@@ -892,6 +894,17 @@ class SourcePower(Base):
             self.finish(json.dumps(dict(error=str(e))))
 
 
+class Languages(Base):
+    """The languages of the app (i18n.py, 2026-12-18): {langs: {code: name}, catalog: the strings of the app and the
+    class page in ?lang=, for i18n.js}."""
+    @web.authenticated
+    def get(self):
+        import i18n
+        code = self.get_argument("lang", "en")
+        cat = i18n.entries(code, ["shell", "common"]) if code in i18n.LANGS and code != "en" else {}
+        self.finish(json.dumps(dict(langs=i18n.LANGS, lang=code, catalog=cat)))
+
+
 def _jupyter_server_extension_points():
     return [{"module": "twin_app"}]
 
@@ -900,7 +913,7 @@ def _load_jupyter_server_extension(serverapp):
     base = serverapp.web_app.settings["base_url"]
     serverapp.web_app.add_handlers(".*$", [(url_path_join(base, "twin", p), h) for p, h in [
         ("catalogue", Catalogue), ("user", User), ("open", Open), ("reset", Reset), ("proposal", Proposal),
-        ("nicos", Nicos), ("handin", Handin), ("classes", Classes), (r"classes/(\w+)", Classes), ("source_power", SourcePower), ("finder", Finder), ("builder", BuilderPage), (r"builder/api/(\w+)", BuilderApi)]])
+        ("nicos", Nicos), ("handin", Handin), ("classes", Classes), (r"classes/(\w+)", Classes), ("source_power", SourcePower), ("i18n", Languages), ("finder", Finder), ("builder", BuilderPage), (r"builder/api/(\w+)", BuilderApi)]])
     serverapp.web_app.add_handlers(".*$", [(url_path_join(base, "twin", "builder", "static", "(.*)"), BuilderStatic,
                                             {"path": os.path.join(os.path.abspath(os.path.expanduser(serverapp.root_dir)),
                                                                   "builder")})])
