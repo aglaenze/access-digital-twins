@@ -226,13 +226,14 @@ def _section_head(P, k, chosen):
     # the inquiry cycle (her request of 2026-12-18, ILOs and IBSE): the question of the module first, then what it
     # does, then its intended learning outcomes, written as what the student can do (learn: verbs; assess: the
     # questions that check each one, tools/check_alignment.py), then the first guess (inquiry.py)
+    head = "By the end of this module, you can:" if mod.get("assess") else "What you will learn:"  # introductions: not ILOs
     quest = f"**Your question.** {ren(' '.join(str(mod['question']).split()))}\n\n" if mod.get("question") else ""
     P.md(f"""
 *{LEVELS.get(mod['level'], mod['level'])}.*
 
 {quest}**This module.** {ren(' '.join(str(mod['goal']).split()))}
 
-**By the end of this module, you can:**{learn}
+**{head}**{learn}
 """)
     h = mod.get("hypothesis")
     if h:
