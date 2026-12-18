@@ -35,7 +35,7 @@ DEFAULT = "en"
 NUM = r"(?<![A-Za-z_\\⟦\d.])[-−]?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?(?![A-Za-z_]?\d)"
 _NUM = re.compile(r"(?<![A-Za-z_\\⟦\d.])([-−]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)(?![\d⟧])")
 _IMG = re.compile(r"<img\b[^>]*>", re.S)
-_TOK = re.compile(r"⟦(img\d+|\d+|[a-z])⟧")
+_TOK = re.compile(r"⟦(img\d+|\d+|[a-z])(?::([^|⟧]*)\|([^⟧]*))?⟧")
 
 _lang = None
 _cats = {}
@@ -69,6 +69,8 @@ def fill(tr, nums, imgs, wild=None):
         if k.isdigit():
             i = int(k)
             return nums[i] if i < len(nums) else m.group(0)
+        if m.group(2) is not None:            # ⟦b:singular|plural⟧: the English code filled "" or "s" there
+            return m.group(2) if not (wild or {}).get(k) else m.group(3)
         return (wild or {}).get(k, m.group(0))
     return _TOK.sub(put, tr)
 
@@ -122,7 +124,7 @@ class Catalog:
                 rx = ""
                 for p in re.split(r"(⟦[a-z\d]+⟧)", k):
                     if re.fullmatch(r"⟦[a-z]⟧", p):
-                        rx += "(?P<%s>.+?)" % p[1:-1]
+                        rx += "(?P<%s>.*?)" % p[1:-1]
                     elif re.fullmatch(r"⟦\d+⟧", p):
                         rx += "(?P<N%s>[-−]?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?)" % p[1:-1]
                     else:

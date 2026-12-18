@@ -27,8 +27,9 @@
     return { k: k, nums: nums };
   }
   function fill(tr, nums, wild) {
-    return tr.replace(TOK, function (m, k) {
+    return tr.replace(TOK, function (m, k, one, many) {
       if (/^\d+$/.test(k)) return nums[+k] !== undefined ? nums[+k] : m;
+      if (one !== undefined) return wild && wild[k] ? many : one;    // ⟦b:singular|plural⟧
       return wild && wild[k] !== undefined ? wild[k] : m;
     });
   }
@@ -43,7 +44,7 @@
         var names = [], rx = "";
         k.split(/(⟦[a-z\d]+⟧)/).forEach(function (p) {
           if (!p) return;
-          if (/^⟦[a-z]⟧$/.test(p)) { names.push(p.charAt(1)); rx += "(.+?)"; }
+          if (/^⟦[a-z]⟧$/.test(p)) { names.push(p.charAt(1)); rx += "(.*?)"; }
           else if (/^⟦\d+⟧$/.test(p)) { names.push("#"); rx += "([-−]?\\d+(?:[.,]\\d+)?(?:[eE][-+]?\\d+)?)"; }
           else rx += esc(p);
         });

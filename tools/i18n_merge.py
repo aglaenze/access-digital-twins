@@ -26,7 +26,8 @@ def problems(k, v):
     out = []
     if not isinstance(v, str) or not v.strip():
         return ["empty"]
-    if Counter(re.findall(r"⟦[^⟧]*⟧", k)) != Counter(re.findall(r"⟦[^⟧]*⟧", v)):
+    toks = lambda s: Counter(re.sub(r":[^⟧]*", "", t) for t in re.findall(r"⟦[^⟧]*⟧", s))   # ⟦b:one|many⟧ is ⟦b⟧
+    if toks(k) != toks(v):
         out.append("placeholders")
     if k.count("$") != v.count("$"):
         out.append("formulas ($)")
