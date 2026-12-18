@@ -23,6 +23,12 @@ samples:
   anode_standards_a: {}
   anode_standards_b: {}
   anode_loaded_700C: {}
+# Since 2026-12-18 this request is given in modules (odin/experiments/anode_reduction, built with the method of the
+# meteorite and of the steel: the edges, the resolution, the measurement, the calibration, the map, the method and the
+# game): the catalogue and the class wizard offer the modules (modules_only). The former pages below stay in the
+# folder, no longer offered.
+modules_only: true
+proposal_sheet: odin/exercises/anode_reduction/beamtime.md   # the proposal of the beamtime grade
 modes:
   bsc:
     label: Guided web page

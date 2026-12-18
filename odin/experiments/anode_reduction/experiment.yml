@@ -1,0 +1,386 @@
+# An experiment of the modular format (experiments/README.md): "Where has the fuel-cell anode been reduced?" cut into
+# modules, built with the method of experiments/meteorite_water and experiments/steel_strain (2026-12-17). From the
+# exercise odin/exercises/anode_reduction: its BSc page (gen_page.py), its MSc notebook and beamtime sheet, the same
+# bars (Makowska et al., odin/samples/anode_*.yml), the same client (Fyr · Hydrogen plant, twin/STORY.md).
+# The numbers of the benches come from the twin: NCrystal and its counts (calib.json, gen_calib.py), or the student's
+# own files.
+id: anode_reduction
+instrument: odin
+instrument_title: ODIN
+exercise: odin/exercises/anode_reduction
+title: Where has the fuel-cell anode been reduced?
+short: Hydrogen-plant anodes
+story: {thread: energy, client: "Fyr · Hydrogen plant"}
+role: >-
+  You are a trainee in the Neutron Solutions Team of ESS, at the ODIN imaging instrument; Maja Holm, the instrument
+  scientist, is your mentor. The hydrogen plant of the Fyr Energy Island makes hydrogen with stacks of solid-oxide cells.
+  Before a stack runs, hydrogen turns the nickel oxide of its anode supports into nickel, inside the stack, under the
+  load that clamps it: the plant wants to know whether that load makes the reduction uneven.
+mission: >-
+  Tell nickel oxide from nickel through a ceramic bar with their Bragg edges, calibrate the edges on weighed standards,
+  and map how far a bar reduced under a bending load has turned into nickel: does the load speed up the reduction, and
+  where? Then measure a bar of Fyr's own stack test on one night of beam.
+proposal: {id: "1280", title: "Reduction of NiO-YSZ anode supports under load by Bragg-edge imaging", sheet: odin/exercises/anode_reduction/beamtime.md, sample: anode_loaded_700C}
+summary: >-
+  A solid-oxide cell is made with nickel oxide in its anode support. Before it can work, hydrogen must reduce that oxide
+  to metallic nickel, inside the stack, while the stack is clamped. If the clamping load speeds up the reduction in
+  some places, the cells start their life uneven, and uneven cells crack. Nobody can look inside a stack; neutrons can
+  look inside its ceramic bars, and tell the oxide from the metal by their crystals.
+context_figure: anode_stack.png
+context: >-
+  **Why the reduction matters.** Fyr's electrolysers split water with stacks of solid-oxide cells (SOC), at 700 to
+  800 °C. Each cell rests on a porous **anode support**, about a millimeter thick, made of nickel oxide (NiO) and
+  zirconia (YSZ). The support is made as an oxide, because an oxide can be sintered in air; but the cell only works with
+  metallic **nickel**, which conducts electrons and drives the reaction. So the first time the stack is heated, hydrogen
+  is sent in and turns the NiO into Ni: NiO + H₂ → Ni + H₂O. The stack is clamped all the while. If the load changes how
+  fast the NiO turns into Ni, some parts of a cell are reduced before others, they shrink differently, and the cell may
+  crack before it has made any hydrogen.
+
+
+  **Two crystals, two sets of edges.** NiO and Ni are both crystals, with different spacings between their planes of
+  atoms. A neutron of wavelength λ can be reflected by planes of spacing d only if λ ≤ 2d (Bragg's law): above that the
+  transmission jumps up, a **Bragg edge**, at a wavelength that belongs to one crystal. The height of the jump grows
+  with the amount of that crystal in the beam: the edges of NiO and of Ni tell how much of each is in every pixel,
+  through the whole thickness, without cutting anything.
+
+
+  {{figure anode_edges.png}}
+
+
+  **Why ODIN.** ODIN measures the wavelength of every neutron from its time of flight, and its choppers can make that
+  time precise enough to separate two edges only 0.11 Å apart. Every pixel of the camera gets its own spectrum: a map.
+
+
+  *What is real and what is a story.* The bars, their size, their reduction degrees and the load are those of M. G.
+  Makowska *et al.* [1, 2], measured at NOBORU (J-PARC) and Engin-X (ISIS). Fyr and Maja are invented for this
+  exercise. The composition of the bars (56 % NiO, 44 % zirconia by mass, 15 % pores) is an assumption of the twin, and
+  so is the way the load changes the reduction (in proportion to the bending stress, scaled to the averages of the
+  paper).
+references:
+  - "M. G. Makowska, M. Strobl, E. M. Lauridsen, H. L. Frandsen, A. S. Tremsin, T. Shinohara, L. Theil Kuhn, *Phase
+    transition mapping by means of neutron imaging in SOFC anode supports during reduction under applied stress*, ECS
+    Trans. 68, 1103-1114 (2015)."
+  - "M. G. Makowska *et al.*, *In situ time-of-flight neutron imaging of NiO-YSZ anode support reduction under
+    influence of stress*, J. Appl. Cryst. 49, 1674-1681 (2016)."
+samples:
+  default: anode_loaded_700C
+  library:
+    anode_loaded_700C:
+      label: "The anode supports of Makowska et al.: two holders of standards, and the bars reduced at 700 °C"
+      story: >-
+        Three holders on the sample changer, each with two bars of anode support (NiO-YSZ, 20 × 6 × 0.9 mm³, 0.9 mm
+        along the beam): standards weighed after their reduction (0 and 52 %, 11 and 92 %), and two bars reduced together
+        for 5 minutes at 700 °C, the top one under a bending load, the bottom one without.
+      presentation: >-
+        <b>These bars are real.</b> Makowska <i>et al.</i> reduced bars of an anode support in hydrogen, one of them
+        clamped at one end and pushed down near the other, and imaged them with neutrons at J-PARC and ISIS, reading the
+        Bragg edges of NiO and Ni. The twin uses their bars, their reduction degrees and their edges; the composition of
+        the support and the way the load acts are assumptions of the twin.
+      references:
+        - "M. G. Makowska <i>et al.</i>, ECS Trans. 68, 1103 (2015)"
+        - "M. G. Makowska <i>et al.</i>, J. Appl. Cryst. 49, 1674 (2016)"
+  hidden:
+    anode_loaded_700C: [materials]
+mounting:
+  fixed: >-
+    Fyr's stack supplier has sent three holders, each with two bars of anode support standing on their edge. They go on
+    the sample changer of ODIN; the beam crosses the 0.9 mm thickness of the bars.
+  choice: >-
+    <b>The holders</b> you will measure: all your measurements will be of them.
+  who: Maja
+  guide: >-
+    The sample changer goes on the stage of <b>position 1</b>, 60.5 m from the source, the bars upright in front of the
+    detector. We mount it <b>without beam</b>: ODIN's shutter is closed, nobody may be in the cave while the neutrons
+    come in. I load the three holders, check that each one comes into the beam when the changer turns, and that the bars
+    sit straight. Then we leave, the cave is checked and locked, and the shutter can open. Press <b>Mount this
+    sample</b> and I do it.
+catch_up:
+  who: Maja
+presets:
+  full: {label: "Everything", modules: [m1_phases, m2_resolution, m3_measure, m4_calibration, m5_map, m6_method, m7_game]}
+  bsc: {label: "Bachelor (the edges, the resolution, the measurement, the calibration, the map, and the game)", modules: [m1_phases, m2_resolution, m3_measure, m4_calibration, m5_map, m7_game]}
+  msc: {label: "Master (with the method: which edges, which cells)", modules: [m1_phases, m2_resolution, m3_measure, m4_calibration, m5_map, m6_method, m7_game]}
+  hs: {label: "High school (the edges, and the game)", modules: [m1_phases, m7_game]}
+grades:
+  bsc: {preset: bsc}
+  msc: {preset: msc, further: true}
+  beamtime: {preset: full, further: true, measure: nicos}
+modules:
+  - id: m1_phases
+    title: Two crystals in one bar
+    level: HS
+    minutes: 30
+    generator: m1_phases.py
+    measures: false
+    goal: >-
+      Find how the Bragg edges of a support change as its nickel oxide turns into nickel, where each edge sits, and how
+      the lab knows how reduced its standards are.
+    learn:
+      - "what a Bragg edge is, and which crystal makes each one;"
+      - "how the attenuation of a mixture follows the amounts of its crystals;"
+      - "how a balance measures a reduction degree."
+    questions: [the edges, where an edge sits, the balance, why neutrons]
+    further: []
+    needs: []
+    notebook:
+      - title: Two crystals, four edges
+        questions: [Q1, Q2]
+        method: Predicted the change of each edge, then reduced the support on the phase bench.
+        know:
+          - "Bragg's law: a family of planes of spacing $d$ reflects up to $\\lambda = 2d$; there, the transmission jumps up (a Bragg edge)."
+          - "$\\Sigma(\\lambda) = (1 - r)\\,\\Sigma_\\text{NiO}(\\lambda) + r\\,\\Sigma_\\text{Ni}(\\lambda) + \\Sigma_\\text{YSZ}(\\lambda)$: a straight line in $r$."
+          - "In a cubic crystal of side $a$: $d_{hkl} = a / \\sqrt{h^2 + k^2 + l^2}$."
+      - title: The balance
+        questions: [Q3, Q4]
+        method: Found the reduction degree of the four standards from their masses before and after.
+        know:
+          - "NiO loses its oxygen: $m = m_0\\,(1 - k\\,r)$, $k = w_\\text{NiO}\\,M_\\text{O} / M_\\text{NiO}$."
+    conclusion:
+      known:
+        - 'each crystal has its own edges, at $\lambda = 2d$: NiO(220), Ni(200), Ni(111), NiO(200);'
+        - 'the attenuation is a straight line in $r$: $\Sigma = (1 - r)\,\Sigma_\text{NiO} + r\,\Sigma_\text{Ni} + \Sigma_\text{YSZ}$;'
+        - 'a balance gives $r = (m_0 - m) / (k\,m_0)$, $k = w_\text{NiO}\,M_\text{O} / M_\text{NiO}$.'
+      open:
+        - whether ODIN can tell apart two edges that are close together.
+      next:
+        who: Maja
+        text: >-
+          Four edges, two crystals. Two of them are almost on top of each other, near 4.1 Å. Before we count: can ODIN
+          even tell them apart?
+  - id: m2_resolution
+    title: Two edges, 0.11 Å apart
+    level: BSc
+    minutes: 25
+    generator: m2_resolution.py
+    measures: false
+    so_far: >-
+      Module 1 found the four edges of the support: NiO(220) at {edge_nio220:.2f} Å, Ni(200) at {edge_ni200:.2f} Å, Ni(111)
+      at {edge_ni111:.3f} Å and NiO(200) at {edge_nio200:.3f} Å. Their heights follow the amounts of NiO and Ni.
+    goal: >-
+      Find what resolution in wavelength separates the two edges near 4.1 Å, where that resolution comes from, and which
+      setting of ODIN gives it.
+    learn:
+      - "what the resolution in wavelength is, and what it does to two close edges;"
+      - "how the time of flight gives the wavelength, and why the length of the pulse limits it;"
+      - "what wavelength frame multiplication (WFM) gains and costs."
+    questions: [the resolution needed, the pulse of ESS, which setting]
+    further: []
+    needs: []
+    notebook:
+      - title: The resolution
+        questions: [Q1, Q2, Q3]
+        method: Blurred the two edges with a chosen resolution, then timed the two wavelengths over 60.5 m.
+        know:
+          - "Two edges $\\Delta\\lambda$ apart need a resolution better than $\\Delta\\lambda / \\lambda$."
+          - "$\\lambda$ [Å] $= 3956\\,t$ [s] $/ L$ [m]; a pulse of length $\\Delta t$ blurs it by $3956\\,\\Delta t / L$."
+    conclusion:
+      known:
+        - 'two edges $\Delta\lambda$ apart need $\delta\lambda / \lambda < \Delta\lambda / \lambda$: here 0.11 / 4.12 = 2.6 %;'
+        - 'the pulse of ESS alone gives $\delta\lambda = 3956\,\Delta t / L$; WFM cuts it into short ones.'
+      open:
+        - how long to count to read edges of 1 to 3 % of the beam.
+      next:
+        who: Maja
+        text: >-
+          WFM it is, with the pinhole of 30 mm. The edges are small: plan the counting time before you spend the beam.
+  - id: m3_measure
+    title: Measure the three holders
+    level: BSc
+    minutes: 35
+    generator: m3_measure.py
+    measures: true
+    so_far: >-
+      Module 2 chose the setup: WFM with δ = 0.30 m, about 0.5 % in wavelength, enough to separate Ni(111) and NiO(200);
+      the pinhole of 30 mm.
+    goal: >-
+      Plan the counting time with the noise of the twin, then count everything the map needs: the dark, the open beam
+      and the three holders.
+    learn:
+      - "what a transmission per wavelength needs: dark, open beam, sample;"
+      - "how the error falls with the counting time and with the size of the area;"
+      - "the histogram mode of the camera."
+    questions: [the dark, how long, a smaller area]
+    further: []
+    needs: []
+    notebook:
+      - title: The plan
+        questions: [Q1, Q2, Q3]
+        method: Read the error of a reduction degree for an area and a time on the planner.
+        know:
+          - "$T(\\lambda) = (S - D) / (O - D)$ in every pixel and wavelength bin; $\\Sigma = -\\ln T / $ thickness."
+          - "Counts are Poisson: $\\sigma_r \\propto 1/\\sqrt{N}$, $N \\propto t \\times$ area: $\\sigma_r = \\sigma_{1h}\\sqrt{60\\text{ min} / t}$."
+      - title: The series
+        questions: []
+        method: Counted a dark of 60 s, then one hour of the open beam and of each holder.
+        know:
+          - "Counts of the same kind add up: four counts of 15 min are one of an hour."
+    conclusion:
+      known:
+        - 'a transmission per wavelength: $T = (S - D) / (O - D)$; $\Sigma = -\ln T / d$;'
+        - 'the error of $r$: $\sigma_r = \sigma_{1h} \sqrt{60\text{ min} / t}$, and $\propto 1/\sqrt{\text{area}}$.'
+      open:
+        - how the heights of the edges turn into reduction degrees.
+      next:
+        who: Maja
+        text: >-
+          Your files are in. Now the standards: they were weighed, so they tell us what height of each edge means what
+          reduction.
+  - id: m4_calibration
+    title: Calibrate on the standards
+    level: BSc
+    minutes: 35
+    generator: m4_calibration.py
+    measures: false
+    so_far: >-
+      Module 3 counted a dark, one hour of the open beam and one hour of each holder: the standards weighed at 0, 11, 52
+      and 92 %, and the two bars reduced at 700 °C.
+    goal: >-
+      Read the heights of two edges on the four standards, draw the calibration lines, and find the reduction degree of
+      the reference bar from them.
+    learn:
+      - "how the height of an edge is read, and its error;"
+      - "a calibration line, and the best line (least squares);"
+      - "why calibrate on standards rather than compute."
+    questions: [why standards, the reference by NiO(220), the reference by Ni(200), the method]
+    further: []
+    needs: [series]
+    notebook:
+      - title: The calibration
+        questions: [Q1, Q2, Q3, Q4]
+        method: Read the heights of NiO(220) and Ni(200) on the four standards, drew the lines, then read the reference bar.
+        know:
+          - "The height of an edge: $h = \\overline{\\Sigma}_\\text{below} - \\overline{\\Sigma}_\\text{above}$."
+          - "Calibration line $h = a + b\\,r$ (least squares); then $r = (h - a) / b$, the mean of the two edges."
+    conclusion:
+      known:
+        - 'the height of an edge: the mean $\Sigma$ just below it minus the mean just above;'
+        - 'the calibration line $h = a + b\,r$ from weighed standards; $r = (h - a) / b$.'
+      open:
+        - what the loaded bar shows, area by area.
+      next:
+        who: Fyr
+        text: >-
+          So you can read the reduction through the bar. Now the question we asked: did the load change it, and where?
+  - id: m5_map
+    title: Where did the load act?
+    level: BSc
+    minutes: 35
+    generator: m5_map.py
+    measures: false
+    so_far: >-
+      Module 4 calibrated the edges NiO(220) and Ni(200) on the four standards: the reference bar, reduced without load,
+      reads about {r_ref_pc:.0f} %.
+    goal: >-
+      Predict where the bent bar reduced fastest, map it, average its areas and slices, and tell Fyr whether the load
+      speeds up the reduction.
+    learn:
+      - "where a cantilever is stretched and compressed;"
+      - "a map from one measurement: every cell its own spectrum;"
+      - "the trade between the size of a cell and its noise."
+    questions: [the bent part, its error, tension and compression, near the clamp, the report]
+    further: []
+    needs: [series]
+    notebook:
+      - title: The map
+        questions: [Q1, Q2, Q3, Q4]
+        method: Predicted on the sketch of the bent bar, mapped the loaded holder, averaged the areas and the slices.
+        know:
+          - "A cantilever: the bending moment $M(x) \\propto (x_\\text{load} - x)$, largest at the clamp, zero at the load."
+          - "Larger cells: more neutrons each, less noise, less detail."
+      - title: The report
+        questions: [Q5]
+        method: Compared the bent part with the free part and the reference, and answered Fyr.
+        know:
+          - "Compare with the reference reduced at the same time: the difference is the effect of the load."
+    conclusion:
+      known:
+        - 'one measurement, many regions: a map of $r$;'
+        - 'the stressed part reduced faster than the free part and the reference, both in tension and in compression;'
+        - 'the stress of a cantilever grows toward the clamp: $M(x) \propto (x_\text{load} - x)$.'
+      open:
+        - which edges, which method and which size of cell give a method Fyr can trust.
+      next:
+        who: Fyr
+        text: >-
+          Then the start-up of our stacks must be planned for the load. Our supplier will send many more supports: can
+          you make this a method we can trust?
+  - id: m6_method
+    title: A method Fyr can trust
+    level: MSc
+    minutes: 35
+    generator: m6_method.py
+    measures: false
+    so_far: >-
+      Module 5 mapped the loaded bar with the calibration of module 4 (NiO(220) and Ni(200)): its bent part reduced
+      faster than its free part and than the reference.
+    goal: >-
+      Choose the edges of the method, compare the edge heights with a fit of the whole spectrum, and choose the size of
+      the cells, each with your own data.
+    learn:
+      - "why two overlapping edges calibrate badly;"
+      - "what a fit of the whole spectrum gains, and what it assumes;"
+      - "how the noise of a cell falls with its size."
+    questions: [overlapping edges, the method, the cells]
+    further: []
+    needs: [series]
+    notebook:
+      - title: The method
+        questions: [Q1, Q2, Q3]
+        method: Compared the four calibration lines, the two methods, and the scatter of cells of five sizes on the reference bar.
+        know:
+          - "Edges closer than the bands that read them pick up each other: their heights mix."
+          - "Whole spectrum: $\\Sigma(\\lambda) = \\Sigma_0(\\lambda) + r\\,(\\Sigma_{92} - \\Sigma_0) / 0.92$, fitted on every bin."
+          - "The noise of a cell of side $s$: $\\propto 1/\\sqrt{N} \\propto 1/s$."
+    conclusion:
+      known:
+        - 'two well-separated edges, NiO(220) and Ni(200), make the calibration; the overlapping pair near 4.1 Å does not;'
+        - 'the whole spectrum uses every bin: a smaller error, if the bar and the standards are alike;'
+        - 'the noise of a cell falls as $1/s$: cells of 1.5 mm for a map, areas for numbers.'
+      open:
+        - "a real stack: how the reduction goes on in time (operando), at ESS where an hour gives what NOBORU gave in five."
+      next:
+        who: Maja
+        text: >-
+          A method, its errors, its limits. Fyr's own bar is waiting: one night of beam.
+  - id: m7_game
+    title: "The game: Fyr's bar, one night of beam"
+    level: BSc
+    minutes: 30
+    generator: m7_game.py
+    measures: false
+    so_far: >-
+      The edges NiO(220) and Ni(200), calibrated on weighed standards, give the reduction degree of any area of a bar;
+      its error falls with the counting time and with the size of the area.
+    goal: >-
+      Share 3 hours of beam between the open beam, the standards and a bar of Fyr's stack test, measure, and send Fyr
+      the reduction degree of its bent part and of its free part: the score counts how close, and the beam left.
+    learn:
+      - "how to spend a budget of beam where it lowers the error most;"
+      - "what the open beam and the calibration add to the error;"
+      - "when standards measured before can be used again."
+    questions: [the open beam, the small area, reuse]
+    further: []
+    needs: []
+    notebook:
+      - title: Plan the beam
+        questions: [Q1, Q2, Q3]
+        method: Shared the beam between the open beam, the standards and the bar, and read the expected errors.
+        know:
+          - "$\\sigma_r^2 = \\tfrac12\\sigma_1^2 (60/t_\\text{bar} + 60/t_\\text{ob}) / n + $ (the calibration line); $n$: cells of the area."
+      - title: The answer
+        questions: []
+        method: Measured, then sent the two reduction degrees to Fyr.
+        know:
+          - "Standards measured with the same setup are still standards: they can be used again."
+    conclusion:
+      show: M.kit.game_epilogue(M)
+      known:
+        - 'the error of an area: $\sigma_r^2 = \tfrac12\sigma_1^2 (60/t_\text{bar} + 60/t_\text{ob}) / n$ + the calibration;'
+        - 'the open beam divides everything: it counts as much as the sample;'
+        - 'standards measured with the same setup can be reused: the beam goes to the bar.'
+      open:
+        - "a stack running: the reduction followed in time, operando."
+      next:
+        who: Maja
+        text: >-
+          You are ready for a beam time of your own: Fyr wants to watch a stack start, hour by hour.

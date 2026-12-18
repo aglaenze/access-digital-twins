@@ -1,0 +1,22 @@
+/* The benches of the anode modules (odin_anode_*.js, experiments/anode_reduction), on top of odin_steel.css (the
+   stl-* classes) and the color variables of odin_console.css. */
+.an-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+.an-chip { display: flex; align-items: center; gap: 6px; background: var(--w-field); border: 1px solid var(--w-line);
+  border-radius: 8px; padding: 4px 8px; font-size: 12.5px; }
+.an-chip.ok { border-color: var(--w-green); }
+.an-chip.no { border-color: var(--w-red); }
+.an-chipn { min-width: 118px; }
+.an-col { display: flex; flex-direction: column; gap: 5px; align-items: stretch; margin-bottom: 8px; }
+.an-col .stl-seg { text-align: left; }
+.an-bar { display: grid; grid-template-columns: minmax(150px, 1.3fr) 2fr 118px; gap: 8px; align-items: center; font-size: 12.5px; margin: 3px 0; }
+.an-track { background: var(--w-field); border: 1px solid var(--w-line); border-radius: 6px; height: 12px; overflow: hidden; }
+.an-fill { background: var(--w-acc); height: 100%; }
+.an-fill.ok { background: var(--w-green); }
+.an-n { font-family: var(--w-mono); font-size: 12px; color: var(--w-text2); }
+.an-drag { touch-action: none; cursor: crosshair; }
+.an-drag .an-h { cursor: ns-resize; }
+.an-four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 6px 0; }
+@media (max-width: 1100px) { .an-four { grid-template-columns: 1fr 1fr; } }
+.an-mini { background: var(--w-field); border: 1px solid var(--w-line); border-radius: 8px; padding: 6px 8px; }
+.an-mini.on { border-color: var(--w-acc); }
+.an-tick { font-size: 12.5px; cursor: pointer; }

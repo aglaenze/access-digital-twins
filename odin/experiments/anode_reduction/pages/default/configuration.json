@@ -1,0 +1,23 @@
+{
+ "experiment": "odin/experiments/anode_reduction",
+ "modules": [
+  "m1_phases",
+  "m2_resolution",
+  "m3_measure",
+  "m4_calibration",
+  "m5_map",
+  "m6_method",
+  "m7_game"
+ ],
+ "options": {
+  "measure": "panel",
+  "further": false,
+  "code": 1,
+  "samples": null,
+  "audience": "bsc"
+ },
+ "pages": [
+  "odin/experiments/anode_reduction/pages/default/experiment.ipynb"
+ ],
+ "minutes": 225
+}
