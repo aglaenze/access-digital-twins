@@ -109,7 +109,12 @@ def merge(code):
         p = os.path.join(I18N, code, dom + ".json")
         cat = load(p, {})
         n0 = len(cat)
-        cat.update(new)
+        keys = set(load(os.path.join(I18N, "source", dom + ".json"), []))
+        # only the keys still missing, and still in the sources: an older piece left in i18n/work never
+        # overwrites a catalog entry (a proofread one) nor brings back a key the sources dropped
+        for k, v in new.items():
+            if k not in cat and (not keys or k in keys):
+                cat[k] = v
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "w", encoding="utf-8", newline="\n") as f:
             json.dump(dict(sorted(cat.items())), f, ensure_ascii=False, indent=0)
